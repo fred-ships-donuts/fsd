@@ -175,7 +175,7 @@ EOF
 # ── fsd-svc: os 3 serviços, chamados pelo supervisord ──────────────────────────────────────────────────
 COPY <<'EOF' /usr/local/bin/fsd-svc
 #!/usr/bin/env bash
-# fsd-svc tailscaled|syncthing|tunnel|watch|cleanup|broker|dispatch — serviços do container fsd, chamados pelo supervisord.
+# fsd-svc tailscaled|syncthing|tunnel|broker|dispatch — serviços do container fsd, chamados pelo supervisord.
 set -uo pipefail
 H=/home/fsd; MODE="$(cat /run/fsd-net-mode 2>/dev/null || echo tun)"
 STATE=(--state="$H/.local/share/tailscale/tailscaled.state" --socket=/run/tailscale/tailscaled.sock)
@@ -199,12 +199,6 @@ case "${1:-}" in
       fi
       sleep 5
     done ;;
-  watch|cleanup)
-    # Laço do time (fsd-watch --loop --fix | fsd-cleanup --loop). O pid file recusa um segundo laço (sai 0); o laço que se reexecuta
-    # (código novo) também sai 0 e o filho segue. Por isso: roda, espera 5 s e confere de novo; laço morto volta em até 5 s.
-    # PAUSE nunca é apagado aqui: o próprio fsd-watch respeita.
-    B="$H/.local/bin/fsd-$1"; A=(--loop); [ "$1" = watch ] && A+=(--fix)
-    while true; do "$B" "${A[@]}"; sleep 5; done ;;
   broker|dispatch)
     # Time nativo (E6): o broker de tokens (fsd-broker) e o supervisor de sessões (fsd-dispatch, da cópia fixada). Sem FSD_NATIVE=1
     # (sem /run/fsd-native, que o entrypoint cria depois do fsd-native-setup), o programa fica parado e nada muda.
@@ -216,7 +210,7 @@ case "${1:-}" in
     pinned=$(sed -n 's/^rode: \(.*\) loop$/\1/p' <<<"$out")
     # Validação R1/R12: o supervisor lê e grava o estado de cada papel em /var/lib/fsd-state/<papel>, e o PAUSE do time fica na raiz.
     exec runuser -u fsd-dispatch -- env HOME=/home/fsd-dispatch FSD_REPO=/srv/fsd/repo FSD_RUNNER=session FSD_SESSION_VIA=sudo FSD_STATE_ROOT=/var/lib/fsd-state node "$pinned" loop ;;
-  *) echo "uso: fsd-svc tailscaled|syncthing|tunnel|watch|cleanup|broker|dispatch"; exit 2 ;;
+  *) echo "uso: fsd-svc tailscaled|syncthing|tunnel|broker|dispatch"; exit 2 ;;
 esac
 EOF
 
@@ -435,24 +429,6 @@ environment=HOME="/home/fsd",USER="fsd"
 priority=30
 autorestart=true
 stdout_logfile=/var/log/fsd/tunnel.log
-redirect_stderr=true
-
-[program:fsd-watch]
-command=/usr/local/bin/fsd-svc watch
-user=fsd
-environment=HOME="/home/fsd",USER="fsd"
-priority=40
-autorestart=true
-stdout_logfile=/var/log/fsd/watch.log
-redirect_stderr=true
-
-[program:fsd-cleanup]
-command=/usr/local/bin/fsd-svc cleanup
-user=fsd
-environment=HOME="/home/fsd",USER="fsd"
-priority=50
-autorestart=true
-stdout_logfile=/var/log/fsd/cleanup.log
 redirect_stderr=true
 
 ; Time nativo (E6): só age com FSD_NATIVE=1 (senão o programa dorme). Root aqui; o fsd-svc troca para fsd-broker / fsd-dispatch.
