@@ -113,6 +113,10 @@ async function gather() {
       if (DRY || r.includes('→')) column = 'mergeReady'; else console.log(`fsd-dispatch: #${b.number}: ${r}`);
     }
     const author = pr ? authorOf(pr) : undefined; let conflict = false;
+    // A correção já foi enviada (nada pendente no head) e o card ficou em Changes Requested: volta à revisão, em vez de uma segunda correção.
+    if (column === 'changes' && pr && L.cardColumn(L.prFromGh(pr)) === STAGE.review) {
+      const r = DRY ? '' : L.board(STAGE.review, [b.number]); if (DRY || r.includes('→')) column = 'review'; else console.log(`fsd-dispatch: #${b.number}: ${r}`);
+    }
     // Conflito com a develop (L11): o card volta para o autor do PR. PR de gente em conflito espera a pessoa.
     if (pr?.mergeable === 'CONFLICTING' && ['review', 'mergeReady'].includes(column) && author !== null) {
       const r = DRY ? '' : L.board(STAGE.changes, [b.number]);

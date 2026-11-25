@@ -569,10 +569,10 @@ test('PR of a reviewer: the other reviewer and Kevin review it, never the author
   const mk = (who, o = {}, column = COL.review) => { const x = world({ board: { 2: column }, issues: { 2: issue(2) }, prs: { 20: PR(20, who, { body: 'Closes #2', ...o }) }, agents: (c) => { c.dispatch.maxConcurrent = 4; } }); ok(x.run(['round'])); return x; };
   const kinds = (x) => Object.fromEntries(Object.entries(x.get('tasks.json') || {}).map(([r, t]) => [r, t.kind]));
   assert.deepEqual(kinds(mk('mel')), { bob: 'qa', kevin: 'revisao' }); assert.deepEqual(kinds(mk('bob')), { mel: 'revisao', kevin: 'revisao' }); assert.deepEqual(kinds(mk('kevin')), { mel: 'revisao', bob: 'qa' }); assert.deepEqual(kinds(mk('stuart')), { mel: 'revisao', bob: 'qa' });
-  assert.deepEqual(kinds(mk('mel', { reviews: [RV('bob')] })), { kevin: 'revisao' }); assert.deepEqual(kinds(mk('mel', { reviews: [RV('bob', 'CHANGES_REQUESTED')] }, COL.changes)), { mel: 'correcao' }); assert.deepEqual(kinds(mk('fred', {}, COL.changes)), {});
+  assert.deepEqual(kinds(mk('mel', { reviews: [RV('bob')] })), { kevin: 'revisao' }); assert.deepEqual(kinds(mk('mel', { reviews: [RV('bob', 'CHANGES_REQUESTED')] }, COL.changes)), { mel: 'correcao' }); assert.deepEqual(kinds(mk('fred', { reviews: [RV('bob', 'CHANGES_REQUESTED')] }, COL.changes)), {});
 });
 test('a correction of Mel does not hold the new card of Stuart', () => {
-  const x = world({ board: { 2: COL.changes, 3: COL.devReady }, issues: { 2: issue(2), 3: issue(3) }, prs: { 20: PR(20, 'mel', { body: 'Closes #2' }) }, agents: (c) => { c.dispatch.maxConcurrent = 4; } }); ok(x.run(['round'])); assert.deepEqual(Object.keys(x.get('tasks.json')).sort(), ['mel', 'stuart']);
+  const x = world({ board: { 2: COL.changes, 3: COL.devReady }, issues: { 2: issue(2), 3: issue(3) }, prs: { 20: PR(20, 'mel', { body: 'Closes #2', reviews: [RV('bob', 'CHANGES_REQUESTED')] }) }, agents: (c) => { c.dispatch.maxConcurrent = 4; } }); ok(x.run(['round'])); assert.deepEqual(Object.keys(x.get('tasks.json')).sort(), ['mel', 'stuart']);
 });
 test('PR without a card: reviewed by the PR, with one item of acceptance; merged with the gate open; drafts and main are left alone', () => {
   const x = world({ prs: { 20: PR(20, 'fred', { body: 'sem issue' }) } }); ok(x.run(['round'])); const s = x.stub().sessions[0]; assert.equal(s.agent, 'mel'); assert.match(s.prompts[0], /revisao · #20 \(PR sem issue\) pr 20 · head h1[\s\S]*Aceite \(1 itens[\s\S]*--aceite 1/); assert.equal(json(join(x.st, 'session-state', 'mel.task.json')).acceptance, 1);
@@ -640,4 +640,10 @@ test('cleanup: the supervisor calls it every cleanup.loopSeconds, in a process o
   const x = world({ decide: 'dump', agents: (c) => { c.timing.cleanup.loopSeconds = 600; } }), n = () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 400); return x.calls(true).filter((c) => c === 'fsd-cleanup||--once').length; };
   ok(x.run(['round', '--dry'])); assert.equal(n(), 0); ok(x.run(['round'])); assert.equal(n(), 1); ok(x.run(['round'], { FSD_NOW: String(T0 + 9 * MIN) })); assert.equal(n(), 1); ok(x.run(['round'], { FSD_NOW: String(T0 + 10 * MIN) })); assert.equal(n(), 2);
   const b = world({ decide: 'dump' }); rmSync(join(b.bin, 'fsd-cleanup')); ok(b.run(['round']), /limpeza não subiu: ENOENT/);
+});
+
+test('a correction that was sent leaves Changes Requested even if the card stayed there; asked changes and conflicts keep it', () => {
+  const mk = (o) => { const x = world({ decide: 'dump', board: { 2: COL.changes }, issues: { 2: issue(2) }, prs: { 20: PR(20, 'stuart', { body: 'Closes #2', ...o }) } }); ok(x.run(['round'])); return [card(x, 2).column, col(x, 2)]; };
+  assert.deepEqual(mk({ headRefOid: 'h2', reviews: [RV('bob', 'CHANGES_REQUESTED', 'h1')] }), ['review', COL.review]); assert.deepEqual(mk({ reviews: [RV('bob', 'CHANGES_REQUESTED')] }), ['changes', COL.changes]); assert.deepEqual(mk({ mergeable: 'CONFLICTING' }), ['changes', COL.changes]); assert.deepEqual(mk({ isDraft: true }), ['changes', COL.changes]);
+  const d = world({ decide: 'dump', board: { 2: COL.changes }, issues: { 2: issue(2) }, prs: { 20: PR(20, 'stuart', { body: 'Closes #2' }) } }); ok(d.run(['round', '--dry'])); assert.equal(col(d, 2), COL.changes);
 });

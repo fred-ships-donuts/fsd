@@ -93,7 +93,7 @@ flowchart TD
   arch -->|"fsd-arq"| devReady
   devReady -->|"fsd-dev"| dev
   dev -->|"fsd-pr"| review
-  changes -->|"fsd-pr"| review
+  changes -->|"fsd-pr, fsd-dispatch"| review
   review -->|"fsd-review, fsd-qa, fsd-dispatch"| changes
   review -->|"fsd-review, fsd-qa, fsd-dispatch"| mergeReady
   mergeReady -->|"fsd-dispatch"| changes

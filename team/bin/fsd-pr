@@ -128,7 +128,9 @@ else if (a[0] === 'open') {
     num = Number(url.split('/').pop()); out = `PR #${num} ${url}`;
   }
   if (delivery) { delivery.pr = num || delivery.pr; out += ` | entrega ${C.saveDelivery(delivery).split('/').pop()}`; }
-  const b = num ? L.boardPr(L.pr(num)) : '';   // em FSD_DRY o PR novo não existe
+  // Logo depois do push a API ainda pode responder com o commit antigo (e com a mudança pedida ou o conflito dele): vale o commit enviado.
+  const head = git('rev-parse', 'HEAD'), p = num ? L.pr(num) : null;   // em FSD_DRY o PR novo não existe
+  const b = p ? L.boardPr(p.headRefOid === head || L.DRY ? p : { ...p, headRefOid: head, mergeable: 'UNKNOWN' }) : '';
   const n = L.noticeSummary(L.notify(L.REVIEWERS.includes(L.ME) ? [...L.REVIEWERS, 'kevin'] : L.REVIEWERS, `PR #${num}${issue ? ` (issue #${issue})` : ''} ${existing.length ? 'tem commit novo' : 'pronto para revisão'}: fsd-pr --todo.`));
   console.log([out, b, n].filter(Boolean).join(' | '));
 }

@@ -27,7 +27,7 @@ function oneRaw(num, check) {
   if (g.calculating) return [3, `#${num} merge ainda calculando; tente de novo`];
   if (check) return [0, `#${num} pronto para merge (${g.approvers.join(',')})`];
   if (FIXTURE) return [0, `[dry] #${num} seria mesclado na develop (${g.approvers.join(',')})`];
-  const r = L.write(L.BIN + '/gh', ['pr', 'merge', String(num), '--merge', '--match-head-commit', p.headRefOid], { allowFail: true });
+  const r = L.write(L.GH, ['pr', 'merge', String(num), '--merge', '--match-head-commit', p.headRefOid], { allowFail: true });
   if (!r.ok) { if (L.pr(num).state === 'MERGED') return [0, `#${num} já mesclado`]; return [4, `#${num} merge recusado: ${r.err.slice(0, 200)}`]; }
   const cl = L.closes(p.body);
   // O checkout principal acompanha a develop logo após o merge (#173); sem fetch/ff possível, o fsd-cleanup repete na próxima rodada.

@@ -26,6 +26,7 @@ export const TRANSITIONS = [
   { from: 'devReady', to: 'dev', by: 'fsd-dev' },
   { from: 'dev', to: 'review', by: 'fsd-pr' },
   { from: 'changes', to: 'review', by: 'fsd-pr' },
+  { from: 'changes', to: 'review', by: 'fsd-dispatch' },
   { from: 'review', to: 'changes', by: 'fsd-review' },
   { from: 'review', to: 'changes', by: 'fsd-qa' },
   { from: 'review', to: 'mergeReady', by: 'fsd-review' },

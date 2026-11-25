@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { loadSchema } from './fsd-contract.mjs';
-import { roleStateDir, shareMode } from './fsd-lib.mjs';
+import { roleStateDir, shareMode, clock } from './fsd-lib.mjs';
 
 export const CONTRACT_OF = { correcao: 'entrega-codigo' };   // a correção entrega no mesmo contrato do código
 const WHAT = {
@@ -48,7 +48,7 @@ const put = (f, data) => { mkdirSync(dirname(f), { recursive: true }); const tmp
 // meta = { kind, n, acceptance } da tarefa: o hook Stop (T3.7.6) cobra a entrega dela. Sem meta, só o cartão (reinjeção).
 export function saveCard(agent, text, meta) {
   put(file(agent), text + '\n');
-  if (meta) put(taskFile(agent), JSON.stringify({ kind: meta.kind, contract: CONTRACT_OF[meta.kind] || meta.kind, n: meta.n, acceptance: meta.acceptance ?? null, at: Date.now(), blocks: 0 }) + '\n');
+  if (meta) put(taskFile(agent), JSON.stringify({ kind: meta.kind, contract: CONTRACT_OF[meta.kind] || meta.kind, n: meta.n, acceptance: meta.acceptance ?? null, at: clock(), blocks: 0 }) + '\n');
 }
 export const loadCard = (agent) => { try { return readFileSync(file(agent), 'utf8').trim(); } catch { return ''; } };
 const taskFile = (agent) => file(agent).replace(/\.card\.md$/, '.task.json');

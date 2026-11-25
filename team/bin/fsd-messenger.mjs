@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { AGENTS, CFG, stateDir, stateRoot, roleStateDir, shareMode, inboxAppend, inboxDrain, noticeLine } from './fsd-lib.mjs';
+import { AGENTS, CFG, stateDir, stateRoot, roleStateDir, shareMode, inboxAppend, inboxDrain, noticeLine, clock } from './fsd-lib.mjs';
 import { checkDelivery } from './fsd-contract.mjs';
 import { loadCard, loadTask, saveTask, clearCard } from './fsd-task.mjs';
 import { list as leases } from './fsd-lease.mjs';
@@ -73,7 +73,7 @@ export const sessionState = (agent) => { try { return JSON.parse(readFileSync(st
 export function hook(event, input = {}, agent = process.env.FSD_AGENT) {
   if (!AGENTS.includes(agent)) return null;
   // Validação R11: no fim do turno o hook grava também o contexto da conversa (o transcript é do papel; o supervisor lê o número aqui).
-  const mark = (state, ctx, more = {}) => { mkdirSync(join(roleStateDir(agent), 'session-state'), { recursive: true }); atomic(stateFile(agent), JSON.stringify({ state, at: new Date().toISOString(), session_id: input.session_id || null, ...(ctx ? { ctx } : {}), ...more }) + '\n'); };
+  const mark = (state, ctx, more = {}) => { mkdirSync(join(roleStateDir(agent), 'session-state'), { recursive: true }); atomic(stateFile(agent), JSON.stringify({ state, at: new Date(clock()).toISOString(), session_id: input.session_id || null, ...(ctx ? { ctx } : {}), ...more }) + '\n'); };
   const ctx = () => (input.transcript_path ? ctxOf(input.transcript_path) : 0);
   // Validação R29: as portas do Stop numa corrente só; o idle só é gravado quando nenhuma bloqueia (senão a rodada seguinte via o papel
   // ocioso e cortava a continuação).
