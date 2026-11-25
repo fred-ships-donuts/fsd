@@ -69,3 +69,4 @@ Cada erro encontrado ao implementar, com o teste que o segura.
 | E23 | A transcrição de um papel passa de 1 MB e o `spawnSync` a cortava | `maxBuffer` em `fsd-session.mjs`, coberto pelo `fsd-stats` |
 | E24 | Módulo `.mjs` não é executável: `fsd-usage.mjs status` da máquina falharia no container | `fsd-host`: "relay: every command" |
 | E25 | Um papel mudaria o próprio limite de contexto gravando `agents.local.json` na pasta de estado dele | `fsd-local`: "in the container the local file is the root's" |
+| E26 | Caminho com espaço virava `%20` em `fsd-session.mjs` e derrubava `fsd-watch`, `fsd-stats` e `fsd-session` | `spaces.test.mjs` |

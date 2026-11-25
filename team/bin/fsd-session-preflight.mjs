@@ -32,7 +32,7 @@ const readable = (f) => { try { return readFileSync(f, 'utf8').trim() !== ''; } 
 export const portOpen = (port, host = '127.0.0.1', ms = 1500) => new Promise((res) => { const s = connect({ port, host }); const t = setTimeout(() => { s.destroy(); res(false); }, ms); s.on('connect', () => { clearTimeout(t); s.end(); res(true); }); s.on('error', () => { clearTimeout(t); res(false); }); });
 // T0.2.3 (F0.2): o claude 2.1.322 não tem onFailure; um hook cujo script não existe deixa a ferramenta passar (o guard abriria).
 // Cada comando de hook com caminho ($FSD_TEAM/…, $HOME/…, /…) precisa existir e ser executável; nomes soltos (node, rtk) ficam no PATH.
-const TEAM_DIR = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
+const TEAM_DIR = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '');
 export function hookScriptsMissing(files, { home = process.env.HOME, team = process.env.FSD_TEAM || TEAM_DIR } = {}) {
   const out = new Set();
   for (const c of Object.values(cmds(files)).flat()) {

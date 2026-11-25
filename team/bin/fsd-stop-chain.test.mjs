@@ -1,5 +1,6 @@
 // Validação R29: na sessão nova as portas do Stop formam uma corrente, e o idle só é gravado quando nenhuma bloqueia. R26: a porta da
 // entrega não bloqueia com lease ativo nem no fechamento do dia, avisa o Kevin uma vez e limpa o cartão quando a entrega vale.
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
@@ -26,7 +27,7 @@ test('R29: the chain runs the guards in order and the first block wins; outside 
 });
 
 test('R29: the real guards called by Claude in parallel stay quiet on Stop in the new session (the chain calls them)', async () => {
-  const { spawnSync } = await import('node:child_process'); const BIN = dirname(new URL(import.meta.url).pathname);
+  const { spawnSync } = await import('node:child_process'); const BIN = dirname(fileURLToPath(new URL(import.meta.url)));
   for (const g of M.STOP_GUARDS) {
     const r = spawnSync(join(BIN, g), { input: JSON.stringify({ hook_event_name: 'Stop', session_id: 'x', last_assistant_message: 'Posso seguir?' }), encoding: 'utf8', env: { ...process.env, FSD_RUNNER: 'session', FSD_AGENT: 'stuart' } });
     assert.equal(r.status, 0); assert.equal(r.stdout.trim(), '', g);

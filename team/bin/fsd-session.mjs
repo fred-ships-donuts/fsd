@@ -9,11 +9,12 @@
 //   planStart / planTurn / planStop / planBoot   o argv das chamadas ao claude (puro); o executor roda e lê o id da saída
 //   bgId(saída)   o id curto que o --bg imprimiu
 // Estado: ligado = a sessão do papel aparece no `claude agents --json` (pelo sessionId), com pid ou status (isLive); working/idle = o hook (fsd-session-hook).
+import { fileURLToPath } from 'node:url';
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-const ROOT = join(new URL('.', import.meta.url).pathname, '..');
+const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const CFG = JSON.parse(readFileSync(join(ROOT, 'agents.json'), 'utf8'));
 export const ROLES = Object.keys(CFG.agents);
 const stDir = () => join(process.env.FSD_STATE || join(process.env.HOME || '', '.config', 'fsd-agents'), 'dispatch');

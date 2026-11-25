@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -6,7 +7,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { PR_FIELDS, findStalls, findPause, findOldNotices, buildCards } from './fsd-progress.mjs';
 
-const BIN = new URL('.', import.meta.url).pathname;
+const BIN = fileURLToPath(new URL('.', import.meta.url));
 const NOW = Date.parse('2026-11-16T12:00:00Z');
 const ago = (m) => new Date(NOW - m * 60000).toISOString();
 const card = (n, column, m, extra = {}) => ({ n, column, movedAt: ago(m), blocked: false, ...extra });

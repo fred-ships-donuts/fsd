@@ -1,12 +1,13 @@
 // fsd-flow.mjs — o fluxograma do processo em CONTRIBUTING.md §2, gerado de fsd-stages.mjs (COLUMNS e TRANSITIONS).
 // Mermaid entre <!-- flow:start --> e <!-- flow:end -->. Os desvios (blocked, ação negada, dúvidas) e as skills de cada etapa são texto
 // mantido à mão aqui embaixo; os testes conferem só que as skills existem. Saída determinística. Sem efeitos colaterais ao importar.
+import { fileURLToPath } from 'node:url';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { COLUMNS, TRANSITIONS } from './fsd-stages.mjs';
 
 export const START = '<!-- flow:start -->';
 export const END = '<!-- flow:end -->';
-export const DOC = new URL('../../CONTRIBUTING.md', import.meta.url).pathname;
+export const DOC = fileURLToPath(new URL('../../CONTRIBUTING.md', import.meta.url));
 
 // Skill usada em cada etapa (chave de COLUMNS), mantida à mão.
 export const SKILLS = {

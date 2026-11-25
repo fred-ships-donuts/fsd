@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync, mkdtempSync, writeFileSync } from 'node:fs';
@@ -6,7 +7,7 @@ import { join } from 'node:path';
 import { COLUMNS, TRANSITIONS } from './fsd-stages.mjs';
 import { render, main, SKILLS, DOC, START, END } from './fsd-flow.mjs';
 
-const BIN = new URL('.', import.meta.url).pathname;
+const BIN = fileURLToPath(new URL('.', import.meta.url));
 const ROOT = join(BIN, '../..');
 const cap = (a) => a[0].toUpperCase() + a.slice(1);
 const quiet = (fn) => { const log = console.log; const out = []; console.log = (...a) => out.push(a.join(' ')); try { return [fn(), out.join('\n')]; } finally { console.log = log; } };
