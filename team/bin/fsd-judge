@@ -53,8 +53,8 @@ const META = process.env.FSD_JUDGE_META; if (META && !L.DRY) L.die('fsd-judge: F
 let kind = 'pr', info;
 if (META) { const m = JSON.parse(readFileSync(META, 'utf8')); kind = m.kind || 'pr'; info = { ok: true, out: JSON.stringify(m) }; }
 else {
-  info = L.run(join(L.BIN, 'gh'), ['pr', 'view', String(n), '--json', 'title,state,labels,url'], { allowFail: true });
-  if (!info.ok) { kind = 'issue'; info = L.run(join(L.BIN, 'gh'), ['issue', 'view', String(n), '--json', 'title,state,labels,url'], { allowFail: true }); }
+  info = L.run(L.GH, ['pr', 'view', String(n), '--json', 'title,state,labels,url'], { allowFail: true });
+  if (!info.ok) { kind = 'issue'; info = L.run(L.GH, ['issue', 'view', String(n), '--json', 'title,state,labels,url'], { allowFail: true }); }
 }
 if (!info.ok) L.die(`fsd-judge: ${ref} não encontrado (${info.err.slice(0, 120)})`, 4);
 const meta = JSON.parse(info.out); const labels = (meta.labels || []).map((l) => l.name ?? l);

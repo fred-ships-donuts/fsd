@@ -49,7 +49,7 @@ function add(script) {
   }
 }
 const dir = mkdtempSync(join(tmpdir(), 'cov-'));
-const run = spawnSync(process.execPath, ['--import', './team/setup/test-env.mjs', '--import', 'tsx', '--test', ...(tests.length ? tests : ['team/bin/*.test.mjs', 'team/setup/*.test.mjs', 'team/agents/*/claude/skills/*/scripts/*.test.mjs'])], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 30, env: { ...process.env, NODE_V8_COVERAGE: dir } });
+const run = spawnSync(process.execPath, ['--import', './team/setup/test-env.mjs', '--import', 'tsx', '--test', ...(tests.length ? tests : ['team/bin/*.test.mjs', 'team/setup/*.test.mjs', 'team/agents/*/claude/skills/*/scripts/*.test.mjs'])], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 30, env: { ...process.env, NODE_V8_COVERAGE: dir, NODE_TEST_CONTEXT: undefined } });   // dentro de um teste, o node --test viraria filho e não rodaria nada
 for (const f of readdirSync(dir)) { let j; try { j = JSON.parse(readFileSync(join(dir, f), 'utf8')); } catch { continue; } for (const s of j.result || []) if (s.url.startsWith('file:')) add(s); }
 rmSync(dir, { recursive: true, force: true });
 

@@ -70,7 +70,9 @@ function locked(fn) {
       spawnSync('sleep', ['0.5']);
     }
   }
-  try { return fn(); } finally { rmSync(lock, { recursive: true, force: true }); }
+  // O fail() sai do processo, e o finally não roda: sem isto a trava ficava 10 min e os outros agentes desistiam em 2.
+  const free = () => rmSync(lock, { recursive: true, force: true }); process.once('exit', free);
+  try { return fn(); } finally { process.off('exit', free); free(); }
 }
 
 function ensure() {

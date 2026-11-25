@@ -37,7 +37,9 @@ export function tokenize(command) {
     }
     if (c === "'" || c === '"') { q = c; has = true; continue; }
     if (c === '\\') { if (i + 1 < s.length) { cur += s[++i]; has = true; } continue; }
-    if (c === '<' && s[i + 1] === '<' && s[i + 2] !== '<') {
+    // Here-string (<<<): não é heredoc; lido como um, escondia do hook os comandos das linhas seguintes.
+    if (c === '<' && s[i + 1] === '<' && s[i + 2] === '<') { cur += '<<<'; has = true; i += 2; continue; }
+    if (c === '<' && s[i + 1] === '<') {
       let j = i + 2; if (s[j] === '-') j++; while (s[j] === ' ' || s[j] === '\t') j++;
       let w = ''; let qq = null;
       for (; j < s.length; j++) { const d = s[j]; if (qq) { if (d === qq) qq = null; else w += d; } else if (d === "'" || d === '"') qq = d; else if (/[\s;&|()<>]/.test(d)) break; else w += d; }

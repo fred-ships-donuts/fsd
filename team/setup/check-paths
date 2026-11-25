@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const argv = process.argv.slice(2);
 const ri = argv.indexOf('--root');
-if (argv.some((a) => a !== '--root' && argv[ri + 1] !== a)) { console.log('uso: check-paths [--root <pasta>]'); process.exit(2); }
+if (argv.some((a, i) => i !== ri && !(ri >= 0 && i === ri + 1))) { console.log('uso: check-paths [--root <pasta>]'); process.exit(2); }
 const ROOT = ri >= 0 ? resolve(argv[ri + 1] || '.') : resolve(dirname(realpathSync(fileURLToPath(import.meta.url))), '..', '..');
 
 // Casos deliberados que não são erro. Cada entrada: 'arquivo' (tudo) ou 'arquivo:trecho' (só a linha que contém o trecho), com o motivo.

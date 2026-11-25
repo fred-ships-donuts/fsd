@@ -72,3 +72,6 @@ Cada erro encontrado ao implementar, com o teste que o segura.
 | E26 | Caminho com espaço virava `%20` em `fsd-session.mjs` e derrubava `fsd-watch`, `fsd-stats` e `fsd-session` | `spaces.test.mjs` |
 | E27 | Logo depois do push a API ainda dá o commit antigo: o card ficava em Changes Requested e a correção era pedida de novo | `native-team`: S3, S10; `fsd-dispatch-cli`: "a correction that was sent" |
 | E28 | `fsd-merge` ignorava o `FSD_GH` e chamaria o GitHub real num teste | `native-team`: S1 |
+| E29 | `cat <<< x` era lido como heredoc e escondia do hook os comandos das linhas seguintes | `fsd-hooks`: "tokenize" |
+| E30 | Uma instalação do motor do `fsd-map` que falhava deixava a trava por 10 min, e os outros agentes desistiam | `fsd-tools`: "another version is reinstalled" |
+| E31 | `check-paths x` aceitava o argumento errado; `fsd-judge` ignorava o `FSD_GH` | `fsd-tools`: "check-paths", "fsd-judge" |
