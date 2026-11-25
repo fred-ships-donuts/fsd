@@ -47,6 +47,6 @@ Uma linha por tarefa; marcada no commit que a entrega. Cada etapa termina com te
 
 ## Etapa 7. Provar (R13, R14, R15)
 - [ ] T7.1 Cada executável contado na cobertura
-- [ ] T7.2 Agentes simulados no supervisor real
+- [x] T7.2 Agentes simulados no supervisor real
 - [ ] T7.3 90% em linhas, branches e funções de `team/`; piso no CI
 - [ ] T7.4 Simulação em container

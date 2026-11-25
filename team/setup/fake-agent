@@ -1,0 +1,69 @@
+#!/usr/bin/env node
+// fake-agent — um claude que "age" como os papéis do time, para os testes de integração do supervisor (0 token, sem rede). Entra pelo FSD_CLAUDE.
+// Por baixo é o stub-claude (sessões, cópias, stop). No --bg, lê o cartão do prompt e faz o trabalho do papel com os comandos de verdade do
+// time (fsd-dev, fsd-pr, fsd-arq, fsd-review, fsd-issue, fsd-entrega), num repositório git de verdade, e roda os hooks da sessão.
+// $FAKE_AGENT_DIR/plan.json: { "<papel>": ["<jeito>", …] }, um por turno; acabou a lista, "ok". Jeitos:
+//   ok · changes (a revisão pede mudança) · hang (o turno não acaba) · nodeliver (para sem entregar) · error (StopFailure) · limit (StopFailure
+//   rate_limit) · blow (estoura o contexto) · die (a sessão some) · refuse (o --bg falha) · bad (entrega inválida) · talk:<papel> (só manda
+//   recado) · wait:<papel>:<n> (registra espera) · garbage (grava lixo no próprio estado) · dirty (deixa o worktree sujo) · handoff (responde HANDOFF-OK)
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, appendFileSync, utimesSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+const SETUP = dirname(fileURLToPath(import.meta.url)), TEAM = join(SETUP, '..'), BIN = join(TEAM, 'bin'), DIR = process.env.FAKE_AGENT_DIR, a = process.argv.slice(2), role = process.env.FSD_AGENT;
+const json = (f, d) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return d; } }, put = (f, v) => writeFileSync(f, JSON.stringify(v, null, 1));
+const PLAN = join(DIR, 'plan.json'), GH = process.env.FAKE_GH_STATE, log = (m) => appendFileSync(join(DIR, 'acts'), m + '\n');
+const stub = (input) => spawnSync(join(SETUP, 'stub-claude'), a, { encoding: 'utf8', input: input ?? '', env: { ...process.env, STUB_WORKING: '1', STUB_RUN_HOOKS: '' } });
+if (!a.includes('--bg')) { const r = stub(); process.stdout.write(r.stdout); process.stderr.write(r.stderr); process.exit(r.status); }
+const plan = json(PLAN, {}), how = (plan[role] || []).shift() || 'ok'; put(PLAN, plan);
+if (how === 'refuse') { console.error('o claude não subiu'); process.exit(1); }
+const r = stub(); process.stdout.write(r.stdout); process.stderr.write(r.stderr); if (r.status !== 0) process.exit(r.status);
+const state = json(join(process.env.STUB_CLAUDE_DIR, 'state.json')), s = state.sessions.at(-1), prompt = s.prompts.at(-1);
+const tdir = join(process.env.HOME, '.claude', 'projects', 'p'); mkdirSync(tdir, { recursive: true }); const tr = join(tdir, `${s.sessionId}.jsonl`), ctx = json(join(DIR, 'ctx.json'), {})[role] || 1000;
+const say = (text, extra = {}) => appendFileSync(tr, JSON.stringify({ type: 'assistant', message: { id: 'm' + Math.random(), content: [{ type: 'text', text }], usage: { input_tokens: ctx }, ...extra } }) + '\n'); appendFileSync(tr, JSON.stringify({ type: 'user', message: { content: prompt } }) + '\n');
+const hook = (ev, more = {}) => { const h = spawnSync(join(BIN, 'fsd-session-hook'), { input: JSON.stringify({ hook_event_name: ev, session_id: s.sessionId, transcript_path: tr, prompt, ...more }), encoding: 'utf8', env: { ...process.env, FSD_TEAM: TEAM } }); try { return JSON.parse(h.stdout || 'null'); } catch { return null; } };
+const run = (c, args, { input, env } = {}) => { const x = spawnSync(join(BIN, c), args, { encoding: 'utf8', input, env: { ...process.env, ...env } }); log(`${role} ${c} ${args.slice(0, 3).join(' ')} → ${x.status}${x.status ? ' ' + (x.stdout + x.stderr).trim().split('\n').slice(0, 2).join(' / ') : ''}`); return x; };
+const git = (cwd, ...x) => spawnSync('git', ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@t', ...x], { encoding: 'utf8' }).stdout.trim();
+hook('SessionStart'); hook('UserPromptSubmit');
+const end = (ev, more) => { hook(ev, more); process.exit(0); };
+const m = /\[fsd-cartão\] ([a-z-]+) · #(\d+)[^\n]*?(?: · head ([0-9a-f]{7,40}))?$/m.exec(prompt), kind = m?.[1], n = Number(m?.[2]), items = Number(/Aceite \((\d+) itens/.exec(prompt)?.[1] || 1);
+log(`${role} turno ${kind ? `${kind} #${n}` : 'mensagem'} (${how})`);
+const ex = (k) => json(join(TEAM, 'contracts', 'examples', k, 'valid.json')), deliver = (o) => { const f = join(DIR, `e-${role}.json`); put(f, how === 'bad' ? { ...o, dod: {} } : o); return f; };
+// A entrega deste turno leva a hora do relógio simulado do supervisor, que está à frente do de verdade; as anteriores ficam como estão.
+const all = () => ['entrega-codigo', 'arquitetura', 'revisao', 'qa', 'triagem'].flatMap((d) => { const p = join(process.env.FSD_STATE, 'entregas', d); try { return readdirSync(p).map((f) => join(p, f)); } catch { return []; } }), before = new Set(all());
+const stamp = () => { const t = Number(process.env.FSD_NOW) / 1000; for (const f of all()) if (!before.has(f)) utimesSync(f, t, t); };
+const GREEN = ['build', 'test', 'paths', 'shellcheck'].map((name) => ({ workflowName: 'regression', name, status: 'COMPLETED', conclusion: 'SUCCESS' })), gh = () => json(GH), prNo = () => Number(Object.values(gh().prs).find((p) => p.state === 'OPEN' && (p.number === n || new RegExp(`Closes #${n}\\b`).test(p.body)))?.number);
+if (how.startsWith('talk:')) { run('fsd-diga', [how.slice(5), 'preciso de você', '--urgente']); stamp(); end('Stop'); }
+if (how.startsWith('wait:')) { const [, who, ref] = how.split(':'); run('fsd-espera', [who, 'a resposta', '--ref', `#${ref}`, ...(gh().prs[ref] ? ['--quando', 'merged'] : [])]); end('Stop'); }
+if (how === 'garbage') { for (const f of ['usage.json', 'cost.json', `session-state/${role}.json`, `outbox/${role}/x.json`, `leases/${role}.json`, `inbox/${role}`]) { mkdirSync(dirname(join(process.env.FSD_STATE, f)), { recursive: true }); writeFileSync(join(process.env.FSD_STATE, f), '{lixo'); } process.exit(0); }
+if (how === 'hang') process.exit(0);
+if (how === 'die') { const x = json(join(process.env.STUB_CLAUDE_DIR, 'state.json')); x.sessions.at(-1).dead = true; put(join(process.env.STUB_CLAUDE_DIR, 'state.json'), x); process.exit(0); }
+if (how === 'error') end('StopFailure', { error: 'overloaded' });
+if (how === 'limit') { spawnSync(process.execPath, [join(BIN, 'fsd-usage.mjs'), 'stop-failure'], { input: '{}', env: process.env }); end('StopFailure', { error: 'rate_limit' }); }
+if (how === 'blow') { say('', { model: '<synthetic>', content: [{ type: 'text', text: 'Prompt is too long' }] }); end('StopFailure', { error: 'invalid_request' }); }
+if (how === 'nodeliver') { for (let i = 0; i < 4; i++) if (!hook('Stop')) break; process.exit(0); }
+if (how === 'handoff' || /Encerramento pedido pelo autor|fsd-fim-do-dia/.test(prompt)) { say(how === 'handoff' ? 'Feito.\nHANDOFF-OK h-1' : 'feito'); end('Stop'); }
+if (kind === 'entrega-codigo' || kind === 'correcao') {
+  const own = Object.values(gh().prs).find((p) => p.state === 'OPEN' && (p.number === n || new RegExp(`Closes #${n}\\b`).test(p.body)));
+  if (!own) run('fsd-dev', ['start', String(n), 'tarefa', '--fix']);
+  const branch = own?.headRefName || `fix/${n}-tarefa`, dir = join(process.env.HOME, 'wt', branch.replace('/', '-'));
+  if (own?.mergeable === 'CONFLICTING') git(dir, 'merge', '-q', '--no-edit', 'origin/develop');
+  writeFileSync(join(dir, `f${n}`), String(Math.random())); git(dir, 'add', '-A'); git(dir, 'commit', '-q', '-m', `fix: tarefa (#${n})`); if (how === 'dirty') writeFileSync(join(dir, 'sobra'), 'x'); const head = git(dir, 'rev-parse', 'HEAD');
+  const e = ex('entrega-codigo'), f = deliver({ ...e, card: n, role, pr: own?.number || 1, head, branch, acceptance: Array.from({ length: items }, (_, i) => ({ ...e.acceptance[0], item: i + 1, commit: head.slice(0, 7) })) });
+  run('fsd-pr', ['open', 'fix: tarefa', '-C', dir, '--verified', '-', '--entrega', f], { input: 'rodei', env: { FAKE_GH_HEAD: head } });
+  const g = gh(), p = Object.values(g.prs).find((x) => x.headRefName === branch); if (p) { p.headRefOid = head; p.mergeable = 'MERGEABLE'; p.statusCheckRollup = GREEN; put(GH, g); }
+} else if (kind === 'arquitetura') {
+  run('fsd-arq', ['start', String(n)]); const f = deliver({ ...ex('arquitetura'), card: n, acceptance: Array.from({ length: items }, (_, i) => `item ${i + 1}`) });
+  run('fsd-arq', ['publish', String(n), '-', '--entrega', f], { input: ['What to do', 'Files', 'Contracts', 'Risks', 'Out of scope', 'Verification'].map((h) => `**${h}:** x`).join('\n') });
+} else if (kind === 'triagem') { run('fsd-issue', ['triage', String(n), '--entrega', deliver({ ...ex('triagem'), card: n })]); }
+else if (kind === 'revisao') {
+  const pr = prNo(), p = gh().prs[pr], ok = how !== 'changes', e = ex('revisao'); run('fsd-review', ['start', String(pr)]); const f = deliver({ ...e, card: n, role, pr, head: p.headRefOid, verdict: ok ? 'approve' : 'changes', findings: ok ? [] : [{ ...(e.findings?.[0] || {}), file: 'f', line: 1, severity: 'blocking', text: 'arrume' }], acceptance: Array.from({ length: items }, (_, i) => ({ ...e.acceptance[0], item: i + 1 })) });
+  let x = run('fsd-review', ['post', String(pr), ok ? 'approve' : 'changes', '-', '--entrega', f], { input: 'li tudo' });
+  if (!ok && x.status) { put(f, { ...json(f), findings: e.findings }); x = run('fsd-review', ['post', String(pr), 'changes', '-', '--entrega', f], { input: 'li tudo' }); }
+} else if (kind === 'qa') {
+  // O fsd-qa tem testes próprios (terminal, fsd-run); aqui o veredito sai pela mesma API, com a entrega do contrato.
+  const pr = prNo(), p = gh().prs[pr], ok = how !== 'changes', e = ex('qa'), f = deliver({ ...e, card: n, pr, head: p.headRefOid, verdict: ok ? 'pass' : 'fail', acceptance: Array.from({ length: items }, (_, i) => ({ ...e.acceptance[0], item: i + 1, result: ok ? 'pass' : 'fail' })) });
+  if (run('fsd-entrega', [f, '--aceite', String(items)]).status === 0) { spawnSync(process.env.FSD_GH, ['api', '-X', 'POST', `repos/x/y/pulls/${pr}/reviews`, '-f', `event=${ok ? 'APPROVE' : 'REQUEST_CHANGES'}`, '-f', `commit_id=${p.headRefOid}`, '-F', 'body=@-'], { input: 'verificado', encoding: 'utf8', env: process.env }); spawnSync(process.execPath, ['--input-type=module', '-e', `import * as L from ${JSON.stringify(join(BIN, 'fsd-lib.mjs'))}; console.log(L.afterReview(${pr}))`], { encoding: 'utf8', env: process.env }); }
+}
+stamp(); say('pronto'); for (let i = 0; i < 4; i++) if (!hook('Stop')) break;
+void existsSync;

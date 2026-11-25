@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // fake-gh — um GitHub falso em JSON para os ciclos dry dos papéis (F4.5–F4.8; 0 token, sem rede). Entra no lugar do wrapper pelo
 // FSD_GH (fsd-lib). Estado em $FAKE_GH_STATE:
+//   FAKE_GH_DOWN=<arquivo>: enquanto existir, toda chamada falha (rede fora)
 //   { issues: { "<n>": { number, title, body, state, labels: [{name}], comments: [{ author: {login}, body }] } },
 //     prs: { "<n>": { number, title, body, state, isDraft, baseRefName, headRefName, headRefOid, author: {login}, files: [...],
 //                     diff, reviews: [{ id, author: {login}, state, body, commit: {oid} }], comments: [...], statusCheckRollup: [...] } },
@@ -9,6 +10,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const F = process.env.FAKE_GH_STATE; if (!F) { console.error('fake-gh: FAKE_GH_STATE não definido'); process.exit(2); }
+if (process.env.FAKE_GH_DOWN) { try { readFileSync(process.env.FAKE_GH_DOWN); console.error('error connecting to api.github.com'); process.exit(1); } catch {} }
 const st = (() => { try { return JSON.parse(readFileSync(F, 'utf8')); } catch { return {}; } })();
 st.issues ||= {}; st.prs ||= {}; st.next ||= 100; st.calls ||= [];
 const a = process.argv.slice(2); st.calls.push(a);
@@ -49,6 +51,9 @@ if (g === 'pr') {
     if (s !== 'ALL') l = l.filter((p) => p.state === s); if (opt('--base')) l = l.filter((p) => p.baseRefName === opt('--base')); if (opt('--head')) l = l.filter((p) => p.headRefName === opt('--head'));
     out(l.slice(0, Number(opt('--limit') || 30)).map(pick));
   }
+  if (c === 'merge') { const p = prOf(a[2]); if (p.state !== 'OPEN') fail('already merged'); if (opt('--match-head-commit') && opt('--match-head-commit') !== p.headRefOid) fail('Head branch was modified');
+    p.state = 'MERGED'; p.mergedAt = new Date().toISOString(); p.mergeCommit = { oid: 'f'.repeat(40) }; for (const m of String(p.body).matchAll(/closes #(\d+)/gi)) if (st.issues[m[1]]) st.issues[m[1]].state = 'CLOSED'; out(''); }
+  if (c === 'edit') { const p = prOf(a[2]); for (const r of opts('--add-reviewer')) (p.reviewRequests ||= []).push({ login: r }); out(url('pull', p.number)); }
   if (c === 'diff') { save(); process.stdout.write(prOf(a[2]).diff || ''); process.exit(0); }
   if (c === 'comment') { const p = prOf(a[2]); (p.comments ||= []).push({ author: me(), body: bodyArg() }); out(`${url('pull', p.number)}#issuecomment-${p.comments.length}`); }
   if (c === 'create') {
@@ -77,6 +82,6 @@ if (g === 'api') {
   if ((m = /git\/refs\/heads\/(.+)$/.exec(path)) && opt('-X') === 'DELETE') { if ((st.protected || []).includes(m[1])) fail('HTTP 422: Reference cannot be deleted'); (st.deleted ||= []).push(m[1]); out(''); }
   if ((m = /pulls\/(\d+)\/comments$/.exec(path))) out(prOf(m[1]).lineComments || []);
   if ((m = /issues\/(\d+)\/comments$/.exec(path))) out((issue(m[1]).comments || []).map((x, i) => ({ id: i + 1, user: x.author, body: x.body })));
-  if ((m = /issues\/(\d+)$/.exec(path))) out({ number: Number(m[1]), updated_at: new Date().toISOString() });
+  if ((m = /issues\/(\d+)$/.exec(path))) out({ number: Number(m[1]), updated_at: (st.issues[m[1]] || st.prs[m[1]])?.updatedAt || new Date().toISOString() });
 }
 fail(`fake-gh: não emulado: ${a.join(' ')}`, 2);

@@ -70,3 +70,5 @@ Cada erro encontrado ao implementar, com o teste que o segura.
 | E24 | Módulo `.mjs` não é executável: `fsd-usage.mjs status` da máquina falharia no container | `fsd-host`: "relay: every command" |
 | E25 | Um papel mudaria o próprio limite de contexto gravando `agents.local.json` na pasta de estado dele | `fsd-local`: "in the container the local file is the root's" |
 | E26 | Caminho com espaço virava `%20` em `fsd-session.mjs` e derrubava `fsd-watch`, `fsd-stats` e `fsd-session` | `spaces.test.mjs` |
+| E27 | Logo depois do push a API ainda dá o commit antigo: o card ficava em Changes Requested e a correção era pedida de novo | `native-team`: S3, S10; `fsd-dispatch-cli`: "a correction that was sent" |
+| E28 | `fsd-merge` ignorava o `FSD_GH` e chamaria o GitHub real num teste | `native-team`: S1 |
