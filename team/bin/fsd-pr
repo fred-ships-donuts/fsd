@@ -72,7 +72,7 @@ else if (a[0] === 'reply') {
   L.ghw(['pr', 'comment', String(p.number), '--body-file', '-'], { input: L.readArgFile(a[2]) });
   L.ghw(['pr', 'edit', String(p.number), ...plan.reviewers.flatMap((r) => ['--add-reviewer', r])]);
   const b = L.board(L.STAGE.review, L.closes(p.body));
-  console.log([`PR #${p.number} respondido; revisão pedida de novo a ${plan.reviewers.join(', ')}`, b, L.noticeSummary(L.notify(plan.reviewers.map(L.agentOf), `PR #${p.number}: resposta à sua revisão, sem commit novo: fsd-pr --todo.`))].filter(Boolean).join(' | '));
+  console.log([`PR #${p.number} respondido; revisão pedida de novo a ${plan.reviewers.join(', ')}`, b, L.noticeSummary(L.notify(plan.reviewers.map(L.agentOf), `PR #${p.number}: resposta à sua revisão, sem commit novo: fsd-pr --todo.`, { wake: true }))].filter(Boolean).join(' | '));
 }
 else if (a[0] === 'open') {
   const title = a[1] && !a[1].startsWith('-') ? a[1] : ''; const dir = opt('-C') || process.cwd(); const docs = a.includes('--docs');
@@ -105,7 +105,8 @@ else if (a[0] === 'open') {
   // T3.7.3: na sessão nova o PR sai com o JSON do contrato entrega-codigo (--entrega), conferido com o card, o branch e o HEAD.
   // O número do PR o comando preenche depois de criar (sem ele no arquivo, a validação usa um provisório).
   let delivery = null;
-  if (C.sessionRunner()) {
+  // Documento sem card (Kevin, Mel): não há entrega de card para cobrar; com --entrega (a correção de um PR sem card), confere.
+  if (C.sessionRunner() && (issue || !docs || ENTREGA)) {
     const n = loadTask(L.ME)?.acceptance ?? (issue ? acceptanceOf(L.issue(issue).body || '').length || undefined : undefined);
     const r = C.requireDelivery({ kind: 'entrega-codigo', file: ENTREGA, acceptance: n, expect: { card: issue || null, role: L.ME || null, branch, head: git('rev-parse', 'HEAD') }, fill: { pr: 1 } });
     if (!r.ok) L.die(`entrega inválida: nada foi enviado.\n${r.errors.map((e) => `- ${e}`).join('\n')}`, 1);

@@ -87,13 +87,10 @@ test('claude-settings.json wires StopFailure rate_limit to fsd-usage stop-failur
 });
 
 test('fsd-restart reads $FSD_STATE/PAUSE, not team/PAUSE', () => {
-  const t = mk(); const fake = mkdtempSync(join(tmpdir(), 'bin-'));
-  writeFileSync(join(fake, 'tmux'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
-  const run = () => spawnSync(join(BIN, 'fsd-restart'), ['--dry-run'], { cwd: t.d, encoding: 'utf8',
-    env: { ...t.env, FSD_AGENT: 'stuart', TMUX_PANE: '%1', FSD_REPO: t.d, PATH: `${fake}:${process.env.PATH}` } }).stdout;
-  assert.match(run(), /reiniciaria stuart/);
+  const t = mk(); const run = () => spawnSync(join(BIN, 'fsd-restart'), ['--dry-run'], { encoding: 'utf8', env: { ...t.env, HOME: t.d, CLAUDE_CONFIG_DIR: t.d, FSD_AGENT: 'stuart' } }).stdout;
+  assert.match(run(), /pediria conversa nova para stuart \(contexto desconhecido\)/);
   writeFileSync(join(t.d, 'PAUSE'), '');
-  assert.match(run(), /PAUSE ativo/);
+  assert.match(run(), /time em PAUSE/);
 });
 
 // budgetOk do nativo: a statusline do papel grava o uso na pasta dele; o supervisor lê o mais recente entre os papéis.

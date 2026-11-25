@@ -129,7 +129,7 @@ if (L.DRY) console.log(comment); else L.ghw([kind, 'comment', String(n), '--body
 const notices = [[ans.verdict.continue.agent, `${ref} continue: ${ans.verdict.continue.instruction}`], ...ans.verdict.wait.map((x) => [x.agent, `${ref} wait: ${x.reason}`])];
 for (const [agent, text2] of notices) {
   if (agent === L.ME) { console.log(`you: ${text2.replace(`${ref} `, '')}`); continue; }
-  // Validação R28: na sessão nova o aviso vai pelo outbox do Kevin (o supervisor entrega); no tmux, pelo fsd-notify.
+  // Validação R28: na sessão nova o aviso vai pelo outbox do Kevin (o supervisor entrega).
   if (process.env.FSD_RUNNER === 'session') { const r = L.DRY ? { ok: true } : (await import('./fsd-messenger.mjs')).say({ to: agent, text: text2, urgent: true, ref }, { from: 'kevin' }); console.log(`${agent}: ${r.ok ? 'no outbox' : r.errors.join('; ')}`); continue; }
   console.log(`${agent}: ${L.noticeSummary(L.notify([agent], text2)) || 'sem entrega'}`);
 }

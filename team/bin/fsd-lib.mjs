@@ -134,20 +134,21 @@ export function board(col, nums, { quiet = true } = {}) {
   if (!r.ok && !quiet && ownersOf(col)) notify(ownersOf(col), `${nums.map((n) => '#' + n).join(',')} → ${col}`);
   return r.ok ? `${nums.map((n) => '#' + n).join(',')}→${col}` : `quadro não atualizado (${r.err.replace(/^fsd-board: /, '').slice(0, 80)})`;
 }
-// Aviso: devolve { delivered, queued } (quem recebeu na sessão, quem ficou na caixa do inbox). Use noticeSummary(r) para imprimir.
-export function notify(agents, text) {
+// Aviso de um comando: devolve { delivered, queued } (para quem saiu, para quem não saiu). Use noticeSummary(r) para imprimir. Sem wake, vai
+// junto do próximo turno do destino: a tarefa que o supervisor manda já diz o que fazer, e abrir um turno só para o aviso custaria à toa.
+export function notify(agents, text, { wake = false } = {}) {
   const res = { delivered: [], queued: [] };
   const to = [...new Set(agents.map((a) => a.replace(/^fsd-/, '')).filter((a) => AGENTS.includes(a) && a !== ME))];
   if (!to.length) return res;
   // Dry run (FSD_DRY) não entrega nem enfileira nada: passa por write(), que só imprime. Chamado direto, o fsd-notify trata o FSD_DRY sozinho.
-  const r = (DRY ? write : run)(join(BIN, 'fsd-notify'), [to.join(','), text], { allowFail: true });
+  const r = (DRY ? write : run)(join(BIN, 'fsd-notify'), [to.join(','), text, ...(wake ? [] : ['--quiet'])], { allowFail: true });
   for (const l of r.out.split('\n')) {
-    const d = l.match(/^delivered: (.+)$/); const q = l.match(/^(\S+) did not receive: queued$/);
+    const d = l.match(/^sent: (.+)$/); const q = l.match(/^(\S+) did not receive: /);
     if (d) res.delivered.push(...d[1].split(',')); else if (q) res.queued.push(q[1]);
   }
   return res;
 }
-export const noticeSummary = (r) => [r.delivered.length ? `avisados: ${r.delivered.join(',')}` : '', r.queued.length ? `na fila: ${r.queued.join(',')}` : ''].filter(Boolean).join(' | ');
+export const noticeSummary = (r) => [r.delivered.length ? `avisados: ${r.delivered.join(',')}` : '', r.queued.length ? `não avisados: ${r.queued.join(',')}` : ''].filter(Boolean).join(' | ');
 // Caixa de avisos não entregues: <estado do agente>/inbox/<agente>, uma linha JSON por aviso. Só nomes de agents.json viram caminho.
 // No time nativo a caixa fica na pasta do papel (roleStateDir), que o supervisor grava pela ACL do grupo fsd-dispatch.
 export const inboxDir = (agent) => join(agent ? roleStateDir(agent) : stateDir(), 'inbox');
@@ -322,7 +323,7 @@ export function ciState(p) {
 // 2 aprovações e CI verde → Ready to Merge (Kevin) + avisa o autor.
 export function promote(p) {
   const n = p.number; const cl = closes(p.body); const author = agentOf(p.author?.login);
-  return [board(STAGE.mergeReady, cl), noticeSummary(notify([author], `PR #${n} tem 2 aprovações e CI verde: rode fsd-merge ${n}.`))].filter(Boolean).join(' | ');
+  return [board(STAGE.mergeReady, cl), noticeSummary(notify([author], `PR #${n} tem 2 aprovações e CI verde: o supervisor mescla.`))].filter(Boolean).join(' | ');
 }
 // CI que ficou verde depois das 2 aprovações: leva o card para Ready to Merge. Devolve os PRs promovidos.
 export function promoteGreen(prs) {
@@ -349,7 +350,7 @@ export function afterReview(n) {
   }
   if (s.approvers.length >= 2) {
     const ci = ciState(p);
-    if (reviewOutcome(p) === 'hold-ci') return [`2 aprovações, CI ${ci}: o card fica onde está`, noticeSummary(notify([author], `PR #${n} tem 2 aprovações, mas o CI da regressão está ${ci}: o card só vai para ${STAGE.mergeReady} com o CI verde.`))].filter(Boolean).join(' | ');
+    if (reviewOutcome(p) === 'hold-ci') return [`2 aprovações, CI ${ci}: o card fica onde está`, noticeSummary(notify([author], `PR #${n} tem 2 aprovações, mas o CI da regressão está ${ci}: o card só vai para ${STAGE.mergeReady} com o CI verde.`, { wake: ci === 'red' }))].filter(Boolean).join(' | ');
     return promote(p);
   }
   return `aprovações ${s.approvers.length}/2`;

@@ -11,7 +11,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
-const REASON = 'Do not wait for the author. Decide with the team (Kevin: fsd-issue decide) or take the team command (team.md, "Ação negada → comando do time"), and continue.';
+const REASON = 'Do not wait for the author. Decide with the team (Kevin: fsd-issue decide) or take the team command (the denial names it), and continue.';
 const WINDOW = 30 * 60000;
 try {
   const agent = process.env.FSD_AGENT || ''; if (!agent) process.exit(0);

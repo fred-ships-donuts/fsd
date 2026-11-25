@@ -22,12 +22,12 @@ Uma linha por tarefa; marcada no commit que a entrega. Cada etapa termina com te
 - [x] T2.5 Esperas com condição
 
 ## Etapa 3. Papéis sem contradição (R8, R11)
-- [ ] T3.1 `fsd-notify`, `fsd-inbox`, `L.notify`
-- [ ] T3.2 `fsd-wait`
-- [ ] T3.3 `fsd-restart`
-- [ ] T3.4 Permissões: Kevin e Mel (docs), Kevin (revisão), Mel (issue)
-- [ ] T3.5 `fsd-qa run` (#310)
-- [ ] T3.6 Textos: guards, redirects, `team.session.md`, skills, `fsd-queue`, `fsd-pr`
+- [x] T3.1 `fsd-notify`, `fsd-inbox`, `L.notify`
+- [x] T3.2 `fsd-wait`
+- [x] T3.3 `fsd-restart`
+- [x] T3.4 Permissões: Kevin e Mel (docs), Kevin (revisão), Mel (issue)
+- [x] T3.5 `fsd-qa run` (#310)
+- [x] T3.6 Textos: guards, redirects, `team.session.md`, skills, `fsd-queue`, `fsd-pr`
 
 ## Etapa 4. Autor no controle (R9)
 - [ ] T4.1 `fsd-host`

@@ -18,7 +18,7 @@ Every PR that closes an issue goes through this script, including one that only 
    - A command with quotes, `$`, `&&`, `|`, a redirect or several lines: write it to a file with Write (e.g. `/tmp/item<k>.sh`), then `fsd-qa run <k> --file /tmp/item<k>.sh`. No heredoc: `fsd-qa` runs outside the Bash sandbox, so the guard accepts it only alone on the line: never chain it with another command.
    - An item with more than one command: repeat `fsd-qa run <k> …` with the same k.
    - After an interactive screen you may go on to the next `run`: it closes the previous one by itself.
-   - `TELA INTERATIVA` → `fsd-qa key Down`, `fsd-qa key Enter`, `fsd-qa key Escape`… until the result. Literal text: `fsd-qa key --text "<text>"`.
+   - `TELA INTERATIVA ou comando demorado` → if the command is only slow (tests, build), `fsd-qa wait` until `EXIT=n` (again if it says `AINDA RODANDO`); never send `C-c` to it. If it is a screen: `fsd-qa key Down`, `fsd-qa key Enter`, `fsd-qa key Escape`… until the result. Literal text: `fsd-qa key --text "<text>"`.
    - An item with no command ("the screen shows X") → `fsd-qa run <k> "fsd"` and check the screen.
    - A documentation item ("file X describes Y") → `fsd-qa run <k> "grep -n '<term>' <file>"` or `fsd-qa run <k> "sed -n 'A,Bp' <file>"` and check the text. It can be run: it is not a FAIL for "cannot run".
    - Do not check the donut art or the header.

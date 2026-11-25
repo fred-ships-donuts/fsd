@@ -74,7 +74,7 @@ Estados: **F** funciona como era · **M** mudou de forma, mesmo propósito · **
 | `fsd-wait any`, `todo`, `mine`, `ready`, `column`, `backlog`, `decision`, `blocked`, `deadlock` | M | mostra o que há agora e sai; quem acorda é o supervisor |
 | `fsd-wait pr <n> <cond>` | M | já cumprida: diz e sai 0; senão registra a espera com condição (1.7) e sai 0 |
 | `fsd-wait … --waiting-for` | M | registra o lease com ou sem condição |
-| `fsd-notify` | M | outbox (papel), avisos (autor); mesmas linhas de saída |
+| `fsd-notify` | M | outbox (papel), avisos (autor); `sent: a,b`; `--quiet` vai no próximo turno |
 | `fsd-inbox drain, count, valid, append` | M | `append` para colega vai pelo outbox; o resto igual |
 | `fsd-restart [--dry-run]` | M | abaixo do `restartAbove`: segue; acima: pede conversa nova ao supervisor, que aposenta sem nada só no disco |
 | `fsd-stop <papéis>`, `--all`, `--sem-handoff`, `--force` | M | pede o fechamento, espera, para e marca parado; `--religar` desfaz |
@@ -87,13 +87,13 @@ Estados: **F** funciona como era · **M** mudou de forma, mesmo propósito · **
 | `fsd-stats` | M | estado, contexto, tarefa e custo lidos do supervisor |
 | `fsd-stats consumo, painel` | F | também da máquina do autor |
 | `fsd-queue` | M | textos do nativo; igual no resto |
-| `fsd-dev start, sync` | M | Kevin e Mel: só `--docs` ou `--chore`, sem a regra de um card |
-| `fsd-review start, diff, read, post` | M | Kevin: só PR de revisor |
+| `fsd-dev start, sync` | M | Kevin e Mel: só `start - <slug> --docs` ou `--chore`, sem card |
+| `fsd-review start, diff, read, post` | M | Kevin: só PR de revisor; Bob: só PR sem issue |
 | `fsd-issue show, new, decide, triage` | M | `new` liberado à Mel |
 | `fsd-pr` e subcomandos | M | textos e avisos do nativo |
 | `fsd-arq`, `fsd-board` | M | avisos chegam |
-| `fsd-qa` e subcomandos | M | prazo do `run` configurável (#310) |
-| `fsd-merge <n>`, `--ready` | M | supervisor e autor; papel só `--check` |
+| `fsd-qa` e subcomandos | M | `fsd-qa wait` para comando demorado (#310) |
+| `fsd-merge <n>`, `--ready` | M | supervisor e autor; para papel segue negado (D2), ver `deprecated-commands.md` |
 | `fsd-judge` | F | |
 | `fsd-usage refresh, status, statusline, stop-failure` | M | `refresh` aplica o cache do time |
 | `fsd-context-guard`, `fsd-stop-guard`, `fsd-redirect-hook`, `fsd-redirects` | M | textos e avisos do nativo |

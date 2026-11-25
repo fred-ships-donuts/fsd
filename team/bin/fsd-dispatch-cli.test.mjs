@@ -599,3 +599,20 @@ test('a wait with a condition: met or impossible, it ends and the one who waits 
   // sem condição: o PR ou issue que já fechou solta a espera (#162)
   const other = { 1: issue(1) }; assert.match(wait(null, PR(20, 'mel', { state: 'MERGED' }), { issues: other }).got[0], /#20 já está fechado.*não vale mais/); assert.equal(wait(null, PR(20, 'mel'), { issues: other }).on, true); assert.equal(wait(null, null, { issues: { ...other, 20: issue(20) } }).on, true); assert.equal(wait(null, null, { issues: { ...other, 20: issue(20, { state: 'CLOSED' }) } }).on, false); assert.equal(wait(null, null).on, true);   // lista vazia não diz quem fechou
 });
+
+// ── Migração nativa, etapa 3: avisos, espera e conversa nova ──────────────────────────────────────────────────────────────────────
+test('a quiet message opens no turn and goes with the next one; with a loud one it goes along', () => {
+  const x = world(); notice(x, { id: 1, text: 'calma', quiet: true }); const r = ok(x.run(['round'])); assert.deepEqual(turns(x), []); assert.equal(x.journal().at(-1).result, '1 esperando kevin (sem pressa: vai no próximo turno)'); assert.match(r.stdout, /1 feita/);
+  notice(x, { id: 2, text: 'acorde' }); ok(x.run(['round'])); assert.match(x.stub().sessions[0].prompts[0], /calma[\s\S]*acorde/); assert.deepEqual(readdirSync(join(x.D, 'notices')), []);
+  const t = world({ board: { 5: COL.devReady }, issues: { 5: issue(5) } }); notice(t, { to: 'stuart', text: 'calma', quiet: true }); ok(t.run(['round'])); assert.match(t.stub().sessions[0].prompts[0], /entrega-codigo · #5[\s\S]*calma/);
+});
+test('fsd-restart: idle → retired with nothing left on the disk; off → the next task opens a new conversation; the request is used once', () => {
+  const ask = (x, r) => { mkdirSync(join(x.st, 'session-state'), { recursive: true }); writeFileSync(join(x.st, 'session-state', `${r}.restart`), '{}'); }; const there = (x, r) => existsSync(join(x.st, 'session-state', `${r}.restart`));
+  const x = world(); working(x, 'mel', ISO(T0)); ask(x, 'mel'); ok(x.run(['round'])); assert.equal(x.stub().sessions[0].alive, true); assert.ok(there(x, 'mel'));   // trabalhando: espera o fim do turno
+  writeFileSync(join(x.st, 'session-state', 'mel.json'), JSON.stringify({ state: 'idle' })); ok(x.run(['round'])); assert.equal(x.stub().sessions[0].alive, false); assert.equal(there(x, 'mel'), false); assert.equal(x.get('sessions.json').mel.sessionId, undefined);
+  const o = world({ board: { 5: COL.devReady }, issues: { 5: issue(5) } }); o.put('sessions.json', { stuart: { sessionId: 'velha' } }); ask(o, 'stuart'); ok(o.run(['round'])); assert.match(o.stub().sessions[0].prompts[0], /Sessão nova/); assert.equal(there(o, 'stuart'), false);
+});
+test('red CI wakes the author of the PR once per head; green, draft, or of a person, no', () => {
+  const RED = GREEN.map((c, i) => (i ? c : { ...c, conclusion: 'FAILURE' })); const x = world({ decide: 'dump', prs: { 20: PR(20, 'stuart', { statusCheckRollup: RED }), 21: PR(21, 'fred', { statusCheckRollup: RED }), 22: PR(22, 'mel', { statusCheckRollup: RED, isDraft: true }), 23: PR(23, 'mel', { statusCheckRollup: GREEN }) } });
+  ok(x.run(['round'])); ok(x.run(['round'])); assert.equal(x.inbox('stuart').length, 1); assert.match(x.inbox('stuart')[0], /CI da regressão vermelho no PR #20 \(h1\)/); assert.deepEqual(x.inbox('mel'), []); rmSync(join(x.D, 'notices'), { recursive: true }); const f = join(x.st, 'gh.json'), g = json(f); g.prs[20].headRefOid = 'h2'; writeFileSync(f, JSON.stringify(g)); ok(x.run(['round'])); assert.equal(x.inbox('stuart').length, 1);
+});

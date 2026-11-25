@@ -150,6 +150,9 @@ async function gather() {
       if (!DRY) { fs.rmSync(done, { force: true }); fs.rmSync(outF, { force: true }); } changed = true;
     }
     if (changed && !DRY) D.saveJudging(judging); }
+  // CI vermelho num PR do time que espera revisão ou merge: o autor acorda uma vez por head (ninguém mais o avisava depois da revisão).
+  if (!DRY) { const red = prs.filter((p) => p.state === 'OPEN' && !p.isDraft && p.baseRefName === 'develop' && authorOf(p) && L.ciState(p) === 'red').map((p) => ({ key: `#${p.number}`, sig: p.headRefOid, p }));
+    for (const x of L.seenNew('ci-red.json', red, false, true)) N.add({ to: authorOf(x.p), text: `CI da regressão vermelho no PR #${x.p.number} (${x.p.headRefOid.slice(0, 7)}): veja o check que falhou e corrija no mesmo branch.`, ref: `#${x.p.number}`, key: `ci:${x.p.number}`, at: now() }); }
   // Esperas com condição (SPEC 1.7) e esperas por PR ou issue que já fechou: solta o lease e acorda quem esperava.
   if (!DRY) for (const l of Le.list(now())) {
     const ref = l.cond?.pr ?? (Number(String(l.ref || '').slice(1)) || 0); if (!ref) continue;
@@ -191,6 +194,7 @@ async function gather() {
   for (const [r, s] of Object.entries(sessions)) {
     // Validação R27: o fechamento é do papel, não de uma conversa (cada turno é uma cópia com id novo).
     if (eod[r]) { if (eod[r].gaveUp) s.eodHold = true; else s.eod = true; }
+    if (existsSync(M.restartFile(r))) s.restart = true;
     if (!s.sessionId) continue;
     // Validação R11: o hook do papel grava o contexto no fim do turno, na pasta dele; o transcript na home do papel o supervisor não lê.
     const hs = M.sessionState(r); if (hs?.session_id === s.sessionId && Number(hs.ctx) > 0) { s.ctx = Number(hs.ctx); continue; }
@@ -230,7 +234,7 @@ async function exec(a, g) {
     if (a.fresh) {
       const r = spawnSync(join(BIN, 'fsd-session'), ['retire', a.to], { encoding: 'utf8', env: process.env });
       if (r.status !== 0) { if (snap) T.restore(a.to, snap); throw new Error(why(r)); }
-      const e = D.loadEod(); delete e[a.to]; D.saveEod(e); (await import('node:fs')).rmSync(Msg.eodFile(a.to), { force: true });
+      const e = D.loadEod(); delete e[a.to]; D.saveEod(e); (await import('node:fs')).rmSync(Msg.eodFile(a.to), { force: true }); fsMod.rmSync(Msg.restartFile(a.to), { force: true });
     }
     const prompt = T.turnPrompt({ action: a, issue, messages: mine, notes });
     const r = spawnSync(join(BIN, 'fsd-session'), ['turn', a.to, prompt], { encoding: 'utf8', env: process.env });
@@ -278,10 +282,10 @@ async function exec(a, g) {
     const r = spawnSync(join(BIN, 'fsd-session'), ['retire', a.to], { encoding: 'utf8', env: process.env });
     if (r.status !== 0) throw new Error(why(r));
     const e = D.loadEod(); delete e[a.to]; D.saveEod(e); const t = D.loadTasks(); delete t[a.to]; D.saveTasks(t);   // a tarefa volta para a sessão nova
-    (await import('node:fs')).rmSync(Msg.eodFile(a.to), { force: true });
+    fsMod.rmSync(Msg.eodFile(a.to), { force: true }); fsMod.rmSync(Msg.restartFile(a.to), { force: true });
     return 'aposentado';
   }
-  if (a.type === 'pull') { const r = L.board((await import('./fsd-stages.mjs')).STAGE[a.column], [a.n]); if (!r.includes('→')) throw new Error(r || 'o quadro não mudou'); return r; }
+  if (a.type === 'pull') { const { STAGE } = await import('./fsd-stages.mjs'); const r = a.column === 'devReady' ? L.board(STAGE.devReady, [a.n]) : L.board(STAGE.archReady, [a.n]); if (!r.includes('→')) throw new Error(r || 'o quadro não mudou'); return r; }
   if (a.type === 'merge') { const r = spawnSync(join(BIN, 'fsd-merge'), [String(a.n)], { encoding: 'utf8', env: { ...process.env, FSD_AGENT: 'kevin' } }); if (![0, 3].includes(r.status)) throw Object.assign(new Error(why(r)), { soft: r.status === 1 }); return r.stdout.trim(); }
   if (a.type === 'judge') {
     // Validação R28: o juiz roda como o Kevin (no container, pelo verbo judge do wrapper), com os leases do ref num arquivo que ele lê;

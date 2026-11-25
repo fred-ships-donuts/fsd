@@ -17,9 +17,9 @@ test('negação com linha na tabela: o próximo passo entrega o comando do time,
   assert.match(next(d), /fsd-pr open/);
   assert.equal(next(d), '');
 }));
-test('negação sem linha na tabela: manda avisar o Kevin com fsd-notify', withState((d) => {
+test('negação sem linha na tabela: manda avisar o Kevin com fsd-duvida fluxo', withState((d) => {
   run(d, { ...base, hook_event_name: 'PermissionDenied', tool_use_id: 't2', tool_input: { command: 'frobnicate --all' } });
-  assert.match(next(d), /fsd-notify kevin/);
+  assert.match(next(d), /fsd-duvida fluxo/);
 }));
 test('falha comum (PostToolUseFailure) não grava e não entrega nada', withState((d) => {
   const r = run(d, { ...base, hook_event_name: 'PostToolUseFailure', tool_use_id: 't3', tool_input: { command: 'git push origin x' }, error: 'network' });
@@ -33,5 +33,5 @@ test('git checkout negado na pasta principal casa com a tabela; num worktree nã
   g('-C', repo, 'worktree', 'add', '-q', '-b', 'b', wt);
   const deny = (cwd, id) => { run(d, { ...base, cwd, hook_event_name: 'PermissionDenied', tool_use_id: id, tool_input: { command: 'git checkout develop' } }); return next(d); };
   assert.match(deny(repo, 'm1'), /fsd-dev start/);
-  assert.match(deny(wt, 'w1'), /fsd-notify kevin/);
+  assert.match(deny(wt, 'w1'), /fsd-duvida fluxo/);
 }));

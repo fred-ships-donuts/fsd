@@ -19,7 +19,8 @@ export const COLUMNS = {
 // 'manual' (Kevin, fsd-board move, a interface do GitHub). Dados puros: o fsd-flow desenha o fluxo daqui e o fsd-flow.test.mjs confere
 // com o código dos comandos (coluna escrita por um comando sem aresta aqui, ou aresta cujo comando não escreve o destino, falha o npm test).
 export const TRANSITIONS = [
-  { from: 'backlog', to: 'archReady', by: 'manual' },
+  { from: 'backlog', to: 'archReady', by: 'fsd-dispatch' },
+  { from: 'backlog', to: 'devReady', by: 'fsd-dispatch' },
   { from: 'archReady', to: 'arch', by: 'fsd-arq' },
   { from: 'arch', to: 'devReady', by: 'fsd-arq' },
   { from: 'devReady', to: 'dev', by: 'fsd-dev' },
@@ -30,6 +31,8 @@ export const TRANSITIONS = [
   { from: 'review', to: 'mergeReady', by: 'fsd-review' },
   { from: 'review', to: 'mergeReady', by: 'fsd-qa' },
   { from: 'review', to: 'mergeReady', by: 'fsd-dispatch' },
+  { from: 'review', to: 'changes', by: 'fsd-dispatch' },   // conflito com a develop
+  { from: 'mergeReady', to: 'changes', by: 'fsd-dispatch' },
   { from: 'mergeReady', to: 'done', by: 'fsd-merge' },
   { from: 'any', to: 'backlog', by: 'fsd-qa' },
   { from: 'any', to: 'backlog', by: 'fsd-issue' },   // fsd-issue new cria em Backlog (ou na coluna de --to)

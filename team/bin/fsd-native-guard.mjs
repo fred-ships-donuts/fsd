@@ -52,7 +52,7 @@ const SHELL_OPS = /[;&|`<>\n]|\$\(/;
 export function qaAlone(cmd) {
   const c = String(cmd).trim();
   if (!QA.test(c)) return true;
-  return /^(?:\S*\/)?fsd-qa\s+(prep|run|key|verdict|finish|bug|clean)(\s|$)/.test(c) && !SHELL_OPS.test(c);
+  return /^(?:\S*\/)?fsd-qa\s+(prep|run|wait|key|verdict|finish|bug|clean)(\s|$)/.test(c) && !SHELL_OPS.test(c);
 }
 export function decide(input, rules) {
   if (BLOCKED_TOOLS.includes(input.tool_name)) return `${input.tool_name} não existe na sessão do time nativo: fale com o colega por fsd-diga; o supervisor acorda quem precisa.`;

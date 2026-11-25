@@ -1,7 +1,7 @@
 // fsd-notices.mjs — avisos que acordam (SPEC 1.1 da migração nativa). Do supervisor e do autor para um papel: um arquivo por aviso em
 // $FSD_STATE/dispatch/notices/<id>.json. A lista sai no formato das mensagens do outbox (com file), então o decide() os trata igual:
 // quem trabalha recebe na caixa, quem está ocioso ou desligado ganha turno, e deliver/consume apagam o arquivo.
-//   add({ to, text, from, urgent, ref, key, at })   key igual à de um aviso ainda não entregue: troca o texto, não duplica
+//   add({ to, text, from, urgent, quiet, ref, key, at })   key igual à de um aviso ainda não entregue: troca o texto, não duplica
 //   list()                                          { messages, rejected }: o ilegível ou inválido sai da fila e volta em rejected
 //   rescue(role, from)                              o que ficou na caixa de um papel que não trabalha vira aviso (senão não acordaria ninguém)
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, renameSync, unlinkSync, chmodSync } from 'node:fs';
@@ -15,10 +15,10 @@ const valid = (n) => n && typeof n === 'object' && AGENTS.includes(n.to) && type
 const files = () => { try { return readdirSync(noticesDir()).filter((f) => f.endsWith('.json')).sort(); } catch { return []; } };
 const read = (f) => { try { return JSON.parse(readFileSync(join(noticesDir(), f), 'utf8')); } catch { return null; } };
 
-export function add({ to, text, from = 'supervisor', urgent = false, ref, key, at = Date.now() }) {
+export function add({ to, text, from = 'supervisor', urgent = false, quiet = false, ref, key, at = Date.now() }) {
   // O texto antigo do supervisor marca a urgência com "[urgente] " na frente: vira o campo, que decide se religa quem está desligado.
   const m = /^\[urgente\]\s*/.exec(String(text ?? ''));
-  const n = { from, to, text: String(text ?? '').slice(m ? m[0].length : 0).slice(0, 4000), urgent: urgent || !!m, ...(ref ? { ref } : {}), ...(key ? { key } : {}), at: new Date(at).toISOString() };
+  const n = { from, to, text: String(text ?? '').slice(m ? m[0].length : 0).slice(0, 4000), urgent: urgent || !!m, ...(quiet ? { quiet: true } : {}), ...(ref ? { ref } : {}), ...(key ? { key } : {}), at: new Date(at).toISOString() };
   if (!valid(n)) return { ok: false, error: `aviso inválido para ${JSON.stringify(to)}` };
   const same = key ? files().find((f) => { const x = read(f); return x?.key === key && x?.to === to; }) : null;
   const id = same ? same.replace(/\.json$/, '') : `${at}-${randomBytes(3).toString('hex')}`;
@@ -31,7 +31,7 @@ export function list() {
   for (const f of files()) {
     const file = join(noticesDir(), f), n = read(f);
     if (!valid(n)) { rejected.push({ file, errors: ['aviso ilegível ou inválido'] }); try { unlinkSync(file); } catch {} continue; }
-    messages.push({ id: `n-${f.replace(/\.json$/, '')}`, file, from: n.from, to: n.to, text: n.text, urgent: !!n.urgent, ...(n.ref ? { ref: n.ref } : {}), trusted: true });
+    messages.push({ id: `n-${f.replace(/\.json$/, '')}`, file, from: n.from, to: n.to, text: n.text, urgent: !!n.urgent, ...(n.quiet ? { quiet: true } : {}), ...(n.ref ? { ref: n.ref } : {}), trusted: true });
   }
   return { messages, rejected };
 }

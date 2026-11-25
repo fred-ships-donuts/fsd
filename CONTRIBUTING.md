@@ -87,14 +87,16 @@ flowchart TD
   mergeReady["Ready to Merge<br/>Kevin"]
   done["Done"]
   any(["qualquer coluna"])
-  backlog -->|"manual"| archReady
+  backlog -->|"fsd-dispatch"| archReady
+  backlog -->|"fsd-dispatch"| devReady
   archReady -->|"fsd-arq"| arch
   arch -->|"fsd-arq"| devReady
   devReady -->|"fsd-dev"| dev
   dev -->|"fsd-pr"| review
   changes -->|"fsd-pr"| review
-  review -->|"fsd-review, fsd-qa"| changes
+  review -->|"fsd-review, fsd-qa, fsd-dispatch"| changes
   review -->|"fsd-review, fsd-qa, fsd-dispatch"| mergeReady
+  mergeReady -->|"fsd-dispatch"| changes
   mergeReady -->|"fsd-merge"| done
   any -->|"fsd-qa, fsd-issue"| backlog
   dev -->|"manual"| devReady

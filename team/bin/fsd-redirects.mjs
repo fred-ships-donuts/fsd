@@ -1,6 +1,6 @@
 // fsd-redirects.mjs — "ação negada → comando do time". Sem efeitos colaterais ao importar (como o fsd-stages.mjs).
-// Fonte única: team/redirects.json. Quem lê: o hook fsd-redirect-hook (redirect), o fsd-watch (authorAsks) e o bloco gerado
-// em common/team.md (table, entre os marcadores). O hook só NEGA e nomeia o comando; nunca vira um allow.
+// Fonte única: team/redirects.json. Quem lê: o hook fsd-redirect-hook (redirect), o fsd-stop-guard (authorAsks) e o bloco gerado
+// em common/redirects.md (table, entre os marcadores). O hook só NEGA e nomeia o comando; nunca vira um allow.
 //   redirect(command, ctx) → null | { id, command, reason }   command = null quando a entrada só avisa ({ say })
 //   table() → a tabela Markdown            tokenize(command) → segmentos (um por comando simples)
 //   ctx (tudo opcional): { agent, cwd, isMain(cwd), worktree(cwd), prOfBranch(cwd), issueOfBranch(cwd) }
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SOURCE = join(HERE, '..', 'redirects.json');
-const TEAM_MD = join(HERE, '..', 'common', 'team.md');
+const TEAM_MD = process.env.FSD_REDIRECTS_MD || join(HERE, '..', 'common', 'redirects.md');
 const FIXTURES = join(HERE, '..', 'docs', 'redirect-fixtures.tsv');
 export const START = '<!-- redirects:start -->';
 export const END = '<!-- redirects:end -->';
@@ -83,18 +83,15 @@ function peel(toks) {
 
 // Opções globais antes do subcomando: git -C <dir> / -c k=v / --no-pager…, gh -R <repo>. Devolve { args, cwd }.
 function globals(program, args, cwd) {
-  const a = args.slice(); let at = cwd, sock = false;
+  const a = args.slice(); let at = cwd;
   for (;;) {
     const x = a[0];
     if (program === 'git' && x === '-C' && a.length > 1) { at = resolve(at, a[1]); a.splice(0, 2); continue; }
     if (program === 'git' && x === '-c' && a.length > 1) { a.splice(0, 2); continue; }
     if (program === 'git' && /^(--no-pager|--paginate|-P|--no-replace-objects|--literal-pathspecs)$/.test(x || '')) { a.shift(); continue; }
     if (program === 'git' && /^--(git-dir|work-tree|namespace)=/.test(x || '')) { a.shift(); continue; }
-    if (program === 'tmux' && /^-([2CDluvVN]+|CC)$/.test(x || '')) { a.shift(); continue; }   // flags sem valor (-u, -2, -CC…): não são subcomando
-    if (program === 'tmux' && /^-[fcT]$/.test(x || '') && a.length > 1) { a.splice(0, 2); continue; }   // -f/-c/-T <valor>: não é subcomando
-    if (program === 'tmux' && /^-[LS]$/.test(x || '') && a.length > 1) { a.splice(0, 2); sock = true; continue; }   // -L/-S <socket>: sai o valor; fica a marca '-L' no fim (skipIfAny)
     if (program === 'gh' && /^(-R|--repo)$/.test(x || '') && a.length > 1) { a.splice(0, 2); continue; }
-    return { args: sock ? a.concat('-L') : a, cwd: at };
+    return { args: a, cwd: at };
   }
 }
 
@@ -142,7 +139,7 @@ export function redirect(command, ctx = {}, config = load()) {
 
 // Texto de uma entrada pelo id, só da tabela (sem o comando negado): <n>/<worktree> ficam literais. null se o id não existe.
 export function reasonOf(id, agent = '', config = load()) {
-  if (id === '_unmatched') return 'Blocked: this action is denied for agents. Do not ask the author: tell Kevin with `fsd-notify kevin "<what you need>"`.';
+  if (id === '_unmatched') return 'Blocked: this action is denied for agents. Do not ask the author: tell Kevin with `fsd-duvida fluxo "<what you need>"`.';
   const e = config.redirects.find((x) => x.id === id); if (!e) return null;
   const d = e.do?.[agent] !== undefined ? e.do[agent] : e.do?.default;
   const why = e.why || 'this action is blocked for agents';
@@ -150,7 +147,7 @@ export function reasonOf(id, agent = '', config = load()) {
   return cmd ? `Blocked: ${why}. Use: ${cmd}. Do not ask the author.` : `Blocked: ${why}. ${say ? say + ' ' : ''}Do not ask the author.`;
 }
 
-// ── Tabela (bloco gerado em common/team.md) ──────────────────────────────────
+// ── Tabela (bloco gerado em common/redirects.md) ──────────────────────────────────
 const cell = (d) => {
   const one = (v) => (typeof v === 'string' ? `\`${v.replace(/\|/g, '\\|')}\`` : v?.say ? v.say.replace(/\|/g, '\\|') : '—');
   const { default: def, ...by } = d || {};
@@ -191,14 +188,14 @@ export function main(argv) {
   if (flag === '--write' || flag === '--check') {
     if (!existsSync(TEAM_MD)) { console.log(`fsd-redirects: ${TEAM_MD} não existe`); return 2; }
     const md = readFileSync(TEAM_MD, 'utf8'); const at = readBlock(md);
-    if (!at) { console.log(`fsd-redirects: marcadores ${START} … ${END} não encontrados em common/team.md`); return 2; }
+    if (!at) { console.log(`fsd-redirects: marcadores ${START} … ${END} não encontrados em common/redirects.md`); return 2; }
     const next = md.slice(0, at[0]) + block() + md.slice(at[1]);
     if (flag === '--check') {
-      if (next !== md) { console.log('fsd-redirects: a tabela de common/team.md está velha: fsd-redirects --write'); return 1; }
-      console.log('fsd-redirects: tabela de common/team.md em dia'); return 0;
+      if (next !== md) { console.log('fsd-redirects: a tabela de common/redirects.md está velha: fsd-redirects --write'); return 1; }
+      console.log('fsd-redirects: tabela de common/redirects.md em dia'); return 0;
     }
     if (next !== md) writeFileSync(TEAM_MD, next);
-    console.log(next !== md ? 'fsd-redirects: tabela de common/team.md atualizada' : 'fsd-redirects: tabela de common/team.md já estava em dia'); return 0;
+    console.log(next !== md ? 'fsd-redirects: tabela de common/redirects.md atualizada' : 'fsd-redirects: tabela de common/redirects.md já estava em dia'); return 0;
   }
   console.log('uso: fsd-redirects --test [arquivo] | --write | --check | --table'); return 2;
 }

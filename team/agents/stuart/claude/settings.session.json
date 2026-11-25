@@ -35,8 +35,6 @@
       "ListAgents",
       "SendMessage",
       "Bash(fsd-merge*)",
-      "Bash(fsd-restart*)",
-      "Bash(fsd-wait*)",
       "Bash(tmux send-keys*)",
       "Bash(sudo*)",
       "Bash(fsd-review post*)",

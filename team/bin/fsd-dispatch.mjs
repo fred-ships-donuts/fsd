@@ -11,7 +11,7 @@
 //   readyMin,                               quantos cards manter em cada fila Ready, puxados do Backlog (0 = não puxa)
 //   cards[].author  papel do autor do PR (null = gente, undefined = sem PR) · .reviewers  quem revisa · .noCard  PR sem card (n = o PR) · .conflict
 //   cards: (na ordem do quadro) [{ n, column, size?: 'S'|'M'|'L', held?, blocked?, unsized?, pr?, head?, reviewedBy?: [papel] }]   column = chave de COLUMNS; unsized = sem size:
-//   messages: [{ id, from, to, text, urgent? }]                           o que está no outbox, ainda não entregue
+//   messages: [{ id, from, to, text, urgent?, quiet? }]                   o que está no outbox, ainda não entregue; quiet não abre turno
 //   deadlocks: [{ ref, key }]                                              de findDeadlocks (fsd-lib), sem juiz ainda
 //   cooling: { <papel>: <até> }           o turno dele vem falhando (fsd-failures): sem turno até lá, e sem ocupar a vez dos outros
 //   heldTasks: [key]                        tarefa que travou vezes demais: ninguém a recebe até o card mudar
@@ -66,7 +66,7 @@ export function decide(state) {
   const out = [];
   const frozen = s.paused || !s.budgetOk;
   const sess = (r) => s.sessions[r] || { state: 'off' };
-  const fresh = (se) => (s.endOfDayAt && se.state === 'off' && (se.ctx || 0) >= s.endOfDayAt ? { fresh: true } : {});
+  const fresh = (se) => (se.state === 'off' && (se.restart || (s.endOfDayAt && (se.ctx || 0) >= s.endOfDayAt)) ? { fresh: true } : {});
   let busy = Object.values(s.sessions).filter((x) => x.state === 'working').length;
   const turned = new Set();
   const pendingFor = (r) => s.messages.filter((m) => m.to === r);
@@ -78,12 +78,14 @@ export function decide(state) {
   }
   // 0. Fim do dia (T3.4.2, D12): sessão ociosa com contexto ≥ endOfDayAt recebe o pedido de fechamento (vale até sob PAUSE: é
   //    fechar, não começar); depois de pedido (eod) e com a sessão ociosa de novo, o supervisor a aposenta (retire, 0 token).
-  if (s.endOfDayAt) for (const r of Object.keys(s.sessions).sort()) {
+  //    sessions[r].restart = o papel pediu conversa nova (fsd-restart): ocioso, aposenta; desligado, o próximo turno já abre outra.
+  for (const r of Object.keys(s.sessions).sort()) {
     const se = s.sessions[r];
     if (s.cooling[r]) continue;
     if (se.eodHold) continue;   // validação R27: o fechamento já foi pedido 3 vezes e o Kevin avisado; o papel segue trabalhando
-    if (se.state === 'idle' && se.eod) { out.push({ type: 'retire', to: r, ...(se.id ? { id: se.id } : {}) }); turned.add(r); continue; }
-    if (se.state === 'idle' && !se.eod && (se.ctx || 0) >= s.endOfDayAt) { out.push({ type: 'endofday', to: r, ...(se.id ? { id: se.id } : {}) }); turned.add(r); busy++; }
+    if (!s.endOfDayAt && !se.restart) continue;
+    if (se.state === 'idle' && (se.eod || se.restart)) { out.push({ type: 'retire', to: r, ...(se.id ? { id: se.id } : {}) }); turned.add(r); continue; }
+    if (se.state === 'idle' && s.endOfDayAt && (se.ctx || 0) >= s.endOfDayAt) { out.push({ type: 'endofday', to: r, ...(se.id ? { id: se.id } : {}) }); turned.add(r); busy++; }
   }
   // 1. Mensagens para quem está trabalhando: caixa, a qualquer hora (até sob PAUSE: o agente está fechando o trabalho).
   for (const r of [...new Set(s.messages.map((m) => m.to))].sort()) {
@@ -117,6 +119,7 @@ export function decide(state) {
     const se = sess(r); if (se.state === 'working' || turned.has(r)) continue;
     const list = pendingFor(r), ids = list.map((m) => m.id), urgent = list.some((m) => m.urgent);
     const wantsTurn = se.state === 'idle' || s.offline === 'wake' || (s.offline === 'byUrgency' && urgent);
+    if (list.every((m) => m.quiet)) { out.push({ type: 'hold', to: r, ids, why: 'sem pressa: vai no próximo turno' }); continue; }
     if (s.cooling[r]) { out.push({ type: 'hold', to: r, ids, why: 'o turno dele vem falhando: espera a próxima tentativa' }); continue; }
     if (!wantsTurn) { out.push({ type: 'hold', to: r, ids, why: 'desligado: entrega no próximo turno (SessionStart)' }); continue; }
     if (frozen) { out.push({ type: 'hold', to: r, ids, why: 'PAUSE ou orçamento' }); continue; }

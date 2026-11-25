@@ -35,14 +35,10 @@
       "ListAgents",
       "SendMessage",
       "Bash(fsd-merge*)",
-      "Bash(fsd-restart*)",
-      "Bash(fsd-wait*)",
       "Bash(tmux send-keys*)",
       "Bash(sudo*)",
       "Bash(fsd-qa*)",
       "Bash(fsd-issue decide*)",
-      "Bash(fsd-issue new*)",
-      "Bash(fsd-dev start*)",
       "Edit(//srv/fsd/repo/**)",
       "Write(//srv/fsd/repo/**)"
     ]

@@ -40,6 +40,9 @@
   "urgent": {
    "type": "boolean"
   },
+  "quiet": {
+   "type": "boolean"
+  },
   "ref": {
    "type": "string",
    "pattern": "^#[0-9]+$"

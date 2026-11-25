@@ -18,7 +18,7 @@ import { usageConfig, readCache, over, kick } from './fsd-usage.mjs';
 import { reviveWatcher } from './fsd-revive.mjs';
 
 // ── Mensagens (editar aqui). {used} {limit} {calls} {cost} {heavy} ──
-const HANDOFF = 'WIP no GitHub, memory_handoff_begin (feito, falta, branch/worktree, próximo passo) e fsd-restart';
+const HANDOFF = 'WIP no GitHub, commit e push, memory_handoff_begin (feito, falta, branch/worktree, próximo passo), fsd-restart (pede a conversa nova) e termine o turno';
 const MSG = {
   urgent: `**🔴 [prioridade alta] Contexto {used}/{limit}, restam ~{calls} chamadas (~{cost} cada{heavy}). Finalize urgentemente, o quanto antes, o processo vigente e faça handoff: ${HANDOFF}. Vale no meio da tarefa.**`,
   medium: `🟡 [prioridade média] Contexto {used}/{limit}, restam ~{calls} chamadas (~{cost} cada{heavy}). Finalize o processo vigente e faça handoff: ${HANDOFF}. Vale no meio da tarefa.`,
@@ -38,7 +38,7 @@ const FREE = { urgent: C.urgentFree, medium: C.mediumFree };
 // Uso da conta (#193): lê o cache; se velho, um refresh destacado (sem token). Config ou cache ruins nunca derrubam o hook.
 let USAGE = null;
 try { const uc = usageConfig(), cache = readCache(); kick(cache, uc); USAGE = over(cache, uc.stopPct); } catch {}
-const USAGE_MSG = () => `**🚨🚨 USO DA CONTA DO TIME EM ${Math.round(USAGE.pct)}% (janela ${USAGE.window === 'five_hour' ? '5h' : 'semanal'}). PARE DE ENROLAR. Termine AGORA o que está em mãos até o fim: commit, push, PR sem conflito, revisão publicada. NÃO comece trabalho novo (nada de fsd-dev start, fsd-review start, fsd-qa prep, Monitor). Depois: memory_handoff_begin e fsd-restart. Sem desculpa, sem pergunta, SEM DEMORA.**`;
+const USAGE_MSG = () => `**🚨🚨 USO DA CONTA DO TIME EM ${Math.round(USAGE.pct)}% (janela ${USAGE.window === 'five_hour' ? '5h' : 'semanal'}). PARE DE ENROLAR. Termine AGORA o que está em mãos até o fim: commit, push, PR sem conflito, revisão publicada. NÃO comece trabalho novo (nada de fsd-dev start, fsd-review start, fsd-qa prep). Depois: memory_handoff_begin e termine o turno. Sem desculpa, sem pergunta, SEM DEMORA.**`;
 const WINDOW = 20, RECENT = 3, MIN_COST = 1000;
 
 let input = {}; try { input = JSON.parse(readStdin() || '{}'); } catch { process.exit(0); }
@@ -67,7 +67,7 @@ if (PRINT) {
 if (input.hook_event_name === 'PreToolUse') {
   const above = C.restartAbove;
   if (USAGE && !wrapUpAllowed(input.tool_name, input.tool_input) && (input.tool_name === 'Monitor' || (input.tool_name === 'Bash' && /(^|[\s;&|])(fsd-dev\s+start|fsd-review\s+start|fsd-qa\s+prep)(\s|$)/.test(String(input.tool_input?.command || ''))))) {
-    console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: `Uso da conta em ${Math.round(USAGE.pct)}%: nada de trabalho novo. Termine o que está aberto (commit, push, PR, revisão), memory_handoff_begin e fsd-restart.` } }));
+    console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: `Uso da conta em ${Math.round(USAGE.pct)}%: nada de trabalho novo. Termine o que está aberto (commit, push, PR, revisão), memory_handoff_begin e termine o turno.` } }));
     process.exit(0);
   }
   // Acima de restartAbove só passa o conjunto de fechamento (#193); o Monitor tem a razão própria, abaixo.

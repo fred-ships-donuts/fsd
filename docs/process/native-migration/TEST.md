@@ -55,3 +55,9 @@ Cada erro encontrado ao implementar, com o teste que o segura.
 | E9 | `UNKNOWN` do GitHub no meio do recálculo alternava a chave da tarefa e duplicaria a correção | `fsd-triggers`: "stickyConflicts"; `fsd-dispatch-cli`: "while GitHub computes" |
 | E10 | A correção de um PR da Mel contava como card do Stuart e segurava o card novo dele | `fsd-dispatch-cli`: "a correction of Mel does not hold" |
 | E11 | Uma falha no meio dos gatilhos engoliria o pedido de decisão | `fsd-dispatch-cli`: "blocked solved and decision asked" |
+| E12 | `fsd-wait any` do Kevin mostrava as reservadas (#39): `backlog` é caso e nome de coluna, e valia a coluna | `fsd-wait`: "any: what matters to each role" |
+| E13 | Comandos rodados pelo supervisor como Kevin gravariam no outbox do Kevin com outro dono, e o aviso seria recusado | `fsd-notify`: "from the author and from the supervisor" |
+| E14 | Avisos de comando passariam a abrir um turno pago cada um | `fsd-dispatch-cli`: "a quiet message opens no turn" |
+| E15 | CI vermelho depois da revisão não avisava ninguém | `fsd-dispatch-cli`: "red CI wakes the author" |
+| E16 | Um branch de documento do Kevin com card moveria o card e daria a tarefa ao Stuart | `native-roles`: "Kevin and Mel open only a documents branch" |
+| E17 | Um teste lia o transcript real da máquina (`~/.claude`) | `fsd-usage`: "fsd-restart reads $FSD_STATE/PAUSE" |

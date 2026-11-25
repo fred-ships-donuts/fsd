@@ -3,6 +3,7 @@
 // fsd-qa prep <n>                     issue, aceite numerado, worktree, build e tmux 80x24 (HOME temporário, alias fsd); card → In Review (Mel, Bob)
 // fsd-qa run <k> "<comando>" | run <k> --file <f> | run <k> - <<'X' …   roda no item k (repita o mesmo k para mais comandos), espera o fim, mostra a saída + EXIT=n
 //                                     (o EXIT sai sozinho: comando com $? é recusado, porque pegaria o código do comando errado)
+// fsd-qa wait [segundos]              espera o item atual terminar (padrão 300, até 570) e mostra a saída + EXIT=n: comando demorado, não tela
 // fsd-qa key [--text] <tecla…>        teclas (Down, Enter, Escape, C-c…) ou texto literal (--text) no item atual; mostra a tela
 // fsd-qa verdict <k> PASS|FAIL "<esperado>"   |   fsd-qa verdict --all-pass   (marca PASS os itens rodados sem veredito)
 //                                     1º FAIL de um item rodado não vale ainda: guarda a tentativa e pede o item de novo, do zero.
@@ -118,7 +119,14 @@ if (cmd === 'prep') {
   for (let t = 0; t < 50; t++) { sleep(300); vis = after(pane(false, target)); if (SESSION) { code = fileExit(s.exitFile) ?? deadExit(target); if (code !== null) break; } else { const m = vis.match(/__EXIT=(\d+)/); if (m) { code = Number(m[1]); break; } } }
   const all = tidy(code === null ? vis : after(pane(true, target))); const lines = all.split('\n'); const shown = lines.length > 40 ? `(+${lines.length - 40} linhas acima)\n` + lines.slice(-40).join('\n') : all;
   const r = row(s, k - 1); r.cmd = r.cmd ? `${r.cmd} ; ${c}` : c; r.screen = all.slice(-3000); r.exit = code; r.verdict = null; s.cur = k; L.saveState(SF, s);
-  console.log(`${note}[item ${k}] ${shown || '(sem saída)'}\n${code === null ? 'TELA INTERATIVA (sem fim em 15s): fsd-qa key …' : 'EXIT=' + code}`);
+  console.log(`${note}[item ${k}] ${shown || '(sem saída)'}\n${code === null ? 'TELA INTERATIVA ou comando demorado (sem fim em 15s): tela → fsd-qa key …; comando → fsd-qa wait (nunca C-c)' : 'EXIT=' + code}`);
+} else if (cmd === 'wait') {
+  const s = need(); const sec = a[0] === undefined ? 300 : Number(a[0]); if (!(sec > 0 && sec <= 570) || a.length > 1) L.die('uso: fsd-qa wait [segundos até 570]', 2);
+  const r = s.cur && s.rows[s.cur - 1]; if (!r) L.die('nenhum item rodado: fsd-qa run <k> "…"', 1); if (r.exit !== null) L.die(`o item ${s.cur} já terminou: EXIT=${r.exit}`, 0);
+  const target = SESSION ? winOf(s) : T; let code = null;
+  for (const end = Date.now() + sec * 1000; code === null && Date.now() < end; ) { code = SESSION ? fileExit(s.exitFile) ?? deadExit(target) : Number(after(pane(true, target)).match(/__EXIT=(\d+)/)?.[1] ?? NaN); if (Number.isNaN(code)) code = null; if (code === null) sleep(500); }
+  const all = tidy(after(pane(true, target))); r.screen = all.slice(-3000); r.exit = code; L.saveState(SF, s);
+  console.log(`[item ${s.cur}] ${all.split('\n').slice(-40).join('\n') || '(sem saída)'}\n${code === null ? `AINDA RODANDO depois de ${sec}s: fsd-qa wait de novo` : 'EXIT=' + code}`);
 } else if (cmd === 'key') {
   const s = need(); const lit = a[0] === '--text'; const keys = lit ? a.slice(1) : a; if (!keys.length) L.die('uso: fsd-qa key [--text] <tecla…>', 2);
   // Validação R16: na sessão nova as teclas só vão para o programa do item, vivo; terminado, não há terminal para digitar.
@@ -173,4 +181,4 @@ if (cmd === 'prep') {
   const url = L.ghw(['issue', 'create', '--title', title, '--label', 'bug,area:cli,size:S', '--body-file', '-'], { input: body });
   console.log([`bug ${url}`, L.board(L.STAGE.backlog, [Number(url.split('/').pop())]), L.noticeSummary(L.notify(['kevin'], `Bug aberto na verificação do PR #${s.n}: ${url}`))].filter(Boolean).join(' | '));
 } else if (cmd === 'clean') { clean(L.state(SF)); rmSync(Q, { recursive: true, force: true }); console.log('limpo');
-} else L.die('uso: fsd-qa prep <n> | run <k> "<cmd>" | run <k> --file <f> | key [--text] <tecla…> | verdict <k> PASS|FAIL "<esperado>" | verdict --all-pass | finish | bug "<título>" "<esperado>" [k] | clean', 2);
+} else L.die('uso: fsd-qa prep <n> | run <k> "<cmd>" | run <k> --file <f> | wait [s] | key [--text] <tecla…> | verdict <k> PASS|FAIL "<esperado>" | verdict --all-pass | finish | bug "<título>" "<esperado>" [k] | clean', 2);

@@ -30,7 +30,7 @@ Every issue has `size:`. **S**: What + Acceptance only, straight to Ready for De
 
 ## Spec changes
 
-A decision that changes the design updates the spec (`docs/spec/`) through a PR with its own issue: `fsd-issue new "docs: SPEC §x — <decision>" --area process --size S`, acceptance "SPEC §x says …"; `fsd-dev start <n> --docs`, edit in the worktree, commit, `fsd-pr open "<title>" -C <worktree> --docs`. Never on the feature's issue: its `Closes` would close the feature too early.
+A decision that changes the design updates the spec (`docs/spec/`) through its own PR, without a card: `fsd-dev start - <slug> --docs`, edit in the worktree, commit, `fsd-pr open "<title>" -C <worktree> --docs`. Mel and Bob review it and the supervisor merges it. Never with `Closes` of the feature's issue: it would close the feature too early.
 
 ## Moving
 

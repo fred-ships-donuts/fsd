@@ -21,8 +21,9 @@ import { ctxOf } from './fsd-eod.mjs';
 export const outboxDir = (role) => (role ? join(roleStateDir(role), 'outbox', role) : join(stateDir(), 'outbox'));
 const atomic = (f, data) => { const tmp = `${f}.${process.pid}.tmp`; writeFileSync(tmp, data, { mode: shareMode(0o600) }); renameSync(tmp, f); };
 
-export function say({ to, text, urgent = false, ref }, { from }) {
-  const m = { kind: 'mensagem', from, to, text, urgent: !!urgent, ...(ref ? { ref } : {}) };
+// quiet: não abre turno; vai junto do próximo (avisos dos comandos, que o supervisor já cobre com a tarefa).
+export function say({ to, text, urgent = false, quiet = false, ref }, { from }) {
+  const m = { kind: 'mensagem', from, to, text, urgent: !!urgent, ...(quiet ? { quiet: true } : {}), ...(ref ? { ref } : {}) };
   const { errors } = checkDelivery(m);
   if (!AGENTS.includes(from)) errors.push(`$.from: ${JSON.stringify(from)} não é um agente (FSD_AGENT)`);
   if (from === to) errors.push('$.to: mensagem para si mesmo');
@@ -57,7 +58,7 @@ export function collect({ uidToRole = defaultUidToRole() } = {}) {
       const errors = from ? checkDelivery(m).errors : [`remetente desconhecido (uid ${st.uid})`];
       if (from && m.to === from) errors.push('$.to: mensagem para si mesmo');
       if (errors.length) { rejected.push({ file, from, errors }); continue; }
-      messages.push({ id: f.replace(/\.json$/, ''), file, from, to: m.to, text: m.text, urgent: !!m.urgent, ...(m.ref ? { ref: m.ref } : {}), trusted: !!uidToRole });
+      messages.push({ id: f.replace(/\.json$/, ''), file, from, to: m.to, text: m.text, urgent: !!m.urgent, ...(m.quiet ? { quiet: true } : {}), ...(m.ref ? { ref: m.ref } : {}), trusted: !!uidToRole });
     }
   }
   return { messages, rejected };
@@ -105,6 +106,8 @@ export function stopChain(input, { run = (g) => spawnSync(join(BIN, g), { input:
   return null;
 }
 // Validação R26: o turno do fim do dia (o supervisor marca <estado do papel>/session-state/<papel>.eod) termina sem a entrega.
+// Pedido de conversa nova (fsd-restart).
+export const restartFile = (agent) => join(roleStateDir(agent), 'session-state', `${agent}.restart`);
 export const eodFile = (agent) => join(roleStateDir(agent), 'session-state', `${agent}.eod`);
 export function hasDelivery(task, agent) {
   const d = join(agent ? roleStateDir(agent) : stateDir(), 'entregas', task.contract);

@@ -5,6 +5,7 @@
 //                                       se o agente já tem outro em Developing ou Changes Requested; PR em In Review sem mudança pedida não conta.
 // fsd-dev start - <slug> [--fix|--docs|--chore]     sem tarefa: worktree <tipo>/<slug>, sem issue nem quadro.
 // fsd-dev sync -C <worktree>             git pull da develop no branch (merge comum): "ok" ou "conflito: <arquivos>"
+// Na sessão nativa, Kevin e Mel: só fsd-dev start - <slug> --docs|--chore.
 // Nunca troque de branch na pasta principal: cada trabalho vive no seu worktree em .claude/worktrees/.
 import * as L from './fsd-lib.mjs';
 import { markSet } from './fsd-mark.mjs';
@@ -16,6 +17,8 @@ const slugify = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().
 if (cmd === 'start') {
   const task = n !== '-';
   if (task && !/^\d+$/.test(n || '')) L.die('uso: fsd-dev start <n> [slug] [--fix|--docs|--chore] (com tarefa) | fsd-dev start - <slug> [--fix|--docs|--chore] (sem tarefa)', 2);
+  // Kevin e Mel abrem branch só para documento: sem card (o PR é revisado pelo número), para o supervisor não mandar a tarefa ao Stuart.
+  if (process.env.FSD_RUNNER === 'session' && L.AGENTS.includes(L.ME) && !L.WHO[L.STAGE.dev].includes(L.ME) && (task || !(a.includes('--docs') || a.includes('--chore')))) L.die(`fsd-dev: ${L.ME} só abre branch de documento, sem card: fsd-dev start - <slug> --docs|--chore`, 1);
   const i = task ? L.issue(n) : null;
   const raw = a[2] && !a[2].startsWith('-') ? a[2] : task ? i.title.replace(new RegExp(`^(F-\\w+:?|(${L.BRANCH_TYPES.join('|')})(\\([^)]*\\))?!?:)\\s*`, 'i'), '') : '';
   const slug = slugify(raw); if (!slug) L.die(`faltou o slug: fsd-dev start ${task ? n : '-'} <slug>`, 2);

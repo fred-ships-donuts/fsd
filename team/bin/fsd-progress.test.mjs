@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -53,21 +53,21 @@ test('buildCards takes the latest of board, issue, PR and last commit', () => {
   assert.equal(cards[0].blocked, true);
 });
 
-// CLI: estado isolado, fixture no lugar da leitura, fsd-notify de verdade (sem sessão tmux → cai na caixa de entrada do Kevin).
+// CLI: estado isolado, fixture no lugar da leitura; o aviso vai para a fila que acorda o Kevin (fsd-notices).
 function run(args, fx, dir, extra = {}) {
   const f = join(dir, 'fx.json'); writeFileSync(f, JSON.stringify(fx));
-  return spawnSync(join(BIN, 'fsd-progress'), [...args, '--fixture', f], { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: dir, FSD_STATE: dir, FSD_AGENT: 'kevin', FSD_TMUX_SOCKET: 'fsd-progress-test-none', ...extra } });
+  return spawnSync(join(BIN, 'fsd-progress'), [...args, '--fixture', f], { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: dir, FSD_STATE: dir, FSD_AGENT: 'kevin', ...extra } });
 }
-const inbox = (dir) => (existsSync(join(dir, 'inbox/kevin')) ? readFileSync(join(dir, 'inbox/kevin'), 'utf8').trim().split('\n') : []);
+const inbox = (dir) => { const d = join(dir, 'dispatch', 'notices'); return existsSync(d) ? readdirSync(d).map((f) => readFileSync(join(d, f), 'utf8')) : []; };
 
-test('CLI: stalled card → one line in Kevin\'s inbox from "vigia"; recent movement → none; repeat → none', () => {
+test('CLI: stalled card → one notice to Kevin; recent movement → none; repeat → none', () => {
   const dir = mkdtempSync(join(tmpdir(), 'prog-'));
   const stale = { now: new Date(NOW).toISOString(), cards: [card(9, 'Ready for Development (Stuart)', 45)] };
   const r1 = run(['--now'], stale, dir);
   assert.equal(r1.status, 0, r1.stderr);
   assert.match(r1.stdout, /parado: #9 em Ready for Development há 45 min, dono: stuart/);
   const lines = inbox(dir); assert.equal(lines.length, 1);
-  assert.equal(JSON.parse(lines[0]).from, 'vigia');
+  assert.equal(JSON.parse(lines[0]).from, 'supervisor');
   run(['--now'], stale, dir); assert.equal(inbox(dir).length, 1);
   const dir2 = mkdtempSync(join(tmpdir(), 'prog-'));
   run(['--now'], { now: stale.now, cards: [card(9, 'Ready for Development (Stuart)', 3)] }, dir2); assert.equal(inbox(dir2).length, 0);
