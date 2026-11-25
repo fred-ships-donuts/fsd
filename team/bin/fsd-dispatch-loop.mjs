@@ -37,6 +37,8 @@ export const loadStuck = () => read('stuck.json', {});
 export const saveStuck = (v) => write('stuck.json', v);
 export const loadVigil = () => read('vigil.json', {});
 export const saveVigil = (v) => write('vigil.json', v);
+export const loadConflicts = () => read('conflicts.json', {});
+export const saveConflicts = (v) => write('conflicts.json', v);
 export const loadAlerts = () => read('alerts.json', {});
 export const saveAlerts = (v) => write('alerts.json', v);
 // A tarefa retida volta a valer quando o card muda de coluna ou de head, ou some do quadro.

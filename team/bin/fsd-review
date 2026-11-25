@@ -45,7 +45,7 @@ if (cmd === 'start') {
   if (kind !== 'comment') {
   // T3.7.3: na sessão nova a revisao sai com o JSON do contrato (--entrega), conferido com o que este comando entrega.
   var delivery = null;
-  if (C.sessionRunner()) { const r = C.requireDelivery({ kind: 'revisao', file: ENTREGA, acceptance: loadTask(L.ME)?.acceptance ?? undefined, expect: { pr: Number(n), head: st.sha, verdict: kind === 'approve' ? 'approve' : 'changes' } });
+  if (C.sessionRunner()) { const r = C.requireDelivery({ kind: 'revisao', file: ENTREGA, acceptance: loadTask(L.ME)?.acceptance ?? undefined, expect: { pr: Number(n), head: st.sha, verdict: kind === 'approve' ? 'approve' : 'changes', role: L.ME || null } });
     if (!r.ok) L.die(`entrega inválida: nada foi publicado.\n${r.errors.map((e) => `- ${e}`).join('\n')}`, 1); delivery = r.data; }
   }
   L.ghw(['api', '-X', 'POST', `repos/{owner}/{repo}/pulls/${n}/reviews`, '-f', `event=${ev}`, '-f', `commit_id=${st.sha}`, '-F', 'body=@-'], { input: body });

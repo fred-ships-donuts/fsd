@@ -24,7 +24,7 @@ export function acceptanceOf(body) {
 }
 export function taskCard({ task, issue, notes = [] }) {
   const contract = CONTRACT_OF[task.kind] || task.kind;
-  const items = acceptanceOf(issue.body);
+  const items = task.acceptance || acceptanceOf(issue.body);
   let dod = []; try { dod = loadSchema(contract)['x-dod'] || []; } catch {}
   const lines = [
     `[fsd-cartão] ${task.kind} · #${issue.number}${issue.title ? ` ${issue.title}` : ''}${task.head ? ` · head ${task.head}` : ''}`,

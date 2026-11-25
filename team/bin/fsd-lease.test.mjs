@@ -75,3 +75,12 @@ test('fsd-espera end to end', () => {
   assert.equal(run(['fim']).status, 0); assert.deepEqual(Ls.list(), []);
   assert.equal(run(['mel', 'x']).status, 2); assert.equal(run(['eve', 'x', '--ref', '#1']).status, 1);
 });
+
+test('a wait with a condition: stored and listed; a bad one is refused; fsd-espera --quando reads the head of the PR', () => {
+  fresh(); const { cond } = Ls.take('mel', { for: 'stuart', what: 'x', ref: '#9', cond: { pr: 9, on: 'merged' }, now: T0 }); assert.deepEqual(Ls.list(T0)[0].cond, cond);
+  for (const bad of [{ pr: 9, on: 'x' }, { pr: 9, on: 'new-head' }, null]) assert.throws(() => Ls.take('mel', { for: 'stuart', what: 'x', ref: '#9', cond: bad }), /condição: --quando merged\|closed/);
+  const gh = join(process.env.FSD_STATE, 'gh.json'); writeFileSync(gh, JSON.stringify({ prs: { 9: { number: 9, headRefOid: 'abc', reviews: [] } } }));
+  const run = (...args) => spawnSync(join(BIN, 'fsd-espera'), args, { encoding: 'utf8', env: { ...process.env, FSD_AGENT: 'stuart', FSD_GH: join(BIN, '..', 'setup', 'fake-gh'), FAKE_GH_STATE: gh } });
+  assert.match(run('mel', 'x', '--ref', '#9', '--quando', 'new-head').stdout, /stuart espera mel em #9 \(new-head\)/); assert.deepEqual(Ls.list().find((x) => x.agent === 'stuart').cond, { pr: 9, on: 'new-head', head: 'abc' });
+  assert.equal(run('mel', 'x', '--ref', '#9', '--quando').status, 2); assert.equal(run('mel', 'x', '--ref', '#9', '--quando', 'x').status, 1); const no = run('mel', 'x', '--ref', '#8', '--quando', 'new-head'); assert.equal(no.status, 1); assert.match(no.stdout, /PR #8 não encontrado/);
+});

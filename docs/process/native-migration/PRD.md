@@ -31,7 +31,7 @@ Todo comando que o time usava no tmux funciona no nativo, com o mesmo propósito
 | R12 | Nenhuma peça só do tmux continua no repositório | matriz, "DESCARTAR" |
 | R13 | Cobertura de testes de `team/` de 90% ou mais em linhas, branches e funções, com cada arquivo executável contado | pedido do autor |
 | R14 | Testes de integração simulam os agentes trabalhando no supervisor real, com os erros que podem acontecer | pedido do autor |
-| R15 | Todo erro que aparecer durante a implementação vira um teste, listado em [TEST](TEST.md#4-erros-da-implementação) | pedido do autor |
+| R15 | Todo erro que aparecer durante a implementação vira um teste, listado em [TEST](TEST.md#4-erros-da-implementação-r15) | pedido do autor |
 
 ## Fora do escopo
 

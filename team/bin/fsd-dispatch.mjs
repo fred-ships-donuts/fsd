@@ -9,6 +9,7 @@
 //   offline: 'byUrgency'|'wait'|'wake',     D11: mensagem para agente desligado (padrão byUrgency: urgente religa, comum espera)
 //   sessions: { <papel>: { state: 'working'|'idle'|'off', id?, task? } }   task = { key } da tarefa em andamento
 //   readyMin,                               quantos cards manter em cada fila Ready, puxados do Backlog (0 = não puxa)
+//   cards[].author  papel do autor do PR (null = gente, undefined = sem PR) · .reviewers  quem revisa · .noCard  PR sem card (n = o PR) · .conflict
 //   cards: (na ordem do quadro) [{ n, column, size?: 'S'|'M'|'L', held?, blocked?, unsized?, pr?, head?, reviewedBy?: [papel] }]   column = chave de COLUMNS; unsized = sem size:
 //   messages: [{ id, from, to, text, urgent? }]                           o que está no outbox, ainda não entregue
 //   deadlocks: [{ ref, key }]                                              de findDeadlocks (fsd-lib), sem juiz ainda
@@ -50,7 +51,15 @@ export const TASK_OF = {   // coluna → tarefas (papel e tipo do contrato da F3
   backlog: [{ role: 'kevin', kind: 'triagem' }],
 };
 const PRIORITY = ['changes', 'review', 'dev', 'devReady', 'arch', 'archReady', 'backlog'];   // correção primeiro; terminar antes de começar
-export const taskKey = (card, kind) => `${kind}:#${card.n}${card.head ? `@${card.head}` : ''}`;
+// O conflito volta no mesmo head: a marca separa a tarefa dele da correção que já foi feita nesse head.
+export const taskKey = (card, kind) => `${kind}:#${card.n}${card.head ? `@${card.head}` : ''}${card.conflict ? '!conflito' : ''}`;
+// Quem faz o quê num card: a correção é do autor do PR; a revisão, de quem revisa esse autor. O QA (Bob) precisa do aceite de um issue e de
+// um PR que não é dele; sem isso, ele revisa.
+export function tasksOf(col, c) {
+  if (col === 'changes') return c.author === null ? [] : [{ role: c.author || 'stuart', kind: 'correcao' }];
+  if (col !== 'review') return TASK_OF[col];
+  return (c.reviewers || TASK_OF.review.map((t) => t.role)).map((role) => ({ role, kind: role === 'bob' && !c.noCard ? 'qa' : 'revisao' }));
+}
 
 export function decide(state) {
   const s = { offline: 'byUrgency', maxConcurrent: 1, sessions: {}, cards: [], messages: [], deadlocks: [], judged: [], cooling: {}, heldTasks: [], budgetOk: true, ...state };
@@ -82,11 +91,11 @@ export function decide(state) {
   }
 
   // 2. Tarefas do quadro, por prioridade. Um turno por papel por rodada; nunca para quem trabalha; nunca a mesma tarefa de novo.
-  const stuartBusy = s.cards.some((c) => !c.blocked && (c.column === 'dev' || c.column === 'changes'));
+  const stuartBusy = s.cards.some((c) => !c.blocked && (c.column === 'dev' || (c.column === 'changes' && (c.author === undefined || c.author === 'stuart'))));
   const tasks = [];
   for (const col of PRIORITY) {
     for (const c of s.cards.filter((x) => x.column === col && !x.blocked)) {
-      for (const t of TASK_OF[col]) {
+      for (const t of tasksOf(col, c)) {
         if (col === 'devReady' && stuartBusy) continue;   // um card por vez para o Stuart
         if (col === 'backlog' && !c.unsized) continue;      // já triado (tem size:): fica no Backlog até o autor puxar
         if (col === 'review' && (c.reviewedBy || []).includes(t.role)) continue;   // já revisou este head
@@ -99,7 +108,7 @@ export function decide(state) {
     if (turned.has(t.role) || se.state === 'working' || se.task?.key === t.key || s.cooling[t.role] || s.heldTasks.includes(t.key)) continue;
     if (frozen || busy >= s.maxConcurrent) continue;
     const ids = pendingFor(t.role).map((m) => m.id);
-    out.push({ type: 'turn', to: t.role, how: se.state === 'idle' ? 'resume' : 'wake', ...(se.id ? { id: se.id } : {}), ...fresh(se), task: { key: t.key, kind: t.kind, n: t.card.n, ...(t.card.head ? { head: t.card.head } : {}) }, ids });
+    out.push({ type: 'turn', to: t.role, how: se.state === 'idle' ? 'resume' : 'wake', ...(se.id ? { id: se.id } : {}), ...fresh(se), task: { key: t.key, kind: t.kind, n: t.card.n, ...(t.card.head ? { head: t.card.head } : {}), ...(t.card.noCard ? { pr: t.card.pr } : {}), ...(t.card.conflict ? { conflict: t.card.pr } : {}) }, ids });
     turned.add(t.role); busy++;
   }
 

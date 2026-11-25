@@ -107,7 +107,7 @@ else if (a[0] === 'open') {
   let delivery = null;
   if (C.sessionRunner()) {
     const n = loadTask(L.ME)?.acceptance ?? (issue ? acceptanceOf(L.issue(issue).body || '').length || undefined : undefined);
-    const r = C.requireDelivery({ kind: 'entrega-codigo', file: ENTREGA, acceptance: n, expect: { card: issue || null, branch, head: git('rev-parse', 'HEAD') }, fill: { pr: 1 } });
+    const r = C.requireDelivery({ kind: 'entrega-codigo', file: ENTREGA, acceptance: n, expect: { card: issue || null, role: L.ME || null, branch, head: git('rev-parse', 'HEAD') }, fill: { pr: 1 } });
     if (!r.ok) L.die(`entrega inválida: nada foi enviado.\n${r.errors.map((e) => `- ${e}`).join('\n')}`, 1);
     delivery = r.data;
   }

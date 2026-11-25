@@ -52,3 +52,6 @@ Cada erro encontrado ao implementar, com o teste que o segura.
 | E6 | Merge recusado pelo portão era dado como feito, a cada minuto, calado | `fsd-dispatch-cli`: "a merge the gate refuses" |
 | E7 | Leitura de uso sem hora de volta segurava o time para sempre | `fsd-dispatch-cli`: "usage: over the limit" |
 | E8 | PAUSE por uso ligava e nada o desligava; `resets_at` em segundos era lido como data | `fsd-dispatch-cli`: "usage: over the limit" |
+| E9 | `UNKNOWN` do GitHub no meio do recálculo alternava a chave da tarefa e duplicaria a correção | `fsd-triggers`: "stickyConflicts"; `fsd-dispatch-cli`: "while GitHub computes" |
+| E10 | A correção de um PR da Mel contava como card do Stuart e segurava o card novo dele | `fsd-dispatch-cli`: "a correction of Mel does not hold" |
+| E11 | Uma falha no meio dos gatilhos engoliria o pedido de decisão | `fsd-dispatch-cli`: "blocked solved and decision asked" |

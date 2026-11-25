@@ -59,7 +59,7 @@ test('gather: cards with column, blocked, unsized, PR, head and who already revi
     prs: { 20: pr(20, 'Closes #2', [rv('mel', 'APPROVED', 'h1'), rv('bob', 'APPROVED', 'velho')]), 21: pr(21, 'Closes #7', [rv('mel', 'DISMISSED', 'h1'), rv('bob', 'CHANGES_REQUESTED', 'h1')]) } });
   ok(x.run(['round']), /0 ação\(ões\), 0 feita\(s\)\n/); const c = Object.fromEntries(x.state().cards.map((k) => [k.n, k]));
   assert.deepEqual(c[1], { n: 1, column: 'devReady', blocked: false });
-  assert.deepEqual(c[2], { n: 2, column: 'review', blocked: false, pr: 20, head: 'h1', reviewedBy: ['mel'] });   // a do Bob é de outro head
+  assert.deepEqual(c[2], { n: 2, column: 'review', blocked: false, pr: 20, head: 'h1', reviewedBy: ['mel'], author: 'stuart', reviewers: ['mel', 'bob'] });   // a do Bob é de outro head
   assert.deepEqual(c[7].reviewedBy, ['bob']);                                                                    // DISMISSED não conta
   assert.deepEqual(c[3], { n: 3, column: 'backlog', blocked: false, unsized: true }); assert.equal(c[4].unsized, undefined);
   assert.equal(c[5], undefined); assert.equal(c[6].blocked, true);
@@ -543,4 +543,59 @@ test('corrupt state files of the watch do not stop the round', () => {
   for (const f of ['failures.json', 'stuck.json', 'vigil.json', 'alerts.json', 'tasks.json', 'card-stalls.json']) for (const v of ['{meio', 'null', '[]', '"x"', '7']) {
     const x = world({ decide: 'dump', board: { 5: COL.dev }, issues: { 5: issue(5) } }); if (f === 'card-stalls.json') writeFileSync(join(x.st, f), v); else x.put(f, v); ok(x.run(['round']), /0 ação/);
   }
+});
+
+// ── Migração nativa, etapa 2: mover sozinho ───────────────────────────────────────────────────────────────────────────────────────
+const PR = (number, who, o = {}) => ({ number, title: `pr ${number}`, body: '', state: 'OPEN', isDraft: false, baseRefName: 'develop', headRefName: 'b', headRefOid: 'h1', author: { login: who === 'fred' ? 'fredericojacobi' : `app/fsd-${who}` }, reviews: [], reviewRequests: [], statusCheckRollup: [], mergeable: 'MERGEABLE', mergeCommit: null, url: 'u', ...o });
+const RV = (who, state = 'APPROVED', oid = 'h1') => ({ id: `${who}${state}`, author: { login: `fsd-${who}` }, state, commit: { oid }, submittedAt: '2026-11-21T11:00:00Z' });
+const GREEN = ['build', 'test', 'paths', 'shellcheck'].map((name) => ({ workflowName: 'regression', name, status: 'COMPLETED', conclusion: 'SUCCESS' }));
+const turns = (x) => x.stub()?.sessions?.map((s) => s.agent) || []; const card = (x, n) => x.state().cards.find((c) => c.n === n); const col = (x, n) => json(join(x.st, 'board.json'))[n];
+
+test('conflict: the card in review or ready to merge goes back to the author of the PR, with the reason in the task', () => {
+  for (const from of [COL.review, COL.mergeReady]) {
+    const x = world({ board: { 2: from }, issues: { 2: issue(2) }, prs: { 20: PR(20, 'stuart', { body: 'Closes #2', mergeable: 'CONFLICTING', reviews: [RV('mel'), RV('bob')], statusCheckRollup: GREEN }) } });
+    ok(x.run(['round']), /PR #20 em conflito com a develop, volta a stuart/); assert.equal(col(x, 2), COL.changes); assert.deepEqual(turns(x), ['stuart']); assert.match(x.stub().sessions[0].prompts[0], /correcao · #2[\s\S]*PR #20 está em conflito com a develop: fsd-dev sync/); assert.equal(x.get('tasks.json').stuart.key, 'correcao:#2@h1!conflito');
+  }
+  const d = world({ decide: 'dump', board: { 2: COL.review }, issues: { 2: issue(2) }, prs: { 20: PR(20, 'stuart', { body: 'Closes #2', mergeable: 'CONFLICTING' }) } }); ok(d.run(['round', '--dry'])); assert.equal(col(d, 2), COL.review);
+  const h = world({ decide: 'dump', board: { 2: COL.review }, issues: { 2: issue(2) }, prs: { 20: PR(20, 'fred', { body: 'Closes #2', mergeable: 'CONFLICTING' }) } }); ok(h.run(['round'])); assert.equal(col(h, 2), COL.review); assert.equal(card(h, 2).blocked, true);   // conflito em PR de gente: espera a pessoa
+  const f = world({ decide: 'dump', board: { 2: COL.review }, issues: { 2: issue(2) }, prs: { 20: PR(20, 'stuart', { body: 'Closes #2', mergeable: 'CONFLICTING' }) }, cmds: { 'fsd-board': `case "$1" in list) echo '[{"column":"${COL.review}","number":2,"type":"Issue"}]';; *) echo "fora do ar" >&2; exit 4;; esac` } }); ok(f.run(['round']), /#2: quadro não atualizado/); assert.equal(card(f, 2).column, 'review');
+});
+test('conflict: while GitHub computes (UNKNOWN) the task stays the same; solved, it is gone', () => {
+  const x = world({ board: { 2: COL.review }, issues: { 2: issue(2) }, prs: { 20: PR(20, 'stuart', { body: 'Closes #2', mergeable: 'CONFLICTING' }) } }); const set = (o) => { const f = join(x.st, 'gh.json'), g = json(f); Object.assign(g.prs[20], o); writeFileSync(f, JSON.stringify(g)); };
+  ok(x.run(['round'])); assert.deepEqual(x.get('conflicts.json'), { 20: 'h1' }); writeFileSync(join(x.st, 'session-state-x'), ''); mkdirSync(join(x.st, 'session-state'), { recursive: true }); writeFileSync(join(x.st, 'session-state', 'stuart.json'), '{"state":"idle"}');
+  set({ mergeable: 'UNKNOWN' }); ok(x.run(['round'])); assert.deepEqual(turns(x), ['stuart']); set({ mergeable: 'MERGEABLE', headRefOid: 'h2' }); ok(x.run(['round'])); assert.deepEqual(x.get('conflicts.json'), {});
+});
+test('PR of a reviewer: the other reviewer and Kevin review it, never the author; the correction goes to the author', () => {
+  const mk = (who, o = {}, column = COL.review) => { const x = world({ board: { 2: column }, issues: { 2: issue(2) }, prs: { 20: PR(20, who, { body: 'Closes #2', ...o }) }, agents: (c) => { c.dispatch.maxConcurrent = 4; } }); ok(x.run(['round'])); return x; };
+  const kinds = (x) => Object.fromEntries(Object.entries(x.get('tasks.json') || {}).map(([r, t]) => [r, t.kind]));
+  assert.deepEqual(kinds(mk('mel')), { bob: 'qa', kevin: 'revisao' }); assert.deepEqual(kinds(mk('bob')), { mel: 'revisao', kevin: 'revisao' }); assert.deepEqual(kinds(mk('kevin')), { mel: 'revisao', bob: 'qa' }); assert.deepEqual(kinds(mk('stuart')), { mel: 'revisao', bob: 'qa' });
+  assert.deepEqual(kinds(mk('mel', { reviews: [RV('bob')] })), { kevin: 'revisao' }); assert.deepEqual(kinds(mk('mel', { reviews: [RV('bob', 'CHANGES_REQUESTED')] }, COL.changes)), { mel: 'correcao' }); assert.deepEqual(kinds(mk('fred', {}, COL.changes)), {});
+});
+test('a correction of Mel does not hold the new card of Stuart', () => {
+  const x = world({ board: { 2: COL.changes, 3: COL.devReady }, issues: { 2: issue(2), 3: issue(3) }, prs: { 20: PR(20, 'mel', { body: 'Closes #2' }) }, agents: (c) => { c.dispatch.maxConcurrent = 4; } }); ok(x.run(['round'])); assert.deepEqual(Object.keys(x.get('tasks.json')).sort(), ['mel', 'stuart']);
+});
+test('PR without a card: reviewed by the PR, with one item of acceptance; merged with the gate open; drafts and main are left alone', () => {
+  const x = world({ prs: { 20: PR(20, 'fred', { body: 'sem issue' }) } }); ok(x.run(['round'])); const s = x.stub().sessions[0]; assert.equal(s.agent, 'mel'); assert.match(s.prompts[0], /revisao · #20 \(PR sem issue\) pr 20 · head h1[\s\S]*Aceite \(1 itens[\s\S]*--aceite 1/); assert.equal(json(join(x.st, 'session-state', 'mel.task.json')).acceptance, 1);
+  const m = world({ prs: { 20: PR(20, 'mel', { reviews: [RV('bob'), RV('kevin')], statusCheckRollup: GREEN }) }, cmds: { 'fsd-merge': 'echo "#$1 mesclado"' } }); ok(m.run(['round'])); assert.deepEqual(m.calls(), ['fsd-merge|kevin|20']);
+  for (const o of [{ isDraft: true }, { baseRefName: 'main' }, { state: 'CLOSED' }]) { const y = world({ decide: 'dump', prs: { 20: PR(20, 'fred', o) } }); ok(y.run(['round'])); assert.deepEqual(y.state().cards, []); }
+  const gone = act({ type: 'turn', to: 'mel', how: 'wake', task: { key: 'k', kind: 'revisao', n: 99, pr: 99 }, ids: [] }); ok(gone.r, /1 falharam/); assert.match(gone.end.error, /PR #99 não encontrado/);
+  const rec = world({ decide: 'dump', prs: { 20: PR(20, 'fred') } }); ok(rec.run(['round'])); assert.equal(existsSync(join(rec.st, 'colunas.jsonl')), false);   // PR não é card: não conta como coluna
+});
+test('blocked solved and decision asked wake Kevin once; a decision Kevin sent to the author does not', () => {
+  const L = (...l) => l.map((name) => ({ name })); const x = world({ decide: 'dump', issues: { 5: issue(5, { labels: L('blocked', 'size:S'), comments: [{ author: { login: 'fsd-mel' }, body: 'Blocked by #6: merge' }] }), 6: issue(6, { state: 'CLOSED' }), 7: issue(7, { labels: L('decision') }), 8: issue(8, { labels: L('decision'), comments: [{ author: { login: 'fsd-kevin' }, body: 'Deadlock: author decision needed\n\nx' }] }), 39: issue(39, { labels: L('decision') }), 9: issue(9, { labels: L('decision'), comments: [{ body: 'Deadlock: author decision needed' }, { body: 'Decision (author, 2026-11-21): no' }] }) } });
+  const at = (m) => ok(x.run(['round'], { FSD_NOW: String(T0 + m * MIN) })); at(0); assert.deepEqual(x.inbox('kevin').map((t) => t.slice(0, 22)).sort(), ['#7 pede decisão (label', '#9 pede decisão (label', 'desbloqueado: #5 (#6 f']); rmSync(join(x.D, 'notices'), { recursive: true });
+  at(1); at(6); assert.deepEqual(x.inbox('kevin'), []); const f = join(x.st, 'gh.json'), g = json(f); g.issues[7].labels = []; writeFileSync(f, JSON.stringify(g)); at(12); g.issues[7].labels = L('decision'); writeFileSync(f, JSON.stringify(g)); at(13); assert.deepEqual(x.inbox('kevin'), []); at(18); assert.equal(x.inbox('kevin').length, 1);
+  const b = world({ decide: 'dump', issues: { 5: issue(5, { labels: L('blocked'), comments: [{ body: 'Blocked by #6: x' }] }), 6: issue(6) } }); ok(b.run(['round'])); assert.deepEqual(b.inbox('kevin'), []);
+  const e = world({ decide: 'dump', gh: 'case "$*" in "issue list --label blocked"*) echo fora >&2; exit 1;; esac', issues: { 5: issue(5, { labels: L('blocked') }) } }); ok(e.run(['round']), /gatilhos não conferidos: .*fora/); assert.ok(e.state());
+  const half = world({ decide: 'dump', gh: 'case "$*" in "issue view 7"*) test -e "$FSD_STATE/ok" || { echo fora >&2; exit 1; };; esac', issues: { 7: issue(7, { labels: L('decision') }) } }); ok(half.run(['round']), /gatilhos não conferidos/); writeFileSync(join(half.st, 'ok'), ''); ok(half.run(['round'])); assert.equal(half.inbox('kevin').length, 1);
+  const d = world({ decide: 'dump', issues: { 7: issue(7, { labels: L('decision') }) } }); ok(d.run(['round', '--dry'])); assert.equal(existsSync(join(d.st, 'decisions.json')), false);
+});
+test('a wait with a condition: met or impossible, it ends and the one who waits is told; not yet, it stays', () => {
+  const wait = (cond, pr, o = {}) => { const x = world({ decide: 'dump', prs: pr ? { 20: pr } : {}, issues: o.issues || {}, gh: o.gh }); mkdirSync(join(x.st, 'leases')); writeFileSync(join(x.st, 'leases', 'stuart.json'), JSON.stringify({ agent: 'stuart', for: 'mel', what: 'revisão', ref: '#20', since: ISO(T0), until: ISO(T0 + 60 * MIN), ...(cond ? { cond } : {}) })); const r = ok(x.run(['round', ...(o.dry ? ['--dry'] : [])])); return { r, on: existsSync(join(x.st, 'leases', 'stuart.json')), got: x.inbox('stuart') }; };
+  const C = (on) => ({ pr: 20, on, ...(on === 'new-head' ? { head: 'h0' } : {}) });
+  assert.deepEqual(wait(C('new-head'), PR(20, 'mel')).got, ['#20 commit novo h1. Sua espera por mel ("revisão") acabou.']); assert.deepEqual(wait(C('merged'), PR(20, 'mel', { state: 'MERGED' })).got, ['#20 mesclado. Sua espera por mel ("revisão") acabou.']);
+  const imp = wait(C('approved'), PR(20, 'mel', { state: 'CLOSED' })); assert.equal(imp.on, false); assert.match(imp.got[0], /já está fechado: approved não acontece mais.*não vale mais/); assert.deepEqual([wait(C('approved'), PR(20, 'mel')).on, wait(C('merged'), PR(20, 'mel'), { dry: true }).on], [true, true]);
+  const miss = wait(C('merged'), null); assert.equal(miss.on, true); assert.match(miss.r.stdout, /espera de stuart em #20 não conferida: PR #20 não encontrado/);
+  // sem condição: o PR ou issue que já fechou solta a espera (#162)
+  const other = { 1: issue(1) }; assert.match(wait(null, PR(20, 'mel', { state: 'MERGED' }), { issues: other }).got[0], /#20 já está fechado.*não vale mais/); assert.equal(wait(null, PR(20, 'mel'), { issues: other }).on, true); assert.equal(wait(null, null, { issues: { ...other, 20: issue(20) } }).on, true); assert.equal(wait(null, null, { issues: { ...other, 20: issue(20, { state: 'CLOSED' }) } }).on, false); assert.equal(wait(null, null).on, true);   // lista vazia não diz quem fechou
 });

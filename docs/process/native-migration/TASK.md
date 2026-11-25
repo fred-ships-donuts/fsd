@@ -15,11 +15,11 @@ Uma linha por tarefa; marcada no commit que a entrega. Cada etapa termina com te
 - [x] T1.7 Serviços mortos fora do container
 
 ## Etapa 2. Mover sozinho (R6, R7)
-- [ ] T2.1 `blocked` e `decision`
-- [ ] T2.2 Conflito com a `develop`
-- [ ] T2.3 PR sem card
-- [ ] T2.4 PR de revisor
-- [ ] T2.5 Esperas com condição
+- [x] T2.1 `blocked` e `decision`
+- [x] T2.2 Conflito com a `develop`
+- [x] T2.3 PR sem card
+- [x] T2.4 PR de revisor
+- [x] T2.5 Esperas com condição
 
 ## Etapa 3. Papéis sem contradição (R8, R11)
 - [ ] T3.1 `fsd-notify`, `fsd-inbox`, `L.notify`
