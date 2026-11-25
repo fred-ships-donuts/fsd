@@ -7,8 +7,8 @@ Fluxo de trabalho do projeto, seguindo o modelo do GitHub: **issue → branch �
 | Papel | Quem | Conta no GitHub | O que faz |
 |---|---|---|---|
 | Autor | Frederico Jacobi | `fredericojacobi` | Dono do produto e o único que faz o merge na `main`. Os agentes não interagem com ele: o que ele escreve por conta própria no GitHub vale, e o Kevin decide no lugar dele. |
-| Product Manager | Kevin (agente) | `fsd-kevin[bot]` | Mantém issues, milestones, labels e o Project; decide produto, escopo e aceite e registra a decisão no issue; mantém `docs/spec/`, `docs/DECISIONS.md` e este arquivo. Revisa os PRs quanto ao escopo e ao aceite e mescla os PRs de agentes prontos e parados. |
-| Arquiteto | Mel (agente) | `fsd-mel[bot]` | Prepara cada issue para o desenvolvimento (comentário **Arquiteto: passagem**) e revisa o código dos PRs. Mantém o `docs/ARQUITETURA.md`. |
+| Product Manager | Kevin (agente) | `fsd-kevin[bot]` | Mantém issues, milestones, labels e o Project; decide produto, escopo e aceite e registra a decisão no issue; mantém `docs/spec/`, `docs/DECISIONS.md` e este arquivo. Revisa os PRs da Mel e do Bob quanto ao escopo e ao aceite. |
+| Arquiteta | Mel (agente) | `fsd-mel[bot]` | Prepara cada issue para o desenvolvimento (comentário **Arquiteto: passagem**) e revisa o código dos PRs. Mantém o `docs/ARQUITETURA.md`. |
 | Desenvolvedor | Stuart (agente) | `fsd-stuart[bot]` | Implementa o issue num branch, abre o PR e responde às revisões. |
 | QA | Bob (agente) | `fsd-bob[bot]` | Verifica o PR rodando o app real contra o aceite do issue. Aprova ou pede mudanças, e abre issue de bug para o que estiver fora do escopo. Não corrige código. |
 
@@ -56,7 +56,7 @@ As skills do time que produzem e consomem esses documentos ficam em `team/agents
 
 ## 2. Project (quadro)
 
-[FSD - Fred Ships Donuts](https://github.com/users/fredericojacobi/projects/3), campo **Status**:
+O Project da organização (`agents.json` → `board`), campo **Status**:
 
 *Ready* é a fila que o papel puxa; *-ing* é alguém trabalhando. Entre parênteses, o responsável pela coluna. Os comandos `fsd-*` movem o card e aceitam o nome com ou sem o responsável.
 
@@ -67,9 +67,9 @@ As skills do time que produzem e consomem esses documentos ficam em `team/agents
 | Architecting (Mel) | O Arquiteto prepara a passagem, num comentário **Arquiteto: passagem** com o que fazer, os arquivos, os riscos e a verificação. |
 | Ready for Development (Stuart) | Preparado, na fila do desenvolvedor. |
 | Developing (Stuart) | Branch aberto, em implementação de trabalho **novo**. |
-| In Review (Mel, Bob) | PR aberto. A revisão pede **2 aprovações** quaisquer entre os colegas (Arquiteto, QA, PM), em paralelo. Um pedido de mudança leva o issue para Changes Requested. |
+| In Review (Mel, Bob) | PR aberto. A revisão pede **2 aprovações** no último commit, nunca do autor: PR do Stuart, Mel e Bob; da Mel, Bob e Kevin; do Bob, Mel e Kevin; do Kevin, Mel e Bob. Um pedido de mudança leva o issue para Changes Requested. |
 | Changes Requested (Stuart) | A revisão pediu mudanças: o autor corrige antes de qualquer card novo. O `fsd-pr open` com a correção devolve o issue para In Review. |
-| Ready to Merge (Kevin) | O PR tem 2 aprovações no último commit e nenhum pedido de mudança: espera o merge, feito pelo autor do PR com `fsd-merge <n>`. |
+| Ready to Merge (Kevin) | O PR tem 2 aprovações no último commit, CI verde e nenhum pedido de mudança: o supervisor mescla. |
 | Done | PR mesclado na `develop`; o issue foi fechado pelo `Closes #N` (a `develop` é a branch padrão). |
 
 O caminho do card e os desvios, gerado por `team/bin/fsd-flow`; não edite à mão (`fsd-flow --write` atualiza; o `npm test` confere):
@@ -130,9 +130,10 @@ flowchart TD
 - Um branch por trabalho, num worktree próprio criado a partir da `develop` por `fsd-dev start <n>` (com tarefa: grava o issue no branch) ou `fsd-dev start - <slug>` (sem tarefa). Ninguém troca de branch na pasta principal.
 - Git só com os comandos simples: `checkout`, `branch`, `commit`, `pull`, `push` e `merge`. Sem rebase, squash, cherry-pick nem `reset --hard`.
 - **Um commit por contexto:** cada commit é assertivo, sucinto e independente, e faz sentido sozinho. Código e a documentação que o acompanha vão no mesmo commit. Um PR pode ter quantos commits precisar (por exemplo, quando o trabalho se divide em etapas ou momentos diferentes), sem limite; o que não pode é um commit por alteração mínima do mesmo contexto. Nada de `wip`, `fix typo` ou `checkpoint`: junte esses no commit do contexto antes do push.
-- **Um card por vez:** o `fsd-dev start` recusa com outro card em Developing ou Changes Requested. Pedido de mudança: card → Changes Requested → `fsd-pr open` com a correção → In Review; esperar revisão não impede o próximo card. Impedimento real leva a label `blocked` e um comentário `Blocked by #<m>: <o que destrava>`.
-- Branch mesclado há mais de 1 h some sozinho (worktree, branch local e remoto): o `fsd-cleanup` faz isso, nenhum agente apaga branch.
-- `fsd-dev sync` (traz a `develop` para o branch, por merge) só quando o PR está em conflito. O último passo do desenvolvedor é o PR aberto sem conflito com a `develop` (o `fsd-pr open` recusa um branch em conflito; revisão e QA recusam PR em conflito); o conflito que surge depois de outro merge também é dele.
+- **Um card por vez:** o `fsd-dev start` recusa com outro card em Developing. Pedido de mudança: card → Changes Requested → `fsd-pr open` com a correção → In Review; esperar revisão não impede o próximo card. Impedimento real leva a label `blocked` e um comentário `Blocked by #<m>: <o que destrava>`.
+- Branch mesclado há mais de 1 h some sozinho (worktree, branch local e remoto): o supervisor roda o `fsd-cleanup`, e nenhum agente apaga branch. O que não está limpo ou não foi enviado fica.
+- Kevin e Mel abrem branch só de documento, sem card: `fsd-dev start - <slug> --docs`.
+- `fsd-dev sync` (traz a `develop` para o branch, por merge) só quando o PR está em conflito. O último passo do desenvolvedor é o PR aberto sem conflito com a `develop` (o `fsd-pr open` recusa um branch em conflito; revisão e QA recusam PR em conflito); o conflito que surge depois de outro merge também é dele: o supervisor devolve o card a Changes Requested.
 - Nome: `<tipo>/<número>-<slug>` com tarefa (`feature/6-transaction-core`) e `<tipo>/<slug>` sem (`chore/docs-cleanup`), com o slug em minúsculas e hífens. O tipo é um dos tipos de commit (abaixo) ou `feature`; o `fsd-dev start` usa `feature` por padrão e `--fix`, `--docs` ou `--chore`.
 - As branches antigas (`feat/nook-tasks`, `plan/nook-tasks`) não são renomeadas.
 - **Mensagens de commit:** [Conventional Commits](https://www.conventionalcommits.org/), `<tipo>[(escopo)][!]: <resumo>`; com tarefa, o cabeçalho termina com o issue: `fix: wizard exits 1 after a failed run (#76)`. A regra completa (tipos, tamanhos, `!` e `BREAKING CHANGE:`) é a do `commitlint.config.mjs`, a única fonte: o `fsd-pr open` confere os commits novos antes do push e o CI (`.github/workflows/commits.yml`) confere os do PR; os dois recusam o que foge dela.
@@ -144,7 +145,8 @@ flowchart TD
 - O Arquiteto revisa no PR. A revisão separa **bloqueia** de **melhoria** e é publicada como revisão do PR.
 - O QA verifica e publica uma revisão: aprova se tudo passou, ou pede mudanças com o passo a passo para reproduzir.
 - O Stuart responde com um commit novo por rodada de correção, sem force-push.
-- Com 2 aprovações, o autor do PR mescla na `develop` com `fsd-merge <n>` (merge comum). O merge fecha o issue, e o card vai para Done. PR de agente pronto e parado há 10 minutos, o Kevin mescla com `fsd-merge --ready`.
+- Com 2 aprovações no último commit, CI verde e sem conflito, o supervisor mescla na `develop` (merge comum). O merge fecha o issue, e o card vai para Done.
+- PR sem issue também é revisado e mesclado, pelo número.
 - Mudanças só de documentação (`CONTRIBUTING.md`, `docs/`) também entram por PR.
 
 Regras da `develop`:
@@ -152,7 +154,7 @@ Regras da `develop`:
 - precisa de **2 aprovações** de colegas, nunca do autor do PR;
 - um push novo derruba as aprovações, e a aprovação tem que vir depois do último push. Depois de uma correção, quem aprovou aprova de novo;
 - todas as conversas da revisão precisam estar resolvidas, sem nenhum pedido de mudança em aberto;
-- entra só por PR, via `fsd-merge`. Ninguém dá push direto, e nenhum branch é apagado.
+- entra só por PR, via `fsd-merge`. Ninguém dá push direto.
 
 A `main` é do autor e é protegida pelo ruleset `ProtMain`:
 - ela recebe só o PR `develop → main`, e só o autor o mescla;
@@ -169,7 +171,7 @@ O `CHANGELOG.md` (raiz, em inglês) segue o [Keep a Changelog 1.1.0](https://kee
 - **O que fica de fora:** `team/`, só docs, CI e refactors sem efeito visível. Esses PRs levam o label `no-changelog`, posto por quem abre o PR ou pelo Kevin.
 - **CI:** o check `changelog` falha um PR `feat`/`fix`/`!` que mexe em `src/cli/`, `src/skills/` ou `package.json`, não toca o `CHANGELOG.md` e não tem o label `no-changelog`. Ele só confere que o arquivo foi tocado; o texto é revisado pela Mel e pelo Bob.
 - **CI de regressão:** o workflow `regression` roda em todo PR para a `develop` e mostra quatro checks, cada um o seu: `build` (`npm run build`), `test` (`npm test`: testes do CLI e de `team/bin/*.test.mjs`), `paths` (`npm run check:paths`) e `shellcheck` (os scripts bash de `team/bin` e `team/setup`, escolhidos pelo shebang, severidade `warning`). Não gasta token: sem Claude, sem chave de App, sem secret. O `simulate-envs` não roda aí: é o passo do Bob na verificação (#153). Rode os mesmos comandos antes de abrir o PR.
-- **Release (Kevin):** renomeia `## [Unreleased]` para `## [x.y.z] - AAAA-MM-DD`, abre um `Unreleased` novo e vazio, atualiza os links de comparação no fim, sobe o `version` do `package.json`, cria a tag `vX.Y.Z` e publica a Release com o texto da seção: `gh release create vX.Y.Z --notes-file <arquivo>`.
+- **Release** (quem faz está em aberto: decisão do autor): renomeia `## [Unreleased]` para `## [x.y.z] - AAAA-MM-DD`, abre um `Unreleased` novo e vazio, atualiza os links de comparação no fim, sobe o `version` do `package.json`, cria a tag `vX.Y.Z` e publica a Release com o texto da seção: `gh release create vX.Y.Z --notes-file <arquivo>`.
 
 ## 5. Verificação
 
@@ -191,17 +193,17 @@ A verificação do PR é do QA (Bob):
 - Uma tarefa é referenciada pelo número do issue, nunca pelo número do PR. O PR vem depois, entre parênteses: `#142 (PR #140)`. Vale para o quadro, os comentários, as passagens e as mensagens entre as sessões.
 - Toda mensagem entre as sessões cita o commit ou o PR de onde ler.
 - Hashes são copiados do `git`, nunca escritos de memória.
-- Nenhum agente pergunta, avisa, menciona ou espera o autor, por nenhum meio. Dúvida técnica: o Mel decide. Produto, escopo e aceite: o Kevin decide e registra no issue.
+- Nenhum agente pergunta, avisa, menciona ou espera o autor, por nenhum meio. Dúvida técnica: a Mel decide. Produto, escopo e aceite: o Kevin decide e registra no issue.
 - O que é oficial (decisão, passagem, revisão, resultado de QA, bug) fica num comentário ou numa revisão no GitHub. Mensagem direta entre as sessões serve só para conversa rápida.
 
 ### O time trabalha sozinho
 
 Ninguém espera o autor nem uma sessão humana para seguir.
-- **Esperar:** quem não tem trabalho ou espera outro agente arma um `Monitor` com `fsd-wait any`, que acorda a sessão com a próxima coisa do seu papel. Antes, Mel, Stuart e Bob avisam o Kevin com `fsd-notify kevin "parado: …; fila: …; esperando: …"`, e ele responde com `pegue #N` ou `aguarde`.
-- **Passagem:** o registro oficial fica no GitHub (comentário, revisão, PR). Os comandos `fsd-*` já movem o card e avisam quem segue; para falar com alguém fora deles, `fsd-notify <agente>`. Não avise duas vezes.
+- **Esperar:** ninguém espera dormindo. A tarefa acaba, o turno acaba, e o supervisor manda a próxima. Quem espera um colega registra com `fsd-espera` (com `--quando`, é acordado quando a condição do PR acontece) e termina o turno.
+- **Passagem:** o registro oficial fica no GitHub (comentário, revisão, PR). Os comandos `fsd-*` já movem o card; para falar com alguém fora deles, `fsd-diga <agente>`.
 - **Dúvidas:**
-  - técnica (do Stuart ou do Bob): vai à Mel, que decide;
-  - de produto, escopo ou aceite: vai ao Kevin, que decide (ouvindo a Mel quando toca o desenho) e registra com `fsd-issue decide`.
+  - técnica (`fsd-duvida tecnica`): vai à Mel, que decide;
+  - de produto, escopo, aceite ou fluxo (`fsd-duvida fluxo`): vai ao Kevin, que decide (ouvindo a Mel quando toca o desenho) e registra com `fsd-issue decide`.
   - Ninguém fica parado esperando a resposta: segue com o que não depende dela.
 - **Ação bloqueada** (permissão, modo automático, App sem acesso): tente outro caminho legítimo. Se não houver, registre no issue ou no PR e siga com o resto.
 - **Só do autor:** o merge na `main` e as ações destrutivas.

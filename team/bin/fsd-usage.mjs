@@ -1,29 +1,27 @@
 #!/usr/bin/env node
-// fsd-usage — uso da conta do time (5h e semanal) sem gastar token do modelo (#193).
-//   fsd-usage.mjs refresh   busca se o cache velho (usage.refreshSeconds) e o retry-after permitem; aplica o PAUSE por uso
-//   fsd-usage.mjs status    mostra o cache
+// fsd-usage — uso da conta do time (5h e semanal) sem gastar token do modelo (#193). O uso vem da statusline das sessões; o supervisor aplica
+// o PAUSE a cada rodada (apply).
+//   fsd-usage.mjs refresh   aplica agora o PAUSE por uso com o cache do time e o mostra
+//   fsd-usage.mjs status    mostra o cache do time
 //   fsd-usage.mjs statusline     statusLine da sessão nativa: grava os rate_limits do JSON no cache do papel (budgetOk do supervisor)
-//   fsd-usage.mjs stop-failure   hook StopFailure (matcher rate_limit): a conta bateu no limite → PAUSE por uso, sem esperar o
-//                                endpoint (freio reativo; #214: o endpoint recusa o token do time). Sai por usage.reactiveHoldMin.
-// Cache: $FSD_STATE/usage.json · token: $FSD_STATE/claude-oauth-token · lock: usage.lock (O_EXCL).
-// Testes: FSD_USAGE_FIXTURE=<json {status, body, retryAfter}> (sem rede) e FSD_USAGE_NOW=<ms> (relógio).
+//   fsd-usage.mjs stop-failure   hook StopFailure (matcher rate_limit): a conta bateu no limite → PAUSE por uso na hora (freio
+//                                reativo). Sai por usage.reactiveHoldMin.
+// Cache: usage.json na pasta de cada papel. Testes: FSD_USAGE_NOW=<ms> (relógio).
 // PAUSE.usage marca a pausa por uso; o PAUSE só é apagado quando foi este script que o criou (own: true). Um PAUSE feito à mão
 // antes do limite continua depois que a janela volta.
-import { readFileSync, writeFileSync, existsSync, openSync, closeSync, rmSync, statSync, renameSync, realpathSync } from 'node:fs';
-import { spawn } from 'node:child_process';
+import { readFileSync, writeFileSync, existsSync, rmSync, renameSync, realpathSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stateDir, stateRoot, roleStateDir, pausePath, AGENTS, CFG, clock, ghw, shareMode } from './fsd-lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const URL_ = 'https://api.anthropic.com/api/oauth/usage';
 const now = () => Number(process.env.FSD_USAGE_NOW) || clock();
 // Validação R12: o PAUSE e o PAUSE.usage são os do time (no nativo, na raiz do estado); o resto fica no estado de quem roda.
 const P = (n) => (n === 'PAUSE' || n === 'PAUSE.usage' ? pausePath(n) : join(stateDir(), n));
 const read = (f) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
 export function usageConfig() {
   const u = read(join(HERE, '..', 'agents.json'))?.claude_common?.usage;
-  if (!(u?.refreshSeconds > 0) || !(u?.stopPct > 0)) throw new Error('agents.json → claude_common.usage sem refreshSeconds/stopPct');
+  if (!(u?.stopPct > 0)) throw new Error('agents.json → claude_common.usage sem stopPct');
   return u;
 }
 export const readCache = () => read(P('usage.json'));
@@ -32,46 +30,6 @@ export function over(cache, stopPct) {
   let worst = null;
   for (const w of ['five_hour', 'seven_day']) { const p = Number(cache?.[w]?.utilization); if (p >= stopPct && (!worst || p > worst.pct)) worst = { pct: p, window: w }; }
   return worst;
-}
-// Quem pode buscar agora: cache velho e fora do retry-after.
-export function due(cache, refreshSeconds, t = now()) {
-  if (cache?.retryAfterUntil && t < cache.retryAfterUntil) return false;
-  return !cache?.fetchedAt || t - cache.fetchedAt > refreshSeconds * 1000;
-}
-// Usado pelo guard: dispara um refresh destacado se for a hora (o lock evita dois).
-export function kick(cache, cfg) {
-  if (process.env.FSD_RUNNER === 'session') return;   // nativo: sem token do endpoint; o uso vem da statusline (teamCache)
-  if (!due(cache, cfg.refreshSeconds)) return;
-  try { spawn(process.execPath, [join(HERE, 'fsd-usage.mjs'), 'refresh'], { detached: true, stdio: 'ignore', env: process.env }).unref(); } catch {}
-}
-function lock() {
-  const f = P('usage.lock');
-  try { if (existsSync(f) && now() - statSync(f).mtimeMs > 120000) rmSync(f, { force: true }); closeSync(openSync(f, 'wx')); return f; } catch { return null; }
-}
-async function fetchUsage() {
-  if (process.env.FSD_USAGE_FIXTURE) return read(process.env.FSD_USAGE_FIXTURE) || { status: 500 };
-  let token; try { token = readFileSync(P('claude-oauth-token'), 'utf8').trim(); } catch { return { status: 0, error: 'sem claude-oauth-token' }; }
-  try {
-    const r = await fetch(URL_, { headers: { authorization: `Bearer ${token}`, 'anthropic-beta': 'oauth-2025-04-20' }, signal: AbortSignal.timeout(15000) });
-    return { status: r.status, retryAfter: Number(r.headers.get('retry-after')) || 0, body: r.ok ? await r.json() : null };
-  } catch (e) { return { status: 0, error: String(e.message) }; }
-}
-const save = (c) => { const f = P('usage.json'); writeFileSync(`${f}.tmp`, JSON.stringify(c)); renameSync(`${f}.tmp`, f); };
-// Um ciclo: busca se devido, grava, aplica PAUSE/despausa. Devolve o cache.
-export async function refresh(cfg = usageConfig()) {
-  let cache = readCache() || {};
-  if (due(cache, cfg.refreshSeconds)) {
-    const l = lock();
-    if (l) try {
-      const r = await fetchUsage();
-      if (r.status === 429) cache = { ...cache, fetchedAt: now(), retryAfterUntil: now() + (r.retryAfter || 60) * 1000, retryAfter: r.retryAfter || 60 };
-      else if (r.status === 200 && r.body) cache = { fetchedAt: now(), five_hour: r.body.five_hour, seven_day: r.body.seven_day };
-      else cache = { ...cache, fetchedAt: now() };   // erro: tenta de novo só no próximo prazo
-      save(cache);
-    } finally { rmSync(l, { force: true }); }
-  }
-  apply(cache, cfg);
-  return cache;
 }
 // Hora em que a janela reinicia: segundos (statusline), milissegundos ou ISO (endpoint). Sem ela, ou ilegível: null.
 export function resetMs(v) {
@@ -121,7 +79,7 @@ export function stopFailure(cfg = usageConfig()) {
   pauseFor({ window: 'reactive', resets_at: null, pct: null }, 'The team account hit its usage limit (StopFailure rate_limit)');
   return true;
 }
-// Time nativo (budgetOk): o endpoint recusa o token do time (#214), mas a statusline de cada sessão recebe os rate_limits da conta
+// budgetOk: o endpoint de uso recusa o token do time (#214), mas a statusline de cada sessão recebe os rate_limits da conta
 // (T0.2.1). A statusline do papel grava o uso na pasta dele, no formato do cache (utilization = used_percentage), e o supervisor
 // lê o mais recente entre os papéis. Janela já reiniciada (resets_at no passado) não conta.
 export function fromStatusline(j, t = now()) {
@@ -155,10 +113,8 @@ export function statusline(input, t = now()) {
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const cmd = process.argv[2];
   if (cmd === 'refresh' || cmd === 'status') (await import('./fsd-host.mjs')).relay('fsd-usage.mjs');
-  // No nativo o uso vem da statusline dos papéis (o endpoint recusa o token do time, #214): refresh aplica o cache do time.
-  if (cmd === 'refresh' && stateRoot()) { try { apply(teamCache(), usageConfig()); console.log(JSON.stringify(teamCache())); } catch (e) { console.error(`fsd-usage: ${e.message}`); process.exit(2); } }
-  else if (cmd === 'refresh') { try { await refresh(); } catch (e) { console.error(`fsd-usage: ${e.message}`); process.exit(2); } }
-  else if (cmd === 'status') console.log(JSON.stringify(stateRoot() ? teamCache() : readCache()));
+  if (cmd === 'refresh') { try { apply(teamCache(), usageConfig()); console.log(JSON.stringify(teamCache())); } catch (e) { console.error(`fsd-usage: ${e.message}`); process.exit(2); } }
+  else if (cmd === 'status') console.log(JSON.stringify(teamCache()));
   else if (cmd === 'stop-failure') { try { stopFailure(); } catch {} process.exit(0); }   // hook: nunca falha o turno
   else if (cmd === 'statusline') { let x = ''; try { x = readFileSync(0, 'utf8'); } catch {} console.log(statusline(x)); process.exit(0); }   // nunca falha
   else { console.error('uso: fsd-usage.mjs refresh|status|stop-failure|statusline'); process.exit(2); }

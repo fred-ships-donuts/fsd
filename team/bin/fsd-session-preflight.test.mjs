@@ -78,10 +78,9 @@ test('D6: fsd-session refuses to start a bypass session outside the isolated set
   assert.equal(r.status, 1); assert.match(r.stdout, /sem isolamento.*D6/);
 });
 
-test('T4.1.4: in a session runner the context guard asks to close the day instead of fsd-restart', () => {
-  assert.match(wrapUpReason(250000, 200000, { session: true }), /Feche o dia agora: passagem de bastão no ai-memory \(memory_handoff_begin\), commit e push/);
-  assert.doesNotMatch(wrapUpReason(250000, 200000, { session: true }), /fsd-restart/);
-  assert.match(wrapUpReason(250000, 200000, { session: false }), /fsd-restart AGORA/);
+test('T4.1.4: the context guard asks to close the day', () => {
+  assert.match(wrapUpReason(250000, 200000), /Feche o dia agora: passagem de bastão no ai-memory \(memory_handoff_begin\), commit e push/);
+  assert.doesNotMatch(wrapUpReason(250000, 200000), /fsd-restart/);
 });
 
 

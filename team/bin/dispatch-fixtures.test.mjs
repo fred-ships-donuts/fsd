@@ -7,9 +7,6 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cardColumn } from './fsd-column.mjs';
 import { STAGE, COLUMNS, TRANSITIONS, ownersOf } from './fsd-stages.mjs';
-import { uiDialog } from './fsd-dialogs.mjs';
-import { resetTime, shouldAlert } from './fsd-alert.mjs';
-import { contextAction } from './fsd-context.mjs';
 import { over } from './fsd-usage.mjs';
 import { findStalls, findPause, findOldNotices } from './fsd-progress.mjs';
 
@@ -58,10 +55,6 @@ test('every recorded board transition is in TRANSITIONS or has an explained dive
 const REPLAY = {
   cardColumn: (i, e) => assert.equal(cardColumn(i.pr, { pulled: !!i.pulled }), e.column ? STAGE[e.column] : null),
   ownersOf: (i, e) => assert.deepEqual(ownersOf(i.column), e.owners),
-  uiDialog: (i, e) => assert.deepEqual(uiDialog(i.pane.join('\n')), e.dialog ?? null),
-  resetTime: (i, e) => assert.equal(resetTime(i.pane.join('\n')), e.reset),
-  shouldAlert: (i, e) => assert.equal(shouldAlert({ ...i.mem }, i.agent, i.state), e.alert),
-  contextAction: (i, e) => assert.equal(contextAction(i), e.act),
   over: (i, e) => assert.deepEqual(over(i.cache, i.stopPct), e.over),
   findStalls: (i, e) => assert.deepEqual(findStalls({ cards: i.cards.map((c) => ({ ...c, movedAt: ms(c.movedAt) })), now: ms(i.now), stallMin: i.stallMin }).map((x) => x.key), e.keys),
   findPause: (i, e) => assert.deepEqual(findPause({ pauseAt: ms(i.pauseAt), now: ms(i.now), pauseMin: i.pauseMin }).map((x) => x.key), e.keys),

@@ -9,7 +9,7 @@
 //                                     1º FAIL de um item rodado não vale ainda: guarda a tentativa e pede o item de novo, do zero.
 //                                     O 2º FAIL confirma; um PASS na repetição sai no relatório como "resultado oscilou".
 // FSD_QA_REDO=<n> fsd-qa prep <n>     ÚLTIMO RECURSO: refaz a verificação no mesmo SHA já verificado, só no PR <n>. Só vale com
-//                                     comentário do autor no PR contendo FSD_QA_REDO (team.md, "Impasse total").
+//                                     comentário do autor no PR contendo FSD_QA_REDO (team.md, FSD_QA_REDO).
 // fsd-qa finish                       confere que todo item foi rodado, publica o relatório em inglês (approve/request-changes), card, avisos, limpeza
 // fsd-qa bug "<título>" "<esperado>" [k]   issue de bug com o item k (padrão: o último rodado) e avisa o kevin
 // fsd-qa clean                        fecha o tmux (o terminal vive no socket -L fsd-qa-<agente>) e remove o worktree
@@ -47,7 +47,6 @@ function need() {
 }
 function clean(s) {
   tmux('kill-server');
-  L.run('node', [`${L.BIN}/fsd-loops.mjs`, 'kill', '--under', Q], { allowFail: true });   // laços fsd-watch/fsd-cleanup --loop com estado em Q (#198)
   let ds = []; try { ds = readdirSync(Q).filter((x) => /^pr-\d+$/.test(x)); } catch {}
   for (const d of ds) L.run('git', ['-C', L.REPO_DIR, 'worktree', 'remove', '--force', `${Q}/${d}`], { allowFail: true });
   L.run('git', ['-C', L.REPO_DIR, 'worktree', 'prune'], { allowFail: true });
@@ -63,11 +62,11 @@ if (cmd === 'prep') {
   const st = L.myStatus(p);
   if (st === 'ok' || st === 'changes') {
     if (process.env.FSD_QA_REDO !== n) L.die(`JÁ VERIFICADO no ${p.headRefOid.slice(0, 7)}: nada a fazer até um commit novo`, 0);
-    // Último recurso (team.md, "Impasse total"): só com a decisão escrita pelo próprio autor no PR, citando FSD_QA_REDO.
+    // Último recurso (team.md, FSD_QA_REDO): só com a decisão escrita pelo próprio autor no PR, citando FSD_QA_REDO.
     const author = process.env.FSD_AUTHOR || '';
     const cs = L.ghJson(['api', `repos/${L.REPO}/issues/${n}/comments`, '--paginate']) || [];
     if (!cs.some((c) => c.user?.login === author && c.body.includes('FSD_QA_REDO')))
-      L.die(`FSD_QA_REDO recusado: o PR #${n} não tem comentário do autor (${author}) com FSD_QA_REDO. É o último recurso do "Impasse total" (team.md): o Kevin pede a decisão no PR e o time espera.`, 1);
+      L.die(`FSD_QA_REDO recusado: o PR #${n} não tem comentário do autor (${author}) com FSD_QA_REDO. É o último recurso (team.md): o autor decide no PR.`, 1);
     console.log(`FSD_QA_REDO: decisão do autor no PR #${n}; nova verificação no ${p.headRefOid.slice(0, 7)}`);
   }
   const i = L.closes(p.body)[0];

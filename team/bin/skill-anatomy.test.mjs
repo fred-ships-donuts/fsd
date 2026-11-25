@@ -28,7 +28,7 @@ for (const [d, roles] of skills) {
     for (const e of ev.evals) for (const k of ['id', 'name', 'prompt', 'expected_output']) assert.ok(e[k] !== undefined && e[k] !== '', `cenário sem ${k}`);
     assert.equal(new Set(ev.evals.map((e) => e.id)).size, ev.evals.length, 'id repetido');
     assert.ok(ev.evals.some((e) => /\b(NOT|NÃO|never|nunca)\b/.test(e.expected_output)), 'nenhum cenário diz o que NÃO pode fazer');
-    const text = ['SKILL.md', 'SKILL.session.md', 'README.md'].filter((f) => existsSync(join(d, f))).map((f) => readFileSync(join(d, f), 'utf8')).join('\n');
+    const text = ['SKILL.md', 'README.md'].filter((f) => existsSync(join(d, f))).map((f) => readFileSync(join(d, f), 'utf8')).join('\n');
     for (const m of text.matchAll(/\b((?:references|templates|scripts|agents)\/[\w.-]+)/g)) assert.ok(existsSync(join(d, m[1])), `citado e ausente: ${m[1]}`);
     for (const t of files(d, 'templates').filter((f) => f.endsWith('.json'))) {
       const j = JSON.parse(readFileSync(join(d, 'templates', t), 'utf8'));

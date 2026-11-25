@@ -49,7 +49,7 @@ test('the profile of each role opens what the commands lock, and keeps the rest 
   for (const [r, d] of [['stuart', 'Bash(fsd-review post*)'], ['bob', 'Bash(fsd-dev start*)'], ['bob', 'Bash(fsd-pr open*)'], ['kevin', 'Bash(fsd-qa*)'], ['mel', 'Bash(fsd-issue decide*)']]) assert.ok(deny(r).includes(d), r + d);
 });
 test('no text a session reads names a command it cannot run', () => {
-  const texts = ['common/team.session.md', ...['kevin', 'mel', 'stuart', 'bob'].map((r) => `agents/${r}/claude/CLAUDE.session.md`)]; const R = (f) => readFileSync(join(BIN, '..', f), 'utf8'); for (const f of texts) for (const m of R(f).matchAll(/`(fsd-[a-z-]+)/g)) if (!/^fsd-(kevin|mel|stuart|bob|run|mensagens)$/.test(m[1])) assert.ok(existsSync(join(BIN, m[1])), `${f}: ${m[1]}`);
+  const texts = ['common/team.md', ...['kevin', 'mel', 'stuart', 'bob'].map((r) => `agents/${r}/claude/CLAUDE.md`)]; const R = (f) => readFileSync(join(BIN, '..', f), 'utf8'); for (const f of texts) for (const m of R(f).matchAll(/`(fsd-[a-z-]+)/g)) if (!/^fsd-(kevin|mel|stuart|bob|run|mensagens)$/.test(m[1])) assert.ok(existsSync(join(BIN, m[1])), `${f}: ${m[1]}`);
   for (const r of json(join(BIN, '..', 'redirects.json')).redirects) for (const d of Object.values(r.do)) assert.doesNotMatch(typeof d === 'string' ? d : d.say, /fsd-merge|fsd-wait|tmux|Monitor/, r.id);
   for (const f of ['fsd-context-guard', 'fsd-stop-guard', 'fsd-queue']) assert.doesNotMatch(R(`bin/${f}`), /rode fsd-merge|arme o Monitor|fsd-wait any|fsd-restart AGORA/, f);
 });

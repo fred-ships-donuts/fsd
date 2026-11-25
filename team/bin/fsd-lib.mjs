@@ -172,12 +172,11 @@ export function inboxCount(agent) {
   try { return readFileSync(inboxFile(agent), 'utf8').split('\n').filter((l) => l.trim()).length; } catch { return 0; }
 }
 export const noticeLine = (n) => `[${n.t.slice(0, 16).replace('T', ' ')}] ${n.from}: ${n.text}`;
-// Registro de esperas ($FSD_STATE/waits/<agente>.json): quem espera por quem. Só os agentes de agents.json viram nome de arquivo.
 export const stateDir = () => process.env.FSD_STATE || join(process.env.HOME || '', '.config', 'fsd-agents');
 // Validação R1: no time nativo (FSD_STATE_ROOT, padrão do container /var/lib/fsd-state) cada papel guarda o estado em
 // $FSD_STATE_ROOT/<papel>: dono o papel, grupo fsd-dispatch, 2770 com ACL padrão para o papel e o supervisor (fsd-users). Outbox,
 // caixa, estado do hook, cartão, tarefa, leases e entregas de um papel moram ali, e o supervisor lê e grava a pasta de cada um.
-// Sem FSD_STATE_ROOT (time no tmux, testes de um uid só), tudo fica no stateDir() de sempre.
+// Sem FSD_STATE_ROOT (testes de um uid só), tudo fica no stateDir().
 export const stateRoot = () => process.env.FSD_STATE_ROOT || '';
 export function roleStateDir(role) {
   if (!stateRoot()) return stateDir();
@@ -189,21 +188,6 @@ export const pausePath = (name = 'PAUSE') => join(stateRoot() || stateDir(), nam
 // Arquivo de estado de papel: com a raiz (ACL), o modo pedido vale também para o grupo, senão a máscara da ACL zera o acesso do
 // supervisor e o do papel; sem a raiz, o modo de sempre.
 export const shareMode = (mode) => (stateRoot() ? mode | ((mode & 0o700) >> 3) : mode);
-export const waitsDir = () => join(stateDir(), 'waits');
-const pidAlive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
-// Lista as esperas vivas; apaga as de mais de timing.waits.expireMin, as de processo morto e as ilegíveis.
-export function waitsList() {
-  let names = []; try { names = readdirSync(waitsDir()).filter((f) => f.endsWith('.json')); } catch { return []; }
-  const out = [];
-  for (const f of names) {
-    const path = join(waitsDir(), f); const agent = f.slice(0, -5); let w = null;
-    try { w = JSON.parse(readFileSync(path, 'utf8')); } catch {}
-    const ok = w && AGENTS.includes(agent) && Number.isInteger(w.pid) && Date.parse(w.since) > Date.now() - Number(timing().waits.expireMin) * 60000 && pidAlive(w.pid);
-    if (!ok) { try { unlinkSync(path); } catch {} continue; }
-    out.push({ agent, for: w.for, what: w.what, ref: w.ref ?? null, since: w.since });
-  }
-  return out;
-}
 // Detector de impasse (#91). Relógio: FSD_NOW (ms ou data ISO) faz o tempo "simulado" dos testes; sem ele, Date.now().
 export const clock = () => { const v = process.env.FSD_NOW; if (v) { const n = /^\d+$/.test(v) ? Number(v) : Date.parse(v); if (Number.isFinite(n)) return n; } return Date.now(); };
 // Última atividade de um PR/issue (ms): updated_at move com comentário, revisão, label e push. Mover o card no quadro NÃO conta: aceito, sem consultar o quadro.
@@ -241,10 +225,10 @@ export function findDeadlocks(waits, { now, activityOf: act, cycleMin, stallMin 
   }
   return out;
 }
-// Memória persistida ($FSD_STATE/<arquivo>.json = { chave: sig }): o fsd-wait sai a cada evento, então a memória não pode ficar no processo.
+// Memória persistida ($FSD_STATE/<arquivo>.json = { chave: sig }): o supervisor reinicia, então a memória não pode ficar no processo.
 // Devolve só o que é novo ou mudou; guarda o que está presente e esquece o que sumiu (o mesmo achado formado de novo vale de novo).
-// Só o Kevin grava (persist = ME === 'kevin'): quem não é o Kevin lê sem consumir, para o aviso do Kevin não se perder. O fsd-progress,
-// que roda pelo vigia, passa persist: true.
+// Só o Kevin grava (persist = ME === 'kevin'): quem não é o Kevin lê sem consumir, para o aviso do Kevin não se perder. O supervisor
+// e o fsd-progress passam persist: true.
 export function seenNew(name, findings, all = false, persist = ME === 'kevin') {
   const file = join(stateDir(), name); let seen = {};
   try { seen = JSON.parse(readFileSync(file, 'utf8')) || {}; } catch {}

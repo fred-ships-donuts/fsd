@@ -187,7 +187,7 @@ async function gather() {
   const seen = D.loadStalled(), keep = {};
   for (const x of stalled) { keep[x.key] = seen[x.key] || now(); if (!seen[x.key]) tellKevin(`${x.line} (parado; ninguém em ciclo)`); }
   if (!DRY) D.saveStalled(keep);
-  // No nativo, o uso vem da statusline dos papéis (o mais recente entre as pastas deles); no tmux, do cache do fsd-usage.
+  // O uso vem da statusline dos papéis (o mais recente entre as pastas deles).
   // Configuração do freio ilegível: a rodada falha (e diz), em vez de seguir sem freio.
   const usageCfg = U.usageConfig(), usage = U.teamCache(undefined, now()); const budgetOk = !U.over(usage, usageCfg.stopPct);
   // O PAUSE por uso liga e desliga aqui (SPEC 1.5): no nativo ninguém mais chama o fsd-usage.

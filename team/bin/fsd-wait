@@ -21,7 +21,7 @@ for (let i = 0; i < raw.length; i++) {
   else args.push(a);
 }
 if (WF.ref && !WF.for) usage('--pr/--issue only with --waiting-for');
-if (WF.for && /^(author|autor)$/i.test(WF.for)) usage('do not wait for the author. Decide with Kevin (fsd-issue decide) or take the team command (team.session.md, "Ação negada")');
+if (WF.for && /^(author|autor)$/i.test(WF.for)) usage('do not wait for the author. Decide with Kevin (fsd-issue decide) or take the team command (team.md, "Ação negada")');
 if (WF.for && !L.AGENTS.includes(WF.for)) usage(`unknown agent: ${WF.for}`);
 if (WF.for && WF.for === L.ME) usage('cannot wait for yourself');
 if (WF.for && !L.AGENTS.includes(L.ME)) usage('--waiting-for: run inside an agent session (FSD_AGENT)');

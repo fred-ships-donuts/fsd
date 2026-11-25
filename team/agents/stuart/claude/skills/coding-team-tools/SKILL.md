@@ -10,7 +10,7 @@ description: Explains how the agent team's tooling under team/ is built and chan
 ## Shape
 
 - Scripts in `team/bin/`: Node ESM (`.mjs` or a `#!/usr/bin/env node` file) or bash. No build step, no new npm dependency.
-- Shared logic lives in `fsd-lib.mjs`. Before writing a helper, search it (`fsd-map grep`, `fsd-map skeleton team/bin/fsd-lib.mjs`): `run`, `gh`/`ghJson`, `write`/`ghw` (GitHub writes), `pr`, `openPrs`, `reviewState`, `board`, `notify`, the inbox helpers, `waitsList`, `findDeadlocks`, `issue`, `handoffOf`, `acceptance`, `state`/`saveState`, `die`.
+- Shared logic lives in `fsd-lib.mjs`. Before writing a helper, search it (`fsd-map grep`, `fsd-map skeleton team/bin/fsd-lib.mjs`): `run`, `gh`/`ghJson`, `write`/`ghw` (GitHub writes), `pr`, `openPrs`, `reviewState`, `board`, `notify`, the inbox helpers, `inboxDrain`, `findDeadlocks`, `issue`, `handoffOf`, `acceptance`, `state`/`saveState`, `die`.
 - Board columns and owners: only `fsd-stages.mjs` (`STAGE`, `OWNERS`, `stageName`). Never write a column name in a script.
 - Times: only `agents.json` → `timing`, read through `fsd-timing.mjs`. A missing field is an error, never a default hidden in code. New field → add it to `REQUIRED` and to the "Tempos do time" table in `team/README.md`.
 - Denied action → team command: only `redirects.json` (read by the hook, the watcher and the `team.md` table).
@@ -33,7 +33,7 @@ description: Explains how the agent team's tooling under team/ is built and chan
 ## Testing without a real agent
 
 - `FSD_DRY=1` to see every write. A temporary `FSD_STATE=$(mktemp -d)` so nothing real is read or changed. `FSD_AGENT=<name>` to act as an agent. `FSD_NOW` where a script supports a simulated clock.
-- tmux scenarios in an isolated server (`tmux -L test-<name>`) for anything that reads panes (`fsd-watch`, `fsd-stop`).
+- Sessions are never real in a test: `team/setup/stub-claude`, `team/setup/fake-gh` and `FSD_BOARD_FAKE` stand for claude, GitHub and the board.
 - Pure logic in `fsd-lib.mjs` (like `findDeadlocks`) is unit-testable with `node:test` and injected inputs (`writing-unit-tests`).
 
 ## Rollout

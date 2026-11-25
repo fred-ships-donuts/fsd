@@ -7,53 +7,34 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const BIN = dirname(fileURLToPath(import.meta.url));
-const mk = () => { const d = mkdtempSync(join(tmpdir(), 'usage-')); return { d, fx: join(d, 'fx.json'), env: { ...process.env, FSD_STATE: d, FSD_DRY: '1', FSD_USAGE_FIXTURE: join(d, 'fx.json') } }; };
-const fixture = (t, o) => writeFileSync(t.fx, JSON.stringify(o));
-const ok = (five, reset = '2026-11-16T10:00:00Z') => ({ status: 200, body: { five_hour: { utilization: five, resets_at: reset }, seven_day: { utilization: 5, resets_at: '2026-11-20T00:00:00Z' } } });
+const mk = () => { const d = mkdtempSync(join(tmpdir(), 'usage-')); return { d, env: { ...process.env, FSD_STATE: d, FSD_DRY: '1' } }; };
+// O cache que a statusline grava.
+const cache = (t, five, resets = '2026-11-16T10:00:00Z', at = 1e12) => writeFileSync(join(t.d, 'usage.json'), JSON.stringify({ fetchedAt: at, five_hour: { utilization: five, resets_at: resets }, seven_day: { utilization: 5, resets_at: '2026-11-20T00:00:00Z' } }));
 const refresh = (t, now) => spawnSync(process.execPath, [join(BIN, 'fsd-usage.mjs'), 'refresh'], { env: { ...t.env, FSD_USAGE_NOW: String(now) }, encoding: 'utf8' });
-const guard = (t, event, tool, input = {}) => JSON.parse(spawnSync(join(BIN, 'fsd-context-guard'), { env: { ...t.env, FSD_AGENT: '' }, input: JSON.stringify({ hook_event_name: event, tool_name: tool, tool_input: input }), encoding: 'utf8' }).stdout || '{}');
+const guard = (t, event, tool, input = {}) => JSON.parse(spawnSync(join(BIN, 'fsd-context-guard'), { env: { ...t.env, FSD_AGENT: '', FSD_USAGE_NOW: '1000000000000', FSD_NOW: '1000000000000' }, input: JSON.stringify({ hook_event_name: event, tool_name: tool, tool_input: input }), encoding: 'utf8' }).stdout || '{}');
+const on = (t) => existsSync(join(t.d, 'PAUSE')), marked = (t) => existsSync(join(t.d, 'PAUSE.usage'));
 
-test('91% on 5h: PAUSE, PAUSE.usage and one comment on #147; guard orders wrap-up and denies new work', () => {
-  const t = mk(); fixture(t, ok(91));
-  const r = refresh(t, 1e12);
-  assert.ok(existsSync(join(t.d, 'PAUSE')) && existsSync(join(t.d, 'PAUSE.usage')));
-  assert.equal((r.stdout.match(/issue comment 147/g) || []).length, 1);
-  assert.equal((refresh(t, 1e12 + 1).stdout.match(/comment/g) || []).length, 0);   // cache fresh and already paused
-  assert.match(guard(t, 'PostToolUse', 'Read').hookSpecificOutput.additionalContext, /USO DA CONTA/);
-  assert.equal(guard(t, 'Stop', 'x').decision, 'block');
-  assert.equal(guard(t, 'PreToolUse', 'Bash', { command: 'fsd-dev start 5' }).hookSpecificOutput.permissionDecision, 'deny');
-  assert.equal(guard(t, 'PreToolUse', 'Monitor').hookSpecificOutput.permissionDecision, 'deny');
-  assert.deepEqual(guard(t, 'PreToolUse', 'Bash', { command: 'git push' }), {});
+test('91% on 5h: PAUSE, PAUSE.usage and one comment on the alert issue; the guard orders wrap-up and denies new work', () => {
+  const t = mk(); cache(t, 91); const r = refresh(t, 1e12); assert.ok(on(t) && marked(t)); assert.equal((r.stdout.match(/issue comment 147/g) || []).length, 1); assert.match(r.stdout, /"utilization":91/);
+  assert.equal((refresh(t, 1e12 + 1).stdout.match(/comment/g) || []).length, 0);
+  assert.match(guard(t, 'PostToolUse', 'Read').hookSpecificOutput.additionalContext, /USO DA CONTA/); assert.equal(guard(t, 'Stop', 'x').decision, 'block');
+  for (const command of ['fsd-dev start 5', 'cd /x && fsd-review start 3', 'fsd-qa prep 2']) assert.equal(guard(t, 'PreToolUse', 'Bash', { command }).hookSpecificOutput.permissionDecision, 'deny', command);
+  assert.deepEqual(guard(t, 'PreToolUse', 'Bash', { command: 'git push' }), {}); assert.deepEqual(guard(t, 'PreToolUse', 'Read'), {});
+  const w = mk(); writeFileSync(join(w.d, 'usage.json'), JSON.stringify({ fetchedAt: 1e12, five_hour: { utilization: 50, resets_at: 2e9 }, seven_day: { utilization: 96, resets_at: 2e9 } })); assert.match(refresh(w, 1e12).stdout, /weekly window/);
 });
-
-test('back under the limit with a later resets_at removes only the PAUSE it created', () => {
-  const t = mk(); fixture(t, ok(91)); refresh(t, 1e12);
-  fixture(t, ok(10, '2026-11-16T10:00:00Z')); refresh(t, 1e12 + 301000);   // same reset: stays
-  assert.ok(existsSync(join(t.d, 'PAUSE')));
-  fixture(t, ok(10, '2026-11-16T15:00:00Z')); refresh(t, 1e12 + 700000);
-  assert.ok(!existsSync(join(t.d, 'PAUSE')) && !existsSync(join(t.d, 'PAUSE.usage')));
-  const h = mk(); writeFileSync(join(h.d, 'PAUSE'), 'by hand'); fixture(h, ok(10)); refresh(h, 1e12);
-  assert.ok(existsSync(join(h.d, 'PAUSE')));
+test('a window that is over, or a cache of another time, does not order anybody to stop', () => {
+  const t = mk(); cache(t, 99, 1e9 - 5); assert.deepEqual(guard(t, 'PostToolUse', 'Read'), {}); refresh(t, 1e12); assert.equal(on(t), false); for (const bad of ['{', 'null', '[]', '{"fetchedAt":1}', '{"fetchedAt":"x","five_hour":{"utilization":99}}']) { const b = mk(); writeFileSync(join(b.d, 'usage.json'), bad); assert.equal(refresh(b, 1e12).status, 0, bad); assert.equal(on(b), false, bad); }
 });
-
-test('429 stores retry-after and nobody fetches before it', () => {
-  const t = mk(); fixture(t, { status: 429, retryAfter: 600 }); refresh(t, 1e12);
-  assert.equal(JSON.parse(readFileSync(join(t.d, 'usage.json'), 'utf8')).retryAfterUntil, 1e12 + 600000);
-  fixture(t, ok(95)); refresh(t, 1e12 + 400000);   // cache is stale (>300s) but inside retry-after
-  assert.ok(!existsSync(join(t.d, 'PAUSE')));
-  refresh(t, 1e12 + 601000);
-  assert.ok(existsSync(join(t.d, 'PAUSE')));
+test('the PAUSE it created leaves at the time of the window, or with a later window under the limit; the manual one stays', () => {
+  const back = '2001-09-09T02:00:00Z', at = Date.parse(back); const t = mk(); cache(t, 91, back); refresh(t, 1e12); cache(t, 10, back); refresh(t, 1e12 + 1000); assert.ok(on(t)); refresh(t, at - 1); assert.ok(on(t)); refresh(t, at); assert.ok(!on(t) && !marked(t));
+  const l = mk(); cache(l, 91, back); refresh(l, 1e12); cache(l, 10, '2001-09-09T07:00:00Z', 1e12 + 5); refresh(l, 1e12 + 10); assert.ok(!on(l)); const o = mk(); cache(o, 91, back); refresh(o, 1e12); cache(o, 95, '2001-09-09T07:00:00Z', 1e12 + 5); refresh(o, 1e12 + 10); assert.ok(on(o));
+  const h = mk(); writeFileSync(join(h.d, 'PAUSE'), 'by hand'); cache(h, 10); refresh(h, 1e12); assert.ok(on(h)); cache(h, 91, back); const r = refresh(h, 1e12); assert.equal(JSON.parse(readFileSync(join(h.d, 'PAUSE.usage'), 'utf8')).own, false); assert.match(r.stdout, /already on/); refresh(h, at); assert.ok(!marked(h)); assert.equal(readFileSync(join(h.d, 'PAUSE'), 'utf8'), 'by hand');
 });
-
-test('manual PAUSE → limit → reset: the manual PAUSE stays, only PAUSE.usage goes', () => {
-  const t = mk(); writeFileSync(join(t.d, 'PAUSE'), 'by hand');
-  fixture(t, ok(91)); const r = refresh(t, 1e12);
-  assert.ok(existsSync(join(t.d, 'PAUSE.usage')));
-  assert.equal(JSON.parse(readFileSync(join(t.d, 'PAUSE.usage'), 'utf8')).own, false);
-  assert.match(r.stdout, /already on/);
-  fixture(t, ok(10, '2026-11-16T15:00:00Z')); refresh(t, 1e12 + 700000);
-  assert.ok(!existsSync(join(t.d, 'PAUSE.usage')));
-  assert.equal(readFileSync(join(t.d, 'PAUSE'), 'utf8'), 'by hand');
+test('resetMs: seconds, milliseconds and ISO; nothing readable is null', async () => {
+  const { resetMs } = await import('./fsd-usage.mjs'); assert.equal(resetMs(2e9), 2e12); assert.equal(resetMs('2000000000'), 2e12); assert.equal(resetMs(2e12), 2e12); assert.equal(resetMs('2026-11-16T10:00:00Z'), Date.parse('2026-11-16T10:00:00Z')); for (const x of [null, undefined, '', 0, -1, 'x']) assert.equal(resetMs(x), null);
+});
+test('status shows the cache of the team; wrong use; a config without the limit', () => {
+  const t = mk(); cache(t, 40, 2e9); const run = (...a) => spawnSync(process.execPath, [join(BIN, 'fsd-usage.mjs'), ...a], { env: { ...t.env, FSD_USAGE_NOW: '1000000000000' }, encoding: 'utf8' }); assert.equal(JSON.parse(run('status').stdout).five_hour.utilization, 40); assert.equal(run('x').status, 2); assert.equal(run().status, 2);
 });
 
 const stopFailure = (t, now) => spawnSync(process.execPath, [join(BIN, 'fsd-usage.mjs'), 'stop-failure'], { env: { ...t.env, FSD_USAGE_NOW: String(now) }, input: JSON.stringify({ hook_event_name: 'StopFailure', error: 'rate_limit' }), encoding: 'utf8' });
@@ -66,7 +47,6 @@ test('StopFailure rate_limit: PAUSE + PAUSE.usage (reactive), one comment; lifts
   assert.equal(m.window, 'reactive'); assert.equal(m.own, true);
   assert.equal((r.stdout.match(/issue comment 147/g) || []).length, 1);
   assert.equal((stopFailure(t, 1e12 + 1).stdout.match(/comment/g) || []).length, 0);   // already paused
-  fixture(t, { status: 401 });                                                         // #214: endpoint refuses the token
   refresh(t, 1e12 + 30 * 60000);
   assert.ok(existsSync(join(t.d, 'PAUSE')));                                           // inside the hold
   refresh(t, 1e12 + 61 * 60000);
@@ -75,7 +55,7 @@ test('StopFailure rate_limit: PAUSE + PAUSE.usage (reactive), one comment; lifts
 
 test('StopFailure rate_limit over a manual PAUSE keeps it after the hold', () => {
   const t = mk(); writeFileSync(join(t.d, 'PAUSE'), 'by hand');
-  stopFailure(t, 1e12); fixture(t, { status: 401 }); refresh(t, 1e12 + 61 * 60000);
+  stopFailure(t, 1e12); refresh(t, 1e12 + 61 * 60000);
   assert.ok(!existsSync(join(t.d, 'PAUSE.usage')));
   assert.equal(readFileSync(join(t.d, 'PAUSE'), 'utf8'), 'by hand');
 });
@@ -110,12 +90,6 @@ test('native budget: the role statusline writes rate_limits to its state, and te
   const r1 = run(1e12 + 5000); assert.equal(r1.c.five_hour.utilization, 93); assert.deepEqual(r1.o, { pct: 93, window: 'five_hour' });
   // depois do reset da janela, o uso velho não segura o time
   const r2 = run(resets * 1000 + 1); assert.equal(r2.c, null); assert.equal(r2.o, null);
-});
-
-test('native budget: in a session runner the guard never kicks the endpoint refresh (no team token there)', () => {
-  const t = mk(); fixture(t, ok(10));
-  spawnSync(join(BIN, 'fsd-context-guard'), { env: { ...t.env, FSD_DRY: '', FSD_RUNNER: 'session', FSD_AGENT: 'bob' }, input: JSON.stringify({ hook_event_name: 'UserPromptSubmit' }), encoding: 'utf8' });
-  spawnSync('sleep', ['0.5']); assert.equal(existsSync(join(t.d, 'usage.json')), false);
 });
 
 test('statusline: the accumulated cost of the session goes to cost.json; without cost or session nothing is written', () => {

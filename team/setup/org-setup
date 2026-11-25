@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# org-setup <org> [--dry-run] — roda com o gh do AUTOR (não dentro do fsd-agent).
+# org-setup <org> [--dry-run] — roda com o gh do AUTOR (não na sessão de um papel).
 # 1. copia o Project 3 do autor para a organização (colunas e views);
 # 2. põe cada card na coluna em que está hoje;
 # 3. acha a instalação de cada App na organização e grava org_installation_id + "board" no agents.json.
@@ -8,7 +8,7 @@ ORG="${1:?uso: org-setup <org> [--dry-run]}"; DRY="${2:-}"
 USER_LOGIN="${FSD_AUTHOR:?defina FSD_AUTHOR (login do GitHub do autor)}"; OLD_NUM=3; REPO=fred-ships-donuts/fsd
 HERE="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 ROOT="$(dirname "$HERE")"
-[ -n "${FSD_AGENT:-}" ] && { echo "rode fora do fsd-agent (precisa do gh do autor)"; exit 2; }
+[ -n "${FSD_AGENT:-}" ] && { echo "rode fora da sessão de um papel (precisa do gh do autor)"; exit 2; }
 gh api user --jq .login | grep -qx "$USER_LOGIN" || { echo "o gh não está logado como $USER_LOGIN"; exit 2; }
 sc=$(gh auth status 2>&1); grep -q "'project'" <<<"$sc" && grep -q "admin:org" <<<"$sc" || { echo "falta escopo: rode  gh auth refresh -h github.com -s project,admin:org  e repita"; exit 2; }
 

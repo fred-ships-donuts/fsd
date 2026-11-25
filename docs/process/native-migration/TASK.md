@@ -41,9 +41,9 @@ Uma linha por tarefa; marcada no commit que a entrega. Cada etapa termina com te
 - [x] T5.2 Supervisor chama no prazo
 
 ## Etapa 6. Apagar o tmux (R12)
-- [ ] T6.1 Módulos, serviços, timers e textos
-- [ ] T6.2 `simulate-envs`, `k-checks` e Dockerfile
-- [ ] T6.3 README, CONTRIBUTING e `deprecated-commands.md`
+- [x] T6.1 Módulos, serviços, timers e textos
+- [x] T6.2 `simulate-envs`, `k-checks` e Dockerfile
+- [x] T6.3 README, CONTRIBUTING e `deprecated-commands.md`
 
 ## Etapa 7. Provar (R13, R14, R15)
 - [ ] T7.1 Cada executável contado na cobertura

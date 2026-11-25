@@ -44,9 +44,9 @@ for (const [sig, c] of [['SIGTERM', 15], ['SIGINT', 2], ['SIGHUP', 1]]) process.
 
 // --- Entradas, coletadas aqui e não pelo modelo.
 // Validação R28: no time nativo as esperas são os leases. O supervisor os passa num arquivo (FSD_JUDGE_WAITS_FILE), porque o Kevin não
-// lê a pasta dos colegas; sem o arquivo, a sessão nova lê os leases, e o time no tmux, o registro antigo.
+// lê a pasta dos colegas; sem o arquivo, lê os leases que alcança.
 const waitsAll = process.env.FSD_JUDGE_WAITS_FILE ? (() => { try { const v = JSON.parse(readFileSync(process.env.FSD_JUDGE_WAITS_FILE, 'utf8')); return Array.isArray(v) ? v : []; } catch { return []; } })()
-  : process.env.FSD_RUNNER === 'session' ? (await import('./fsd-lease.mjs')).list() : L.waitsList();
+  : (await import('./fsd-lease.mjs')).list();
 const waits = waitsAll.filter((w) => w && w.ref === ref && L.AGENTS.includes(w.agent) && L.AGENTS.includes(w.for));
 // FSD_JUDGE_META=<json {kind, title, state, labels, url}> (só com FSD_DRY): o ref sem o GitHub (testes das fixtures, F4.4).
 const META = process.env.FSD_JUDGE_META; if (META && !L.DRY) L.die('fsd-judge: FSD_JUDGE_META só vale com FSD_DRY=1', 2);

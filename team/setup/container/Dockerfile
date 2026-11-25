@@ -38,8 +38,8 @@
 #     -e FSD_GIT_NAME=… -e FSD_GIT_EMAIL=… (senão vêm da conta do GitHub), -e FSD_MATRIZ=<ip>.
 #
 # ── O que o fsd-setup faz sozinho, e o que só você pode fazer ────────────────────────────────────────
-#   Sozinho: Tailscale; git config; clone do fsd e do fsd-agents; atalhos (fsd-agent, fsd-stats,
-#   fsd-watch, fsd-sync-pair, fsd-map); chave do túnel; pareamento do Syncthing (começa em "receive only");
+#   Sozinho: Tailscale; git config; clone do fsd e do fsd-agents; atalhos (fsd-sync-pair,
+#   fsd-map); chave do túnel; pareamento do Syncthing (começa em "receive only");
 #   registro do MCP do ai-memory; npm ci, build e fsd-map build; conferência.
 #   Você: (1) o login do GitHub (`gh auth login`, que o setup abre); (2) o login do Claude (`/login`);
 #   (3) a senha do secrets.tar.age; (4) aprovar a máquina na Tailscale (um link, ou o TS_AUTHKEY);
@@ -149,7 +149,7 @@ else echo userspace > /run/fsd-net-mode; echo "fsd: sem /dev/net/tun, Tailscale 
 
 # 2b. Time nativo (preparação da E6), só com FSD_NATIVE=1: o root extrai o fsd-native-setup da ref fixada (FSD_TEAM_REF, padrão
 #     origin/develop) do clone e o roda; nunca executa o checkout do humano. Ele cria os usuários, a cópia do team/ do root, o
-#     repositório dos papéis, os perfis, os tokens do ai-memory e as chaves do broker (do cofre). Falhou: o time no tmux segue.
+#     repositório dos papéis, os perfis, os tokens do ai-memory e as chaves do broker (do cofre). Falhou: o time não sobe (fsd-dispatch em FATAL).
 rm -f /run/fsd-native
 if [ "${FSD_NATIVE:-0}" = 1 ] && [ -d "$FSD_REPO/.git" ]; then
   ref="${FSD_TEAM_REF:-origin/develop}"; AG="$H/.config/fsd-agents"
@@ -162,9 +162,9 @@ if [ "${FSD_NATIVE:-0}" = 1 ] && [ -d "$FSD_REPO/.git" ]; then
   if [[ $url =~ ^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] && git clone -q --bare --no-local "$FSD_REPO" "$B.new" \
      && git -C "$B.new" fetch -q --no-tags "$FSD_REPO" '+refs/remotes/origin/*:refs/remotes/origin/*' && rm -rf "$B" && mv "$B.new" "$B" \
      && git -C "$B" show "$ref:team/setup/container/fsd-native-setup" > /run/fsd-native-setup 2>/dev/null \
-     && FSD_TEAM_SRC="$B" FSD_TEAM_REF="$ref" FSD_REPO_URL="$url" FSD_AIM_TOKENS_SRC="$AG/ai-memory-tokens" FSD_CLAUDE_TOKEN_SRC="$AG/claude-oauth-token" FSD_BROKER_KEYS_SRC="$AG/keys" bash /run/fsd-native-setup; then
+     && FSD_TEAM_SRC="$B" FSD_TEAM_REF="$ref" FSD_REPO_URL="$url" FSD_AIM_TOKENS_SRC="$AG/ai-memory-tokens" FSD_CLAUDE_TOKEN_SRC="$AG/claude-oauth-token" FSD_BROKER_KEYS_SRC="$AG/keys" FSD_LOCAL_SRC="$AG/agents.local.json" bash /run/fsd-native-setup; then
     touch /run/fsd-native; echo "fsd: time nativo na ref $ref = $(git -C "$B" log -1 --format='%h de %ci' "$ref")"
-  else echo "fsd: FSD_NATIVE=1, mas o time nativo não foi preparado (veja acima: url do origin, clone, ref, FSD_TEAM_SHA); o time no tmux segue"; fi
+  else echo "fsd: FSD_NATIVE=1, mas o time nativo não foi preparado (veja acima: url do origin, clone, ref, FSD_TEAM_SHA)"; fi
 fi
 
 # 3. Comando dado ao container (ex.: docker run ... fsd bash)? Roda em vez do supervisord.
@@ -334,9 +334,9 @@ else
   "$TEAM/bin/fsd-secrets" unpack || falha "a senha não abriu os segredos"
 fi
 mkdir -p "$H/.local/bin"
-printf '#!/bin/sh\nexec "%s/bin/fsd-agent" "$@"\n' "$TEAM" > "$H/.local/bin/fsd-agent" && chmod +x "$H/.local/bin/fsd-agent"
-for b in fsd-stats fsd-watch fsd-cleanup fsd-sync-pair fsd-map; do ln -sfn "$TEAM/bin/$b" "$H/.local/bin/$b"; done
-ok "atalhos: fsd-agent, fsd-stats, fsd-watch, fsd-cleanup, fsd-sync-pair, fsd-map"
+for b in fsd-agent fsd-stats fsd-watch fsd-cleanup; do rm -f "$H/.local/bin/$b"; done   # da máquina do autor agora (fsd-host)
+for b in fsd-sync-pair fsd-map; do ln -sfn "$TEAM/bin/$b" "$H/.local/bin/$b"; done
+ok "atalhos: fsd-sync-pair, fsd-map"
 
 passo "5/9  A matriz aceita esta máquina (túnel do ai-memory e Syncthing)"
 mkdir -p "$H/.ssh" && chmod 700 "$H/.ssh"
@@ -400,7 +400,7 @@ printf '\n\033[1;32m🎉 Pronto! A máquina %s está configurada.\033[0m\n' "$NO
 cat <<'FIM'
    As pastas do Syncthing estão em "receive only": a matriz manda e nada daqui volta para ela.
    Quando esta for a máquina de trabalho (e a matriz estiver parada), rode:  fsd-sync-pair promote
-   Para usar: claude  ·  fsd-agent <nome> claude (dentro do tmux)  ·  git e npm como sempre
+   Para usar: claude  ·  git e npm como sempre. O time se vê e se comanda da sua máquina: fsd-watch, fsd-stats, fsd-agent <papel> claude
 FIM
 EOF
 

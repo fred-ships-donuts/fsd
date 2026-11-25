@@ -2,7 +2,7 @@
 //   parseBoardList(saída)   saída de `fsd-board list "<coluna>" -t` → [{ number, title, pr }]
 //   kevinQueue({…})         as linhas da fila, na ordem: decision, Backlog, desbloqueados, PRs prontos para o merge (sem as reservadas)
 // Reservadas pelo autor (team.md): ficam no Backlog, sem ninguém decidir, iniciar ou perguntar, até ele tirar a label decision. Um só lugar:
-// a fila e o fsd-wait do Kevin não as oferecem nem acordam por elas.
+// a fila, o fsd-wait e o supervisor não as oferecem nem acordam por elas.
 export const RESERVED = [39, 40];
 export const isStanding = (title) => /standing issue/i.test(String(title ?? ''));   // issue que nunca fecha (ex.: #147): não é trabalho
 

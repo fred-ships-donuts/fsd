@@ -118,7 +118,7 @@ if [ -x /usr/local/sbin/fsd-session-exec ] && command -v jq >/dev/null; then
   check K11 "o perfil do Stuart tem os hooks do time e o deny dele" bash -c "jq -e '.hooks.PostToolUse | map(.hooks[].command) | any(test(\"fsd-session-hook\"))' /etc/fsd/profiles/stuart/settings.json >/dev/null && jq -e '.permissions.deny | any(test(\"git push\"))' /etc/fsd/profiles/stuart/settings.json >/dev/null"
   check K11 "o perfil do Kevin junta o deny da sessão nova (sem fsd-merge, sem Monitor) e o guard" bash -c "jq -e '(.permissions.deny | index(\"Bash(fsd-merge*)\")) and (.permissions.deny | index(\"Monitor\")) and (.hooks.PreToolUse | map(.hooks[].command) | any(test(\"fsd-native-guard\")))' /etc/fsd/profiles/kevin/settings.json >/dev/null"
   for r in kevin mel stuart bob; do
-    check K11 "o prompt e as skills do perfil do $r não têm os termos do time no tmux (F4.3)" bash -c "[ -s /etc/fsd/profiles/$r/system.md ] && ! grep -rqE 'fsd-restart|fsd-wait|fsd-notify|\\bMonitor\\b|\\[fsd-aviso|fsd-merge' /etc/fsd/profiles/$r/system.md /etc/fsd/profiles/$r/skills"
+    check K11 "o prompt e as skills do perfil do $r não mandam usar o que é do time antigo ou do supervisor (F4.3)" bash -c "[ -s /etc/fsd/profiles/$r/system.md ] && ! grep -rqE 'fsd-restart|fsd-wait|fsd-notify|\\bMonitor\\b|\\[fsd-aviso|fsd-merge' /etc/fsd/profiles/$r/system.md /etc/fsd/profiles/$r/skills"
   done
   k11_plugin_ro() { local pl=/etc/fsd/profiles/$1/plugin; cannot "fsd-$1" "echo x >> $pl/.claude-plugin/plugin.json" && cannot "fsd-$1" "touch $pl/skills/novo"; }
   for r in kevin mel stuart bob; do

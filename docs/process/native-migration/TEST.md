@@ -68,3 +68,4 @@ Cada erro encontrado ao implementar, com o teste que o segura.
 | E22 | O supervisor e o `fsd-stop` gravavam o `sessions.json` inteiro, e um apagava o outro | `fsd-stop`: "two processes writing" |
 | E23 | A transcrição de um papel passa de 1 MB e o `spawnSync` a cortava | `maxBuffer` em `fsd-session.mjs`, coberto pelo `fsd-stats` |
 | E24 | Módulo `.mjs` não é executável: `fsd-usage.mjs status` da máquina falharia no container | `fsd-host`: "relay: every command" |
+| E25 | Um papel mudaria o próprio limite de contexto gravando `agents.local.json` na pasta de estado dele | `fsd-local`: "in the container the local file is the root's" |

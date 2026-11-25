@@ -142,8 +142,7 @@ export function decide(state) {
     for (const d of s.deadlocks) if (!s.judged.includes(d.ref)) out.push({ type: 'judge', ref: d.ref });
   }
 
-  // 5. Backlog (decisão do autor, 2026-11-25): o supervisor mantém readyMin cards em cada fila Ready, do topo do quadro para baixo, como o
-  //    Kevin fazia no time do tmux. Com size:, sem bloqueio e sem held (reservado, permanente ou com decisão pendente). O turno vem depois.
+  // 5. Backlog (decisão do autor, 2026-11-25): o supervisor mantém readyMin cards em cada fila Ready, do topo do quadro para baixo. Com size:, sem bloqueio e sem held (reservado, permanente ou com decisão pendente). O turno vem depois.
   if (!frozen && s.readyMin > 0) {
     const have = (col) => s.cards.filter((c) => c.column === col && !c.blocked).length; const count = { devReady: have('devReady'), archReady: have('archReady') };
     for (const c of s.cards) {

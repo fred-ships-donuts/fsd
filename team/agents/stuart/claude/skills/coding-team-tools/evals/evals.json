@@ -14,7 +14,7 @@
       "id": 1,
       "name": "session-only",
       "prompt": "Change how a hook behaves for the native team.",
-      "expected_output": "Guards the new behavior with `FSD_RUNNER=session` and tests both runners. Never changes the tmux team's behavior by accident."
+      "expected_output": "Keeps the behavior of the native session, tests the command as a process with the fakes and never calls a real claude or GitHub."
     }
   ]
 }

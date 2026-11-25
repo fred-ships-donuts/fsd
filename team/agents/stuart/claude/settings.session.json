@@ -1,5 +1,5 @@
 {
-  "_comment": "Time nativo (F4.2, T4.2.1): o que a sessão nova do stuart não faz, além do settings.json (que vale também para o time no tmux). Juntado pelo fsd-users no perfil do root. Base: o inventário X1 (estudos, T0.1.1); a tabela de casos em team/docs/deny-table.tsv.",
+  "_comment": "Time nativo (F4.2, T4.2.1): o que a sessão nova do stuart não faz, além do settings.json. Juntado pelo fsd-users no perfil do root. Base: o inventário X1 (estudos, T0.1.1); a tabela de casos em team/docs/deny-table.tsv.",
   "permissions": {
     "deny": [
       "Bash(env)",

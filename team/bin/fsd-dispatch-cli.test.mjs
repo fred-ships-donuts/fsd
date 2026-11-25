@@ -104,7 +104,7 @@ test('gather: PAUSE, and the account usage over the limit, reach decide', () => 
   const p = world({ decide: 'dump' }); writeFileSync(join(p.st, 'PAUSE'), ''); ok(p.run(['round'])); assert.equal(p.state().paused, true);
   const u = world({ decide: 'dump' }); writeFileSync(join(u.st, 'usage.json'), JSON.stringify({ fetchedAt: Date.now(), five_hour: { utilization: 95 } })); ok(u.run(['round'])); assert.equal(u.state().budgetOk, false);
   const b = world({ decide: 'dump', agents: (c) => { delete c.claude_common.usage; } }); const r = b.run(['round']);   // freio ilegível: a rodada falha, não segue sem freio
-  assert.notEqual(r.status, 0); assert.match(r.stdout, /sem refreshSeconds\/stopPct/); assert.equal(b.state(), undefined);
+  assert.notEqual(r.status, 0); assert.match(r.stdout, /claude_common\.usage sem stopPct/); assert.equal(b.state(), undefined);
 });
 
 test('gather: the limit of the end of the day: dispatch.endOfDayAt, else context.restartAbove, else 0', () => {

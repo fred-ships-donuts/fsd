@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { localConfig, merge } from './fsd-local.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const REQUIRED = ['limit', 'outputReserve', 'urgentFree', 'mediumFree', 'restartAbove', 'hardMarginTokens', 'marginTokens', 'heavyFactor',
+const REQUIRED = ['limit', 'outputReserve', 'urgentFree', 'mediumFree', 'restartAbove', 'marginTokens', 'heavyFactor',
   'bands.normal.urgentAt', 'bands.normal.mediumAt', 'bands.heavy.urgentAt', 'bands.heavy.mediumAt'];
 const get = (o, path) => path.split('.').reduce((v, k) => v?.[k], o);
 export function context(agent = process.env.FSD_AGENT) {
@@ -39,22 +39,9 @@ export function wrapUpAllowed(tool, input = {}) {
   const parts = text.split(/&&|\|\||;|\||\n/).map((x) => x.replace(/<<.*$/, '').replace(/^\s*(\w+=\S*\s+)*/, '').trim()).filter(Boolean);
   return parts.length > 0 && parts.every((p) => /^cd\s+\S+$/.test(p) || WRAP_BASH.some((r) => r.test(p)));
 }
-// session = a sessão nova do time nativo (FSD_RUNNER=session): em vez do fsd-restart, o fim do dia (D12, T4.1.4).
-export function wrapUpReason(used, above, { session = process.env.FSD_RUNNER === 'session' } = {}) {
+export function wrapUpReason(used, above) {
   const k = (x) => `${Math.round(x / 1000)}k`;
-  return session ? `Contexto ${k(used)} > ${k(above)}. Feche o dia agora: passagem de bastão no ai-memory (memory_handoff_begin), commit e push de tudo o que está no disco, e termine o turno. A próxima tarefa abre uma sessão nova, que lê a passagem.`
-    : `Contexto ${k(used)} > ${k(above)}. Pare: commit e push do que está pronto (WIP no branch, se for preciso) e rode fsd-restart AGORA. A sessão nova retoma do worktree.`;
-}
-
-// Ação do vigia pelo contexto (#193). `ctx` do transcript. Devolve 'restart' ou null.
-//   Monitor armado acima de restartAbove (sem trabalho): reinicia já. Trabalhando acima de restartAbove + hardMarginTokens: reinicia
-//   no ponto seguro = entre duas ferramentas (nenhuma viva), sem diálogo, sem limite de uso, fora do shell.
-export function contextAction({ ctx, above, hardMargin, working, monitor, tools = [], pane = '', paneCommand = '' }) {
-  if (!ctx || ctx <= above) return null;
-  if (!working) return monitor ? 'restart' : null;
-  if (ctx <= above + hardMargin) return null;
-  if (tools.length || ['bash', 'zsh', 'sh'].includes(String(paneCommand).trim())) return null;
-  return /Do you want|❯ 1\.|Press Enter to continue|usage limit|hit your limit|limit will reset/i.test(pane) ? null : 'restart';
+  return `Contexto ${k(used)} > ${k(above)}. Feche o dia agora: passagem de bastão no ai-memory (memory_handoff_begin), commit e push de tudo o que está no disco, e termine o turno. A próxima tarefa abre uma sessão nova, que lê a passagem.`;
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

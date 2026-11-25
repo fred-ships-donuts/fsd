@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitize, resetTime, shouldAlert, clearAlert, deliver } from './fsd-alert.mjs';
+import { sanitize, deliver } from './fsd-alert.mjs';
 
 const ch = (name, result, calls) => ({ name, send: () => { calls.push(name); if (result === 'throw') throw new Error('x'); return result; } });
 const setup = (toast, notify, file = true, github = true) => {
@@ -25,24 +25,6 @@ test('canal que lança não para os outros', () => {
 test('sem canais: lista vazia, sem lançar', () => {
   assert.deepEqual(deliver({ agent: 'a', state: 's', text: 't', channels: {} }), []);
   assert.deepEqual(deliver({ agent: 'a', state: 's', text: 't' }), []);
-});
-
-test('shouldAlert: true uma vez por estado, falso no mesmo, true de novo depois de clearAlert', () => {
-  const mem = {};
-  assert.equal(shouldAlert(mem, 'bob', 'permissão'), true);
-  assert.equal(shouldAlert(mem, 'bob', 'permissão'), false);
-  assert.equal(shouldAlert(mem, 'mel', 'permissão'), true);
-  assert.equal(shouldAlert(mem, 'bob', 'limite de uso'), true);
-  clearAlert(mem, 'bob'); assert.equal(shouldAlert(mem, 'bob', 'limite de uso'), true);
-});
-
-test('resetTime: texto depois de "resets at", "limit will reset at" e "resets"; senão desconhecido', () => {
-  assert.equal(resetTime('Claude usage limit reached. Your limit will reset at 3pm (America/Sao_Paulo)'), '3pm (America/Sao_Paulo)');
-  assert.equal(resetTime('You hit your limit · resets 10:30pm'), '10:30pm');
-  assert.equal(resetTime('limit resets at 5am'), '5am');
-  assert.equal(resetTime('nada aqui'), 'desconhecido');
-  assert.equal(resetTime(''), 'desconhecido');
-  assert.equal(resetTime('resets at ' + 'x'.repeat(100)).length, 40);
 });
 
 test('sanitize: tira controle e quebra de linha, junta espaços, corta no limite', () => {

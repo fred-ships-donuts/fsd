@@ -23,7 +23,7 @@ export function unsaved(role, { repo }) {
   const out = [];
   const wt = git(repo, 'worktree', 'list', '--porcelain').stdout.split('\n\n').map((b) => ({ path: /^worktree (.+)$/m.exec(b)?.[1], branch: /^branch refs\/heads\/(.+)$/m.exec(b)?.[1] })).filter((w) => w.path && w.branch);
   for (const w of wt) {
-    // Dono: na sessão nova (F2.2) o worktree está na home do papel; no time antigo, a marca branch.<b>.fsd-agent.
+    // Dono: na sessão nova (F2.2) o worktree está na home do papel; fora dela, a marca branch.<b>.fsd-agent.
     const owner = w.path.startsWith(`${process.env.FSD_ROLE_HOME_PREFIX || '/home/fsd-'}${role}/`) ? role : markGet(w.branch, 'agent', { cwd: repo });
     if (owner !== role) continue;
     if (spawnSync('test', ['-r', w.path]).status !== 0) { out.push({ path: w.path, branch: w.branch, dirty: null, ahead: null, unreadable: true }); continue; }   // sem acesso: não dá para dizer que está limpo
