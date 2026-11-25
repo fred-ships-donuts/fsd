@@ -44,3 +44,11 @@ Cada erro encontrado ao implementar, com o teste que o segura.
 
 | # | Erro | Teste |
 |---|---|---|
+| E1 | Um turno que sempre falha contava como ocupado e parava a fila inteira (as 3 h do #308) | `fsd-dispatch-cli`: "a turn that always fails… the others work meanwhile" |
+| E2 | `tasks.json` apagado no meio da rodada voltava na gravação do turno seguinte | `fsd-dispatch-loop`: "a task taken away in the middle of a round" |
+| E3 | Mensagem posta na caixa no fim de um turno não acordava ninguém | `fsd-dispatch-cli`: "a message left in the box" |
+| E4 | `null` (JSON válido) num arquivo de estado derrubava toda rodada, para sempre | `fsd-dispatch-cli`: "corrupt state files of the watch" |
+| E5 | A primeira vez em que o papel é visto escondia um turno já parado | `fsd-vigil`: "a primeira vista não esconde" |
+| E6 | Merge recusado pelo portão era dado como feito, a cada minuto, calado | `fsd-dispatch-cli`: "a merge the gate refuses" |
+| E7 | Leitura de uso sem hora de volta segurava o time para sempre | `fsd-dispatch-cli`: "usage: over the limit" |
+| E8 | PAUSE por uso ligava e nada o desligava; `resets_at` em segundos era lido como data | `fsd-dispatch-cli`: "usage: over the limit" |

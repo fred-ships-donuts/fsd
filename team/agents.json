@@ -169,11 +169,20 @@
       "mergedMin": 60
     },
     "progress": {
-      "_comment": "fsd-progress (o vigia roda a cada rodada, sem token): avisa o Kevin do que parou. everyMin (ping): no máximo uma conferência por esse tempo. stallMin (prazo): card aberto sem movimento (coluna, comentário, commit, PR) há tanto tempo. pauseMin (prazo): PAUSE ligado há tanto tempo. inboxMin (prazo): aviso parado na caixa de um agente há tanto tempo.",
+      "_comment": "fsd-progress (o vigia roda a cada rodada, sem token): avisa o Kevin do que parou. everyMin (ping): no máximo uma conferência por esse tempo. stallMin (prazo): ninguém trabalha, há card aberto e o supervisor não tem o que fazer. cardMin (prazo): card aberto sem movimento (coluna, comentário, commit, PR) há tanto tempo. repeatMin (prazo): o mesmo quadro parado volta a ser avisado. pauseMin (prazo): PAUSE ligado há tanto tempo. inboxMin (prazo): aviso parado na caixa de um agente há tanto tempo.",
       "everyMin": 5,
       "stallMin": 20,
+      "cardMin": 240,
+      "repeatMin": 240,
       "pauseMin": 120,
       "inboxMin": 15
+    },
+    "turn": {
+      "_comment": "Turno travado no time nativo (fsd-vigil). Prazos (min): silentMin, trabalhando sem ferramenta e sem sinal · Bash em andamento: o próprio timeout + toolGraceMin · toolDefaultMin, outra ferramenta (Agent, WebFetch…) sem sinal. maxUnstick: a mesma tarefa travada tantas vezes fica retida e o autor é avisado.",
+      "silentMin": 30,
+      "toolGraceMin": 2,
+      "toolDefaultMin": 30,
+      "maxUnstick": 3
     },
     "stop": {
       "_comment": "fsd-stop: pollSeconds (ping) confere o HANDOFF-OK; waitSeconds é o prazo antes de desistir (a sessão fica aberta).",

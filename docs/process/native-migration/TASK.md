@@ -6,13 +6,13 @@ Uma linha por tarefa; marcada no commit que a entrega. Cada etapa termina com te
 - [x] T0.1 PRD, SPEC, TASK, TEST e `deprecated-commands.md`
 
 ## Etapa 1. Vigiar (R2, R3, R4, R5)
-- [ ] T1.1 Avisos do supervisor que acordam
-- [ ] T1.2 Turno travado
-- [ ] T1.3 Falha repetida e espera entre tentativas
-- [ ] T1.4 PAUSE por uso liga e desliga
-- [ ] T1.5 Card parado e time parado
-- [ ] T1.6 Alerta ao autor
-- [ ] T1.7 Serviços mortos fora do container
+- [x] T1.1 Avisos do supervisor que acordam
+- [x] T1.2 Turno travado
+- [x] T1.3 Falha repetida e espera entre tentativas
+- [x] T1.4 PAUSE por uso liga e desliga
+- [x] T1.5 Card parado e time parado
+- [x] T1.6 Alerta ao autor
+- [x] T1.7 Serviços mortos fora do container
 
 ## Etapa 2. Mover sozinho (R6, R7)
 - [ ] T2.1 `blocked` e `decision`

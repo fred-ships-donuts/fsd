@@ -3,7 +3,7 @@
 // cópia do team/ em que só o decide (para ver o estado ou mandar uma ação) e os comandos chamados podem ser trocados.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, cpSync, existsSync, renameSync, symlinkSync, chmodSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, cpSync, existsSync, renameSync, symlinkSync, chmodSync, rmSync, readdirSync, utimesSync } from 'node:fs';
 import { spawnSync, spawn } from 'node:child_process';
 import { tmpdir, userInfo } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -25,7 +25,7 @@ function world({ decide = 'real', cmds = {}, agents = () => {}, issues = {}, prs
     renameSync(join(bin, 'fsd-dispatch.mjs'), join(bin, 'real-decide.mjs'));
     writeFileSync(join(bin, 'fsd-dispatch.mjs'), `import { writeFileSync } from 'node:fs';\nexport * from ${JSON.stringify(join(bin, 'real-decide.mjs'))};\nexport const decide = (s) => { writeFileSync(${JSON.stringify(join(w, 'state.dump'))}, JSON.stringify(s)); return ${JSON.stringify(decide === 'dump' ? [] : decide)}; };\n`);
   }
-  for (const [c, body] of Object.entries(cmds)) exe(join(bin, c), `printf '%s|%s|%s\\n' "${c}" "$FSD_AGENT" "$*" >> ${join(w, 'calls')}\n${body}`);
+  for (const [c, body] of Object.entries({ 'fsd-alert': 'echo "fsd-alert: file"', ...cmds })) exe(join(bin, c), `printf '%s|%s|%s\\n' "${c}" "$FSD_AGENT" "$*" >> ${join(w, 'calls')}\n${body}`);
   writeFileSync(join(st, 'gh.json'), JSON.stringify({ issues, prs })); writeFileSync(join(st, 'board.json'), JSON.stringify(board));
   if (gh) exe(join(w, 'gh'), `${gh}\nexec node ${join(TEAM, 'setup', 'fake-gh')} "$@"`);
   const base = { ...process.env, FSD_STATE: st, FSD_GH: gh ? join(w, 'gh') : join(TEAM, 'setup', 'fake-gh'), FAKE_GH_STATE: join(st, 'gh.json'), FSD_BOARD_FAKE: join(st, 'board.json'), STUB_CLAUDE_DIR: w,
@@ -37,7 +37,9 @@ function world({ decide = 'real', cmds = {}, agents = () => {}, issues = {}, prs
     state: () => json(join(w, 'state.dump')), calls: () => { try { return readFileSync(join(w, 'calls'), 'utf8').trim().split('\n'); } catch { return []; } },
     put: (f, v) => writeFileSync(join(D, f), typeof v === 'string' ? v : JSON.stringify(v)), get: (f) => json(join(D, f)),
     journal: () => { try { return readFileSync(join(D, 'journal.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)); } catch { return []; } },
-    inbox: (a) => { try { return readFileSync(join(st, 'inbox', a), 'utf8').trim().split('\n').map((l) => JSON.parse(l).text); } catch { return []; } },
+    // O que o papel tem para receber: os avisos do supervisor (que acordam) e a caixa.
+    inbox: (a) => { const out = []; try { for (const f of readdirSync(join(D, 'notices')).sort()) { const n = json(join(D, 'notices', f)); if (n?.to === a) out.push((n.urgent ? '[urgente] ' : '') + n.text); } } catch {}
+      try { out.push(...readFileSync(join(st, 'inbox', a), 'utf8').trim().split('\n').map((l) => JSON.parse(l).text)); } catch {} return out; },
     fixture: (g = {}) => { const f = join(w, 'fx.json'); writeFileSync(f, JSON.stringify({ sessions: {}, cards: [], messages: [], deadlocks: [], ...g })); return { FSD_DISPATCH_FIXTURE: f }; },
     live: (list) => writeFileSync(join(w, 'state.json'), JSON.stringify({ sessions: list.map((s) => ({ alive: true, cwd: repo, ...s })), calls: [] })),
     stub: () => json(join(w, 'state.json')) };
@@ -310,10 +312,10 @@ test('exec retire in the container (R11): the role itself says what is unsaved; 
   assert.match(via('echo \'[{"branch":"b","dirty":2,"ahead":0}]\'').calls().find((c) => /unsaved/.test(c)), /sudo\|\|-n -u fsd-mel .*fsd-session-exec unsaved/);
 });
 
-test('exec merge: as Kevin; 0, 1 and 3 are answers of the gate, anything else is a failure', () => {
+test('exec merge: as Kevin; 0 and 3 are answers, 1 is a refusal of the gate (soft) and anything else is a failure', () => {
   const m = (code) => act({ type: 'merge', n: 80 }, { cmds: { 'fsd-merge': `echo "resposta ${code}"; exit ${code}` } });
-  for (const c of [0, 1, 3]) { const { x, end } = m(c); assert.equal(end.phase, 'done'); assert.equal(end.result, `resposta ${c}`); assert.deepEqual(x.calls(), ['fsd-merge|kevin|80']); }
-  for (const c of [2, 4]) { const { r, end } = m(c); ok(r, /1 falharam/); assert.equal(end.phase, 'failed'); assert.equal(end.error, `resposta ${c}`); }
+  for (const c of [0, 3]) { const { x, end } = m(c); assert.equal(end.phase, 'done'); assert.equal(end.result, `resposta ${c}`); assert.deepEqual(x.calls(), ['fsd-merge|kevin|80']); }
+  for (const c of [1, 2, 4]) { const { x, r, end } = m(c); ok(r, /1 falharam/); assert.equal(Object.values(x.get('failures.json'))[0].soft === true, c === 1); assert.equal(end.phase, 'failed'); assert.equal(end.error, `resposta ${c}`); }
 });
 const waitFor = (f) => { for (let i = 0; i < 100 && !existsSync(f); i++) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50); return readFileSync(f, 'utf8').trim(); };
 test('exec judge: as Kevin, with only the waits of the ref; output and exit are kept, old ones gone, and the next round reads them', () => {
@@ -398,9 +400,9 @@ test('exec: a called command that says nothing, dies or is missing fails with a 
     ok(r, /1 falharam/); assert.equal(end.phase, 'failed', k); assert.match(end.error, re, `${k} ${how}`);
   }
 });
-test('exec merge: every exit code from 0 to 255 is an answer (0, 1, 3) or a failure', () => {
-  const x = world({ decide: Array.from({ length: 256 }, (_, n) => ({ type: 'merge', n })), cmds: { 'fsd-merge': 'echo r; exit $1' } }); ok(x.run(['round'], x.fixture()), /256 ação\(ões\), 3 feita\(s\), 253 falharam/);
-  assert.deepEqual(x.journal().filter((e) => e.phase === 'done').map((e) => e.action.n), [0, 1, 3]);
+test('exec merge: every exit code from 0 to 255 is an answer (0, 3) or a failure', () => {
+  const x = world({ decide: Array.from({ length: 256 }, (_, n) => ({ type: 'merge', n })), cmds: { 'fsd-merge': 'echo r; exit $1' } }); ok(x.run(['round'], x.fixture()), /256 ação\(ões\), 2 feita\(s\), 254 falharam/);
+  assert.deepEqual(x.journal().filter((e) => e.phase === 'done').map((e) => e.action.n), [0, 3]);
 });
 
 test('a task with its delivery made does not expire (R44), by the contract of its kind; without it, after the lease, it goes out again', () => {
@@ -422,5 +424,123 @@ test('loop: a round that throws anything (Error, text, nothing) is said in one l
     const x = world({ decide: 'dump', cmds: { 'fsd-session': 'exit 0', 'fsd-admit': 'exit 0' }, agents: (c) => { c.dispatch.loopSeconds = 0.01; } });
     writeFileSync(join(x.bin, 'fsd-dispatch.mjs'), `export * from ${JSON.stringify(join(x.bin, 'real-decide.mjs'))};\nexport const decide = () => { throw ${what}; };\n`);
     const r = ok(x.run(['loop'], { ...LIVE, FSD_DISPATCH_ROUNDS: '2' }), re); assert.equal(r.stdout.match(/rodada falhou/g).length, 2); assert.doesNotMatch(r.stdout, /dois/);
+  }
+});
+
+// ── Migração nativa, etapa 1: vigiar ──────────────────────────────────────────────────────────────────────────────────────────────
+const alerts = (x) => x.calls().filter((c) => c.startsWith('fsd-alert|'));
+const notice = (x, n) => { const d = join(x.D, 'notices'); mkdirSync(d, { recursive: true }); writeFileSync(join(d, `${n.id || 1}.json`), typeof n.raw === 'string' ? n.raw : JSON.stringify({ from: 'supervisor', to: 'kevin', text: 'oi', urgent: false, ...n })); };
+const working = (x, role, at, o = {}) => { const id = `id-${role}`; x.put('sessions.json', { ...(x.get('sessions.json') || {}), [role]: { sessionId: id } });
+  const prev = json(join(x.w, 'state.json'), { sessions: [] }).sessions || []; x.live([...prev, { id: `aa${role.length}bb`, name: role, sessionId: id, prompts: [], ...(o.session || {}) }]);
+  const hs = join(x.st, 'session-state'); mkdirSync(hs, { recursive: true }); writeFileSync(join(hs, `${role}.json`), typeof at === 'string' && at.startsWith('raw:') ? at.slice(4) : JSON.stringify({ state: 'working', at, session_id: id })); };
+const tool = (x, role, name, t, root = x.st) => { const d = join(root, role, 'live'); mkdirSync(d, { recursive: true }); writeFileSync(join(d, name), typeof t === 'string' ? t : JSON.stringify(t)); };
+const ISO = (ms) => new Date(ms).toISOString();
+
+test('a notice of the supervisor wakes Kevin who is off, and goes to the box of who works', () => {
+  let x = world(); notice(x, { text: 'acorde' }); ok(x.run(['round']), /1 ação\(ões\), 1 feita/);
+  const s = x.stub().sessions.find((y) => y.agent === 'kevin'); assert.match(s.prompts[0], /supervisor: acorde/); assert.deepEqual(readdirSync(join(x.D, 'notices')), []);
+  x = world(); notice(x, { text: 'acorde' }); working(x, 'kevin', ISO(T0)); ok(x.run(['round'])); assert.equal(json(join(x.st, 'inbox', 'kevin')).text, 'acorde'); assert.deepEqual(readdirSync(join(x.D, 'notices')), []);
+});
+test('a broken notice is refused, said and gone; the round goes on', () => {
+  const x = world({ decide: 'dump' }); notice(x, { id: 1, raw: '{meio' }); notice(x, { id: 2, to: 'ninguem' }); notice(x, { id: 3, text: '  ' }); notice(x, { id: 4, raw: 'null' }); notice(x, { id: 5 });
+  const r = ok(x.run(['round'])); assert.equal(r.stdout.match(/aviso recusado/g).length, 4); assert.equal(x.state().messages.length, 1); assert.deepEqual(readdirSync(join(x.D, 'notices')), ['5.json']);
+});
+test('a message left in the box of a role that is not working comes back to the queue and wakes it; --dry leaves it there', () => {
+  const mk = () => { const x = world(); mkdirSync(join(x.st, 'inbox')); writeFileSync(join(x.st, 'inbox', 'mel'), JSON.stringify({ t: ISO(T0), from: 'bob', text: 'viu?' }) + '\nlixo\n'); return x; };
+  const d = mk(); ok(d.run(['round', '--dry'])); assert.ok(existsSync(join(d.st, 'inbox', 'mel')));
+  const x = mk(); ok(x.run(['round']), /1 mensagem\(ns\) parada\(s\) na caixa de mel/); assert.match(x.stub().sessions.find((y) => y.agent === 'mel').prompts[0], /bob: viu\?/);
+  const w = mk(); working(w, 'mel', ISO(T0)); ok(w.run(['round'])); assert.ok(existsSync(join(w.st, 'inbox', 'mel')));   // trabalhando: o hook dela entrega
+});
+test('stuck turn: the session is stopped, the task goes back, Kevin is told; alive ones are left alone', () => {
+  const task = { stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 - 60 * MIN } };
+  const mk = (at, more = () => {}) => { const x = world({ board: { 5: COL.dev }, issues: { 5: issue(5) } }); x.put('tasks.json', task); working(x, 'stuart', at); more(x); return x; };
+  const live = (x) => x.stub().sessions[0].alive; const run = (x, env = {}) => ok(x.run(['round'], env));
+  let x = mk(ISO(T0 - 31 * MIN)); run(x); assert.equal(live(x), false); assert.equal(x.get('tasks.json').stuart, undefined);
+  assert.match(x.inbox('kevin')[0], /stuart travou \(sem sinal, 31 min sem sinal\) em entrega-codigo #5.*a tarefa volta/); assert.deepEqual(alerts(x), []);
+  assert.deepEqual({ ...x.get('stuck.json')['entrega-codigo:#5'], last: 0 }, { n: 1, last: 0, role: 'stuart', card: 5, column: 'dev', head: null, held: false });
+  x = mk(ISO(T0 - 30 * MIN)); run(x); assert.equal(live(x), true); assert.ok(x.get('tasks.json').stuart);
+  x = mk(ISO(T0 - 31 * MIN)); writeFileSync(join(x.st, 'PAUSE'), ''); run(x); assert.equal(live(x), false);   // sob PAUSE também
+  x = mk(ISO(T0 - 31 * MIN)); ok(x.run(['round', '--dry']), /"type":"unstick"/); assert.equal(live(x), true);
+  for (const bad of ['raw:{meio', 'raw:{"state":"working"}', 'raw:{"state":"working","at":"nunca"}']) { x = mk(bad); run(x); assert.equal(live(x), true, bad); }   // sem hora: conta da primeira vez
+  x = mk('raw:{"state":"working","at":"nunca"}'); run(x); run(x, { FSD_NOW: String(T0 + 31 * MIN) }); assert.equal(live(x), false);
+  x = mk(ISO(T0 + 600 * MIN)); run(x); assert.equal(live(x), true); run(x, { FSD_NOW: String(T0 + 31 * MIN) }); assert.equal(live(x), false);   // hora no futuro não protege
+});
+test('stuck turn with tools in progress (state root): Bash within its timeout and a recent subagent are alive; garbage is ignored', () => {
+  const mk = (tools, at = ISO(T0 - 50 * MIN)) => { const x = world({ board: {}, issues: {} }); const root = join(x.w, 'root'); for (const r of ['kevin', 'mel', 'stuart', 'bob']) mkdirSync(join(root, r, 'session-state'), { recursive: true });
+    working(x, 'stuart', at); writeFileSync(join(root, 'stuart', 'session-state', 'stuart.json'), JSON.stringify({ state: 'working', at, session_id: 'id-stuart' }));
+    tools.forEach((t, i) => tool(x, 'stuart', `t${i}`, t, root)); ok(x.run(['round'], { FSD_STATE_ROOT: root })); return { x, root, live: x.stub().sessions[0].alive }; };
+  assert.equal(mk([{ tool: 'Bash', started: T0 - 50 * MIN, timeoutMs: 49 * MIN }]).live, true);
+  assert.equal(mk([{ tool: 'Bash', started: T0 - 50 * MIN, timeoutMs: 40 * MIN }]).live, false);
+  assert.equal(mk([{ tool: 'Agent', started: T0 - 29 * MIN, timeoutMs: 0 }]).live, true);
+  const dead = mk([{ tool: 'Agent', started: T0 - 31 * MIN, timeoutMs: 0 }, 'lixo', 'null']); assert.equal(dead.live, false); assert.equal(existsSync(join(dead.root, 'stuart', 'live')), false);
+  const st = mk([], ISO(T0 - 50 * MIN)); assert.equal(st.live, false);
+});
+test('the same task stuck maxUnstick times: author alerted, task held until the card moves; the other roles go on', () => {
+  const x = world({ board: { 5: COL.dev, 6: COL.archReady }, issues: { 5: issue(5), 6: issue(6, { labels: [{ name: 'size:M' }] }) } });
+  x.put('stuck.json', { 'entrega-codigo:#5': { n: 2, last: T0, role: 'stuart', card: 5, column: 'dev', head: null, held: false } });
+  x.put('tasks.json', { stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 } }); working(x, 'stuart', ISO(T0 - 40 * MIN));
+  ok(x.run(['round'])); assert.equal(alerts(x).length, 1); assert.match(alerts(x)[0], /stuart turno travado .*3 vezes: a tarefa fica retida/); assert.match(x.inbox('kevin')[0], /retida depois de 3 vezes/);
+  ok(x.run(['round'])); const on = (a) => x.stub().sessions.filter((s) => s.agent === a).length; assert.equal(on('stuart'), 0); assert.equal(on('mel') + on('kevin') > 0, true);
+  const b = json(join(x.st, 'board.json')); b[5] = COL.devReady; writeFileSync(join(x.st, 'board.json'), JSON.stringify(b)); writeFileSync(join(x.st, 'session-state', 'kevin.json'), '{"state":"idle"}'); x.live([]); rmSync(join(x.D, 'notices'), { recursive: true, force: true });
+  x.put('sessions.json', {}); x.put('tasks.json', {}); ok(x.run(['round'])); assert.equal(x.stub().sessions.filter((s) => s.agent === 'stuart').length, 1); assert.deepEqual(x.get('stuck.json'), {});
+});
+test('stuck without a session id, or a stop that fails: a failure that is said, and the task stays', () => {
+  const u = act({ type: 'unstick', to: 'mel', why: 'w', quietMin: 9 }); ok(u.r, /1 falharam/); assert.match(u.end.error, /mel travado sem id/);
+  const f = act({ type: 'unstick', to: 'mel', id: 'naotem', why: 'w', quietMin: 9 }, { before: (x) => x.put('tasks.json', { mel: { key: 'k', kind: 'revisao', n: 1, at: T0 } }) }); ok(f.r, /1 falharam/); assert.ok(f.x.get('tasks.json').mel);
+  const k = act({ type: 'unstick', to: 'kevin', id: 'kk', why: 'w', quietMin: 9 }, { before: (x) => x.live([{ id: 'kk', name: 'kevin', sessionId: 's' }]) }); ok(k.r, /1 feita/); assert.deepEqual(k.x.inbox('kevin'), []);   // o Kevin não avisa a si mesmo
+});
+test('a turn that always fails: Kevin at the 3rd, the author at the 10th, with waits between them; the others work meanwhile', () => {
+  const x = world({ board: { 5: COL.devReady, 6: COL.archReady }, issues: { 5: issue(5), 6: issue(6, { labels: [{ name: 'size:M' }] }) }, cmds: { 'fsd-session': 'case "$*" in "turn stuart"*) echo "preflight recusou"; exit 3;; esac; echo "com turno novo"' } });
+  x.put('tasks.json', {}); let t = T0; const turns = () => x.calls().filter((c) => /^fsd-session\|\|turn stuart/.test(c)).length; const round = (dt) => { t += dt; ok(x.run(['round'], { FSD_NOW: String(t) })); };
+  round(0); assert.equal(turns(), 1); round(MIN); assert.equal(turns(), 2); round(30000); assert.equal(turns(), 2);   // 2ª falha: espera 1 min
+  assert.equal(x.calls().some((c) => /turn mel/.test(c)), true);   // a Mel ganhou a vez enquanto o Stuart espera
+  round(60000); assert.equal(turns(), 3); assert.match(x.calls().filter((c) => /turn kevin/.test(c)).join() + x.inbox('kevin').join(), /turn stuart entrega-codigo:#5 falhou 3 vezes seguidas: preflight recusou/);
+  const due = () => Object.values(x.get('failures.json')).find((e) => e.role === 'stuart').retryAt;
+  for (let i = 0; i < 20 && turns() < 10; i++) round(Math.max(1, due() - t)); assert.equal(turns(), 10); assert.equal(alerts(x).length, 1); assert.match(alerts(x)[0], /stuart falha repetida .*falhou 10 vezes/);
+  const f = Object.values(x.get('failures.json')).find((e) => e.role === 'stuart'); assert.equal(f.n, 10); assert.equal(f.retryAt - f.last, 30 * MIN);
+});
+test('when the turn of Kevin is the one that fails, the author is told at the 3rd', () => {
+  const x = world({ cmds: { 'fsd-session': 'exit 9' } }); notice(x, {}); for (let i = 0; i < 4; i++) ok(x.run(['round'], { FSD_NOW: String(T0 + i * 5 * MIN) })); assert.equal(alerts(x).length, 1); assert.match(alerts(x)[0], /kevin falha repetida/);
+});
+test('a merge the gate refuses goes to Kevin at the 3rd time and never to the author; a success forgets it', () => {
+  const x = world({ decide: [{ type: 'merge', n: 80 }], cmds: { 'fsd-merge': 'echo "#80 não pode entrar: 1/2"; exit 1' } });
+  for (let i = 0; i < 14; i++) ok(x.run(['round'], { ...x.fixture(), FSD_NOW: String(T0 + i * 40 * MIN) })); assert.equal(x.inbox('kevin').length, 1); assert.deepEqual(alerts(x), []); assert.equal(Object.values(x.get('failures.json'))[0].n, 14);
+  exe(join(x.bin, 'fsd-merge'), 'echo ok'); ok(x.run(['round'], { ...x.fixture(), FSD_NOW: String(T0 + 600 * MIN) })); assert.deepEqual(x.get('failures.json'), {});
+});
+test('ten rounds that fail in a row alert the author once; a good one clears it and the next streak alerts again', () => {
+  const x = world({ decide: 'dump', cmds: { 'fsd-board': 'test -e "$FSD_STATE/ok" && { echo "[]"; exit 0; }; echo fora >&2; exit 4' }, agents: (c) => { c.dispatch.loopSeconds = 0.001; } });
+  const loop = (n) => ok(x.run(['loop'], { FSD_DISPATCH_LIVE: '1', FSD_DISPATCH_ROUNDS: String(n) }));
+  loop(9); assert.deepEqual(alerts(x), []); loop(12); assert.equal(alerts(x).length, 1); assert.match(alerts(x)[0], /supervisor rodada falhando 10 rodadas seguidas: .*fora/);
+  loop(10); assert.equal(alerts(x).length, 1); writeFileSync(join(x.st, 'ok'), ''); loop(1); rmSync(join(x.st, 'ok')); loop(10); assert.equal(alerts(x).length, 2);
+});
+test('usage: over the limit turns the PAUSE on and alerts once; the time of the window turns it off; a manual PAUSE stays', () => {
+  const at = (x, t) => ok(x.run(['round'], { FSD_NOW: String(t) })); const P = (x) => existsSync(join(x.st, 'PAUSE')), M = (x) => existsSync(join(x.st, 'PAUSE.usage'));
+  const use = (x, pct, resets, t = T0) => writeFileSync(join(x.st, 'usage.json'), JSON.stringify({ fetchedAt: t, five_hour: { utilization: pct, resets_at: resets } }));
+  for (const resets of [(T0 + 60 * MIN) / 1000, T0 + 60 * MIN, ISO(T0 + 60 * MIN)]) {
+    const x = world({ decide: 'dump' }); use(x, 95, resets); ok(x.run(['round', '--dry'])); assert.equal(P(x), false);
+    at(x, T0); assert.equal(P(x) && M(x), true); assert.equal(x.state().paused, true); at(x, T0 + MIN); assert.equal(alerts(x).length, 1); assert.match(alerts(x)[0], /limite de uso 95% da janela de 5h/);
+    at(x, T0 + 59 * MIN); assert.equal(P(x), true); at(x, T0 + 60 * MIN); assert.equal(P(x) || M(x), false); assert.equal(x.state().paused, false);
+    use(x, 96, ISO(T0 + 400 * MIN), T0 + 70 * MIN); at(x, T0 + 70 * MIN); assert.equal(alerts(x).length, 2);   // janela nova, alerta novo
+  }
+  const m = world({ decide: 'dump' }); writeFileSync(join(m.st, 'PAUSE'), 'autor'); use(m, 95, ISO(T0 + 60 * MIN)); at(m, T0); at(m, T0 + 61 * MIN); assert.equal(P(m), true); assert.equal(M(m), false);
+  const n = world({ decide: 'dump' }); use(n, 95, null); at(n, T0); assert.equal(P(n), true); at(n, T0 + 301 * MIN); assert.equal(P(n), false);   // sem hora de volta: o tamanho da janela
+  const c = world({ decide: 'dump' }); writeFileSync(join(c.st, 'PAUSE'), ''); writeFileSync(join(c.st, 'PAUSE.usage'), '{meio'); at(c, T0); assert.equal(P(c), true); assert.equal(M(c), false);   // marca ilegível: o PAUSE fica
+});
+test('team stalled: told once after stallMin, not again for the same board, again when the board changes; never under PAUSE', () => {
+  const x = world({ decide: 'dump', board: { 5: COL.dev }, issues: { 5: issue(5) } }); const at = (m) => ok(x.run(['round'], { FSD_NOW: String(T0 + m * MIN) }));
+  at(0); at(19); assert.deepEqual(x.inbox('kevin'), []); at(20); assert.equal(x.inbox('kevin').length, 1); assert.match(x.inbox('kevin')[0], /time parado há 20 min com 1 card\(s\) aberto\(s\): #5 em Developing \(stuart\)/);
+  rmSync(join(x.D, 'notices'), { recursive: true }); at(60); assert.deepEqual(x.inbox('kevin'), []); at(260); assert.equal(x.inbox('kevin').length, 1); rmSync(join(x.D, 'notices'), { recursive: true });
+  writeFileSync(join(x.st, 'board.json'), JSON.stringify({ 5: COL.changes })); at(261); assert.equal(x.inbox('kevin').length, 1); rmSync(join(x.D, 'notices'), { recursive: true });
+  writeFileSync(join(x.st, 'PAUSE'), ''); writeFileSync(join(x.st, 'board.json'), JSON.stringify({ 5: COL.dev })); at(300); at(400); assert.deepEqual(x.inbox('kevin'), []);
+  const e = world({ decide: 'dump', board: { 5: COL.backlog, 6: COL.done, 7: COL.dev }, issues: { 5: issue(5), 7: issue(7, { labels: [{ name: 'blocked' }] }) } }); for (const m of [0, 30]) ok(e.run(['round'], { FSD_NOW: String(T0 + m * MIN) })); assert.deepEqual(e.inbox('kevin'), []);
+});
+test('an old card is told once per movement; an old PAUSE alerts the author once', () => {
+  const x = world({ decide: 'dump', board: { 5: COL.dev }, issues: { 5: issue(5, { updatedAt: ISO(T0 - 241 * MIN) }) } }); ok(x.run(['round'])); ok(x.run(['round'])); assert.deepEqual(x.inbox('kevin'), ['parado: #5 em Developing há 241 min, dono: stuart']);
+  const p = world({ decide: 'dump' }); writeFileSync(join(p.st, 'PAUSE'), ''); const old = new Date(T0 - 121 * MIN); utimesSync(join(p.st, 'PAUSE'), old, old); ok(p.run(['round'])); ok(p.run(['round'])); assert.equal(alerts(p).length, 1); assert.match(alerts(p)[0], /supervisor PAUSE PAUSE ligado há 121 min/);
+  rmSync(join(p.st, 'PAUSE')); ok(p.run(['round'])); writeFileSync(join(p.st, 'PAUSE'), ''); utimesSync(join(p.st, 'PAUSE'), old, old); ok(p.run(['round'])); assert.equal(alerts(p).length, 2);
+});
+test('corrupt state files of the watch do not stop the round', () => {
+  for (const f of ['failures.json', 'stuck.json', 'vigil.json', 'alerts.json', 'tasks.json', 'card-stalls.json']) for (const v of ['{meio', 'null', '[]', '"x"', '7']) {
+    const x = world({ decide: 'dump', board: { 5: COL.dev }, issues: { 5: issue(5) } }); if (f === 'card-stalls.json') writeFileSync(join(x.st, f), v); else x.put(f, v); ok(x.run(['round']), /0 ação/);
   }
 });

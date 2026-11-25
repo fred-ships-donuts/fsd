@@ -28,7 +28,7 @@ Pura. Entra: sessões, estado do hook, ferramentas em andamento, relógio e `tim
 
 ### 1.3 Falha repetida (`fsd-failures.mjs`) — R2, R5
 - Assinatura da ação = tipo + destino + tarefa/PR. Na 3ª falha seguida: aviso ao Kevin. Na 10ª: alerta ao autor, uma vez. Sucesso zera.
-- Espera entre tentativas: 1, 2, 4, 8, 16 e 30 min. Um papel em espera não conta como ocupado e não recebe turno (`decide({ cooling })`); os outros seguem.
+- Espera entre tentativas: nenhuma depois da 1ª falha (a rodada seguinte tenta), depois 1, 2, 4, 8, 16 e 30 min. Um papel em espera não conta como ocupado e não recebe turno (`decide({ cooling })`); os outros seguem.
 - Rodada inteira que falha (quadro ou GitHub fora): 10 seguidas → alerta ao autor; a próxima boa zera.
 
 ### 1.4 Card parado — R2

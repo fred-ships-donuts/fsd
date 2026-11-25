@@ -12,13 +12,41 @@ import { spawnSync, spawn } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const BIN = dirname(fileURLToPath(import.meta.url)), TEAM = join(BIN, '..');
-const D = await import('./fsd-dispatch-loop.mjs');
+const D = await import('./fsd-dispatch-loop.mjs'); const F = await import('./fsd-failures.mjs');
 const L = await import('./fsd-lib.mjs');
 const Msg = await import('./fsd-messenger.mjs'); const { CONTRACT_OF } = await import('./fsd-task.mjs');
 // Validação R44: a tarefa com entrega válida (gravada na pasta do papel depois do início) não vence nem volta.
 const cfg = { ...(L.CFG.dispatch || {}), delivered: (role, t) => Msg.hasDelivery({ contract: CONTRACT_OF[t.kind] || t.kind, n: t.n, at: t.at }, role) };
 // Aviso do supervisor ao Kevin: direto na caixa dele (o outbox é dos papéis; um arquivo do fsd-dispatch lá seria recusado, A4).
-const tellKevin = (text) => { if (!DRY) L.inboxAppend('kevin', 'supervisor', text); };
+const N = await import('./fsd-notices.mjs'); const V = await import('./fsd-vigil.mjs');
+const tellKevin = (text, key) => { if (DRY) return; const r = N.add({ to: 'kevin', text, key, at: now() }); if (!r.ok) console.log(`fsd-dispatch: aviso não gravado: ${r.error}`); };
+// Alerta ao autor (fsd-alert: desktop, $FSD_STATE/ALERT e a issue de alert.issue), uma vez por chave até clearAlert.
+function alertAuthor(key, who, state, text) {
+  if (DRY) return; const a = D.loadAlerts(); if (a[key]) return;
+  const r = spawnSync(join(BIN, 'fsd-alert'), [who, state, text], { encoding: 'utf8', env: process.env, timeout: 30000 });
+  console.log(`fsd-dispatch: alerta ao autor: ${who} ${state}: ${text} (${(r.stdout || r.error?.code || '').trim()})`);
+  D.saveAlerts({ ...a, [key]: now() });
+}
+const clearAlert = (key) => { const a = D.loadAlerts(); if (!DRY && a[key]) { delete a[key]; D.saveAlerts(a); } };
+// Falha repetida (SPEC 1.3): na 3ª, o Kevin; na 10ª, o autor.
+function notifyFailure({ to, action: a, entry }) {
+  const what = [a.type, a.to || (a.n ? `#${a.n}` : a.ref), a.task?.key].filter(Boolean).join(' ');
+  if (to === 'author') alertAuthor(`fail:${F.sigOf(a)}:${entry.first}:${entry.n}`, a.to || 'supervisor', 'falha repetida', `${what} falhou ${entry.n} vezes seguidas: ${entry.error}`);
+  else tellKevin(`[urgente] ${what} falhou ${entry.n} vezes seguidas: ${entry.error}`, `fail:${F.sigOf(a)}`);
+}
+// Time parado e card parado (SPEC 1.4), depois das ações da rodada.
+async function after({ g, actions, cooling }) {
+  if (DRY) return; const { timing } = await import('./fsd-timing.mjs'); const P = timing().progress; const cards = g.cards || [];
+  const frozen = !!g.paused || g.budgetOk === false; const v = D.loadVigil();
+  const s = V.teamStall({ cards, sessions: g.sessions || {}, actions, frozen, cooling, mem: v.team || {}, now: now(), cfg: P });
+  if (s.line) tellKevin(s.line, 'stall:team');
+  D.saveVigil({ ...v, team: s.mem });
+  if (!frozen) for (const x of L.seenNew('card-stalls.json', V.cardStalls({ cards, now: now(), cardMin: P.cardMin }), false, true)) tellKevin(x.line, x.key);
+  // PAUSE velho: com o time pausado o Kevin não tem turno; quem precisa saber é o autor.
+  const { findPause } = await import('./fsd-progress.mjs'); const { statSync } = await import('node:fs');
+  let at = null; try { at = statSync(L.pausePath()).mtimeMs; } catch {}
+  if (at === null) clearAlert('pause:old'); else for (const x of findPause({ pauseAt: at, now: now(), pauseMin: P.pauseMin, path: L.pausePath() })) alertAuthor('pause:old', 'supervisor', 'PAUSE', x.line);
+}
 const now = () => L.clock();
 const [cmd, ...rest] = process.argv.slice(2); const DRY = rest.includes('--dry') || L.DRY;
 
@@ -40,11 +68,25 @@ async function gather() {
     try { U.stopFailure(); } catch (e) { console.log(`fsd-dispatch: pausa pedida por ${r} falhou: ${e.message}`); continue; }
     (await import('node:fs')).rmSync(req, { force: true }); console.log(`fsd-dispatch: ${r} bateu no limite da conta: PAUSE do time`);
   }
+  // Turno travado (SPEC 1.2): o estado do hook, as ferramentas em andamento e a statusline de cada papel que trabalha.
+  { const { timing, liveDir } = await import('./fsd-timing.mjs'); const { statSync, readdirSync } = await import('node:fs'); const seen = D.loadVigil(), first = {};
+    for (const [r, s] of Object.entries(sessions)) {
+      if (s.state !== 'working') continue;
+      const hs = M.sessionState(r), tools = []; let signalAt = null;
+      first[r] = seen.first?.[r]?.session === s.sessionId ? seen.first[r] : { session: s.sessionId, at: now() };
+      try { for (const f of readdirSync(liveDir(r))) { try { tools.push(JSON.parse(readFileSync(join(liveDir(r), f), 'utf8'))); } catch {} } } catch {}
+      try { signalAt = statSync(join(L.roleStateDir(r), 'cost.json')).mtimeMs; } catch {}
+      const stuck = V.turnStuck({ hook: hs, tools, signalAt: L.stateRoot() ? signalAt : null, firstSeen: first[r].at, now: now(), cfg: timing().turn });
+      if (stuck) s.stuck = stuck;
+    }
+    if (!DRY && JSON.stringify(first) !== JSON.stringify(seen.first || {})) D.saveVigil({ ...seen, first }); }
+  // O que ficou na caixa de quem não trabalha não acordaria ninguém: vira aviso e entra nas mensagens desta rodada.
+  if (!DRY) for (const [r, s] of Object.entries(sessions)) if (s.state !== 'working') { const k = N.rescue(r, { at: now() }); if (k) console.log(`fsd-dispatch: ${k} mensagem(ns) parada(s) na caixa de ${r} voltaram para a fila`); }
   const key = Object.fromEntries(Object.entries(STAGE).map(([k, v]) => [v, k]));
   // Sem o quadro não há rodada: a falha aparece no log (rodada falhou) em vez de virar um quadro vazio, em que nenhuma tarefa sai.
   const board = JSON.parse(L.run(join(BIN, 'fsd-board'), ['list', '--json']));
   // Validação R4: um gh só para os bloqueados e os sem size: (o Backlog sem size: vai para a triagem do Kevin).
-  const open = L.ghJson(['issue', 'list', '--state', 'open', '--limit', '500', '--json', 'number,title,labels']) || [];
+  const open = L.ghJson(['issue', 'list', '--state', 'open', '--limit', '500', '--json', 'number,title,labels,updatedAt']) || [];
   const labelsOf = (i) => (i.labels || []).map((l) => l.name);
   const blocked = new Set(open.filter((i) => labelsOf(i).includes('blocked')).map((i) => i.number));
   const sized = new Set(open.filter((i) => labelsOf(i).some((x) => /^size:/.test(x))).map((i) => i.number));
@@ -65,16 +107,17 @@ async function gather() {
     const st = pr ? L.reviewState(pr) : null;
     const reviewedBy = pr ? [...st.last].filter(([, r]) => r.commit?.oid === pr.headRefOid && r.state !== 'DISMISSED').map(([w]) => roleOf(w)) : [];
     // Falta a revisão que o GitHub exige (CODEOWNERS: /.github/ é do autor): o merge seria recusado a cada rodada; o card espera.
+    const moved = Math.max(...[b.updatedAt, open.find((i) => i.number === b.number)?.updatedAt, pr?.updatedAt].map((x) => Date.parse(x ?? '')).filter(Number.isFinite), -Infinity);
     const waits = column === 'mergeReady' && pr?.reviewDecision === 'REVIEW_REQUIRED';
-    return { n: b.number, column, blocked: waits || blocked.has(b.number), ...(column === 'backlog' && !sized.has(b.number) ? { unsized: true } : {}), ...(column === 'backlog' && info.get(b.number)?.size ? { size: info.get(b.number).size } : {}), ...(column === 'backlog' && info.get(b.number)?.held ? { held: true } : {}), ...(pr ? { pr: pr.number, head: pr.headRefOid, reviewedBy } : {}) };
+    return { n: b.number, column, blocked: waits || blocked.has(b.number), ...(column === 'backlog' && !sized.has(b.number) ? { unsized: true } : {}), ...(column === 'backlog' && info.get(b.number)?.size ? { size: info.get(b.number).size } : {}), ...(column === 'backlog' && info.get(b.number)?.held ? { held: true } : {}), ...(Number.isFinite(moved) ? { movedAt: moved } : {}), ...(pr ? { pr: pr.number, head: pr.headRefOid, reviewedBy } : {}) };
   }).filter((c) => c.column && (c.pr || !closed(c.n)));
   // Consumo e colunas (T6.3.4, T6.5.1): só registro; falhar aqui não derruba a rodada.
   if (!DRY) try {
     const C = await import('./fsd-consumo.mjs'), state = L.stateDir(), cost = (r) => { try { return JSON.parse(readFileSync(join(L.roleStateDir(r), 'cost.json'), 'utf8')); } catch { return null; } };
     C.recordTurns({ state, roles: S.ROLES, sessions, tasks: D.loadTasks(), cost, now: now(), from: (r) => stored[r]?.lastSessionId }); C.recordColumns({ state, cards, now: now() });
   } catch (e) { console.log(`fsd-dispatch: consumo não registrado: ${e.message}`); }
-  const { messages, rejected } = M.collect();
-  for (const r of rejected) console.log(`mensagem recusada (${r.from || '?'}): ${r.errors.join('; ')}`);
+  const out = M.collect();
+  for (const r of out.rejected) console.log(`mensagem recusada (${r.from || '?'}): ${r.errors.join('; ')}`);
   // Validação R28: o resultado do juiz. Respondeu (exit 0): o ref fica julgado e o Kevin recebe o que fazer (o comentário do caminho do
   // autor, que ele posta); falhou ou passou do prazo: o Kevin é avisado e o ref volta ao juiz depois de 30 min.
   { const fs = await import('node:fs'); const { timing } = await import('./fsd-timing.mjs'); const jd = join(D.dispatchDir(), 'judge');
@@ -101,7 +144,10 @@ async function gather() {
   if (!DRY) D.saveStalled(keep);
   // No nativo, o uso vem da statusline dos papéis (o mais recente entre as pastas deles); no tmux, do cache do fsd-usage.
   // Configuração do freio ilegível: a rodada falha (e diz), em vez de seguir sem freio.
-  const budgetOk = !U.over(U.teamCache(), U.usageConfig().stopPct);
+  const usageCfg = U.usageConfig(), usage = U.teamCache(undefined, now()); const budgetOk = !U.over(usage, usageCfg.stopPct);
+  // O PAUSE por uso liga e desliga aqui (SPEC 1.5): no nativo ninguém mais chama o fsd-usage.
+  if (!DRY) { const ch = U.apply(usage, usageCfg); if (ch) console.log(`fsd-dispatch: uso da conta: ${ch === 'paused' ? 'PAUSE ligado' : 'PAUSE desligado'}`);
+    if (ch === 'paused') { const o = U.over(usage, usageCfg.stopPct); alertAuthor('usage', 'supervisor', 'limite de uso', `${Math.round(o.pct)}% da janela ${o.window === 'five_hour' ? 'de 5h' : 'semanal'}: time em PAUSE`); } else if (ch === 'resumed') clearAlert('usage'); }
   // Fim do dia: contexto de cada sessão ligada (transcript <sessionId>.jsonl) e a marca de fechamento já pedido (eod.json).
   const E = await import('./fsd-eod.mjs'); const eod = D.loadEod(); const projects = join(process.env.CLAUDE_CONFIG_DIR || join(process.env.HOME, '.claude'), 'projects');
   const { readdirSync } = await import('node:fs');
@@ -114,6 +160,9 @@ async function gather() {
     if (s.state === 'off') continue;   // desligado: só o que o hook gravou (o decide() abre conversa nova se passou do limite)
     try { for (const d of readdirSync(projects)) { const f = join(projects, d, `${s.sessionId}.jsonl`); if (existsSync(f)) { s.ctx = E.ctxOf(f); break; } } } catch {}
   }
+  // Os avisos por último: os que esta coleta gravou já entram nesta rodada.
+  const note = N.list(); for (const r of note.rejected) console.log(`aviso recusado: ${r.file.split('/').pop()}: ${r.errors.join('; ')}`);
+  const messages = [...out.messages, ...note.messages];
   return { sessions, cards, messages, deadlocks, readyMin: Number(cfg.readyMin) || 0, paused: existsSync(L.pausePath()), budgetOk, endOfDayAt: Number(cfg.endOfDayAt) || Number(L.CFG.claude_common?.context?.restartAbove) || 0 };
 }
 
@@ -148,6 +197,22 @@ async function exec(a, g) {
     for (const m of mine) M.consume(m);
     return r.stdout.trim();
   }
+  if (a.type === 'unstick') {
+    const S = await import('./fsd-session.mjs'); const { timing, liveDir } = await import('./fsd-timing.mjs');
+    if (!a.id) throw new Error(`${a.to} travado sem id de sessão`);
+    const r = S.stopSession(a.to, a.id); if (r.status !== 0) throw new Error(why(r));
+    (await import('node:fs')).rmSync(liveDir(a.to), { recursive: true, force: true });
+    const t = D.loadTasks(), task = t[a.to]; delete t[a.to]; D.saveTasks(t);
+    const st = D.loadStuck(); let n = 1, held = false;
+    if (task) {
+      const c = (g.cards || []).find((x) => x.n === task.n); n = (Number(st[task.key]?.n) || 0) + 1; held = n >= Number(timing().turn.maxUnstick);
+      D.saveStuck({ ...st, [task.key]: { n, last: now(), role: a.to, card: task.n, column: c?.column ?? null, head: c?.head ?? null, held } });
+    }
+    const what = `${a.to} travou (${a.why}, ${a.quietMin} min sem sinal)${task ? ` em ${task.kind} #${task.n}` : ''}`;
+    if (held) alertAuthor(`stuck:${task.key}:${now()}`, a.to, 'turno travado', `${what}, ${n} vezes: a tarefa fica retida até o card mudar`);
+    if (a.to !== 'kevin') tellKevin(`${what}. A sessão foi parada${held ? ` e a tarefa está retida depois de ${n} vezes: mude o card de coluna para soltar` : task ? ' e a tarefa volta' : ''}.`, `stuck:${a.to}`);
+    return `parado: ${what}`;
+  }
   if (a.type === 'endofday') {
     const E = await import('./fsd-eod.mjs'); const S = await import('./fsd-session.mjs');
     // Validação R26: o turno do fechamento não cobra a entrega da tarefa (a marca sai no retire).
@@ -176,7 +241,7 @@ async function exec(a, g) {
     return 'aposentado';
   }
   if (a.type === 'pull') { const r = L.board((await import('./fsd-stages.mjs')).STAGE[a.column], [a.n]); if (!r.includes('→')) throw new Error(r || 'o quadro não mudou'); return r; }
-  if (a.type === 'merge') { const r = spawnSync(join(BIN, 'fsd-merge'), [String(a.n)], { encoding: 'utf8', env: { ...process.env, FSD_AGENT: 'kevin' } }); if (![0, 1, 3].includes(r.status)) throw new Error(why(r)); return r.stdout.trim(); }
+  if (a.type === 'merge') { const r = spawnSync(join(BIN, 'fsd-merge'), [String(a.n)], { encoding: 'utf8', env: { ...process.env, FSD_AGENT: 'kevin' } }); if (![0, 3].includes(r.status)) throw Object.assign(new Error(why(r)), { soft: r.status === 1 }); return r.stdout.trim(); }
   if (a.type === 'judge') {
     // Validação R28: o juiz roda como o Kevin (no container, pelo verbo judge do wrapper), com os leases do ref num arquivo que ele lê;
     // a saída e o exit vão para dispatch/judge/<n>.out|.done, que o gather das próximas rodadas lê (a saída não some mais no /dev/null).
@@ -204,7 +269,7 @@ function admit() {
   const out = `${r.stdout || ''}${r.stderr || ''}`.trim(); if (out && !/nada a fazer/.test(out)) console.log(`fsd-dispatch: fsd-admit: ${out.split('\n').join(' | ').slice(0, 300)}`);
 }
 if (cmd === 'round') {
-  const r = await D.round({ gather, exec, now: now(), cfg }); admit();
+  const r = await D.round({ gather, exec, now: now(), cfg, notify: notifyFailure, after }); admit();
   console.log(`fsd-dispatch: ${r.actions.length} ação(ões), ${r.done.length} feita(s)${r.skipped.length ? `, ${r.skipped.length} falharam` : ''}`);
 } else if (cmd === 'pin') {
   const repo = process.env.FSD_REPO || join(TEAM, '..');
@@ -229,7 +294,12 @@ if (cmd === 'round') {
     }
   }
   const rounds = Number(process.env.FSD_DISPATCH_ROUNDS) || Infinity;   // testes: um número fixo de rodadas
-  for (let i = 0; i < rounds; i++) { try { await D.round({ gather, exec, now: now(), cfg }); admit(); } catch (e) { console.log(`fsd-dispatch: rodada falhou: ${String(e?.message || e).split('\n')[0]}`); } if (i + 1 < rounds) await new Promise((r) => setTimeout(r, Number(cfg.loopSeconds || 60) * 1000)); }
+  let bad = 0;
+  for (let i = 0; i < rounds; i++) {
+    try { await D.round({ gather, exec, now: now(), cfg, notify: notifyFailure, after }); admit(); bad = 0; clearAlert('round'); }
+    catch (e) { const m = String(e?.message || e).split('\n')[0]; console.log(`fsd-dispatch: rodada falhou: ${m}`); if (++bad === F.TELL_AUTHOR) { try { alertAuthor('round', 'supervisor', 'rodada falhando', `${bad} rodadas seguidas: ${m}`); } catch {} } }
+    if (i + 1 < rounds) await new Promise((r) => setTimeout(r, Number(cfg.loopSeconds || 60) * 1000));
+  }
 } else if (cmd === 'status') {
   const tasks = D.loadTasks(); console.log(JSON.stringify({ pin: D.currentPin(), tasks, judged: D.loadJudged(), judging: D.loadJudging() }, null, 1));
 } else L.die('uso: fsd-dispatch round [--dry] | loop | pin | status', 2);

@@ -13,11 +13,11 @@ import { readFileSync, writeFileSync, existsSync, openSync, closeSync, rmSync, s
 import { spawn } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { stateDir, stateRoot, roleStateDir, pausePath, AGENTS, ghw, shareMode } from './fsd-lib.mjs';
+import { stateDir, stateRoot, roleStateDir, pausePath, AGENTS, CFG, clock, ghw, shareMode } from './fsd-lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const URL_ = 'https://api.anthropic.com/api/oauth/usage';
-const now = () => Number(process.env.FSD_USAGE_NOW) || Date.now();
+const now = () => Number(process.env.FSD_USAGE_NOW) || clock();
 // Validação R12: o PAUSE e o PAUSE.usage são os do time (no nativo, na raiz do estado); o resto fica no estado de quem roda.
 const P = (n) => (n === 'PAUSE' || n === 'PAUSE.usage' ? pausePath(n) : join(stateDir(), n));
 const read = (f) => { try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; } };
@@ -73,25 +73,43 @@ export async function refresh(cfg = usageConfig()) {
   apply(cache, cfg);
   return cache;
 }
+// Hora em que a janela reinicia: segundos (statusline), milissegundos ou ISO (endpoint). Sem ela, ou ilegível: null.
+export function resetMs(v) {
+  if (v == null || v === '') return null;
+  const n = Number(v); if (Number.isFinite(n)) return n <= 0 ? null : n < 1e11 ? n * 1000 : n;
+  const t = Date.parse(v); return Number.isFinite(t) ? t : null;
+}
+export const WINDOW_MS = { five_hour: 5 * 3600000, seven_day: 7 * 24 * 3600000 };
+// Devolve 'paused' (ligou agora), 'resumed' (desligou agora) ou null.
 export function apply(cache, cfg) {
   const hit = over(cache, cfg.stopPct), pause = P('PAUSE'), mark = P('PAUSE.usage');
   if (hit) {
-    if (!existsSync(mark)) pauseFor({ window: hit.window, resets_at: cache[hit.window].resets_at || null, pct: hit.pct },
+    if (existsSync(mark)) return null;
+    pauseFor({ window: hit.window, resets_at: cache[hit.window].resets_at || null, pct: hit.pct },
       `Team account usage at ${hit.pct}% on the ${hit.window === 'five_hour' ? '5h' : 'weekly'} window (limit ${cfg.stopPct}%)`);
-    return;
+    return 'paused';
   }
-  const m = read(mark); if (!m) return;
+  if (!existsSync(mark)) return null;
+  // Marca ilegível: não dá para dizer se o PAUSE é nosso. Sai só a marca; o PAUSE fica para o autor.
+  const m = read(mark); if (!m || typeof m !== 'object') { rmSync(mark, { force: true }); return null; }
   let back;
   if (m.window === 'reactive') back = now() - m.at > (Number(cfg.reactiveHoldMin) || 60) * 60000;
-  else { const w = cache?.[m.window]; back = w?.resets_at && (!m.resets_at || Date.parse(w.resets_at) > Date.parse(m.resets_at)) && Number(w.utilization) < cfg.stopPct; }
-  if (back) { if (m.own) rmSync(pause, { force: true }); rmSync(mark, { force: true }); }
+  else {
+    // Volta pela hora marcada (no nativo ninguém lê o uso com o time pausado), por uma leitura da janela seguinte, ou, sem hora nenhuma,
+    // depois do tamanho da janela.
+    const w = cache?.[m.window], was = resetMs(m.resets_at), next = resetMs(w?.resets_at);
+    back = (was !== null && now() >= was) || (next !== null && (was === null || next > was) && Number(w.utilization) < cfg.stopPct) || (was === null && now() - Number(m.at || 0) > (WINDOW_MS[m.window] || WINDOW_MS.five_hour));
+  }
+  if (!back) return null;
+  if (m.own) rmSync(pause, { force: true }); rmSync(mark, { force: true });
+  return 'resumed';
 }
 // Pausa por uso: cria o PAUSE só se não havia um (own diz se foi este script), grava o PAUSE.usage e comenta na #147.
 function pauseFor(info, why) {
   const pause = P('PAUSE'), mark = P('PAUSE.usage'); const own = !existsSync(pause);
   if (own) writeFileSync(pause, `usage ${info.window} ${info.pct ?? ''}%\n`);
   writeFileSync(mark, JSON.stringify({ ...info, own, at: now() }));
-  ghw(['issue', 'comment', '147', '--body', `${why}: ${own ? 'PAUSE created' : 'PAUSE was already on (kept as is)'}, agents wrap up and stop. ${own ? 'It is removed when the window resets.' : 'The manual PAUSE stays after the window resets.'}`], { allowFail: true });
+  ghw(['issue', 'comment', String(CFG.alert?.issue || 147), '--body', `${why}: ${own ? 'PAUSE created' : 'PAUSE was already on (kept as is)'}, agents wrap up and stop. ${own ? 'It is removed when the window resets.' : 'The manual PAUSE stays after the window resets.'}`], { allowFail: true });
 }
 // Freio reativo (hook StopFailure com matcher rate_limit): a conta já bateu no limite. Sem resets_at, a pausa sai depois de
 // usage.reactiveHoldMin minutos; se a conta ainda estiver no limite, a próxima sessão bate de novo e pausa outra vez.
@@ -114,13 +132,12 @@ export function fromStatusline(j, t = now()) {
 }
 export function teamCache(roles = AGENTS, t = now()) {
   const all = [readCache(), ...(stateRoot() ? roles.map((r) => read(join(roleStateDir(r), 'usage.json'))) : [])];
-  // resets_at: segundos (statusline) ou ISO (endpoint); sem ele, a janela vale.
-  const resetMs = (v) => (v == null || v === '' ? Infinity : Number.isFinite(Number(v)) ? Number(v) * 1000 : Date.parse(v));
-  const live = (x) => (x && !(resetMs(x.resets_at) <= t) ? x : undefined);
+  // Janela já reiniciada não conta. Sem hora, vale pelo tamanho dela a partir da leitura: uma leitura velha não segura o time para sempre.
+  const live = (x, w, at) => (x && (resetMs(x.resets_at) ?? Number(at) + WINDOW_MS[w]) > t ? x : undefined);
   let best = null;
   for (const c of all) {
     if (!c?.fetchedAt) continue;
-    const k = { fetchedAt: c.fetchedAt, five_hour: live(c.five_hour), seven_day: live(c.seven_day) };
+    const k = { fetchedAt: c.fetchedAt, five_hour: live(c.five_hour, 'five_hour', c.fetchedAt), seven_day: live(c.seven_day, 'seven_day', c.fetchedAt) };
     if ((k.five_hour || k.seven_day) && (!best || k.fetchedAt > best.fetchedAt)) best = k;
   }
   return best;

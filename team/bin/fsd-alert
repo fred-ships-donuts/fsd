@@ -43,7 +43,7 @@ const channels = {
     // Só o nome do agente, o estado e o texto já saneado (o horário do limite): nunca o texto do painel.
     const body = `**fsd alert** ${m.agent}: ${m.state} — ${m.text}`;
     if (DRY) { console.error(`[dry] gh issue comment ${issue} (como kevin): ${body}`); return true; }
-    const r = spawnSync(join(BIN, 'gh'), ['issue', 'comment', String(issue), '--body-file', '-'], { input: body, timeout: 10000, encoding: 'utf8', env: { ...process.env, FSD_AGENT: 'kevin' } });
+    const r = spawnSync(process.env.FSD_GH || join(BIN, 'gh'), ['issue', 'comment', String(issue), '--body-file', '-'], { input: body, timeout: 10000, encoding: 'utf8', env: { ...process.env, FSD_AGENT: 'kevin' } });
     if (r.status !== 0) console.error(`github: ${sanitize(r.error?.message || r.stderr || `exit ${r.status}`, 160)}`);
     return r.status === 0; },
 };

@@ -12,7 +12,7 @@ import { localConfig, merge } from './fsd-local.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REQUIRED = ['wait.default', 'wait.retries', 'waits.expireMin', 'deadlock.cycleMin', 'deadlock.stallMin', 'judge.timeoutMin', 'readyGraceMin', 'watch.loopSeconds', 'watch.idleMin', 'watch.silentMin',
   'watch.toolGraceMin', 'watch.toolDefaultMin', 'watch.cooldownMin', 'stop.pollSeconds', 'stop.waitSeconds', 'cleanup.loopSeconds', 'cleanup.mergedMin',
-  'progress.everyMin', 'progress.stallMin', 'progress.pauseMin', 'progress.inboxMin'];
+  'turn.silentMin', 'turn.toolGraceMin', 'turn.toolDefaultMin', 'turn.maxUnstick', 'progress.everyMin', 'progress.cardMin', 'progress.repeatMin', 'progress.stallMin', 'progress.pauseMin', 'progress.inboxMin'];
 // Atalhos antigos, para um teste ou uma sessão só: valem mais que o agents.json.
 const ENV = { 'wait.default': 'FSD_WAIT_SECONDS', readyGraceMin: 'FSD_READY_GRACE', 'stop.waitSeconds': 'FSD_STOP_WAIT' };
 // Casos do fsd-wait com intervalo próprio (sem valor, vale wait.default).
@@ -21,7 +21,8 @@ const get = (o, path) => path.split('.').reduce((v, k) => v?.[k], o);
 const set = (o, path, v) => { const ks = path.split('.'); const last = ks.pop(); ks.reduce((x, k) => (x[k] ??= {}), o)[last] = v; };
 
 // Sinal de vida: o fsd-context-guard grava aqui um arquivo por ferramenta em andamento; o fsd-watch lê.
-export const liveDir = (agent) => join(tmpdir(), 'fsd-live', String(agent));
+// No time nativo fica na pasta de estado do papel: o /tmp da sessão é 0700 do papel, e o supervisor não o lê.
+export const liveDir = (agent) => (process.env.FSD_STATE_ROOT ? join(process.env.FSD_STATE_ROOT, String(agent), 'live') : join(tmpdir(), 'fsd-live', String(agent)));
 // Hash de claude-settings.json + redirects.json com que a sessão subiu. FORA de liveDir: o fsd-watch lê tudo ali como registro de ferramenta.
 export const settingsHashFile = (agent) => join(tmpdir(), 'fsd-live-hash', String(agent));
 

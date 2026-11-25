@@ -150,3 +150,23 @@ test('the supervisor reads the board as in the container (FSD_RUNNER=session, no
   assert.equal(r.status, 0, r.stdout + r.stderr); assert.doesNotMatch(r.stdout, /falhou/);
   assert.equal(x.sessions().filter((s) => s.agent === 'stuart').length, 1); assert.equal(D.loadTasks().stuart?.n, 5);
 });
+
+test('a task taken away in the middle of a round (retire, unstick) is not brought back by the turn that follows', async () => {
+  fresh(); D.saveTasks({ mel: { key: 'revisao:#1', kind: 'revisao', n: 1, at: T0 } });
+  const exec = async (a) => { if (a.type === 'retire') { const t = D.loadTasks(); delete t.mel; D.saveTasks(t); } };
+  await D.round({ gather: g({ endOfDayAt: 1, sessions: team({ mel: { state: 'idle', id: 'm', eod: true } }), cards: [{ n: 5, column: 'devReady' }] }), exec, now: T0 });
+  assert.deepEqual(Object.keys(D.loadTasks()), ['stuart']);
+});
+test('a task whose lease ended leaves tasks.json even if no turn opens in the round', async () => {
+  fresh(); D.saveTasks({ stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 } });
+  await D.round({ gather: g(), exec: async () => {}, now: T0 + 121 * MIN }); assert.deepEqual(D.loadTasks(), {});
+});
+test('after() gets the actions and the roles in wait; notify() gets the 3rd failure', async () => {
+  fresh(); const told = [], seen = []; const o = { gather: g({ cards: [{ n: 5, column: 'devReady' }] }), exec: async () => { throw new Error('x'); }, notify: (e) => told.push(`${e.to}:${e.entry.n}`), after: (e) => seen.push([e.actions.length, Object.keys(e.cooling).join()]) };
+  for (const m of [0, 1, 1.5, 3]) await D.round({ ...o, now: T0 + m * MIN }); assert.deepEqual(told, ['kevin:3']); assert.deepEqual(seen, [[1, ''], [1, ''], [0, 'stuart'], [1, '']]);
+});
+test('heldTasks: kept only while the card has the same column and head', () => {
+  const e = (o) => ({ 'k:#5': { n: 3, card: 5, column: 'dev', head: null, held: true, ...o } }); const on = (stuck, cards) => D.heldTasks(stuck, cards).held.length;
+  assert.equal(on(e(), [{ n: 5, column: 'dev' }]), 1); assert.equal(on(e({ held: false }), [{ n: 5, column: 'dev' }]), 0); assert.equal(on(e(), [{ n: 5, column: 'changes' }]), 0); assert.equal(on(e(), [{ n: 5, column: 'dev', head: 'h' }]), 0); assert.equal(on(e(), []), 0);
+  for (const bad of [null, 'x', 7, { k: null }, { k: 'x' }]) assert.deepEqual(D.heldTasks(bad, [{ n: 5, column: 'dev' }]).held, []); assert.deepEqual(D.heldTasks(e()).held, []);
+});
