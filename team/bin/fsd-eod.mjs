@@ -3,6 +3,7 @@
 //   EOD_PROMPT · NEW_DAY_NOTE
 //   unsaved(role, { repo })   worktrees do papel (na home dele, ou com a marca agent) com mudança sem commit ou commit sem push;
 //                             worktree que não dá para ler entra como unreadable (não aposenta às cegas; o wrapper da F2.6 resolve)
+//   blownOf(transcript)       a conversa passou do limite da API
 //   ctxOf(transcript)         contexto da última resposta (entrada + cache lido + cache gravado + saída), como o fsd-stats
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -32,6 +33,18 @@ export function unsaved(role, { repo }) {
     if (dirty || ahead) out.push({ path: w.path, branch: w.branch, dirty, ahead });
   }
   return out;
+}
+// A conversa estourou: a última resposta é o erro da API por tamanho (mensagem sintética). Nenhum turno nela volta a funcionar.
+export function blownOf(transcript) {
+  let blown = false;
+  try {
+    for (const l of readFileSync(transcript, 'utf8').split('\n')) {
+      if (!l.includes('"assistant"')) continue; let j; try { j = JSON.parse(l); } catch { continue; }
+      if (j?.type !== 'assistant' || j.isSidechain) continue;
+      blown = j.message?.model === '<synthetic>' && /Prompt is too long|Context limit reached/i.test(JSON.stringify(j.message.content || ''));
+    }
+  } catch {}
+  return blown;
 }
 export function ctxOf(transcript) {
   let last = 0;

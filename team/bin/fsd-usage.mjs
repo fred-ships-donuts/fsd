@@ -154,8 +154,11 @@ export function statusline(input, t = now()) {
 }
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const cmd = process.argv[2];
-  if (cmd === 'refresh') { try { await refresh(); } catch (e) { console.error(`fsd-usage: ${e.message}`); process.exit(2); } }
-  else if (cmd === 'status') console.log(JSON.stringify(readCache()));
+  if (cmd === 'refresh' || cmd === 'status') (await import('./fsd-host.mjs')).relay('fsd-usage.mjs');
+  // No nativo o uso vem da statusline dos papéis (o endpoint recusa o token do time, #214): refresh aplica o cache do time.
+  if (cmd === 'refresh' && stateRoot()) { try { apply(teamCache(), usageConfig()); console.log(JSON.stringify(teamCache())); } catch (e) { console.error(`fsd-usage: ${e.message}`); process.exit(2); } }
+  else if (cmd === 'refresh') { try { await refresh(); } catch (e) { console.error(`fsd-usage: ${e.message}`); process.exit(2); } }
+  else if (cmd === 'status') console.log(JSON.stringify(stateRoot() ? teamCache() : readCache()));
   else if (cmd === 'stop-failure') { try { stopFailure(); } catch {} process.exit(0); }   // hook: nunca falha o turno
   else if (cmd === 'statusline') { let x = ''; try { x = readFileSync(0, 'utf8'); } catch {} console.log(statusline(x)); process.exit(0); }   // nunca falha
   else { console.error('uso: fsd-usage.mjs refresh|status|stop-failure|statusline'); process.exit(2); }

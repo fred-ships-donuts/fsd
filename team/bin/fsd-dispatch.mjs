@@ -14,7 +14,9 @@
 //   messages: [{ id, from, to, text, urgent?, quiet? }]                   o que está no outbox, ainda não entregue; quiet não abre turno
 //   deadlocks: [{ ref, key }]                                              de findDeadlocks (fsd-lib), sem juiz ainda
 //   cooling: { <papel>: <até> }           o turno dele vem falhando (fsd-failures): sem turno até lá, e sem ocupar a vez dos outros
+//   stopped: [papel]                        parado pelo autor (fsd-stop): nenhum turno, nenhuma tarefa; as mensagens esperam
 //   heldTasks: [key]                        tarefa que travou vezes demais: ninguém a recebe até o card mudar
+//   sessions[r].blown                       a conversa passou do limite da API: aposenta sem pedir nada nela
 //   sessions[r].stuck = { why, quietMin }   turno travado (fsd-vigil)
 //   judged: [ref]                                                          refs que já foram ao juiz
 // }
@@ -62,7 +64,7 @@ export function tasksOf(col, c) {
 }
 
 export function decide(state) {
-  const s = { offline: 'byUrgency', maxConcurrent: 1, sessions: {}, cards: [], messages: [], deadlocks: [], judged: [], cooling: {}, heldTasks: [], budgetOk: true, ...state };
+  const s = { offline: 'byUrgency', maxConcurrent: 1, sessions: {}, cards: [], messages: [], deadlocks: [], judged: [], cooling: {}, heldTasks: [], stopped: [], budgetOk: true, ...state };
   const out = [];
   const frozen = s.paused || !s.budgetOk;
   const sess = (r) => s.sessions[r] || { state: 'off' };
@@ -76,12 +78,17 @@ export function decide(state) {
     const se = s.sessions[r];
     if (se.state === 'working' && se.stuck && !s.cooling[r]) { out.push({ type: 'unstick', to: r, ...(se.id ? { id: se.id } : {}), why: se.stuck.why, quietMin: se.stuck.quietMin }); turned.add(r); }
   }
+  // 0b. Contexto estourado: pedir o fechamento gastaria turnos que a API recusa; a conversa sai e a tarefa volta numa nova.
+  for (const r of Object.keys(s.sessions).sort()) {
+    const se = s.sessions[r];
+    if (se.blown && se.state !== 'working' && !s.cooling[r]) { out.push({ type: 'retire', to: r, ...(se.id ? { id: se.id } : {}), blown: true }); turned.add(r); }
+  }
   // 0. Fim do dia (T3.4.2, D12): sessão ociosa com contexto ≥ endOfDayAt recebe o pedido de fechamento (vale até sob PAUSE: é
   //    fechar, não começar); depois de pedido (eod) e com a sessão ociosa de novo, o supervisor a aposenta (retire, 0 token).
   //    sessions[r].restart = o papel pediu conversa nova (fsd-restart): ocioso, aposenta; desligado, o próximo turno já abre outra.
   for (const r of Object.keys(s.sessions).sort()) {
     const se = s.sessions[r];
-    if (s.cooling[r]) continue;
+    if (s.cooling[r] || s.stopped.includes(r) || turned.has(r)) continue;
     if (se.eodHold) continue;   // validação R27: o fechamento já foi pedido 3 vezes e o Kevin avisado; o papel segue trabalhando
     if (!s.endOfDayAt && !se.restart) continue;
     if (se.state === 'idle' && (se.eod || se.restart)) { out.push({ type: 'retire', to: r, ...(se.id ? { id: se.id } : {}) }); turned.add(r); continue; }
@@ -107,7 +114,7 @@ export function decide(state) {
   }
   for (const t of tasks) {
     const se = sess(t.role);
-    if (turned.has(t.role) || se.state === 'working' || se.task?.key === t.key || s.cooling[t.role] || s.heldTasks.includes(t.key)) continue;
+    if (turned.has(t.role) || se.state === 'working' || se.task?.key === t.key || s.cooling[t.role] || s.stopped.includes(t.role) || s.heldTasks.includes(t.key)) continue;
     if (frozen || busy >= s.maxConcurrent) continue;
     const ids = pendingFor(t.role).map((m) => m.id);
     out.push({ type: 'turn', to: t.role, how: se.state === 'idle' ? 'resume' : 'wake', ...(se.id ? { id: se.id } : {}), ...fresh(se), task: { key: t.key, kind: t.kind, n: t.card.n, ...(t.card.head ? { head: t.card.head } : {}), ...(t.card.noCard ? { pr: t.card.pr } : {}), ...(t.card.conflict ? { conflict: t.card.pr } : {}) }, ids });
@@ -119,6 +126,7 @@ export function decide(state) {
     const se = sess(r); if (se.state === 'working' || turned.has(r)) continue;
     const list = pendingFor(r), ids = list.map((m) => m.id), urgent = list.some((m) => m.urgent);
     const wantsTurn = se.state === 'idle' || s.offline === 'wake' || (s.offline === 'byUrgency' && urgent);
+    if (s.stopped.includes(r)) { out.push({ type: 'hold', to: r, ids, why: 'parado pelo autor (fsd-stop)' }); continue; }
     if (list.every((m) => m.quiet)) { out.push({ type: 'hold', to: r, ids, why: 'sem pressa: vai no próximo turno' }); continue; }
     if (s.cooling[r]) { out.push({ type: 'hold', to: r, ids, why: 'o turno dele vem falhando: espera a próxima tentativa' }); continue; }
     if (!wantsTurn) { out.push({ type: 'hold', to: r, ids, why: 'desligado: entrega no próximo turno (SessionStart)' }); continue; }

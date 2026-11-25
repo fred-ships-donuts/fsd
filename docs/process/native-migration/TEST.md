@@ -61,3 +61,10 @@ Cada erro encontrado ao implementar, com o teste que o segura.
 | E15 | CI vermelho depois da revisão não avisava ninguém | `fsd-dispatch-cli`: "red CI wakes the author" |
 | E16 | Um branch de documento do Kevin com card moveria o card e daria a tarefa ao Stuart | `native-roles`: "Kevin and Mel open only a documents branch" |
 | E17 | Um teste lia o transcript real da máquina (`~/.claude`) | `fsd-usage`: "fsd-restart reads $FSD_STATE/PAUSE" |
+| E18 | Conversa estourada: o papel ficava preso nela para sempre (o catálogo do tmux tinha "estourou → reinicia") | `fsd-dispatch-cli`: "overflow"; `fsd-messenger`: "StopFailure" |
+| E19 | Turno que acaba em erro da API deixava a tarefa parada por 2 h (o tmux empurrava em 5 min) | `fsd-dispatch-cli`: "nudge" |
+| E20 | Nova revisão pedida no mesmo commit (`fsd-pr reply`) não virava tarefa | `fsd-dispatch-cli`: "a review asked again" |
+| E21 | Empurrar um papel com o estado do hook ilegível cortaria um turno vivo | `fsd-dispatch-loop`: "nudgeTasks" |
+| E22 | O supervisor e o `fsd-stop` gravavam o `sessions.json` inteiro, e um apagava o outro | `fsd-stop`: "two processes writing" |
+| E23 | A transcrição de um papel passa de 1 MB e o `spawnSync` a cortava | `maxBuffer` em `fsd-session.mjs`, coberto pelo `fsd-stats` |
+| E24 | Módulo `.mjs` não é executável: `fsd-usage.mjs status` da máquina falharia no container | `fsd-host`: "relay: every command" |

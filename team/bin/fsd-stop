@@ -1,45 +1,64 @@
-#!/usr/bin/env bash
-# fsd-stop <agente[,agente…]|--all> [--sem-handoff] [--force] — desliga sessões do time sem perder onde pararam.
-#   Padrão: pede a cada agente que pare, registre o que já estiver pronto e faça o handoff (memory_handoff_begin);
-#   só fecha a sessão depois que ele confirma com "HANDOFF-OK <id>". Sem confirmação em agents.json → timing.stop.waitSeconds
-#   (FSD_STOP_WAIT passa por cima; confere a cada timing.stop.pollSeconds),
-#   a sessão FICA aberta e o comando avisa (para fechar mesmo assim: --force).
-#   --sem-handoff  fecha na hora, sem handoff. Só quando o autor pedir expressamente "sem handoff".
-# Fecha também o terminal de teste do agente (socket -L fsd-qa-<agente>, kill-server). O fsd-restart não reabre: a sessão inteira sai do tmux.
-set -uo pipefail
-HERE="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
-ROOT="$(dirname "$HERE")"
-who=""; nohand=0; force=0
-for x in "$@"; do case "$x" in
-  --sem-handoff) nohand=1 ;; --force) force=1 ;;
-  --all) who="$(node -e 'console.log(Object.keys(require(process.argv[1]).agents).join(","))' "$ROOT/agents.json")" ;;
-  -*) echo "opção desconhecida: $x"; exit 2 ;; *) who="$x" ;; esac; done
-[ -n "$who" ] || { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
-{ read -r WAIT; read -r POLL; } < <(node "$HERE/fsd-timing.mjs" stop.waitSeconds stop.pollSeconds) || { echo "fsd-stop: agents.json sem timing.stop"; exit 2; }
-MSG='[fsd-aviso de autor] Encerramento pedido pelo autor. Não comece nada novo. Registre no GitHub só o que já estiver pronto para registrar. Faça o handoff com memory_handoff_begin: o que você fez, o que falta, branch e worktree, próximo passo. Não rode fsd-restart. No fim, responda numa linha só, trocando o que está entre <> pelo id do handoff: HANDOFF-OK <id>'
-busy() { tmux capture-pane -p -t "$1" | grep -q 'esc to interrupt'; }
-closeit() { tmux kill-session -t "fsd-$1" 2>/dev/null; tmux -L "fsd-qa-$1" kill-server 2>/dev/null; }
-declare -a pend=()
-for a in ${who//,/ }; do
-  s="fsd-$a"
-  if ! tmux has-session -t "$s" 2>/dev/null; then tmux -L "fsd-qa-$a" kill-server 2>/dev/null; echo "$a: não estava no ar"; continue; fi
-  if [ "$nohand" = 1 ]; then closeit "$a"; echo "$a: fechado sem handoff (pedido expresso)"; continue; fi
-  if tmux capture-pane -p -t "$s" | tail -10 | grep -qiE 'Do you want|❯ 1\. Yes'; then echo "$a: parado numa pergunta de permissão; responda no tmux ($s) e rode de novo"; continue; fi
-  busy "$s" && { tmux send-keys -t "$s" Escape; sleep 1; }
-  printf '%s' "$MSG" | tmux load-buffer -b "stop-$a-$$" - && tmux paste-buffer -p -d -b "stop-$a-$$" -t "$s" && sleep 0.5 && tmux send-keys -t "$s" Enter
-  pend+=("$a"); echo "$a: handoff pedido"
-done
-end=$((SECONDS + WAIT))
-while [ ${#pend[@]} -gt 0 ] && [ $SECONDS -lt $end ]; do
-  sleep "$POLL"; left=()
-  for a in "${pend[@]}"; do
-    id="$(tmux capture-pane -p -J -t "fsd-$a" -S -200 | grep -oE 'HANDOFF-OK [A-Za-z0-9][A-Za-z0-9_-]*' | tail -1)"
-    if [ -n "$id" ] && ! busy "fsd-$a"; then closeit "$a"; echo "$a: fechado (${id#HANDOFF-OK })"; else left+=("$a"); fi
-  done
-  pend=("${left[@]+"${left[@]}"}")
-done
-for a in "${pend[@]+"${pend[@]}"}"; do
-  if [ "$force" = 1 ]; then closeit "$a"; echo "$a: fechado SEM confirmação de handoff (--force)"
-  else echo "$a: sem HANDOFF-OK em ${WAIT}s; sessão mantida (tmux attach -t fsd-$a, ou fsd-stop $a --force)"; fi
-done
-[ ${#pend[@]} -eq 0 ] || [ "$force" = 1 ]
+#!/usr/bin/env node
+// fsd-stop <agente[,agente…]|--all> [--sem-handoff] [--force] | --religar <agente…|--all> — para papéis do time sem perder onde pararam.
+//   Padrão: o papel deixa de receber turno, recebe o pedido de encerramento (registrar o que está pronto, commit, push e
+//   memory_handoff_begin) e a sessão só fecha depois que ele responde "HANDOFF-OK <id>". Sem resposta em timing.stop.waitSeconds
+//   (FSD_STOP_WAIT passa por cima), a sessão fica aberta, sem trabalho novo, e o comando diz.
+//   --force        fecha mesmo sem a confirmação   --sem-handoff  fecha na hora, só quando o autor pedir expressamente
+//   --religar      o papel volta a receber turnos (a tarefa dele volta com a próxima rodada)
+// O que ficou só no disco é listado, nunca apagado. Roda como o supervisor, da sua máquina ou do container.
+// Saída: 0 · 1 algum papel sem confirmação · 2 uso · 4 container fora do ar ou sessão que não para.
+import { spawnSync } from 'node:child_process';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { rmSync, writeFileSync, mkdirSync } from 'node:fs';
+const USE = 'uso: fsd-stop <agente[,agente…]|--all> [--sem-handoff] [--force] | fsd-stop --religar <agente[,agente…]|--all>';
+const raw = process.argv.slice(2), FLAGS = ['--all', '--sem-handoff', '--force', '--religar'];
+const bad = raw.find((x) => x.startsWith('-') && !FLAGS.includes(x)); if (bad) { console.log(`opção desconhecida: ${bad}\n${USE}`); process.exit(2); }
+const on = (f) => raw.includes(f), names = raw.filter((x) => !x.startsWith('-')).flatMap((x) => x.split(',')).map((x) => x.trim()).filter(Boolean);
+if ((!names.length && !on('--all')) || (names.length && on('--all'))) { console.log(USE); process.exit(2); }
+(await import('./fsd-host.mjs')).relay('fsd-stop');
+const L = await import('./fsd-lib.mjs'); const S = await import('./fsd-session.mjs'); const D = await import('./fsd-dispatch-loop.mjs'); const M = await import('./fsd-messenger.mjs'); const T = await import('./fsd-team.mjs'); const { timing } = await import('./fsd-timing.mjs');
+const BIN = dirname(fileURLToPath(import.meta.url)); const who = [...new Set(on('--all') ? S.ROLES : names)];
+const unknown = who.find((r) => !S.ROLES.includes(r)); if (unknown) L.die(`agente desconhecido: ${unknown}\n${USE}`, 2);
+const MSG = '[fsd] Encerramento pedido pelo autor. Não comece nada novo. Registre no GitHub só o que já estiver pronto; commit e push do que está no disco. Faça o handoff com memory_handoff_begin: o que você fez, o que falta, branch e worktree, próximo passo. No fim, responda numa linha só, trocando o que está entre <> pelo id do handoff: HANDOFF-OK <id>';
+const CLAUDE = process.env.FSD_CLAUDE || 'claude', wait = Number(timing().stop.waitSeconds) * 1000, poll = Number(timing().stop.pollSeconds) * 1000;
+const stateOf = (r) => S.status({ agents: S.liveAgents({ claude: CLAUDE }), stored: S.loadStored(), hookState: M.sessionState })[r];
+const ses = (...a) => spawnSync(join(BIN, 'fsd-session'), a, { encoding: 'utf8', env: process.env });
+const line = (r) => (r.stdout || r.stderr || '').trim().split('\n')[0];
+if (on('--religar')) { for (const r of who) { const s = D.loadStopped(), was = s[r]; delete s[r]; D.saveStopped(s); console.log(`${r}: ${was ? 'religado; o supervisor dá a próxima tarefa' : 'não estava parado'}`); } process.exit(0); }
+const eod = (r, put) => { const f = M.eodFile(r); if (put) { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, new Date(L.clock()).toISOString() + '\n'); } else rmSync(f, { force: true }); };
+const left = (r) => { let l = []; try { l = S.via() ? JSON.parse(S.sx(r, 'unsaved').stdout) : []; } catch { l = [{ branch: '?', unreadable: true }]; } return l.length ? `; ainda só no disco: ${l.map((x) => x.branch).join(', ')}` : ''; };
+let failed = 0;
+function close(r, how) {
+  const x = ses('stop', r); if (x.status !== 0) { console.log(`${r}: não parou (${line(x)})`); failed = 4; return; }
+  eod(r, false); const t = D.loadTasks(); if (t[r]) { delete t[r]; D.saveTasks(t); }   // volta inteira quando o papel for religado
+  console.log(`${r}: ${how}${left(r)}`);
+}
+// O texto da última resposta da conversa, e só se for de depois do pedido (a cópia do turno leva o histórico junto).
+const said = (r, sid, mark) => { const t = S.transcript(r, sid); const at = t.lastIndexOf(mark); return /HANDOFF-OK ([A-Za-z0-9][A-Za-z0-9_-]*)/.exec(at < 0 ? '' : T.parseTranscript(t.slice(t.lastIndexOf('\n', at) + 1)).text)?.[1] || null; };
+const pend = new Map();
+for (const r of who) {
+  D.saveStopped({ ...D.loadStopped(), [r]: { at: L.clock() } });   // antes de tudo: o supervisor não abre turno novo no meio
+  const st = stateOf(r);
+  if (st.state === 'off') { console.log(`${r}: não estava no ar`); continue; }
+  if (on('--sem-handoff')) { close(r, 'fechado sem handoff (pedido expresso)'); continue; }
+  eod(r, true);   // o turno do encerramento termina sem a entrega do card
+  const mark = `fsd-stop:${L.clock()}:${r}`, text = `${MSG}\n(${mark})`;
+  if (st.state === 'working') { L.inboxAppend(r, 'autor', text); pend.set(r, { mark, text, turned: false }); console.log(`${r}: trabalhando; encerramento pedido na próxima ferramenta`); }
+  else { const x = ses('turn', r, text); if (x.status !== 0) { console.log(`${r}: não consegui pedir o encerramento (${line(x)})`); failed = 4; eod(r, false); continue; } pend.set(r, { mark, text, turned: true }); console.log(`${r}: handoff pedido`); }
+}
+for (const end = Date.now() + wait; pend.size && Date.now() < end; ) {
+  await new Promise((k) => setTimeout(k, poll));
+  for (const [r, p] of pend) {
+    const st = stateOf(r); if (st.state === 'working') continue;
+    if (st.state === 'off') { pend.delete(r); close(r, 'a sessão saiu sozinha, sem HANDOFF-OK'); continue; }
+    const id = said(r, st.sessionId, p.mark); if (id) { pend.delete(r); close(r, `fechado (${id})`); continue; }
+    // Acabou o turno sem ver o pedido (a caixa só é lida depois de uma ferramenta): vai num turno próprio, uma vez.
+    if (!p.turned) { p.turned = true; L.inboxDrain(r); const x = ses('turn', r, p.text); console.log(`${r}: ${x.status === 0 ? 'handoff pedido' : `não consegui pedir o encerramento (${line(x)})`}`); }
+  }
+}
+for (const r of pend.keys()) {
+  if (on('--force')) { close(r, 'fechado SEM confirmação de handoff (--force)'); continue; }
+  console.log(`${r}: sem HANDOFF-OK em ${wait / 1000}s; a sessão fica aberta, sem trabalho novo (fsd-agent ${r} claude para ver, fsd-stop ${r} --force para fechar, fsd-stop --religar ${r} para voltar)`); failed ||= 1;
+}
+process.exitCode = failed;

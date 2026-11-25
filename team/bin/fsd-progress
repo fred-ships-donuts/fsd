@@ -4,6 +4,7 @@
 // e um aviso que acorda o Kevin (fsd-notices). O supervisor roda as mesmas regras a cada rodada; este comando mostra na hora. Sem --now roda no máximo a cada timing.progress.everyMin. --dry ou FSD_DRY=1: imprime
 // as linhas, não envia nem grava. Tempos: agents.json → timing.progress (sem valor padrão no código). Erro de leitura: exit 0, uma linha em stderr.
 // --fixture: JSON { cards, pauseAt, inboxes, now } no lugar da leitura (teste). Regras puras em fsd-progress.mjs.
+if (!process.argv.includes('--fixture')) (await import('./fsd-host.mjs')).relay('fsd-progress');
 import { readFileSync, statSync, writeFileSync, mkdirSync, utimesSync, closeSync, openSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

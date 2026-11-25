@@ -9,7 +9,7 @@
 //   planStart / planTurn / planStop / planBoot   o argv das chamadas ao claude (puro); o executor roda e lê o id da saída
 //   bgId(saída)   o id curto que o --bg imprimiu
 // Estado: ligado = a sessão do papel aparece no `claude agents --json` (pelo sessionId), com pid ou status (isLive); working/idle = o hook (fsd-session-hook).
-import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
@@ -20,11 +20,14 @@ const stDir = () => join(process.env.FSD_STATE || join(process.env.HOME || '', '
 export const loadStored = () => { try { return JSON.parse(readFileSync(join(stDir(), 'sessions.json'), 'utf8')); } catch { return {}; } };
 export function saveStored(s) { mkdirSync(stDir(), { recursive: true }); const f = join(stDir(), 'sessions.json'), tmp = `${f}.${process.pid}.tmp`; writeFileSync(tmp, JSON.stringify(s, null, 1) + '\n'); renameSync(tmp, f); }
 
+// Grava só o papel: o fsd-stop do autor e o supervisor gravam ao mesmo tempo, e o arquivo inteiro de um apagaria a conversa que o outro abriu.
+export function saveRole(role, entry) { const all = loadStored(); all[role] = entry; saveStored(all); }
+
 // No container (E2, FSD_SESSION_VIA=sudo) o supervisor roda como fsd-dispatch e fala com a sessão de cada papel só pelo wrapper
 // fsd-session-exec, como o papel: o supervisor nativo do claude é por uid. Validação R2: o gather do fsd-dispatch e o fsd-session usam
 // o mesmo liveAgents(), senão o supervisor via só as sessões do próprio uid (nenhuma) e todo papel ficava off.
 export const via = () => process.env.FSD_SESSION_VIA === 'sudo';
-export const sx = (role, ...args) => spawnSync('sudo', ['-n', '-u', `fsd-${role}`, '/usr/local/sbin/fsd-session-exec', ...args], { encoding: 'utf8' });
+export const sx = (role, ...args) => spawnSync('sudo', ['-n', '-u', `fsd-${role}`, '/usr/local/sbin/fsd-session-exec', ...args], { encoding: 'utf8', maxBuffer: 256 << 20 });   // a transcrição passa de 1 MB
 export function liveAgents({ claude = process.env.FSD_CLAUDE || 'claude', cwd } = {}) {
   // Sem a lista não dá para dizer que um papel está desligado: "nenhuma sessão" por engano abriria uma cópia de quem trabalha.
   const parse = (r, who) => {
@@ -36,6 +39,15 @@ export function liveAgents({ claude = process.env.FSD_CLAUDE || 'claude', cwd } 
 }
 
 export const stopSession = (role, id, { claude = process.env.FSD_CLAUDE || 'claude' } = {}) => (via() ? sx(role, 'stop', id) : spawnSync(claude, ['stop', id], { encoding: 'utf8' }));
+
+// A transcrição de uma conversa, como texto ('' se não há). No container, pelo wrapper do papel; fora dele, nos projetos do claude.
+export function transcript(role, sessionId) {
+  if (!sessionId) return '';
+  if (via()) { const r = sx(role, 'transcript', sessionId); return r.status === 0 ? r.stdout || '' : ''; }
+  const base = join(process.env.CLAUDE_CONFIG_DIR || join(process.env.HOME || '', '.claude'), 'projects');
+  try { for (const d of readdirSync(base)) { try { return readFileSync(join(base, d, `${sessionId}.jsonl`), 'utf8'); } catch {} } } catch {}
+  return '';
+}
 
 // O daemon do claude aposenta a sessão ociosa (60 min) e sai; se ela parou em "blocked", o registro fica e o `agents --json` segue listando
 // a linha sem pid nem status. Essa linha é uma sessão desligada: o stop nela falha sempre, e o turno nunca abriria.

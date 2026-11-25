@@ -170,3 +170,10 @@ test('heldTasks: kept only while the card has the same column and head', () => {
   assert.equal(on(e(), [{ n: 5, column: 'dev' }]), 1); assert.equal(on(e({ held: false }), [{ n: 5, column: 'dev' }]), 0); assert.equal(on(e(), [{ n: 5, column: 'changes' }]), 0); assert.equal(on(e(), [{ n: 5, column: 'dev', head: 'h' }]), 0); assert.equal(on(e(), []), 0);
   for (const bad of [null, 'x', 7, { k: null }, { k: 'x' }]) assert.deepEqual(D.heldTasks(bad, [{ n: 5, column: 'dev' }]).held, []); assert.deepEqual(D.heldTasks(e()).held, []);
 });
+
+test('nudgeTasks: who is nudged and who is not', () => {
+  const t = { mel: { key: 'k', kind: 'revisao', n: 1, at: T0 } }, N = { idleMin: 5, maxNudges: 2 }, go = (g2 = {}, n = {}, cfg = {}, now = T0 + 6 * MIN) => D.nudgeTasks(t, { sessions: { mel: { state: 'idle', idleAt: T0 - MIN } }, nudge: N, ...g2 }, now, cfg, n);
+  assert.deepEqual(go().tasks, {}); assert.deepEqual(go().nudges, { mel: { key: 'k', n: 1 } }); assert.equal(go({}, { mel: { key: 'k', n: 1 } }).told[0].last, true); assert.deepEqual(go({}, { mel: { key: 'k', n: 2 } }).tasks, t); assert.equal(go({}, { mel: { key: 'outra', n: 2 } }).nudges.mel.n, 1);
+  for (const x of [{ nudge: undefined }, { sessions: {} }, { sessions: { mel: { state: 'working' } } }, { sessions: { mel: { state: 'idle', idleAt: T0 + 3 * MIN } } }, { waiting: ['mel'] }, { stopped: ['mel'] }]) assert.deepEqual(go(x).told, [], JSON.stringify(x)); assert.deepEqual(go({}, {}, { delivered: () => true }).told, []); assert.deepEqual(go({ sessions: { mel: { state: 'idle' } } }).told, []);   // sem a hora do hook
+  assert.deepEqual(D.nudgeTasks({ mel: { key: 'k' } }, { sessions: { mel: { state: 'idle', idleAt: T0 - 9 * MIN } }, nudge: N }, T0).told.length, 1); assert.deepEqual(go({}, null).told.length, 1);
+});

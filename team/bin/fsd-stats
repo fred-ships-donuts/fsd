@@ -1,103 +1,31 @@
 #!/usr/bin/env node
-// fsd-stats — contexto da sessão atual de cada agente, lido dos transcripts (não fala com os agentes, zero tokens).
-// Contexto = entrada + cache lido + cache gravado + saída da última resposta da sessão (o mesmo número que o
-// Claude Code mostra ao lado de um subagente e que o fsd-context-guard compara com o limite).
-// Tarefa atual: o último comando fsd-* com número (fsd-dev start 6 → "desenvolve #6"), a branch do worktree e "aguardando"
-// se depois dele veio um fsd-wait. Limite útil: agents.json → claude_common.context.limit − outputReserve (a API recusa o prompt antes do limit). "acabou de reiniciar" = sessão com menos de 5 min.
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { context } from './fsd-context.mjs';
-
+// fsd-stats — contexto da conversa de cada papel, lido da transcrição pelo wrapper dele (não fala com os agentes, zero tokens). Da sua máquina
+// ou do container.
 // fsd-stats consumo   custo por papel e modelo e por card (T6.3.4) · fsd-stats painel   retrabalho, desvios, consumo e tempo por coluna (T6.5.1)
-if (['consumo', 'painel'].includes(process.argv[2])) {
-  const C = await import('./fsd-consumo.mjs'); const { COLUMNS } = await import('./fsd-stages.mjs');
-  const d = C.load(process.env.FSD_STATE || join(process.env.HOME, '.config', 'fsd-agents'));
-  console.log(process.argv[2] === 'consumo' ? C.consumoText(d) : C.painelText(d, { roles: ['kevin', 'mel', 'stuart', 'bob'], who: Object.fromEntries(Object.entries(COLUMNS).map(([k, c]) => [k, c.who])), now: Number(process.env.FSD_NOW) || Date.now() }));
+// Contexto = entrada + cache lido + cache gravado + saída da última resposta (o número que o fsd-context-guard compara com o limite); sem a
+// transcrição, o que o hook gravou no fim do turno. Tarefa atual: a que o supervisor deu e o último comando fsd-*. Limite útil: agents.json →
+// claude_common.context.limit − outputReserve. "acabou de abrir" = conversa com menos de 5 min.
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+const [sub, ...extra] = process.argv.slice(2); if (extra.length || (sub && !['consumo', 'painel'].includes(sub))) { console.log('uso: fsd-stats [consumo|painel]'); process.exit(2); }
+(await import('./fsd-host.mjs')).relay('fsd-stats');
+const { stateDir, clock } = await import('./fsd-lib.mjs');
+if (sub) {
+  const C = await import('./fsd-consumo.mjs'); const { COLUMNS } = await import('./fsd-stages.mjs'); const d = C.load(stateDir());
+  console.log(sub === 'consumo' ? C.consumoText(d) : C.painelText(d, { roles: ['kevin', 'mel', 'stuart', 'bob'], who: Object.fromEntries(Object.entries(COLUMNS).map(([k, c]) => [k, c.who])), now: clock() }));
   process.exit(0);
 }
-const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const cfg = JSON.parse(readFileSync(join(ROOT, 'agents.json'), 'utf8'));
-const C = context(''); const LIMIT = C.limit - C.outputReserve;   // janela útil (limite comum a todos)
-const AGENTS = ['kevin', 'mel', 'stuart', 'bob'].filter((a) => cfg.agents[a]);
-const FRESH_MS = 5 * 60 * 1000;
-// verbo do comando → o que o agente está fazendo (n = número do issue/PR)
-const ACTS = [
-  [/fsd-dev start (\d+)/, (n) => `desenvolve #${n}`], [/fsd-dev sync/, () => 'sincroniza a branch'],
-  [/fsd-arq start (\d+)/, (n) => `passagem #${n}`], [/fsd-arq publish (\d+)/, (n) => `publicou passagem #${n}`],
-  [/fsd-review start (\d+)/, (n) => `revisa PR #${n}`], [/fsd-review post (\d+)/, (n) => `revisou PR #${n}`], [/fsd-review read (\d+)/, (n) => `lê revisão do PR #${n}`],
-  [/fsd-qa prep (\d+)/, (n) => `verifica PR #${n}`], [/fsd-qa finish/, () => 'fechou verificação'], [/fsd-qa bug/, () => 'abriu bug'],
-  [/fsd-pr open/, () => 'abriu/atualizou PR'], [/fsd-merge (\d+)/, (n) => `mesclou #${n}`], [/fsd-merge --ready/, () => 'mescla prontos'],
-  [/fsd-issue decide (\d+)/, (n) => `decidiu #${n}`], [/fsd-issue new/, () => 'criou issue'], [/fsd-board move "[^"]+" ([\d ]+)/, (n) => `moveu #${n.trim().split(/\s+/).join(' #')}`],
-];
-const VERB = new RegExp(`(?:^|[\\s;&|(])(${ACTS.map(([r]) => r.source).join('|')})`, 'g');
-function lastAct(cmd) {
-  let hit = null; for (const m of cmd.matchAll(VERB)) hit = m[1];
-  if (!hit) return null; for (const [r, f] of ACTS) { const m = hit.match(r); if (m) return f(m[1]); } return null;
-}
-
-const k = (n) => `${(n / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}k`;
-const hhmm = (ts) => new Date(ts).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-
-function latestSession(agent) {
-  const base = join((process.env.FSD_STATE || join(process.env.HOME, '.config', 'fsd-agents')), 'agents', agent, 'claude', 'projects');
-  if (!existsSync(base)) return null;
-  let best = null;
-  for (const p of readdirSync(base)) {
-    const dir = join(base, p);
-    if (!statSync(dir).isDirectory()) continue;
-    for (const f of readdirSync(dir)) {
-      if (!f.endsWith('.jsonl')) continue;
-      const full = join(dir, f); const m = statSync(full).mtimeMs;
-      if (!best || m > best.m) best = { full, m };
-    }
-  }
-  return best?.full || null;
-}
-
-function stats(agent) {
-  const f = latestSession(agent);
-  if (!f) return null;
-  let first = null, last = null, blown = false, branch = '', task = '', waiting = false; const ids = new Set();
-  for (const line of readFileSync(f, 'utf8').split('\n')) {
-    if (!line) continue;
-    let e; try { e = JSON.parse(line); } catch { continue; }
-    if (e.isSidechain) continue;
-    if (e.gitBranch) branch = e.gitBranch;
-    if (e.type === 'assistant') for (const c of Array.isArray(e.message?.content) ? e.message.content : []) {
-      if (c.type !== 'tool_use') continue;
-      const cmd = String(c.input?.command || '');
-      const t = lastAct(cmd); if (t) { task = t; waiting = false; }
-      if (c.name === 'Monitor' || /(?:^|[\s;&|(])fsd-wait /.test(cmd)) waiting = true;
-    }
-    if (e.type !== 'assistant' || !e.message?.usage) continue;
-    if (e.message.model === '<synthetic>') { if (JSON.stringify(e.message.content || '').includes('Prompt is too long')) blown = true; continue; }
-    first ??= e.timestamp; last = e; ids.add(e.message.id); blown = false;
-  }
-  if (!last) return null;
-  const u = last.message.usage;
-  const ctx = ['input_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens', 'output_tokens'].reduce((s, x) => s + (u[x] || 0), 0);
-  const br = branch && branch !== 'develop' && branch !== 'HEAD' ? ` · ${branch}` : '';
-  const what = task ? (waiting ? `aguardando (última: ${task})` : task) : (waiting ? 'aguardando' : '-');
-  return { ctx, calls: ids.size, first, blown, task: what + br };
-}
-
-const head = ['Agente', 'Contexto agora', `% do útil (${Math.round(LIMIT / 1000)}k)`, 'Chamadas na sessão', 'Sessão começou', 'Tarefa atual'];
-const rows = AGENTS.map((a) => {
-  const name = a[0].toUpperCase() + a.slice(1); const s = stats(a);
-  if (!s) return [name, '-', '-', '-', 'sem sessão', '-'];
-  const fresh = Date.now() - Date.parse(s.first) < FRESH_MS;
-  return [name, k(s.ctx), s.blown ? 'ESTOUROU' : `${Math.round((s.ctx / LIMIT) * 100)}%`, String(s.calls), `${hhmm(s.first)}${fresh ? ' (acabou de reiniciar)' : ''}`, s.task];
+const T = await import('./fsd-team.mjs'); const S = await import('./fsd-session.mjs'); const { context } = await import('./fsd-context.mjs');
+const C = context(''), LIMIT = C.limit - C.outputReserve, now = clock(), s = T.snapshot({ now });
+const k = (n) => `${(n / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}k`, hhmm = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const rows = Object.entries(s.roles).map(([r, x]) => {
+  const t = T.parseTranscript(S.transcript(r, x.sessionId)), ctx = t.ctx || Number(x.hook?.ctx) || 0;
+  const doing = [x.task ? `${x.task.kind} #${x.task.n}` : '', t.task].filter(Boolean).join(' · ') || '-', br = t.branch && !['develop', 'HEAD'].includes(t.branch) ? ` · ${t.branch}` : '';
+  return [T.cap(r), T.STATE_PT[x.state], ctx ? k(ctx) : '-', t.blown ? 'ESTOUROU' : ctx ? `${Math.round((ctx / LIMIT) * 100)}%` : '-', t.calls ? String(t.calls) : '-', t.first ? `${hhmm(t.first)}${now - Date.parse(t.first) < 5 * 60000 ? ' (acabou de abrir)' : ''}` : x.sessionId ? '-' : 'sem conversa', doing + br];
 });
-
-const w = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
-const line = (l, m, r) => l + w.map((n) => '─'.repeat(n + 2)).join(m) + r;
-const center = (s, n) => { const p = n - s.length; return ' '.repeat(Math.floor(p / 2)) + s + ' '.repeat(Math.ceil(p / 2)); };
-const out = [line('┌', '┬', '┐'), '│' + head.map((h, i) => ` ${center(h, w[i])} `).join('│') + '│'];
-rows.forEach((r) => { out.push(line('├', '┼', '┤')); out.push('│' + r.map((c, i) => ` ${c.padEnd(w[i])} `).join('│') + '│'); });
-out.push(line('└', '┴', '┘'));
+console.log(T.box(['Agente', 'Estado', 'Contexto agora', `% do útil (${Math.round(LIMIT / 1000)}k)`, 'Chamadas na conversa', 'Conversa começou', 'Tarefa atual'], rows));
+if (s.error) console.log(`sessões não lidas: ${s.error}`);
 // Auditoria (F3.8): os relatórios do fsd-audit em $FSD_STATE/audit/, somados por papel. Sem relatório, nada.
-{ const dir = join(process.env.FSD_STATE || join(process.env.HOME, '.config', 'fsd-agents'), 'audit'); const by = {};
-  try { for (const f of readdirSync(dir).filter((x) => x.endsWith('.json'))) { try { const r = JSON.parse(readFileSync(join(dir, f), 'utf8')); const b = (by[r.role] ||= {}); for (const [k, v] of Object.entries(r.byRule || {})) b[k] = (b[k] || 0) + v; } catch {} } } catch {}
-  const roles = Object.keys(by).sort(); if (roles.length) out.push('', `desvios (fsd-audit): ${roles.map((r) => `${r} ${Object.entries(by[r]).map(([k, v]) => `${k} ${v}`).join(', ') || '0'}`).join(' · ')}`); }
-console.log(out.join('\n'));
+const by = {}; let files = []; try { files = readdirSync(join(stateDir(), 'audit')).filter((x) => x.endsWith('.json')); } catch {}
+for (const f of files) { try { const r = JSON.parse(readFileSync(join(stateDir(), 'audit', f), 'utf8')); const b = (by[r.role] ||= {}); for (const [x, v] of Object.entries(r.byRule || {})) b[x] = (b[x] || 0) + v; } catch {} }
+const roles = Object.keys(by).sort(); if (roles.length) console.log(`\ndesvios (fsd-audit): ${roles.map((r) => `${r} ${Object.entries(by[r]).map(([x, v]) => `${x} ${v}`).join(', ') || '0'}`).join(' · ')}`);

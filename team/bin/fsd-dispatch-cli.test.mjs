@@ -616,3 +616,22 @@ test('red CI wakes the author of the PR once per head; green, draft, or of a per
   const RED = GREEN.map((c, i) => (i ? c : { ...c, conclusion: 'FAILURE' })); const x = world({ decide: 'dump', prs: { 20: PR(20, 'stuart', { statusCheckRollup: RED }), 21: PR(21, 'fred', { statusCheckRollup: RED }), 22: PR(22, 'mel', { statusCheckRollup: RED, isDraft: true }), 23: PR(23, 'mel', { statusCheckRollup: GREEN }) } });
   ok(x.run(['round'])); ok(x.run(['round'])); assert.equal(x.inbox('stuart').length, 1); assert.match(x.inbox('stuart')[0], /CI da regressão vermelho no PR #20 \(h1\)/); assert.deepEqual(x.inbox('mel'), []); rmSync(join(x.D, 'notices'), { recursive: true }); const f = join(x.st, 'gh.json'), g = json(f); g.prs[20].headRefOid = 'h2'; writeFileSync(f, JSON.stringify(g)); ok(x.run(['round'])); assert.equal(x.inbox('stuart').length, 1);
 });
+
+// ── Migração nativa, etapa 4: o que o catálogo do tmux ainda cobria ───────────────────────────────────────────────────────────────
+const hookState = (x, role, o) => { mkdirSync(join(x.st, 'session-state'), { recursive: true }); writeFileSync(join(x.st, 'session-state', `${role}.json`), JSON.stringify(o)); };
+test('overflow: the blown conversation is retired without asking anything in it, and the task goes to a new one', () => {
+  const x = world({ board: { 5: COL.dev }, issues: { 5: issue(5) } }); working(x, 'stuart', ISO(T0)); hookState(x, 'stuart', { state: 'idle', at: ISO(T0), session_id: 'id-stuart', blown: true, error: 'invalid_request' }); x.put('tasks.json', { stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 } });
+  ok(x.run(['round'])); assert.equal(x.stub().sessions[0].alive, false); assert.equal(x.get('sessions.json').stuart.sessionId, undefined); assert.equal(x.get('tasks.json').stuart, undefined); assert.match(x.inbox('kevin')[0], /stuart estourou o contexto/); rmSync(join(x.D, 'notices'), { recursive: true });
+  ok(x.run(['round'])); const s = x.stub().sessions.at(-1); assert.equal(s.agent, 'stuart'); assert.equal(s.copyOf, undefined); assert.match(s.prompts[0], /Sessão nova[\s\S]*entrega-codigo · #5/);
+});
+test('nudge: an idle role with a task and no delivery gets it again after idleMin, up to maxNudges; a wait, a delivery or a stop hold it', () => {
+  const mk = (more = () => {}) => { const x = world({ board: { 5: COL.dev }, issues: { 5: issue(5) } }); working(x, 'stuart', ISO(T0)); hookState(x, 'stuart', { state: 'idle', at: ISO(T0), session_id: 'id-stuart', error: 'overloaded' }); x.put('tasks.json', { stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 } }); more(x); return x; };
+  const n = (x) => x.stub().sessions.filter((s) => s.agent === 'stuart').length, at = (x, m) => x.run(['round'], { FSD_NOW: String(T0 + m * MIN) });
+  let x = mk(); ok(at(x, 4)); assert.equal(n(x), 0); ok(at(x, 5), /stuart parou sem entregar entrega-codigo #5 \(overloaded\): tarefa de novo \(1ª vez\)/); assert.equal(n(x), 1);
+  const idle = (m) => hookState(x, 'stuart', { state: 'idle', at: ISO(T0 + m * MIN), session_id: x.get('sessions.json').stuart.sessionId }); idle(6); ok(at(x, 8)); assert.equal(n(x), 1); ok(at(x, 12), /2ª vez/); idle(13); ok(at(x, 20), /3ª vez/); assert.match(x.inbox('kevin').join(), /É a última; depois só em 120 min/); idle(21); ok(at(x, 60)); assert.equal(n(x), 3);
+  x = mk((y) => { mkdirSync(join(y.st, 'leases')); writeFileSync(join(y.st, 'leases', 'stuart.json'), JSON.stringify({ agent: 'stuart', for: 'mel', what: 'x', ref: null, since: ISO(T0), until: ISO(T0 + 90 * MIN) })); }); ok(at(x, 30)); assert.equal(n(x), 0);
+  x = mk((y) => y.put('stopped.json', { stuart: { at: 1 } })); ok(at(x, 30)); assert.equal(n(x), 0); x = mk((y) => { const d = join(y.st, 'entregas', 'entrega-codigo'); mkdirSync(d, { recursive: true }); writeFileSync(join(d, '5-a.json'), '{}'); }); ok(at(x, 30)); assert.equal(n(x), 0);
+});
+test('a review asked again on the same head is the task of that reviewer again', () => {
+  const mk = (asked) => { const x = world({ board: { 2: COL.review }, issues: { 2: issue(2) }, prs: { 20: PR(20, 'stuart', { body: 'Closes #2', reviews: [RV('mel', 'CHANGES_REQUESTED'), RV('bob')], reviewRequests: asked }) } }); ok(x.run(['round'])); return turns(x); }; assert.deepEqual(mk([]), []); assert.deepEqual(mk([{ login: 'fsd-mel' }]), ['mel']);
+});

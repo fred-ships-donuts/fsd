@@ -1,5 +1,4 @@
-// F1.9: os casos do histórico em team/docs/dispatch-fixtures/. Cada gatilho conhecido tem um caso; todo estado e toda ação do
-// classify()/act() do fsd-watch estão no catálogo; cada transição real do quadro está em TRANSITIONS ou tem a divergência explicada;
+// F1.9: os casos do histórico em team/docs/dispatch-fixtures/. Cada gatilho conhecido tem um caso e um destino no nativo; cada transição real do quadro está em TRANSITIONS ou tem a divergência explicada;
 // e os casos que já têm função pura são reproduzidos aqui (os outros, pelo decide() na F3.6).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,16 +30,14 @@ test('every known trigger has a case; every case points at a trigger of its area
   for (const c of cases) for (const e of c.evidence) assert.ok(e.source && e.at && e.line, c.id);
 });
 
-test('the catalog covers every state of classify() and every action of act() in fsd-watch', () => {
-  const src = readFileSync(join(BIN, 'fsd-watch'), 'utf8');
-  const fn = (name) => { const i = src.indexOf(`function ${name}(`); return src.slice(i, src.indexOf('\n}\n', i)); };
-  const states = [...fn('classify').matchAll(/state: '([^']+)'/g)].map((m) => m[1]);
-  const watchTriggers = new Set(triggers.filter((t) => t.area === 'watch').map((t) => t.trigger));
-  for (const s of states) assert.ok(watchTriggers.has(s), `estado sem gatilho no catálogo: ${s}`);
-  const acts = [...new Set([...fn('act').matchAll(/r\.act === '(\w+)'/g)].map((m) => m[1]))];
-  assert.ok(acts.length >= 6, acts.join());
-  const expected = new Set(cases.filter((c) => c.area === 'watch').map((c) => c.expect.act));
-  for (const a of acts) assert.ok(expected.has(a), `ação sem caso: ${a}`);
+// Cada gatilho do time no tmux tem um destino no nativo (código e teste); nada some por esquecimento.
+test('every trigger of the tmux team has its native code and a native test that exists', async () => {
+  const { readdirSync, existsSync } = await import('node:fs'); const here = readdirSync(BIN).filter((f) => f.endsWith('.test.mjs') && f !== 'dispatch-fixtures.test.mjs').map((f) => readFileSync(join(BIN, f), 'utf8')).join('\n') + cases.filter((c) => c.replay).map((c) => `test('replay ${c.id} (${c.trigger})`).join('\n');
+  for (const t of triggers) {
+    assert.ok(t.native?.code && t.native.how && t.native.test, `${t.id}: sem destino no nativo`);
+    assert.ok(existsSync(join(BIN, t.native.code)) || existsSync(join(BIN, '..', 'setup', t.native.code)), `${t.id}: ${t.native.code} não existe`);
+    assert.ok(here.includes(t.native.test), `${t.id}: nenhum teste diz "${t.native.test}"`);
+  }
 });
 
 test('every recorded board transition is in TRANSITIONS or has an explained divergence', () => {

@@ -12,6 +12,7 @@ import { spawnSync, spawn } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const BIN = dirname(fileURLToPath(import.meta.url)), TEAM = join(BIN, '..');
+if (process.argv[2] === 'status') (await import('./fsd-host.mjs')).relay('fsd-dispatch');
 const D = await import('./fsd-dispatch-loop.mjs'); const F = await import('./fsd-failures.mjs');
 const L = await import('./fsd-lib.mjs');
 const Msg = await import('./fsd-messenger.mjs'); const { CONTRACT_OF } = await import('./fsd-task.mjs');
@@ -35,10 +36,11 @@ function notifyFailure({ to, action: a, entry }) {
   else tellKevin(`[urgente] ${what} falhou ${entry.n} vezes seguidas: ${entry.error}`, `fail:${F.sigOf(a)}`);
 }
 // Time parado e card parado (SPEC 1.4), depois das ações da rodada.
-async function after({ g, actions, cooling }) {
-  if (DRY) return; const { timing } = await import('./fsd-timing.mjs'); const P = timing().progress; const cards = g.cards || [];
+async function after({ g, actions, cooling, nudged = [] }) {
+  if (DRY) return;
+  for (const x of nudged) { const l = `${x.role} parou sem entregar ${x.task.kind} #${x.task.n}${x.error ? ` (${x.error})` : ''}: tarefa de novo (${x.n}ª vez)`; console.log(`fsd-dispatch: ${l}`); if (x.last && x.role !== 'kevin') tellKevin(`${l}. É a última; depois só em ${cfg.taskLeaseMin ?? 120} min.`, `nudge:${x.role}`); } const { timing } = await import('./fsd-timing.mjs'); const P = timing().progress; const cards = g.cards || [];
   const frozen = !!g.paused || g.budgetOk === false; const v = D.loadVigil();
-  const s = V.teamStall({ cards, sessions: g.sessions || {}, actions, frozen, cooling, mem: v.team || {}, now: now(), cfg: P });
+  const s = V.teamStall({ cards, sessions: g.sessions || {}, actions, frozen, cooling, stopped: g.stopped || [], mem: v.team || {}, now: now(), cfg: P });
   if (s.line) tellKevin(s.line, 'stall:team');
   D.saveVigil({ ...v, team: s.mem });
   if (!frozen) for (const x of L.seenNew('card-stalls.json', V.cardStalls({ cards, now: now(), cardMin: P.cardMin }), false, true)) tellKevin(x.line, x.key);
@@ -99,7 +101,7 @@ async function gather() {
   const info = new Map(open.map((i) => { const l = labelsOf(i); return [i.number, { size: /^size:(S|M|L)$/.exec(l.find((x) => /^size:/.test(x)) || '')?.[1], held: RESERVED.includes(i.number) || isStanding(i.title) || l.includes('decision') || l.includes(HELD) }]; }));
   const prs = L.openPrs(); { const was = D.loadConflicts(), next = Tr.stickyConflicts(prs, was); if (!DRY && JSON.stringify(was) !== JSON.stringify(next)) D.saveConflicts(next); }
   const authorOf = (p) => { const r = L.agentOf(p.author?.login); return Tr.isRole(r) ? r : null; };
-  const reviewed = (p) => [...L.reviewState(p).last].filter(([, r]) => r.commit?.oid === p.headRefOid && r.state !== 'DISMISSED').map(([w]) => L.agentOf(w));
+  const reviewed = (p) => [...L.reviewState(p).last].filter(([, r]) => r.commit?.oid === p.headRefOid && r.state !== 'DISMISSED').map(([w]) => L.agentOf(w)).filter((w) => !(p.reviewRequests || []).some((q) => L.agentOf(q.login) === w));   // pedido de novo no mesmo head (fsd-pr reply): volta a ser dele
   const cards = board.filter((b) => b.type !== 'PullRequest').map((b) => {
     let column = key[stageName(b.column)] || null; const pr = prs.find((p) => L.closes(p.body).includes(b.number));
     // O CI ficou verde depois das 2 aprovações (o último revisor viu "pendente"): ninguém mais move o card, então o supervisor o leva.
@@ -195,6 +197,7 @@ async function gather() {
     // Validação R27: o fechamento é do papel, não de uma conversa (cada turno é uma cópia com id novo).
     if (eod[r]) { if (eod[r].gaveUp) s.eodHold = true; else s.eod = true; }
     if (existsSync(M.restartFile(r))) s.restart = true;
+    const h0 = M.sessionState(r); if (h0 && h0.session_id === s.sessionId && s.state !== 'working') { if (h0.blown) s.blown = true; if (Number.isFinite(Date.parse(h0.at))) s.idleAt = Date.parse(h0.at); if (h0.error) s.error = h0.error; }
     if (!s.sessionId) continue;
     // Validação R11: o hook do papel grava o contexto no fim do turno, na pasta dele; o transcript na home do papel o supervisor não lê.
     const hs = M.sessionState(r); if (hs?.session_id === s.sessionId && Number(hs.ctx) > 0) { s.ctx = Number(hs.ctx); continue; }
@@ -204,7 +207,7 @@ async function gather() {
   // Os avisos por último: os que esta coleta gravou já entram nesta rodada.
   const note = N.list(); for (const r of note.rejected) console.log(`aviso recusado: ${r.file.split('/').pop()}: ${r.errors.join('; ')}`);
   const messages = [...out.messages, ...note.messages];
-  return { sessions, cards, messages, deadlocks, readyMin: Number(cfg.readyMin) || 0, paused: existsSync(L.pausePath()), budgetOk, endOfDayAt: Number(cfg.endOfDayAt) || Number(L.CFG.claude_common?.context?.restartAbove) || 0 };
+  return { sessions, cards, messages, deadlocks, stopped: Object.keys(D.loadStopped()), waiting: Le.list(now()).map((l) => l.agent), nudge: await (async () => { const { timing } = await import('./fsd-timing.mjs'); return { idleMin: Number(timing().turn.idleMin), maxNudges: Number(timing().turn.maxNudges) }; })(), readyMin: Number(cfg.readyMin) || 0, paused: existsSync(L.pausePath()), budgetOk, endOfDayAt: Number(cfg.endOfDayAt) || Number(L.CFG.claude_common?.context?.restartAbove) || 0 };
 }
 
 // Por que um comando chamado falhou: a primeira linha do que ele disse, ou o erro de quem o chamou (ausente, morto por sinal).
@@ -269,10 +272,12 @@ async function exec(a, g) {
   }
   if (a.type === 'retire') {
     const E = await import('./fsd-eod.mjs'); const S = await import('./fsd-session.mjs');
+    // Estourada: não há turno para pedir nada; o que ficou só no disco continua no worktree e a conversa nova começa por ele.
+    if (a.blown) tellKevin(`${a.to} estourou o contexto: a conversa foi aposentada e a tarefa volta numa nova.`, `blown:${a.to}`);
     // Validação R11: os worktrees ficam na home do papel; só ele confere o que está só no disco (verbo unsaved do wrapper).
     let left; if (S.via()) { try { left = JSON.parse(S.sx(a.to, 'unsaved').stdout); } catch { left = [{ branch: '?', unreadable: true }]; } }
     else left = E.unsaved(a.to, { repo: process.env.FSD_REPO || join(TEAM, '..') });
-    if (left.length) {   // algo só no disco: não aposenta; pede de novo (até 3 vezes) e avisa o Kevin
+    if (left.length && !a.blown) {   // algo só no disco: não aposenta; pede de novo (até 3 vezes) e avisa o Kevin
       const e = D.loadEod()[a.to] || {}; const list = left.map((x) => `${x.branch} (${x.unreadable ? 'sem acesso para conferir' : `${x.dirty ? `${x.dirty} mudança(s) sem commit` : ''}${x.dirty && x.ahead ? ', ' : ''}${x.ahead ? `${x.ahead} commit(s) sem push` : ''}`})`).join('; ');
       if ((e.asks || 0) < 3) { const r = spawnSync(join(BIN, 'fsd-session'), ['turn', a.to, `${E.EOD_PROMPT}\n\nAinda só no disco: ${list}.`], { encoding: 'utf8', env: process.env }); D.saveEod({ ...D.loadEod(), [a.to]: { ...e, asks: (e.asks || 0) + 1 } }); return `não aposentado: ${list}${r.status !== 0 ? ' (pedido falhou)' : ''}`; }
       // Validação R27: avisa o Kevin uma vez e solta o papel (eodHold): ele segue com o trabalho em vez de ficar preso no fechamento.
@@ -345,5 +350,5 @@ if (cmd === 'round') {
     if (i + 1 < rounds) await new Promise((r) => setTimeout(r, Number(cfg.loopSeconds || 60) * 1000));
   }
 } else if (cmd === 'status') {
-  const tasks = D.loadTasks(); console.log(JSON.stringify({ pin: D.currentPin(), tasks, judged: D.loadJudged(), judging: D.loadJudging() }, null, 1));
+  const tasks = D.loadTasks(); console.log(JSON.stringify({ pin: D.currentPin(), tasks, judged: D.loadJudged(), judging: D.loadJudging(), stopped: D.loadStopped(), failures: D.loadFailures(), stuck: D.loadStuck() }, null, 1));
 } else L.die('uso: fsd-dispatch round [--dry] | loop | pin | status', 2);

@@ -56,11 +56,3 @@ test('deliver põe só texto saneado nos canais', () => {
   assert.deepEqual(got, { agent: 'b ob', state: 's', text: 'a b' });
 });
 
-test('limite de uso só alerta: o classify do fsd-watch nunca devolve restart para ele', async () => {
-  const { readFileSync } = await import('node:fs');
-  const src = readFileSync(new URL('./fsd-watch', import.meta.url), 'utf8');
-  const line = src.split('\n').find((l) => l.includes("state: 'limite de uso'"));
-  assert.ok(line, 'a linha do limite de uso existe');
-  assert.match(line, /act: 'alert'/);
-  assert.doesNotMatch(line, /restart/);
-});

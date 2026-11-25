@@ -39,6 +39,11 @@ export const loadVigil = () => read('vigil.json', {});
 export const saveVigil = (v) => write('vigil.json', v);
 export const loadConflicts = () => read('conflicts.json', {});
 export const saveConflicts = (v) => write('conflicts.json', v);
+// Papéis parados pelo autor (fsd-stop): { <papel>: { at } }.
+export const loadStopped = () => read('stopped.json', {});
+export const saveStopped = (v) => write('stopped.json', v);
+export const loadNudges = () => read('nudges.json', {});
+export const saveNudges = (v) => write('nudges.json', v);
 export const loadAlerts = () => read('alerts.json', {});
 export const saveAlerts = (v) => write('alerts.json', v);
 // A tarefa retida volta a valer quando o card muda de coluna ou de head, ou some do quadro.
@@ -73,11 +78,27 @@ function expireTasks(tasks, sessions, now, { taskLeaseMin = 120, delivered = () 
 }
 
 // notify(event): { to: 'kevin'|'author', action, entry } (falha repetida). after({ g, actions, now, cooling }): depois das ações (time parado).
+// Papel ocioso com a tarefa na mão e sem entrega (o turno acabou num erro da API, ou parou sem terminar): depois de idleMin a tarefa volta,
+// até maxNudges vezes por tarefa; daí em diante só pelo lease. Quem espera um colega (lease ativo) não é empurrado.
+export function nudgeTasks(tasks, g, now, { delivered = () => false } = {}, nudges = {}) {
+  const out = { ...tasks }, next = {}, told = []; const N = g.nudge || {};
+  for (const [role, t] of Object.entries(tasks)) {
+    const s = g.sessions?.[role], was = nudges?.[role]?.key === t.key ? nudges[role] : null; if (was) next[role] = was;
+    if (!(N.idleMin > 0) || s?.state !== 'idle' || (g.waiting || []).includes(role) || (g.stopped || []).includes(role) || delivered(role, t)) continue;
+    // Só com a hora em que o hook gravou o ocioso: sem ela (estado ilegível) o papel pode estar trabalhando, e um turno novo o cortaria.
+    if (!(Number(s.idleAt) > 0)) continue; const since = Math.max(Number(t.at) || 0, Number(s.idleAt)); if (now - since < N.idleMin * 60000) continue;
+    const n = (Number(was?.n) || 0) + 1; if (n > N.maxNudges) continue;
+    delete out[role]; next[role] = { key: t.key, n }; told.push({ role, task: t, n, error: s.error || null, last: n === N.maxNudges });
+  }
+  return { tasks: out, nudges: next, told };
+}
 export async function round({ gather, exec, now = Date.now(), cfg = {}, notify = () => {}, after = () => {} }) {
   const g = await gather();
   // A gravação é sempre sobre o que está no disco: uma ação (retire, unstick) tira a tarefa de um papel no meio da rodada, e a cópia de
   // antes, gravada pelo turno seguinte, a trazia de volta.
-  const tasks = expireTasks(loadTasks(), g.sessions || {}, now, cfg); if (JSON.stringify(tasks) !== JSON.stringify(loadTasks())) saveTasks(tasks);
+  const nd = nudgeTasks(expireTasks(loadTasks(), g.sessions || {}, now, cfg), g, now, cfg, loadNudges()); const tasks = nd.tasks;
+  if (JSON.stringify(nd.nudges) !== JSON.stringify(loadNudges())) saveNudges(nd.nudges);
+  if (JSON.stringify(tasks) !== JSON.stringify(loadTasks())) saveTasks(tasks);
   let failures = F.prune(loadFailures(), now); const cooling = F.coolingRoles(failures, now);
   const hold = heldTasks(loadStuck(), g.cards || []); if (JSON.stringify(hold.keep) !== JSON.stringify(loadStuck())) saveStuck(hold.keep);
   const sessions = Object.fromEntries(Object.entries(g.sessions || {}).map(([r, s]) => [r, { ...s, ...(tasks[r] ? { task: { key: tasks[r].key } } : {}) }]));
@@ -99,7 +120,7 @@ export async function round({ gather, exec, now = Date.now(), cfg = {}, notify =
       if (f.tell) notify({ to: f.tell, action: a, entry: f.entry });
     }
   }
-  after({ g, actions, now, cooling });
+  after({ g, actions, now, cooling, nudged: nd.told });
   return { actions, done, skipped };
 }
 

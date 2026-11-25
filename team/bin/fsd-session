@@ -7,6 +7,7 @@ import { mkdtempSync, writeFileSync, chmodSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+if (process.argv[2] === 'status') (await import('./fsd-host.mjs')).relay('fsd-session');
 const S = await import('./fsd-session.mjs'); const libRef = await import('./fsd-lib.mjs');
 const { sessionState } = await import('./fsd-messenger.mjs');
 const BIN = dirname(fileURLToPath(import.meta.url)), REPO = process.env.FSD_REPO || join(BIN, '..', '..');
@@ -52,7 +53,7 @@ function run(steps, r) {
     if (!live?.sessionId) die(`fsd-session: o claude não disse o id da sessão de ${r} (${(out.stdout || out.stderr || '').trim().split('\n')[0].slice(0, 120)})`, 4);
     stored[r] = { ...(stored[r] || {}), sessionId: live.sessionId, ...(s.from ? { lastSessionId: s.from } : {}) };
   }
-  stored[r] = { ...(stored[r] || {}), active: true }; S.saveStored(stored);
+  stored[r] = { ...(stored[r] || {}), active: true }; S.saveRole(r, stored[r]);
 }
 // Sessão que não para não é dada por parada nem aposentada: ficaria viva e esquecida, e o próximo turno abriria outra.
 const stopAll = (r) => { for (const s of S.planStop(r, { st: st()[r] })) { const o = call(s.argv, r); if (o.status !== 0) die(`fsd-session: ${r} não parou (${(o.stderr || o.stdout || '').trim().split('\n')[0].slice(0, 160)})`, 4); } };
@@ -66,11 +67,11 @@ else if ((cmd === 'start' || cmd === 'turn') && S.ROLES.includes(role) && text) 
     stored[role] = { ...(stored[role] || {}), lastSessionId: stored[role]?.sessionId || null }; delete stored[role].sessionId;
     run(S.planStart(role, `${NEW_DAY_NOTE}\n\n${text}`, { stored }), role);
   } console.log(`fsd-session: ${role} com turno novo na conversa ${stored[role].sessionId.slice(0, 8)}`);
-} else if (cmd === 'stop' && S.ROLES.includes(role)) { stopAll(role); stored[role] = { ...(stored[role] || {}), active: false }; S.saveStored(stored); console.log(`fsd-session: ${role} parado`); }
+} else if (cmd === 'stop' && S.ROLES.includes(role)) { stopAll(role); stored[role] = { ...(stored[role] || {}), active: false }; S.saveRole(role, stored[role]); console.log(`fsd-session: ${role} parado`); }
 else if (cmd === 'retire' && S.ROLES.includes(role)) {   // fim do dia (T3.4.2): para e esquece a conversa; a próxima tarefa abre outra
   stopAll(role);
-  stored[role] = { active: false, retiredAt: new Date().toISOString(), lastSessionId: stored[role]?.sessionId || null }; S.saveStored(stored);
+  stored[role] = { active: false, retiredAt: new Date().toISOString(), lastSessionId: stored[role]?.sessionId || null }; S.saveRole(role, stored[role]);
   console.log(`fsd-session: ${role} aposentado (fim do dia); a próxima tarefa abre uma sessão nova`);
 }
-else if (cmd === 'boot') { const b = S.planBoot({ stored, st: st(), interrupted: (r) => sessionState(r)?.state !== 'idle' }); for (const x of b) if (run(x.steps, x.role) === 'missing') { stored[x.role] = { active: false, lastSessionId: stored[x.role]?.sessionId || null }; S.saveStored(stored); } console.log(`fsd-session: boot religou ${b.map((x) => x.role).join(', ') || 'ninguém'}`); }
+else if (cmd === 'boot') { const b = S.planBoot({ stored, st: st(), interrupted: (r) => sessionState(r)?.state !== 'idle' }); for (const x of b) if (run(x.steps, x.role) === 'missing') { stored[x.role] = { active: false, lastSessionId: stored[x.role]?.sessionId || null }; S.saveRole(x.role, stored[x.role]); } console.log(`fsd-session: boot religou ${b.map((x) => x.role).join(', ') || 'ninguém'}`); }
 else die('uso: fsd-session status [--json] | start|turn <papel> "<texto>" | stop|retire <papel> | boot', 2);

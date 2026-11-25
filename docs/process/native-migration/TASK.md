@@ -30,11 +30,11 @@ Uma linha por tarefa; marcada no commit que a entrega. Cada etapa termina com te
 - [x] T3.6 Textos: guards, redirects, `team.session.md`, skills, `fsd-queue`, `fsd-pr`
 
 ## Etapa 4. Autor no controle (R9)
-- [ ] T4.1 `fsd-host`
-- [ ] T4.2 `fsd-stop`
-- [ ] T4.3 `fsd-agent`
-- [ ] T4.4 `fsd-watch` e `fsd-stats`
-- [ ] T4.5 `fsd-progress`, `fsd-alert`, `fsd-usage`, `fsd-notify` da máquina
+- [x] T4.1 `fsd-host`
+- [x] T4.2 `fsd-stop`
+- [x] T4.3 `fsd-agent`
+- [x] T4.4 `fsd-watch` e `fsd-stats`
+- [x] T4.5 `fsd-progress`, `fsd-alert`, `fsd-usage`, `fsd-notify` da máquina
 
 ## Etapa 5. Limpeza (R10)
 - [ ] T5.1 Verbo `cleanup` e `fsd-cleanup` por papel

@@ -91,3 +91,9 @@ test('fsd-diga end to end, and the hook is wired in claude-settings.json', () =>
   const s = JSON.parse(readFileSync(join(BIN, '..', 'claude-settings.json'), 'utf8'));
   for (const ev of ['PostToolUse', 'UserPromptSubmit', 'Stop']) assert.ok(s.hooks[ev].some((h) => h.hooks.some((x) => x.command.endsWith('/fsd-session-hook'))), ev);
 });
+
+test('StopFailure: the error and a blown conversation stay in the state of the role', async () => {
+  const { mkdtempSync: mk, writeFileSync: wf } = await import('node:fs'); const { tmpdir: td } = await import('node:os'); const { join: j } = await import('node:path'); const d = mk(j(td(), 'sf-')), was = process.env.FSD_STATE; process.env.FSD_STATE = d; const M = await import('./fsd-messenger.mjs'); const f = j(d, 't.jsonl');
+  const go = (lines, input = {}) => { wf(f, lines.map((l) => (typeof l === 'string' ? l : JSON.stringify(l))).join('\n')); M.hook('StopFailure', { session_id: 's', transcript_path: f, ...input }, 'mel'); const { at, ...s } = M.sessionState('mel'); return s; }; const ok = { type: 'assistant', message: { usage: { input_tokens: 5 } } }, boom = { type: 'assistant', message: { model: '<synthetic>', content: [{ text: 'Prompt is too long' }] } };
+  assert.deepEqual(go([ok, boom], { error: 'invalid_request' }), { state: 'idle', session_id: 's', ctx: 5, error: 'invalid_request', blown: true }); assert.deepEqual(go([boom, 'lixo', ok], { error_type: 'x' }), { state: 'idle', session_id: 's', ctx: 5, error: 'x' }); assert.equal(go([]).error, 'erro da API'); assert.equal(go([boom], { transcript_path: '/nada' }).blown, undefined); assert.equal(go([ok, { ...boom, isSidechain: true }]).blown, undefined); M.hook('StopFailure', { session_id: 's' }, 'mel'); assert.equal(M.sessionState('mel').blown, undefined); process.env.FSD_STATE = was;
+});

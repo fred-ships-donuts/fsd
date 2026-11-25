@@ -28,8 +28,9 @@ export function turnStuck({ hook, tools = [], signalAt = null, firstSeen = null,
 const OPEN = Object.keys(COLUMNS).filter((k) => k !== 'backlog' && k !== 'done');
 // Há trabalho aberto, ninguém trabalha e o supervisor não tem o que fazer: depois de stallMin, um aviso com o card do topo. O mesmo quadro
 // (cards, colunas e heads) só volta a avisar depois de repeatMin: o Kevin já sabe, e cada aviso custa um turno dele.
-export function teamStall({ cards = [], sessions = {}, actions = [], frozen = false, cooling = {}, mem = {}, now, cfg }) {
-  const open = cards.filter((c) => OPEN.includes(c.column) && !c.blocked);
+export function teamStall({ cards = [], sessions = {}, actions = [], frozen = false, cooling = {}, stopped = [], mem = {}, now, cfg }) {
+  // Card só de papel parado pelo autor espera o autor, não é o time que parou.
+  const open = cards.filter((c) => OPEN.includes(c.column) && !c.blocked && !COLUMNS[c.column].who.every((r) => stopped.includes(r)));
   const busy = Object.values(sessions).some((s) => s.state === 'working') || actions.some((a) => a.type !== 'hold' && a.type !== 'inbox') || Object.keys(cooling).length > 0;
   if (frozen || busy || !open.length) return { mem: { ...mem, idleSince: null }, line: '' };
   const idleSince = ms(mem.idleSince) ?? now, sig = open.map((c) => `${c.n}:${c.column}:${c.head || ''}`).sort().join(' ');

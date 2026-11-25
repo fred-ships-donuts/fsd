@@ -178,11 +178,14 @@
       "inboxMin": 15
     },
     "turn": {
-      "_comment": "Turno travado no time nativo (fsd-vigil). Prazos (min): silentMin, trabalhando sem ferramenta e sem sinal · Bash em andamento: o próprio timeout + toolGraceMin · toolDefaultMin, outra ferramenta (Agent, WebFetch…) sem sinal. maxUnstick: a mesma tarefa travada tantas vezes fica retida e o autor é avisado.",
+      "_comment": "Turno travado no time nativo (fsd-vigil). Prazos (min): silentMin, trabalhando sem ferramenta e sem sinal · Bash em andamento: o próprio timeout + toolGraceMin · toolDefaultMin, outra ferramenta (Agent, WebFetch…) sem sinal. maxUnstick: a mesma tarefa travada tantas vezes fica retida e o autor é avisado. watchSeconds: de quanto em quanto tempo o fsd-watch --loop repete a tabela (s). idleMin: papel ocioso há tanto tempo (min) com a tarefa sem entrega e sem espera recebe a tarefa de novo, até maxNudges vezes.",
       "silentMin": 30,
       "toolGraceMin": 2,
       "toolDefaultMin": 30,
-      "maxUnstick": 3
+      "maxUnstick": 3,
+      "watchSeconds": 15,
+      "idleMin": 5,
+      "maxNudges": 3
     },
     "stop": {
       "_comment": "fsd-stop: pollSeconds (ping) confere o HANDOFF-OK; waitSeconds é o prazo antes de desistir (a sessão fica aberta).",
