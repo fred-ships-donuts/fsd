@@ -38,7 +38,7 @@ test('command: every argument is one element, whatever it has inside', () => {
   assert.equal(H.command('u', ['c'], {}, 'host')[2], '-i'); assert.equal(H.roleEnv('bob').FSD_STATE, '/var/lib/fsd-state/bob'); assert.equal(H.supervisorEnv().FSD_NOTIFY_FROM, 'autor');
 });
 test('relay: every command of the author runs in the container as the supervisor, with the same arguments and exit code', () => {
-  for (const [cmd, args] of [['fsd-stats', []], ['fsd-stats', ['painel']], ['fsd-watch', ['--fix']], ['fsd-stop', ['mel', '--force']], ['fsd-notify', ['mel', 'oi $(id)']], ['fsd-progress', ['--dry']], ['fsd-usage.mjs', ['status']], ['fsd-session', ['status']], ['fsd-dispatch', ['status']]]) {
+  for (const [cmd, args] of [['fsd-stats', []], ['fsd-stats', ['painel']], ['fsd-watch', ['--fix']], ['fsd-stop', ['mel', '--force']], ['fsd-notify', ['mel', 'oi $(id)']], ['fsd-progress', ['--dry']], ['fsd-usage.mjs', ['status']], ['fsd-session', ['status']], ['fsd-dispatch', ['status']], ['fsd-cleanup', ['--dry']]]) {
     const x = host('case "$*" in *" true") exit 0;; esac; echo saida; exit 7'); const mjs = cmd.endsWith('.mjs'); const r = x.run(cmd, args); assert.equal(r.status, 7, cmd + r.stdout + r.stderr); assert.equal(r.stdout, 'saida\n', cmd); const c = x.calls().at(-1); assert.deepEqual(c.slice(0, 4), ['exec', '-i', '-u', 'fsd-dispatch']); const i = c.indexOf('fsd'); assert.deepEqual(c.slice(i), ['fsd', ...(mjs ? ['node'] : []), `/srv/fsd/team/bin/${cmd}`, ...args], cmd); assert.ok(c.includes('FSD_SESSION_VIA=sudo'));
   }
 });
@@ -48,7 +48,7 @@ test('relay: container stopped, missing docker, a name of its own, and the human
   const n = host(); n.run('fsd-stats', [], { FSD_CONTAINER: 'outro' }); assert.ok(n.calls()[0].includes('outro')); const c = host().run('fsd-stats', [], { FSD_HOST_MARK: '/', FSD_HOST_USER: 'fsd' }); assert.equal(c.status, 4); assert.match(c.stderr, /só o root e os usuários do time/); assert.equal(H.dockerDown({}), false);
   const broken = host('exit 0').run('fsd-stats', [], { FSD_HOST_MARK: '/', FSD_HOST_USER: 'root', PATH: '/nada:' + dirname(process.execPath) }); assert.equal(broken.status, 4); assert.match(broken.stderr, /runuser não encontrado/);
 });
-test('wrong use is refused before any docker call', () => { for (const [cmd, args] of [['fsd-stats', ['x']], ['fsd-stats', ['painel', 'x']], ['fsd-watch', ['x']], ['fsd-watch', ['--loop', '-1']], ['fsd-stop', []], ['fsd-stop', ['--x']], ['fsd-stop', ['mel', '--all']], ['fsd-agent', []], ['fsd-agent', ['fred']]]) { const x = host(); assert.equal(x.run(cmd, args).status, 2, cmd + args); assert.deepEqual(x.calls(), []); } });
+test('wrong use is refused before any docker call', () => { for (const [cmd, args] of [['fsd-stats', ['x']], ['fsd-stats', ['painel', 'x']], ['fsd-watch', ['x']], ['fsd-watch', ['--loop', '-1']], ['fsd-stop', []], ['fsd-stop', ['--x']], ['fsd-stop', ['mel', '--all']], ['fsd-cleanup', ['x']], ['fsd-cleanup', ['--loop', 'x']], ['fsd-agent', []], ['fsd-agent', ['fred']]]) { const x = host(); assert.equal(x.run(cmd, args).status, 2, cmd + args); assert.deepEqual(x.calls(), []); } });
 
 // ── fsd-agent ──
 const LIVE = JSON.stringify([{ id: 'ab12cd34', name: 'mel', kind: 'background', pid: 5 }, { id: 'zz', name: 'mel', kind: 'interactive', pid: 6 }]);

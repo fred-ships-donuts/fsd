@@ -39,6 +39,9 @@ function notifyFailure({ to, action: a, entry }) {
 async function after({ g, actions, cooling, nudged = [] }) {
   if (DRY) return;
   for (const x of nudged) { const l = `${x.role} parou sem entregar ${x.task.kind} #${x.task.n}${x.error ? ` (${x.error})` : ''}: tarefa de novo (${x.n}ª vez)`; console.log(`fsd-dispatch: ${l}`); if (x.last && x.role !== 'kevin') tellKevin(`${l}. É a última; depois só em ${cfg.taskLeaseMin ?? 120} min.`, `nudge:${x.role}`); } const { timing } = await import('./fsd-timing.mjs'); const P = timing().progress; const cards = g.cards || [];
+  // Limpeza dos mesclados (SPEC 1.10): num processo à parte, para a rodada não esperar o GitHub. O fsd-cleanup recusa um segundo.
+  { const f = join(D.dispatchDir(), 'cleanup.at'); let last = 0; try { last = Number(readFileSync(f, 'utf8')) || 0; } catch {}
+    if (!process.env.FSD_DISPATCH_FIXTURE && now() - last >= Number(timing().cleanup.loopSeconds) * 1000) { fsMod.mkdirSync(D.dispatchDir(), { recursive: true }); fsMod.writeFileSync(f, String(now())); const c = spawn(join(BIN, 'fsd-cleanup'), ['--once'], { detached: true, stdio: 'ignore', env: process.env }); c.on('error', (e) => console.log(`fsd-dispatch: limpeza não subiu: ${e.code}`)); c.unref(); } }
   const frozen = !!g.paused || g.budgetOk === false; const v = D.loadVigil();
   const s = V.teamStall({ cards, sessions: g.sessions || {}, actions, frozen, cooling, stopped: g.stopped || [], mem: v.team || {}, now: now(), cfg: P });
   if (s.line) tellKevin(s.line, 'stall:team');

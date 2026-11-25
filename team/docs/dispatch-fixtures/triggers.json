@@ -104,7 +104,7 @@
   { "id": "L.cleanupDown", "area": "loops", "trigger": "laço de limpeza morto e sem PAUSE", "action": "sobe fsd-cleanup --loop", "code": "team/bin/fsd-watch cleanupCheck()", "native": {
     "code": "fsd-dispatch",
     "how": "o supervisor chama a limpeza no prazo",
-    "test": "every service of the container"
+    "test": "cleanup: the supervisor calls it"
    } },
   { "id": "L.revive", "area": "loops", "trigger": "vigia morto (beat velho e pid morto)", "action": "um agente sobe o vigia", "code": "team/bin/fsd-revive.mjs", "native": {
     "code": "container/Dockerfile",

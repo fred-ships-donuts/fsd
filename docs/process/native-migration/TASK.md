@@ -37,8 +37,8 @@ Uma linha por tarefa; marcada no commit que a entrega. Cada etapa termina com te
 - [x] T4.5 `fsd-progress`, `fsd-alert`, `fsd-usage`, `fsd-notify` da máquina
 
 ## Etapa 5. Limpeza (R10)
-- [ ] T5.1 Verbo `cleanup` e `fsd-cleanup` por papel
-- [ ] T5.2 Supervisor chama no prazo
+- [x] T5.1 Verbo `cleanup` e `fsd-cleanup` por papel
+- [x] T5.2 Supervisor chama no prazo
 
 ## Etapa 6. Apagar o tmux (R12)
 - [ ] T6.1 Módulos, serviços, timers e textos

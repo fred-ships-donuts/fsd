@@ -46,7 +46,7 @@ if (g === 'pr') {
   if (c === 'view') out(pick(prOf(a[2])));
   if (c === 'list') {
     let l = Object.values(st.prs); const s = (opt('--state') || 'open').toUpperCase();
-    if (s !== 'ALL') l = l.filter((p) => p.state === s); if (opt('--head')) l = l.filter((p) => p.headRefName === opt('--head'));
+    if (s !== 'ALL') l = l.filter((p) => p.state === s); if (opt('--base')) l = l.filter((p) => p.baseRefName === opt('--base')); if (opt('--head')) l = l.filter((p) => p.headRefName === opt('--head'));
     out(l.slice(0, Number(opt('--limit') || 30)).map(pick));
   }
   if (c === 'diff') { save(); process.stdout.write(prOf(a[2]).diff || ''); process.exit(0); }
@@ -74,6 +74,7 @@ if (g === 'api') {
     p.reviews.push({ id: `R${p.reviews.length + 1}`, author: me(), state, body, commit: { oid: f.commit_id || p.headRefOid }, submittedAt: new Date().toISOString() });
     out({ id: p.reviews.length, state });
   }
+  if ((m = /git\/refs\/heads\/(.+)$/.exec(path)) && opt('-X') === 'DELETE') { if ((st.protected || []).includes(m[1])) fail('HTTP 422: Reference cannot be deleted'); (st.deleted ||= []).push(m[1]); out(''); }
   if ((m = /pulls\/(\d+)\/comments$/.exec(path))) out(prOf(m[1]).lineComments || []);
   if ((m = /issues\/(\d+)\/comments$/.exec(path))) out((issue(m[1]).comments || []).map((x, i) => ({ id: i + 1, user: x.author, body: x.body })));
   if ((m = /issues\/(\d+)$/.exec(path))) out({ number: Number(m[1]), updated_at: new Date().toISOString() });

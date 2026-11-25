@@ -25,7 +25,7 @@ function world({ decide = 'real', cmds = {}, agents = () => {}, issues = {}, prs
     renameSync(join(bin, 'fsd-dispatch.mjs'), join(bin, 'real-decide.mjs'));
     writeFileSync(join(bin, 'fsd-dispatch.mjs'), `import { writeFileSync } from 'node:fs';\nexport * from ${JSON.stringify(join(bin, 'real-decide.mjs'))};\nexport const decide = (s) => { writeFileSync(${JSON.stringify(join(w, 'state.dump'))}, JSON.stringify(s)); return ${JSON.stringify(decide === 'dump' ? [] : decide)}; };\n`);
   }
-  for (const [c, body] of Object.entries({ 'fsd-alert': 'echo "fsd-alert: file"', ...cmds })) exe(join(bin, c), `printf '%s|%s|%s\\n' "${c}" "$FSD_AGENT" "$*" >> ${join(w, 'calls')}\n${body}`);
+  for (const [c, body] of Object.entries({ 'fsd-alert': 'echo "fsd-alert: file"', 'fsd-cleanup': ':', ...cmds })) exe(join(bin, c), `printf '%s|%s|%s\\n' "${c}" "$FSD_AGENT" "$*" >> ${join(w, 'calls')}\n${body}`);
   writeFileSync(join(st, 'gh.json'), JSON.stringify({ issues, prs })); writeFileSync(join(st, 'board.json'), JSON.stringify(board));
   if (gh) exe(join(w, 'gh'), `${gh}\nexec node ${join(TEAM, 'setup', 'fake-gh')} "$@"`);
   const base = { ...process.env, FSD_STATE: st, FSD_GH: gh ? join(w, 'gh') : join(TEAM, 'setup', 'fake-gh'), FAKE_GH_STATE: join(st, 'gh.json'), FSD_BOARD_FAKE: join(st, 'board.json'), STUB_CLAUDE_DIR: w,
@@ -34,7 +34,7 @@ function world({ decide = 'real', cmds = {}, agents = () => {}, issues = {}, prs
   const run = (args, env = {}) => spawnSync(join(bin, 'fsd-dispatch'), args, { encoding: 'utf8', env: { ...base, ...env } });
   const D = join(st, 'dispatch'); mkdirSync(D);
   return { w, team, bin, st, repo, home, D, base, run,
-    state: () => json(join(w, 'state.dump')), calls: () => { try { return readFileSync(join(w, 'calls'), 'utf8').trim().split('\n'); } catch { return []; } },
+    state: () => json(join(w, 'state.dump')), calls: (all) => { try { return readFileSync(join(w, 'calls'), 'utf8').trim().split('\n').filter((c) => all || !c.startsWith('fsd-cleanup|')); } catch { return []; } },
     put: (f, v) => writeFileSync(join(D, f), typeof v === 'string' ? v : JSON.stringify(v)), get: (f) => json(join(D, f)),
     journal: () => { try { return readFileSync(join(D, 'journal.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)); } catch { return []; } },
     // O que o papel tem para receber: os avisos do supervisor (que acordam) e a caixa.
@@ -634,4 +634,10 @@ test('nudge: an idle role with a task and no delivery gets it again after idleMi
 });
 test('a review asked again on the same head is the task of that reviewer again', () => {
   const mk = (asked) => { const x = world({ board: { 2: COL.review }, issues: { 2: issue(2) }, prs: { 20: PR(20, 'stuart', { body: 'Closes #2', reviews: [RV('mel', 'CHANGES_REQUESTED'), RV('bob')], reviewRequests: asked }) } }); ok(x.run(['round'])); return turns(x); }; assert.deepEqual(mk([]), []); assert.deepEqual(mk([{ login: 'fsd-mel' }]), ['mel']);
+});
+
+test('cleanup: the supervisor calls it every cleanup.loopSeconds, in a process of its own; never in --dry', () => {
+  const x = world({ decide: 'dump', agents: (c) => { c.timing.cleanup.loopSeconds = 600; } }), n = () => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 400); return x.calls(true).filter((c) => c === 'fsd-cleanup||--once').length; };
+  ok(x.run(['round', '--dry'])); assert.equal(n(), 0); ok(x.run(['round'])); assert.equal(n(), 1); ok(x.run(['round'], { FSD_NOW: String(T0 + 9 * MIN) })); assert.equal(n(), 1); ok(x.run(['round'], { FSD_NOW: String(T0 + 10 * MIN) })); assert.equal(n(), 2);
+  const b = world({ decide: 'dump' }); rmSync(join(b.bin, 'fsd-cleanup')); ok(b.run(['round']), /limpeza não subiu: ENOENT/);
 });
