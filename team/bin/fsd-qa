@@ -65,7 +65,7 @@ if (cmd === 'prep') {
     // Último recurso (team.md, FSD_QA_REDO): só com a decisão escrita pelo próprio autor no PR, citando FSD_QA_REDO.
     const author = process.env.FSD_AUTHOR || '';
     const cs = L.ghJson(['api', `repos/${L.REPO}/issues/${n}/comments`, '--paginate']) || [];
-    if (!cs.some((c) => c.user?.login === author && c.body.includes('FSD_QA_REDO')))
+    if (!cs.some((c) => c.user?.login === author && typeof c.body === 'string' && c.body.includes('FSD_QA_REDO')))
       L.die(`FSD_QA_REDO recusado: o PR #${n} não tem comentário do autor (${author}) com FSD_QA_REDO. É o último recurso (team.md): o autor decide no PR.`, 1);
     console.log(`FSD_QA_REDO: decisão do autor no PR #${n}; nova verificação no ${p.headRefOid.slice(0, 7)}`);
   }
