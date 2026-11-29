@@ -60,7 +60,7 @@ export function releaseBody({ version, notes, author, base = 'develop' }) {
 
 // ── F5.3: merge e tag assinada, assets da GitHub Release, auditoria. Estas funções fazem E/S (git, npm, arquivos).
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, appendFileSync, existsSync, mkdirSync, renameSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, basename } from 'node:path';
 // O PR de release só entra com: base main, head release/v*, aprovação do autor no head (a última revisão dele) e o CI verde.
@@ -112,16 +112,26 @@ export function buildAssets({ repo, out }) {
   return { tgz, sbom, sums };
 }
 // Auditoria (T5.3.3): uma linha por evento, cada uma com o hash da anterior; mexer numa linha quebra a cadeia.
+// A última linha não tem sucessora que guarde o hash dela: a cabeça (quantas entradas e o hash da última) fica em
+// <arquivo>.head, então mexer na última entrada, ou cortar o fim do arquivo, também é acusado.
 const lineHash = (l) => createHash('sha256').update(l).digest('hex');
+const auditLines = (file) => existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : [];
 export function auditAppend(file, entry) {
-  const lines = existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : [];
+  const lines = auditLines(file);
   const prev = lines.length ? lineHash(lines.at(-1)) : 'genesis';
   const line = JSON.stringify({ ...entry, prev });
-  appendFileSync(file, line + '\n', { mode: 0o600 }); return line;
+  appendFileSync(file, line + '\n', { mode: 0o600 });
+  writeFileSync(`${file}.head.tmp`, JSON.stringify({ entries: lines.length + 1, hash: lineHash(line) }) + '\n', { mode: 0o600 }); renameSync(`${file}.head.tmp`, `${file}.head`);
+  return line;
 }
 export function auditVerify(file) {
-  const lines = existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : [];
+  const lines = auditLines(file);
   let prev = 'genesis';
   for (let i = 0; i < lines.length; i++) { let j; try { j = JSON.parse(lines[i]); } catch { return { ok: false, at: i }; } if (j.prev !== prev) return { ok: false, at: i }; prev = lineHash(lines[i]); }
+  let head = null; try { head = JSON.parse(readFileSync(`${file}.head`, 'utf8')); } catch { /* sem cabeça */ }
+  if (!(Number.isInteger(head?.entries) && head.entries >= 0 && typeof head.hash === 'string')) head = null;
+  if (!head) return lines.length ? { ok: false, at: lines.length - 1, why: 'sem a cabeça da cadeia, ou ela está ilegível' } : { ok: true, entries: 0 };
+  if (head.entries !== lines.length) return { ok: false, at: Math.min(head.entries, lines.length), why: `a cabeça registra ${head.entries} entrada(s) e o arquivo tem ${lines.length}` };
+  if (lines.length && head.hash !== prev) return { ok: false, at: lines.length - 1, why: 'a última entrada não confere com a cabeça' };
   return { ok: true, entries: lines.length };
 }

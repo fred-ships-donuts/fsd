@@ -79,5 +79,5 @@ if (cmd === 'plan') {
   R.auditAppend(join(state, 'releases.jsonl'), { t: new Date().toISOString(), event: 'rollback', tag: bad, fix }); console.log(`fsd-release: ${bad} marcado como substituído por ${fix}`);
 } else if (cmd === 'audit' && rest[0] === 'verify') {
   const state = process.env.FSD_STATE || join(process.env.HOME, '.config', 'fsd-agents'); const v = R.auditVerify(join(state, 'releases.jsonl'));
-  console.log(v.ok ? `auditoria íntegra (${v.entries} entrada(s))` : `auditoria ADULTERADA na linha ${v.at + 1}`); process.exit(v.ok ? 0 : 1);
+  console.log(v.ok ? `auditoria íntegra (${v.entries} entrada(s))` : `auditoria ADULTERADA na linha ${v.at + 1}${v.why ? `: ${v.why}` : ''}`); process.exit(v.ok ? 0 : 1);
 } else { console.log('uso: fsd-release plan [--json] | prepare [--dry] | publish <pr> [--dry] | rollback <ruim> <correção> [--dry] | audit verify'); process.exit(2); }
