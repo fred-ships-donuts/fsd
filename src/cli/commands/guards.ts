@@ -13,7 +13,9 @@ export function withTaskLock<T>(env: Env, body: () => T): T {
   const cache = scopePaths('project', env).cache;
   const lock = acquireLock(cache);
   try {
-    if (liveRun(cache)) throw new LockBusyError();
+    if (liveRun(cache)) {
+      throw new LockBusyError();
+    }
     return body();
   } finally {
     lock.release();

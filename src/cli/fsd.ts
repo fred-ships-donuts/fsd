@@ -4,7 +4,13 @@ import { Command } from 'commander';
 import { normalizeArgs } from './args.js';
 import { initCommand } from './commands/init.js';
 import { linkSkillsCommand } from './commands/link.js';
-import { taskListCommand, taskMoveCommand, taskNewCommand, taskStepAddCommand, taskStepStatusCommand } from './commands/task.js';
+import {
+  taskListCommand,
+  taskMoveCommand,
+  taskNewCommand,
+  taskStepAddCommand,
+  taskStepStatusCommand,
+} from './commands/task.js';
 import { updateCliCommand, updateSkillsCommand } from './commands/update.js';
 import { version } from './core/package.js';
 
@@ -24,21 +30,31 @@ function buildProgram(done: (code: number) => void): Command {
     // Root options are read only before the command, so `fsd task new x -f` is not the root `-f`.
     .enablePositionalOptions();
 
-  program.command('init').description('open the interactive wizard').action(async () => done(await initCommand(version)));
+  program
+    .command('init')
+    .description('open the interactive wizard')
+    .action(async () => done(await initCommand(version)));
 
-  const update = program.command('update').description('update the fsd CLI').action(async () => done(await updateCliCommand(version)));
+  const update = program
+    .command('update')
+    .description('update the fsd CLI')
+    .action(async () => done(await updateCliCommand(version)));
   update
     .command('skill [name]')
     .description('update the installed skills (all, or only <name>)')
     .option('-f, --force', 'replace a skill of the same name that is in the way')
-    .action(async (name: string | undefined, options: ForceOption) => done(await updateSkillsCommand(name, { force: options.force === true })));
+    .action(async (name: string | undefined, options: ForceOption) =>
+      done(await updateSkillsCommand(name, { force: options.force === true })),
+    );
 
   const link = program.command('link').description('link installed skills that have no link');
   link
     .command('skill [name]')
     .description('link the installed skills that have no link (all, or only <name>)')
     .option('-f, --force', 'replace a skill of the same name that is in the way')
-    .action(async (name: string | undefined, options: ForceOption) => done(await linkSkillsCommand(name, { force: options.force === true })));
+    .action(async (name: string | undefined, options: ForceOption) =>
+      done(await linkSkillsCommand(name, { force: options.force === true })),
+    );
 
   const task = program.command('task').description('create, list and move the tasks of nook/ (project scope)');
   task
@@ -46,13 +62,17 @@ function buildProgram(done: (code: number) => void): Command {
     .argument('<title>', 'the task title (after `--` when it starts with -)')
     .option('--json', 'print one JSON object (the format the agent reads)')
     .description('create nook/bench/<slug>/plan.md')
-    .action((title: string, options: { json?: boolean }) => done(taskNewCommand(title, { json: options.json === true })));
+    .action((title: string, options: { json?: boolean }) =>
+      done(taskNewCommand(title, { json: options.json === true })),
+    );
   task
     .command('list')
     .description('list the tasks of nook/bench and nook/rack')
     .option('--all', 'also list nook/fridge')
     .option('--json', 'print one JSON object (the format the agent reads)')
-    .action((options: { all?: boolean; json?: boolean }) => done(taskListCommand({ all: options.all === true, json: options.json === true })));
+    .action((options: { all?: boolean; json?: boolean }) =>
+      done(taskListCommand({ all: options.all === true, json: options.json === true })),
+    );
 
   task
     .command('done')
@@ -74,7 +94,12 @@ function buildProgram(done: (code: number) => void): Command {
     .option('--json', 'print one JSON object (the format the agent reads)')
     .description('create the next NN-<slug>.yaml, pending')
     .action((name: string, title: string, options: { description?: string; json?: boolean }) =>
-      done(taskStepAddCommand(name, title, { ...(options.description !== undefined ? { description: options.description } : {}), json: options.json === true })),
+      done(
+        taskStepAddCommand(name, title, {
+          ...(options.description !== undefined ? { description: options.description } : {}),
+          json: options.json === true,
+        }),
+      ),
     );
   for (const [command, status, what] of [
     ['start', 'in_progress', 'mark step <n> as in_progress'],

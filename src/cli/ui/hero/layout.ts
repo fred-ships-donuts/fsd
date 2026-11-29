@@ -26,8 +26,14 @@ export function heroLayout(columns: number, rows: number): HeroLayout | null {
   const room = columns - 2 * HERO_SIDE_PADDING;
   const free = rows - RESERVED_ROWS;
   const wordsFit = WORDS_HEIGHT <= free;
-  if (wordsFit && DONUT_COLS + HERO_GAP + WORDS_WIDTH <= room) return { width: columns, rows: Math.max(DONUT_ROWS, WORDS_HEIGHT), donut: true, words: true };
-  if (wordsFit && WORDS_WIDTH <= room) return { width: columns, rows: WORDS_HEIGHT, donut: false, words: true };
-  if (DONUT_ROWS <= free && DONUT_COLS <= room) return { width: columns, rows: DONUT_ROWS, donut: true, words: false };
+  if (wordsFit && DONUT_COLS + HERO_GAP + WORDS_WIDTH <= room) {
+    return { width: columns, rows: Math.max(DONUT_ROWS, WORDS_HEIGHT), donut: true, words: true };
+  }
+  if (wordsFit && WORDS_WIDTH <= room) {
+    return { width: columns, rows: WORDS_HEIGHT, donut: false, words: true };
+  }
+  if (DONUT_ROWS <= free && DONUT_COLS <= room) {
+    return { width: columns, rows: DONUT_ROWS, donut: true, words: false };
+  }
   return null;
 }

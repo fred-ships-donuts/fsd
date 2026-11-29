@@ -11,6 +11,8 @@
     "typecheck:tests": "tsc -p tsconfig.test.json",
     "build": "tsc",
     "check:paths": "node team/setup/check-paths",
+    "format": "node team/setup/format",
+    "format:check": "node team/setup/format --check",
     "start": "node dist/cli/fsd.js",
     "postbuild": "node -e \"require('node:fs').chmodSync('dist/cli/fsd.js', 0o755)\""
   },
@@ -23,6 +25,8 @@
     "@commitlint/config-conventional": "^21.2.4",
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
+    "prettier": "^3.10.1",
+    "prettier-plugin-curly": "^0.4.3",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },

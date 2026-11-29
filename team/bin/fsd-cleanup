@@ -10,57 +10,201 @@ import { existsSync, appendFileSync, mkdirSync, mkdtempSync, writeFileSync, chmo
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-const a = process.argv.slice(2), li = a.indexOf('--loop');
-if (a.some((x, i) => !['--once', '--loop', '--dry'].includes(x) && !(li >= 0 && i === li + 1 && Number(x) > 0))) { console.log('uso: fsd-cleanup [--once] [--loop [segundos]] [--dry]'); process.exit(2); }
+const a = process.argv.slice(2),
+  li = a.indexOf('--loop');
+if (a.some((x, i) => !['--once', '--loop', '--dry'].includes(x) && !(li >= 0 && i === li + 1 && Number(x) > 0))) {
+  console.log('uso: fsd-cleanup [--once] [--loop [segundos]] [--dry]');
+  process.exit(2);
+}
 (await import('./fsd-host.mjs')).relay('fsd-cleanup');
-const L = await import('./fsd-lib.mjs'); const S = await import('./fsd-session.mjs'); const C = await import('./fsd-cleanup.mjs'); const { timing } = await import('./fsd-timing.mjs'); const { followDevelop, checkoutState } = await import('./fsd-follow.mjs'); const { takePidFile, freePidFile } = await import('./fsd-pid.mjs');
-const DRY = a.includes('--dry') || L.DRY, STATE = L.stateDir(), PID = join(STATE, 'cleanup.pid'), LOOP = li >= 0 ? Number(a[li + 1]) || Number(timing().cleanup.loopSeconds) : 0;
-const said = new Map();   // no laço, o mesmo pulo pelo mesmo motivo vai ao log uma vez
+const L = await import('./fsd-lib.mjs');
+const S = await import('./fsd-session.mjs');
+const C = await import('./fsd-cleanup.mjs');
+const { timing } = await import('./fsd-timing.mjs');
+const { followDevelop, checkoutState } = await import('./fsd-follow.mjs');
+const { takePidFile, freePidFile } = await import('./fsd-pid.mjs');
+const DRY = a.includes('--dry') || L.DRY,
+  STATE = L.stateDir(),
+  PID = join(STATE, 'cleanup.pid'),
+  LOOP = li >= 0 ? Number(a[li + 1]) || Number(timing().cleanup.loopSeconds) : 0;
+const said = new Map(); // no laço, o mesmo pulo pelo mesmo motivo vai ao log uma vez
 function log(m, key) {
-  if (key !== undefined) { if (said.get(key) === m) return; said.set(key, m); }
+  if (key !== undefined) {
+    if (said.get(key) === m) {
+      return;
+    }
+    said.set(key, m);
+  }
   const l = `${new Date(L.clock()).toISOString()} ${DRY ? '[dry] ' : ''}${m}`;
-  if (!DRY) { try { mkdirSync(STATE, { recursive: true }); appendFileSync(join(STATE, 'cleanup.log'), l + '\n'); } catch {} }
+  if (!DRY) {
+    try {
+      mkdirSync(STATE, { recursive: true });
+      appendFileSync(join(STATE, 'cleanup.log'), l + '\n');
+    } catch {}
+  }
   console.log(l);
 }
-const git = (...x) => { const r = spawnSync('git', ['-C', L.REPO_DIR, ...x], { encoding: 'utf8', timeout: 120000 }); return { ok: r.status === 0, out: (r.stdout || '').trim(), err: (r.stderr || r.error?.code || '').trim().split('\n')[0].slice(0, 160) }; };
+const git = (...x) => {
+  const r = spawnSync('git', ['-C', L.REPO_DIR, ...x], { encoding: 'utf8', timeout: 120000 });
+  return {
+    ok: r.status === 0,
+    out: (r.stdout || '').trim(),
+    err: (r.stderr || r.error?.code || '').trim().split('\n')[0].slice(0, 160),
+  };
+};
 // O papel limpa a própria home: no container pelo wrapper; fora dele (testes), no clone de FSD_REPO com a HOME de FSD_CLEANUP_HOME.
 function role(r, list) {
-  if (!S.via()) return C.cleanRole({ repo: L.REPO_DIR, home: process.env.FSD_CLEANUP_HOME || process.env.HOME, list });
-  const dir = mkdtempSync(join(tmpdir(), 'fsd-cleanup-')); chmodSync(dir, 0o711); const f = join(dir, 'list.json'); writeFileSync(f, JSON.stringify(list)); chmodSync(f, 0o644);
-  try { const x = S.sx(r, 'cleanup', f); if (x.status !== 0) throw new Error((x.stderr || x.stdout || `exit ${x.status}`).trim().split('\n')[0]); return JSON.parse(x.stdout); } finally { rmSync(dir, { recursive: true, force: true }); }
+  if (!S.via()) {
+    return C.cleanRole({ repo: L.REPO_DIR, home: process.env.FSD_CLEANUP_HOME || process.env.HOME, list });
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'fsd-cleanup-'));
+  chmodSync(dir, 0o711);
+  const f = join(dir, 'list.json');
+  writeFileSync(f, JSON.stringify(list));
+  chmodSync(f, 0o644);
+  try {
+    const x = S.sx(r, 'cleanup', f);
+    if (x.status !== 0) {
+      throw new Error((x.stderr || x.stdout || `exit ${x.status}`).trim().split('\n')[0]);
+    }
+    return JSON.parse(x.stdout);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 function round() {
-  if (existsSync(L.pausePath())) { log('PAUSE: nada', 'pause'); return; }
+  if (existsSync(L.pausePath())) {
+    log('PAUSE: nada', 'pause');
+    return;
+  }
   said.delete('pause');
-  if (!git('fetch', '-q', '--no-write-fetch-head', 'origin').ok) log('fetch do clone do time falhou: sigo com o que há', 'fetch');
-  { const f = DRY ? checkoutState(L.REPO_DIR) : followDevelop(L.REPO_DIR); if (f.msg) log(DRY && f.state === 'behind' ? `faria: ${f.msg}` : f.msg, 'follow'); else said.delete('follow'); }
-  const heads = git('ls-remote', '--heads', 'origin'); if (!heads.ok) throw new Error(`não li os branches da origin: ${heads.err}`);
-  const remote = new Map(heads.out.split('\n').filter(Boolean).map((l) => { const [sha, ref] = l.split('\t'); return [ref.replace('refs/heads/', ''), sha]; }));
-  const merged = L.ghJson(['pr', 'list', '--state', 'merged', '--base', 'develop', '--limit', '200', '--json', 'number,headRefName,headRefOid,mergedAt']) || [], open = L.ghJson(['pr', 'list', '--state', 'open', '--limit', '200', '--json', 'headRefName']) || [];
-  const { list, skipped } = C.plan({ merged, open: open.map((p) => p.headRefName), remote, now: L.clock(), mergedMin: timing().cleanup.mergedMin });
-  for (const s of skipped) if (remote.has(s.branch)) log(`pulou ${s.branch}: ${s.why}`, `skip:${s.branch}`);
-  if (DRY) { for (const x of list.filter((y) => y.remote)) log(`removeria ${x.branch} (PR #${x.n}, mesclado há ${x.ageMin} min) da origin; nos papéis, o que estiver limpo`); if (!list.some((x) => x.remote)) log('nada mesclado na origin para limpar'); return; }
+  if (!git('fetch', '-q', '--no-write-fetch-head', 'origin').ok) {
+    log('fetch do clone do time falhou: sigo com o que há', 'fetch');
+  }
+  {
+    const f = DRY ? checkoutState(L.REPO_DIR) : followDevelop(L.REPO_DIR);
+    if (f.msg) {
+      log(DRY && f.state === 'behind' ? `faria: ${f.msg}` : f.msg, 'follow');
+    } else {
+      said.delete('follow');
+    }
+  }
+  const heads = git('ls-remote', '--heads', 'origin');
+  if (!heads.ok) {
+    throw new Error(`não li os branches da origin: ${heads.err}`);
+  }
+  const remote = new Map(
+    heads.out
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => {
+        const [sha, ref] = l.split('\t');
+        return [ref.replace('refs/heads/', ''), sha];
+      }),
+  );
+  const merged =
+      L.ghJson([
+        'pr',
+        'list',
+        '--state',
+        'merged',
+        '--base',
+        'develop',
+        '--limit',
+        '200',
+        '--json',
+        'number,headRefName,headRefOid,mergedAt',
+      ]) || [],
+    open = L.ghJson(['pr', 'list', '--state', 'open', '--limit', '200', '--json', 'headRefName']) || [];
+  const { list, skipped } = C.plan({
+    merged,
+    open: open.map((p) => p.headRefName),
+    remote,
+    now: L.clock(),
+    mergedMin: timing().cleanup.mergedMin,
+  });
+  for (const s of skipped) {
+    if (remote.has(s.branch)) {
+      log(`pulou ${s.branch}: ${s.why}`, `skip:${s.branch}`);
+    }
+  }
+  if (DRY) {
+    for (const x of list.filter((y) => y.remote)) {
+      log(`removeria ${x.branch} (PR #${x.n}, mesclado há ${x.ageMin} min) da origin; nos papéis, o que estiver limpo`);
+    }
+    if (!list.some((x) => x.remote)) {
+      log('nada mesclado na origin para limpar');
+    }
+    return;
+  }
   // Primeiro os papéis: um worktree que fica (sujo) segura também o branch remoto, que é a cópia de segurança dele.
   const kept = new Set();
   for (const r of S.via() ? S.ROLES : ['local']) {
-    let res; try { res = role(r, list); } catch (e) { log(`${r}: limpeza da home falhou: ${String(e.message).split('\n')[0]}`, `role:${r}`); for (const x of list) kept.add(x.branch); continue; }
+    let res;
+    try {
+      res = role(r, list);
+    } catch (e) {
+      log(`${r}: limpeza da home falhou: ${String(e.message).split('\n')[0]}`, `role:${r}`);
+      for (const x of list) {
+        kept.add(x.branch);
+      }
+      continue;
+    }
     said.delete(`role:${r}`);
-    for (const x of res) { if (x.why) { kept.add(x.branch); log(`pulou ${x.branch} (${r}): ${x.why}`, `skip:${r}:${x.branch}`); } else log(`${r}: removeu ${x.branch}: ${x.done.join(', ')}`); }
+    for (const x of res) {
+      if (x.why) {
+        kept.add(x.branch);
+        log(`pulou ${x.branch} (${r}): ${x.why}`, `skip:${r}:${x.branch}`);
+      } else {
+        log(`${r}: removeu ${x.branch}: ${x.done.join(', ')}`);
+      }
+    }
   }
   let n = 0;
   for (const x of list.filter((y) => y.remote && !kept.has(y.branch))) {
     const d = L.run(L.GH, ['api', '-X', 'DELETE', `repos/${L.REPO}/git/refs/heads/${x.branch}`], { allowFail: true });
-    if (d.ok) { n++; log(`removeu ${x.branch} da origin (PR #${x.n}, mesclado há ${x.ageMin} min)`); } else log(`${x.branch}: a origin recusou: ${d.err.slice(0, 120)}`, `del:${x.branch}`);
+    if (d.ok) {
+      n++;
+      log(`removeu ${x.branch} da origin (PR #${x.n}, mesclado há ${x.ageMin} min)`);
+    } else {
+      log(`${x.branch}: a origin recusou: ${d.err.slice(0, 120)}`, `del:${x.branch}`);
+    }
   }
-  if (!n && !list.some((x) => x.remote)) log('nada mesclado para limpar', 'idle'); else said.delete('idle');
+  if (!n && !list.some((x) => x.remote)) {
+    log('nada mesclado para limpar', 'idle');
+  } else {
+    said.delete('idle');
+  }
 }
 if (!DRY) {
-  mkdirSync(STATE, { recursive: true }); const t = takePidFile(PID);
-  if (!t.ok) { console.log(t.pid ? `fsd-cleanup: já rodando (pid ${t.pid})` : 'fsd-cleanup: não consegui o pid file; tente de novo'); process.exit(t.pid ? 0 : 4); }
-  process.on('exit', () => freePidFile(PID)); for (const [s, n] of [['SIGTERM', 15], ['SIGINT', 2], ['SIGHUP', 1]]) process.on(s, () => process.exit(128 + n));
+  mkdirSync(STATE, { recursive: true });
+  const t = takePidFile(PID);
+  if (!t.ok) {
+    console.log(
+      t.pid ? `fsd-cleanup: já rodando (pid ${t.pid})` : 'fsd-cleanup: não consegui o pid file; tente de novo',
+    );
+    process.exit(t.pid ? 0 : 4);
+  }
+  process.on('exit', () => freePidFile(PID));
+  for (const [s, n] of [
+    ['SIGTERM', 15],
+    ['SIGINT', 2],
+    ['SIGHUP', 1],
+  ]) {
+    process.on(s, () => process.exit(128 + n));
+  }
 }
-const rounds = LOOP ? Number(process.env.FSD_CLEANUP_ROUNDS) || Infinity : 1;   // testes: um número fixo
+const rounds = LOOP ? Number(process.env.FSD_CLEANUP_ROUNDS) || Infinity : 1; // testes: um número fixo
 for (let i = 0; i < rounds; i++) {
-  try { round(); } catch (e) { log(`rodada falhou: ${String(e?.message || e).split('\n')[0]}`); if (!LOOP) process.exit(4); }
-  if (i + 1 < rounds) await new Promise((r) => setTimeout(r, LOOP * 1000));
+  try {
+    round();
+  } catch (e) {
+    log(`rodada falhou: ${String(e?.message || e).split('\n')[0]}`);
+    if (!LOOP) {
+      process.exit(4);
+    }
+  }
+  if (i + 1 < rounds) {
+    await new Promise((r) => setTimeout(r, LOOP * 1000));
+  }
 }

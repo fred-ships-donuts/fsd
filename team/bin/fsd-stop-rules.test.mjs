@@ -7,7 +7,14 @@ const rules = load();
 const asks = (t) => asksAuthor(tailOf(t), rules);
 
 test('as quatro mensagens reais de 2026-11-15 são bloqueadas', () => {
-  for (const m of ['O #115 continua parado na sua decisão: preciso saber se segue.', 'Continuo parado esperando você liberar o push.', 'Como quer seguir?', 'Preciso de uma regra de permissão no Bash']) assert.equal(asks(m), true, m);
+  for (const m of [
+    'O #115 continua parado na sua decisão: preciso saber se segue.',
+    'Continuo parado esperando você liberar o push.',
+    'Como quer seguir?',
+    'Preciso de uma regra de permissão no Bash',
+  ]) {
+    assert.equal(asks(m), true, m);
+  }
 });
 
 test('relatório normal não é bloqueado', () => {
@@ -17,7 +24,14 @@ test('relatório normal não é bloqueado', () => {
 });
 
 test('frase no meio de um relatório longo não bloqueia; só o fim conta', () => {
-  const long = ['Estou esperando você? não, isso foi só um exemplo.', 'a', 'b', 'c', 'd', 'Tudo entregue. PR aberto.'].join('\n');
+  const long = [
+    'Estou esperando você? não, isso foi só um exemplo.',
+    'a',
+    'b',
+    'c',
+    'd',
+    'Tudo entregue. PR aberto.',
+  ].join('\n');
   assert.equal(asks(long), false);
 });
 
@@ -41,19 +55,35 @@ test('padrões em inglês e o "bare aguardando" não bloqueia', () => {
 });
 
 test('lastMessageText: last_assistant_message tem prioridade', () => {
-  assert.equal(lastMessageText({ last_assistant_message: 'oi', transcript_path: '/x' }, () => { throw new Error('não deveria ler'); }), 'oi');
+  assert.equal(
+    lastMessageText({ last_assistant_message: 'oi', transcript_path: '/x' }, () => {
+      throw new Error('não deveria ler');
+    }),
+    'oi',
+  );
 });
 
 test('lastMessageText: última entrada assistant com texto do transcript, ignorando tool_use', () => {
   const j = (o) => JSON.stringify(o);
   const jsonl = [
     j({ type: 'assistant', message: { content: [{ type: 'text', text: 'antiga' }] } }),
-    j({ type: 'assistant', message: { content: [{ type: 'text', text: 'Como quer seguir?' }, { type: 'tool_use', name: 'Bash' }] } }),
+    j({
+      type: 'assistant',
+      message: {
+        content: [
+          { type: 'text', text: 'Como quer seguir?' },
+          { type: 'tool_use', name: 'Bash' },
+        ],
+      },
+    }),
     j({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash' }] } }),
     j({ type: 'user', message: { content: 'x' } }),
     'linha quebrada',
   ].join('\n');
-  assert.equal(lastMessageText({ transcript_path: '/t' }, () => jsonl), 'Como quer seguir?');
+  assert.equal(
+    lastMessageText({ transcript_path: '/t' }, () => jsonl),
+    'Como quer seguir?',
+  );
 });
 
 test('lastMessageText: sem fonte ou arquivo ilegível → vazio, sem lançar', () => {

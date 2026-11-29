@@ -2,7 +2,8 @@
 # Falha quando: o tsc não compila, os testes do CLI têm erro de tipo (npm run typecheck:tests, tsconfig.test.json), um teste
 # (CLI e team/bin/*.test.mjs) quebra ou a cobertura fica abaixo do piso (npm run test:coverage: linhas 80, branches 70,
 # funções 72), um link ou caminho citado no repositório não
-# existe (npm run check:paths), ou o shellcheck acha aviso nos scripts bash de team/bin e team/setup (escolhidos pelo shebang).
+# existe (npm run check:paths), o shellcheck acha aviso nos scripts bash de team/bin e team/setup (escolhidos pelo shebang),
+# ou um arquivo JS/TS está fora do formato do prettier (npm run format:check; npm run format corrige).
 # Não gasta token: sem chamada ao Claude, sem chave de App, sem secret e sem a API do GitHub (só checkout, setup-node e npm ci).
 # O simulate-envs não roda aqui: é o passo do QA (#153). Tornar este workflow check obrigatório é o #152.
 name: regression
@@ -57,6 +58,18 @@ jobs:
       # T4.9.5: só avisa quais papéis mudaram e pedem rodada de evals; nunca falha.
       # No PR o checkout é o merge: o primeiro pai é a base.
       - run: git fetch -q --deepen=1 && node team/setup/evals-needed 'HEAD^1' || true
+
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # O prettier de .prettierrc.json sobre todo o JS/TS versionado, incluindo os executáveis de node sem extensão.
+      - run: npm run format:check
 
   shellcheck:
     runs-on: ubuntu-latest

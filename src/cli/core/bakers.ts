@@ -51,8 +51,12 @@ export function markdownFiles(dir: string): string[] {
     return readdirSync(dir, { withFileTypes: true })
       .filter((entry) => entry.name.endsWith('.md'))
       .filter((entry) => {
-        if (entry.isFile()) return true;
-        if (!entry.isSymbolicLink()) return false;
+        if (entry.isFile()) {
+          return true;
+        }
+        if (!entry.isSymbolicLink()) {
+          return false;
+        }
         try {
           return statSync(join(dir, entry.name)).isFile();
         } catch {
@@ -69,7 +73,9 @@ export function markdownFiles(dir: string): string[] {
 // The Baker in `file`, or why it is invalid. The first failure wins.
 function readBaker(dir: string, file: string): Baker | BakerReason {
   const base = file.slice(0, -'.md'.length);
-  if (!isSlug(base)) return { kind: 'bad-file-name' };
+  if (!isSlug(base)) {
+    return { kind: 'bad-file-name' };
+  }
   let data: Record<string, unknown>;
   try {
     data = parseFrontmatterMap(readFileSync(join(dir, file), 'utf8'));
@@ -78,19 +84,31 @@ function readBaker(dir: string, file: string): Baker | BakerReason {
   }
   for (const field of ['name', 'responsibilities', 'craft'] as const) {
     const value = data[field];
-    if (value === undefined || value === null) return { kind: 'missing-field', field };
+    if (value === undefined || value === null) {
+      return { kind: 'missing-field', field };
+    }
     const ok = field === 'responsibilities' ? textList(value) && value.length > 0 : nonEmptyText(value);
-    if (!ok) return { kind: 'wrong-type', field };
+    if (!ok) {
+      return { kind: 'wrong-type', field };
+    }
   }
   const skills = data.skills ?? [];
-  if (!textList(skills)) return { kind: 'wrong-type', field: 'skills' };
+  if (!textList(skills)) {
+    return { kind: 'wrong-type', field: 'skills' };
+  }
   const name = data.name as string;
-  if (name !== base) return { kind: 'name-differs', name };
+  if (name !== base) {
+    return { kind: 'name-differs', name };
+  }
   return { file, name, responsibilities: data.responsibilities as string[], craft: data.craft as string, skills };
 }
 
 /** True when `skill` is not installed: absent from the project registry and then the global one (first hit wins), or its folder is gone. */
-export function skillNotInstalled(skill: string, project: Record<string, Entry>, global: Record<string, Entry>): boolean {
+export function skillNotInstalled(
+  skill: string,
+  project: Record<string, Entry>,
+  global: Record<string, Entry>,
+): boolean {
   const entry = project[skill] ?? global[skill];
   const state = skillState(entry, entry?.version ?? '0.0.0');
   return state === 'not installed' || state === 'missing';
@@ -109,7 +127,11 @@ export function readBakers(env: Env): BakerReport {
       continue;
     }
     report.bakers.push(result);
-    for (const skill of result.skills) if (skillNotInstalled(skill, project, global)) report.notes.push({ baker: result.name, skill });
+    for (const skill of result.skills) {
+      if (skillNotInstalled(skill, project, global)) {
+        report.notes.push({ baker: result.name, skill });
+      }
+    }
   }
   return report;
 }

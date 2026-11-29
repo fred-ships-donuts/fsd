@@ -23,8 +23,11 @@ export function runs(line: readonly Cell[]): Run[] {
   const out: Run[] = [];
   for (const cell of line) {
     const last = out[out.length - 1];
-    if (last && last.fg === cell.fg && last.bg === cell.bg) last.text += cell.char;
-    else out.push({ text: cell.char, ...(cell.fg ? { fg: cell.fg } : {}), ...(cell.bg ? { bg: cell.bg } : {}) });
+    if (last && last.fg === cell.fg && last.bg === cell.bg) {
+      last.text += cell.char;
+    } else {
+      out.push({ text: cell.char, ...(cell.fg ? { fg: cell.fg } : {}), ...(cell.bg ? { bg: cell.bg } : {}) });
+    }
   }
   return out;
 }

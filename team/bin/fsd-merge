@@ -10,31 +10,110 @@ import * as L from './fsd-lib.mjs';
 import { followDevelop } from './fsd-follow.mjs';
 const [n, mode] = process.argv.slice(2);
 const FIXTURE = process.env.FSD_MERGE_FIXTURE;
-if (FIXTURE && !L.DRY) L.die('fsd-merge: FSD_MERGE_FIXTURE só vale com FSD_DRY=1', 2);
+if (FIXTURE && !L.DRY) {
+  L.die('fsd-merge: FSD_MERGE_FIXTURE só vale com FSD_DRY=1', 2);
+}
 const getPr = (num) => (FIXTURE ? JSON.parse(readFileSync(FIXTURE, 'utf8')) : L.pr(num));
 // Registro (T3.5.1): cada tentativa de merge, mesclada ou recusada, com o motivo, em $FSD_STATE/merges.jsonl. --check não registra.
 import { appendFileSync, mkdirSync } from 'node:fs';
 function one(num, check) {
   const r = oneRaw(num, check);
-  if (!check) { try { mkdirSync(L.stateDir(), { recursive: true }); appendFileSync(`${L.stateDir()}/merges.jsonl`, JSON.stringify({ t: new Date().toISOString(), n: Number(num), code: r[0], msg: r[1], by: process.env.FSD_AGENT || null }) + '\n'); } catch {} }
+  if (!check) {
+    try {
+      mkdirSync(L.stateDir(), { recursive: true });
+      appendFileSync(
+        `${L.stateDir()}/merges.jsonl`,
+        JSON.stringify({
+          t: new Date().toISOString(),
+          n: Number(num),
+          code: r[0],
+          msg: r[1],
+          by: process.env.FSD_AGENT || null,
+        }) + '\n',
+      );
+    } catch {}
+  }
   return r;
 }
 function oneRaw(num, check) {
   let p;
-  for (let t = 0; t < 6; t++) { p = getPr(num); if (FIXTURE || p.state !== 'OPEN' || p.mergeable !== 'UNKNOWN') break; L.run('sleep', ['2']); }
+  for (let t = 0; t < 6; t++) {
+    p = getPr(num);
+    if (FIXTURE || p.state !== 'OPEN' || p.mergeable !== 'UNKNOWN') {
+      break;
+    }
+    L.run('sleep', ['2']);
+  }
   const g = L.mergeGate(p);
-  if (g.fail.length) return [1, `#${num} não pode entrar: ${g.fail.join('; ')}`];
-  if (g.calculating) return [3, `#${num} merge ainda calculando; tente de novo`];
-  if (check) return [0, `#${num} pronto para merge (${g.approvers.join(',')})`];
-  if (FIXTURE) return [0, `[dry] #${num} seria mesclado na develop (${g.approvers.join(',')})`];
-  const r = L.write(L.GH, ['pr', 'merge', String(num), '--merge', '--match-head-commit', p.headRefOid], { allowFail: true });
-  if (!r.ok) { if (L.pr(num).state === 'MERGED') return [0, `#${num} já mesclado`]; return [4, `#${num} merge recusado: ${r.err.slice(0, 200)}`]; }
+  if (g.fail.length) {
+    return [1, `#${num} não pode entrar: ${g.fail.join('; ')}`];
+  }
+  if (g.calculating) {
+    return [3, `#${num} merge ainda calculando; tente de novo`];
+  }
+  if (check) {
+    return [0, `#${num} pronto para merge (${g.approvers.join(',')})`];
+  }
+  if (FIXTURE) {
+    return [0, `[dry] #${num} seria mesclado na develop (${g.approvers.join(',')})`];
+  }
+  const r = L.write(L.GH, ['pr', 'merge', String(num), '--merge', '--match-head-commit', p.headRefOid], {
+    allowFail: true,
+  });
+  if (!r.ok) {
+    if (L.pr(num).state === 'MERGED') {
+      return [0, `#${num} já mesclado`];
+    }
+    return [4, `#${num} merge recusado: ${r.err.slice(0, 200)}`];
+  }
   const cl = L.closes(p.body);
   // O checkout principal acompanha a develop logo após o merge (#173); sem fetch/ff possível, o fsd-cleanup repete na próxima rodada.
-  let fol = ''; if (!process.env.FSD_DRY) { L.run('git', ['-C', L.REPO_DIR, 'fetch', '-q', 'origin', 'develop'], { allowFail: true }); const f = followDevelop(L.REPO_DIR); fol = f.moved ? f.msg : ''; }
-  return [0, [`#${num} mesclado na develop`, L.boardPr(p, { state: 'MERGED' }), fol, L.noticeSummary(L.notify([L.agentOf(p.author?.login)], `PR #${num} mesclado na develop.`))].filter(Boolean).join(' | ')];
+  let fol = '';
+  if (!process.env.FSD_DRY) {
+    L.run('git', ['-C', L.REPO_DIR, 'fetch', '-q', 'origin', 'develop'], { allowFail: true });
+    const f = followDevelop(L.REPO_DIR);
+    fol = f.moved ? f.msg : '';
+  }
+  return [
+    0,
+    [
+      `#${num} mesclado na develop`,
+      L.boardPr(p, { state: 'MERGED' }),
+      fol,
+      L.noticeSummary(L.notify([L.agentOf(p.author?.login)], `PR #${num} mesclado na develop.`)),
+    ]
+      .filter(Boolean)
+      .join(' | '),
+  ];
 }
-if (n === '--ready') { const chk = process.argv.includes('--check'); const all = L.openPrs(); const ps = all.filter((p) => L.readyIdle(p)); const human = all.filter((p) => L.ready(p) && !L.AGENTS.includes(L.agentOf(p.author?.login))).length; if (!ps.length) L.die(`nada pronto parado${human ? ` (+${human} do autor: fsd-merge <n>)` : ''}`, 0); let worst = 0; for (const p of ps) { const [c, m] = one(p.number, chk); console.log(m); worst = Math.max(worst, c); if (c === 4) { console.log('parei: merge recusado'); break; } } if (human) console.log(`(+${human} do autor: só por número)`); process.exit(worst); }
-if (mode && !['--check', '--now'].includes(mode)) L.die('uso: fsd-merge <n> [--check] | fsd-merge --ready [--check]', 2);
-if (!/^\d+$/.test(n || '')) L.die('uso: fsd-merge <n> [--check] | fsd-merge --ready', 2);
-const [code, msg] = one(n, mode === '--check'); L.die(msg, code);
+if (n === '--ready') {
+  const chk = process.argv.includes('--check');
+  const all = L.openPrs();
+  const ps = all.filter((p) => L.readyIdle(p));
+  const human = all.filter((p) => L.ready(p) && !L.AGENTS.includes(L.agentOf(p.author?.login))).length;
+  if (!ps.length) {
+    L.die(`nada pronto parado${human ? ` (+${human} do autor: fsd-merge <n>)` : ''}`, 0);
+  }
+  let worst = 0;
+  for (const p of ps) {
+    const [c, m] = one(p.number, chk);
+    console.log(m);
+    worst = Math.max(worst, c);
+    if (c === 4) {
+      console.log('parei: merge recusado');
+      break;
+    }
+  }
+  if (human) {
+    console.log(`(+${human} do autor: só por número)`);
+  }
+  process.exit(worst);
+}
+if (mode && !['--check', '--now'].includes(mode)) {
+  L.die('uso: fsd-merge <n> [--check] | fsd-merge --ready [--check]', 2);
+}
+if (!/^\d+$/.test(n || '')) {
+  L.die('uso: fsd-merge <n> [--check] | fsd-merge --ready', 2);
+}
+const [code, msg] = one(n, mode === '--check');
+L.die(msg, code);

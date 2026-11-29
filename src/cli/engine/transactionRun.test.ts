@@ -42,14 +42,30 @@ describe('runTransaction', () => {
     assert.deepEqual(outcome, { status: 'done', result: 'ok', warnings: [] });
     assert.deepEqual(
       events.map((e) => `${e.phase}:${e.state}`),
-      ['verify:running', 'verify:done', 'prepare:running', 'prepare:done', 'apply:running', 'apply:done', 'conclude:running', 'conclude:done'],
+      [
+        'verify:running',
+        'verify:done',
+        'prepare:running',
+        'prepare:done',
+        'apply:running',
+        'apply:done',
+        'conclude:running',
+        'conclude:done',
+      ],
     );
     assert.equal(readFileSync(join(t.env.cwd, 'out/staged.txt'), 'utf8'), 's');
     assert.deepEqual(existsSync(join(t.env.cwd, '.fsd')) ? readdirSync(join(t.env.cwd, '.fsd')) : [], []);
   });
 
   it('2a. a failure in verify() is reported in verify and creates nothing', async () => {
-    const outcome = await runTransaction(spec({ verify: () => { throw new Error('nope'); } }), { now });
+    const outcome = await runTransaction(
+      spec({
+        verify: () => {
+          throw new Error('nope');
+        },
+      }),
+      { now },
+    );
     assert.equal(outcome.status, 'failed');
     assert.equal((outcome as { phase: string }).phase, 'verify');
     assert.equal((outcome as { message: string }).message, 'demo failed and was undone (verify: nope)');
@@ -63,7 +79,16 @@ describe('runTransaction', () => {
   });
 
   it('2c. a failure in a later phase undoes everything, with the label in the message', async () => {
-    const outcome = await runTransaction(spec({ work: async (tx, { enter }) => { tx.ensureDirs(join(t.env.cwd, 'out')); enter('apply'); throw new Error('late'); } }), { now });
+    const outcome = await runTransaction(
+      spec({
+        work: async (tx, { enter }) => {
+          tx.ensureDirs(join(t.env.cwd, 'out'));
+          enter('apply');
+          throw new Error('late');
+        },
+      }),
+      { now },
+    );
     assert.equal(outcome.status, 'failed');
     assert.equal((outcome as { message: string }).message, 'demo failed and was undone (apply: late)');
     assert.equal(existsSync(join(t.env.cwd, 'out')), false);
@@ -72,7 +97,16 @@ describe('runTransaction', () => {
 
   it('3a. cancelled before the commit: undone', async () => {
     const control: RunControl = { cancelled: false };
-    const outcome = await runTransaction(spec({ work: async (tx, { step }) => { tx.ensureDirs(join(t.env.cwd, 'out')); control.cancelled = true; await step(); } }), { now, control });
+    const outcome = await runTransaction(
+      spec({
+        work: async (tx, { step }) => {
+          tx.ensureDirs(join(t.env.cwd, 'out'));
+          control.cancelled = true;
+          await step();
+        },
+      }),
+      { now, control },
+    );
     assert.equal(outcome.status, 'cancelled');
     assert.equal((outcome as { message: string }).message, 'cancelled (changes undone)');
     assert.equal(existsSync(join(t.env.cwd, 'out')), false);
@@ -80,7 +114,15 @@ describe('runTransaction', () => {
 
   it('3b. cancelled after the commit: done, nothing undone', async () => {
     const control: RunControl = { cancelled: false };
-    const outcome = await runTransaction(spec({ result: () => { control.cancelled = true; return 'ok'; } }), { now, control });
+    const outcome = await runTransaction(
+      spec({
+        result: () => {
+          control.cancelled = true;
+          return 'ok';
+        },
+      }),
+      { now, control },
+    );
     assert.equal(outcome.status, 'done');
     assert.equal(existsSync(join(t.env.cwd, 'out/staged.txt')), true);
   });
@@ -90,7 +132,9 @@ describe('runTransaction', () => {
       const work: TransactionSpec<P, string>['work'] = async (tx, { enter, step }) => {
         tx.ensureDirs(join(t.env.cwd, 'out'));
         await step();
-        if (failIn === 'prepare') throw new Error('in prepare');
+        if (failIn === 'prepare') {
+          throw new Error('in prepare');
+        }
         enter('apply');
         mkdirSync(join(t.env.cwd, 'made'));
         tx.symlink(t.env.cwd, join(t.env.cwd, 'made2'));
@@ -109,7 +153,17 @@ describe('runTransaction', () => {
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     it(`3c. ${signal} between two operations cancels and undoes; the handlers are removed afterwards`, async () => {
       const before = process.listenerCount(signal);
-      const outcome = await runTransaction(spec({ work: async (tx, { step }) => { tx.ensureDirs(join(t.env.cwd, 'out')); process.emit(signal); await step(); throw new Error('not reached'); } }), { now });
+      const outcome = await runTransaction(
+        spec({
+          work: async (tx, { step }) => {
+            tx.ensureDirs(join(t.env.cwd, 'out'));
+            process.emit(signal);
+            await step();
+            throw new Error('not reached');
+          },
+        }),
+        { now },
+      );
       assert.equal(outcome.status, 'cancelled');
       assert.equal((outcome as { message: string }).message, 'cancelled (changes undone)');
       assert.equal(existsSync(join(t.env.cwd, 'out')), false);
@@ -147,7 +201,12 @@ describe('runTransaction', () => {
     const made = join(t.env.cwd, 'leftover');
     mkdirSync(made);
     const dead = writeRun(t.cache, 2999999, 'a', journalOf('', [{ kind: 'created', path: made }]));
-    const committed = writeRun(t.cache, 2999998, 'b', journalOf('', [{ kind: 'created', path: join(t.env.cwd, 'kept') }], { committed: true }));
+    const committed = writeRun(
+      t.cache,
+      2999998,
+      'b',
+      journalOf('', [{ kind: 'created', path: join(t.env.cwd, 'kept') }], { committed: true }),
+    );
     mkdirSync(join(t.env.cwd, 'kept'));
     const outcome = await runTransaction(spec({ keepAncestors: true }), { now });
     assert.equal(outcome.status, 'done');
@@ -161,9 +220,26 @@ describe('runTransaction', () => {
     mkdirSync(join(t.env.cwd, 'task'));
     writeFileSync(join(t.env.cwd, 'task/t.md'), 't');
     const calls: string[] = [];
-    const ops = { ...realOps, rename: (a: string, b: string) => { calls.push('rename'); realOps.rename(a, b); }, move: (a: string, b: string) => { calls.push('move'); realOps.move(a, b); } };
+    const ops = {
+      ...realOps,
+      rename: (a: string, b: string) => {
+        calls.push('rename');
+        realOps.rename(a, b);
+      },
+      move: (a: string, b: string) => {
+        calls.push('move');
+        realOps.move(a, b);
+      },
+    };
     const outcome = await runTransaction(
-      spec({ work: async (tx) => { tx.relocate(join(t.env.cwd, 'task'), join(t.env.cwd, 'done')); writeFileSync(join(t.env.cwd, 's'), 's'); tx.moveIn(join(t.env.cwd, 's'), join(t.env.cwd, 'in')); throw new Error('x'); } }),
+      spec({
+        work: async (tx) => {
+          tx.relocate(join(t.env.cwd, 'task'), join(t.env.cwd, 'done'));
+          writeFileSync(join(t.env.cwd, 's'), 's');
+          tx.moveIn(join(t.env.cwd, 's'), join(t.env.cwd, 'in'));
+          throw new Error('x');
+        },
+      }),
       { now, ops },
     );
     assert.equal(outcome.status, 'failed');
@@ -175,7 +251,18 @@ describe('runTransaction', () => {
 
   it('7b. ensureDirs records one createdDir per missing directory, outermost first', async () => {
     let seen: string[] = [];
-    await runTransaction(spec({ work: async (tx) => { tx.ensureDirs(join(t.env.cwd, 'a/b/c')); seen = tx.journal.actions.map((a) => `${a.kind}:${'path' in a ? a.path.replace(t.env.cwd, '') : ''}`); } }), { now });
-    assert.deepEqual(seen.filter((s) => s.startsWith('createdDir:/a')), ['createdDir:/a', 'createdDir:/a/b', 'createdDir:/a/b/c']);
+    await runTransaction(
+      spec({
+        work: async (tx) => {
+          tx.ensureDirs(join(t.env.cwd, 'a/b/c'));
+          seen = tx.journal.actions.map((a) => `${a.kind}:${'path' in a ? a.path.replace(t.env.cwd, '') : ''}`);
+        },
+      }),
+      { now },
+    );
+    assert.deepEqual(
+      seen.filter((s) => s.startsWith('createdDir:/a')),
+      ['createdDir:/a', 'createdDir:/a/b', 'createdDir:/a/b/c'],
+    );
   });
 });

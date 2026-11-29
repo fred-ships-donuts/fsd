@@ -51,25 +51,45 @@ export interface RecipeReport {
 
 const nonEmptyText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
 const textList = (value: unknown): value is string[] => Array.isArray(value) && value.every(nonEmptyText);
-const isMap = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+const isMap = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 // The steps of the Recipe, or the reason one is wrong. `<n>` in the field text is 1-based, like `step <n>`.
 function readSteps(value: unknown): RecipeStep[] | RecipeReason {
-  if (value === undefined || value === null) return { kind: 'missing-field', field: 'steps' };
-  if (!Array.isArray(value) || value.length === 0) return { kind: 'wrong-type', field: 'steps' };
+  if (value === undefined || value === null) {
+    return { kind: 'missing-field', field: 'steps' };
+  }
+  if (!Array.isArray(value) || value.length === 0) {
+    return { kind: 'wrong-type', field: 'steps' };
+  }
   const steps: RecipeStep[] = [];
   for (const [index, raw] of value.entries()) {
     const at = `steps[${index + 1}]`;
-    if (!isMap(raw)) return { kind: 'wrong-type', field: at };
+    if (!isMap(raw)) {
+      return { kind: 'wrong-type', field: at };
+    }
     for (const key of ['title', 'baker'] as const) {
-      if (raw[key] === undefined || raw[key] === null) return { kind: 'missing-field', field: `${at}.${key}` };
-      if (!nonEmptyText(raw[key])) return { kind: 'wrong-type', field: `${at}.${key}` };
+      if (raw[key] === undefined || raw[key] === null) {
+        return { kind: 'missing-field', field: `${at}.${key}` };
+      }
+      if (!nonEmptyText(raw[key])) {
+        return { kind: 'wrong-type', field: `${at}.${key}` };
+      }
     }
     const skills = raw.skills ?? [];
-    if (!textList(skills)) return { kind: 'wrong-type', field: `${at}.skills` };
+    if (!textList(skills)) {
+      return { kind: 'wrong-type', field: `${at}.skills` };
+    }
     const instruction = raw.instruction ?? undefined;
-    if (instruction !== undefined && typeof instruction !== 'string') return { kind: 'wrong-type', field: `${at}.instruction` };
-    steps.push({ title: raw.title as string, baker: raw.baker as string, skills, ...(instruction === undefined ? {} : { instruction }) });
+    if (instruction !== undefined && typeof instruction !== 'string') {
+      return { kind: 'wrong-type', field: `${at}.instruction` };
+    }
+    steps.push({
+      title: raw.title as string,
+      baker: raw.baker as string,
+      skills,
+      ...(instruction === undefined ? {} : { instruction }),
+    });
   }
   return steps;
 }
@@ -77,7 +97,9 @@ function readSteps(value: unknown): RecipeStep[] | RecipeReason {
 // The Recipe in `file`, or why it is invalid. The first failure wins.
 function readRecipe(dir: string, file: string, bakers: BakerReport): Recipe | RecipeReason {
   const base = file.slice(0, -'.md'.length);
-  if (!isSlug(base)) return { kind: 'bad-file-name' };
+  if (!isSlug(base)) {
+    return { kind: 'bad-file-name' };
+  }
   let data: Record<string, unknown>;
   try {
     data = parseFrontmatterMap(readFileSync(join(dir, file), 'utf8'));
@@ -85,15 +107,27 @@ function readRecipe(dir: string, file: string, bakers: BakerReport): Recipe | Re
     return { kind: 'bad-yaml', parser: error instanceof InvalidTaskFileError ? error.reason : 'cannot be read' };
   }
   for (const field of ['name', 'description'] as const) {
-    if (data[field] === undefined || data[field] === null) return { kind: 'missing-field', field };
-    if (!nonEmptyText(data[field])) return { kind: 'wrong-type', field };
+    if (data[field] === undefined || data[field] === null) {
+      return { kind: 'missing-field', field };
+    }
+    if (!nonEmptyText(data[field])) {
+      return { kind: 'wrong-type', field };
+    }
   }
   const steps = readSteps(data.steps);
-  if (!Array.isArray(steps)) return steps;
+  if (!Array.isArray(steps)) {
+    return steps;
+  }
   const name = data.name as string;
-  if (name !== base) return { kind: 'name-differs', name };
+  if (name !== base) {
+    return { kind: 'name-differs', name };
+  }
   const known = new Set(bakers.bakers.map((baker) => baker.name));
-  for (const [index, step] of steps.entries()) if (!known.has(step.baker)) return { kind: 'baker-missing', step: index + 1, baker: step.baker };
+  for (const [index, step] of steps.entries()) {
+    if (!known.has(step.baker)) {
+      return { kind: 'baker-missing', step: index + 1, baker: step.baker };
+    }
+  }
   return { file, name, description: data.description as string, steps };
 }
 
@@ -112,9 +146,13 @@ export function readRecipes(env: Env, bakers: BakerReport = readBakers(env)): Re
     report.recipes.push(result);
     const seen = new Set<string>();
     for (const skill of result.steps.flatMap((step) => step.skills)) {
-      if (seen.has(skill)) continue;
+      if (seen.has(skill)) {
+        continue;
+      }
       seen.add(skill);
-      if (skillNotInstalled(skill, project, global)) report.notes.push({ recipe: result.name, skill });
+      if (skillNotInstalled(skill, project, global)) {
+        report.notes.push({ recipe: result.name, skill });
+      }
     }
   }
   return report;

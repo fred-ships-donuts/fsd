@@ -15,8 +15,12 @@
 import * as L from './fsd-lib.mjs';
 import { markGet } from './fsd-mark.mjs';
 import { replyPlan } from './fsd-reply.mjs';
-const C = await import('./fsd-contract.mjs'); const { loadTask, acceptanceOf } = await import('./fsd-task.mjs');
-const ENTREGA = (() => { const i = process.argv.indexOf('--entrega'); return i >= 0 ? process.argv[i + 1] : undefined; })();
+const C = await import('./fsd-contract.mjs');
+const { loadTask, acceptanceOf } = await import('./fsd-task.mjs');
+const ENTREGA = (() => {
+  const i = process.argv.indexOf('--entrega');
+  return i >= 0 ? process.argv[i + 1] : undefined;
+})();
 import { conflictFiles } from './fsd-conflict.mjs';
 import { existsSync, mkdirSync, rmdirSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -26,113 +30,290 @@ import { join } from 'node:path';
 // .git/fsd-npm-ci.lock contra dois fsd-pr ao mesmo tempo, com prazo) e confere de novo: sem retentativa.
 function commitlint() {
   const bin = join(L.REPO_DIR, 'node_modules', '.bin', 'commitlint');
-  if (existsSync(bin)) return bin;
+  if (existsSync(bin)) {
+    return bin;
+  }
   const pkg = join(L.REPO_DIR, 'package.json');
-  if (!existsSync(pkg)) L.die(`falta o commitlint e não há package.json em ${L.REPO_DIR} (FSD_REPO certo?)`, 2);
-  const lock = join(L.REPO_DIR, '.git', 'fsd-npm-ci.lock'), WAIT_MS = 10 * 60000, deadline = Date.now() + WAIT_MS;
+  if (!existsSync(pkg)) {
+    L.die(`falta o commitlint e não há package.json em ${L.REPO_DIR} (FSD_REPO certo?)`, 2);
+  }
+  const lock = join(L.REPO_DIR, '.git', 'fsd-npm-ci.lock'),
+    WAIT_MS = 10 * 60000,
+    deadline = Date.now() + WAIT_MS;
   for (;;) {
-    try { mkdirSync(lock); break; } catch (e) {
-      if (e.code !== 'EEXIST') L.die(`não consegui criar ${lock}: ${e.code}`, 3);
-      let age = 0; try { age = Date.now() - statSync(lock).mtimeMs; } catch { continue; }
-      if (age > WAIT_MS) { try { rmdirSync(lock); } catch (x) { L.die(`trava velha ${lock} não sai (${x.code}): apague à mão`, 3); } continue; }   // npm ci que morreu
-      if (Date.now() > deadline) L.die(`outro npm ci está rodando em ${L.REPO_DIR} há mais de 10 min; tente de novo`, 3);
+    try {
+      mkdirSync(lock);
+      break;
+    } catch (e) {
+      if (e.code !== 'EEXIST') {
+        L.die(`não consegui criar ${lock}: ${e.code}`, 3);
+      }
+      let age = 0;
+      try {
+        age = Date.now() - statSync(lock).mtimeMs;
+      } catch {
+        continue;
+      }
+      if (age > WAIT_MS) {
+        try {
+          rmdirSync(lock);
+        } catch (x) {
+          L.die(`trava velha ${lock} não sai (${x.code}): apague à mão`, 3);
+        }
+        continue;
+      } // npm ci que morreu
+      if (Date.now() > deadline) {
+        L.die(`outro npm ci está rodando em ${L.REPO_DIR} há mais de 10 min; tente de novo`, 3);
+      }
       spawnSync('sleep', ['5']);
     }
   }
   let r = null;
-  if (!existsSync(bin)) {                                                  // outro fsd-pr pode ter instalado enquanto esperávamos
+  if (!existsSync(bin)) {
+    // outro fsd-pr pode ter instalado enquanto esperávamos
     console.log(`falta o commitlint: rodando npm ci em ${L.REPO_DIR} (uma vez)…`);
-    r = spawnSync('npm', ['ci', '--no-audit', '--no-fund'], { cwd: L.REPO_DIR, encoding: 'utf8', timeout: WAIT_MS, killSignal: 'SIGKILL' });
+    r = spawnSync('npm', ['ci', '--no-audit', '--no-fund'], {
+      cwd: L.REPO_DIR,
+      encoding: 'utf8',
+      timeout: WAIT_MS,
+      killSignal: 'SIGKILL',
+    });
   }
-  try { rmdirSync(lock); } catch {}                                        // solta a trava antes de qualquer saída
-  if (r && (r.error || r.status !== 0)) L.die(`npm ci falhou em ${L.REPO_DIR}: ${L.firstLine(r.stderr || r.stdout || String(r.error?.code || r.signal))}`, 3);
-  if (!existsSync(bin)) L.die(`npm ci terminou mas o commitlint não veio: o package.json de ${L.REPO_DIR} não o tem (atualize a develop com git pull)`, 2);
+  try {
+    rmdirSync(lock);
+  } catch {} // solta a trava antes de qualquer saída
+  if (r && (r.error || r.status !== 0)) {
+    L.die(
+      `npm ci falhou em ${L.REPO_DIR}: ${L.firstLine(r.stderr || r.stdout || String(r.error?.code || r.signal))}`,
+      3,
+    );
+  }
+  if (!existsSync(bin)) {
+    L.die(
+      `npm ci terminou mas o commitlint não veio: o package.json de ${L.REPO_DIR} não o tem (atualize a develop com git pull)`,
+      2,
+    );
+  }
   return bin;
 }
 const a = process.argv.slice(2);
-const opt = (k) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
+const opt = (k) => {
+  const i = a.indexOf(k);
+  return i >= 0 ? a[i + 1] : undefined;
+};
 function line(p, who = L.meLogin()) {
-  if (p.state !== 'OPEN') return `#${p.number} ${p.state}${p.mergeCommit?.oid ? ' ' + p.mergeCommit.oid.slice(0, 7) : ''} | ${p.title.slice(0, 60)}`;
-  const s = L.reviewState(p); const cl = L.closes(p.body);
-  return `#${p.number} ${p.headRefName}→${p.baseRefName} ${s.author}${p.isDraft ? ' [draft]' : ''} | aprov ${s.approvers.length}${s.approvers.length ? ' (' + s.approvers.join(',') + ')' : ''}`
-    + (s.stale.length ? ` | antigas ${s.stale.join(',')}` : '') + (s.changes.length ? ` | mudanças ${s.changes.join(',')}` : '')
-    + ` | merge ${p.mergeable} | fecha ${cl.length ? cl.map((x) => '#' + x).join(',') : '-'} | head ${p.headRefOid.slice(0, 7)}`
-    + (who ? ` | você ${L.myStatus(p, who)}` : '');
+  if (p.state !== 'OPEN') {
+    return `#${p.number} ${p.state}${p.mergeCommit?.oid ? ' ' + p.mergeCommit.oid.slice(0, 7) : ''} | ${p.title.slice(0, 60)}`;
+  }
+  const s = L.reviewState(p);
+  const cl = L.closes(p.body);
+  return (
+    `#${p.number} ${p.headRefName}→${p.baseRefName} ${s.author}${p.isDraft ? ' [draft]' : ''} | aprov ${s.approvers.length}${s.approvers.length ? ' (' + s.approvers.join(',') + ')' : ''}` +
+    (s.stale.length ? ` | antigas ${s.stale.join(',')}` : '') +
+    (s.changes.length ? ` | mudanças ${s.changes.join(',')}` : '') +
+    ` | merge ${p.mergeable} | fecha ${cl.length ? cl.map((x) => '#' + x).join(',') : '-'} | head ${p.headRefOid.slice(0, 7)}` +
+    (who ? ` | você ${L.myStatus(p, who)}` : '')
+  );
 }
 const who = (x) => (x ? `fsd-${x.replace(/^fsd-/, '')}` : L.meLogin());
 const list = (ps, f) => console.log(ps.length ? ps.map(f).join('\n') : 'nada');
 
-if (!a.length) { const ps = L.openPrs(); console.log(ps.length ? ps.map((p) => line(p)).join('\n') : 'nenhum PR aberto'); }
-else if (a[0] === '--todo') list(L.todo(who(a[1])), (p) => `#${p.number} ${p.headRefOid.slice(0, 7)}`);
-else if (a[0] === '--mine') { const w = who(a[1]); list(L.openPrs().filter((p) => L.norm(p.author?.login) === w), (p) => line(p, w)); }
-else if (a[0] === '--ready') list(L.openPrs().filter((p) => L.readyIdle(p)), (p) => `#${p.number} ${L.reviewState(p).author}`);
-else if (a[0] === 'reply') {
-  if (!/^\d+$/.test(a[1] || '') || !a[2]) L.die('uso: fsd-pr reply <n> <arquivo|->', 2);
-  const p = L.pr(a[1]); const plan = replyPlan(p); if (!plan.ok) L.die(plan.error, 1);
+if (!a.length) {
+  const ps = L.openPrs();
+  console.log(ps.length ? ps.map((p) => line(p)).join('\n') : 'nenhum PR aberto');
+} else if (a[0] === '--todo') {
+  list(L.todo(who(a[1])), (p) => `#${p.number} ${p.headRefOid.slice(0, 7)}`);
+} else if (a[0] === '--mine') {
+  const w = who(a[1]);
+  list(
+    L.openPrs().filter((p) => L.norm(p.author?.login) === w),
+    (p) => line(p, w),
+  );
+} else if (a[0] === '--ready') {
+  list(
+    L.openPrs().filter((p) => L.readyIdle(p)),
+    (p) => `#${p.number} ${L.reviewState(p).author}`,
+  );
+} else if (a[0] === 'reply') {
+  if (!/^\d+$/.test(a[1] || '') || !a[2]) {
+    L.die('uso: fsd-pr reply <n> <arquivo|->', 2);
+  }
+  const p = L.pr(a[1]);
+  const plan = replyPlan(p);
+  if (!plan.ok) {
+    L.die(plan.error, 1);
+  }
   L.ghw(['pr', 'comment', String(p.number), '--body-file', '-'], { input: L.readArgFile(a[2]) });
   L.ghw(['pr', 'edit', String(p.number), ...plan.reviewers.flatMap((r) => ['--add-reviewer', r])]);
   const b = L.board(L.STAGE.review, L.closes(p.body));
-  console.log([`PR #${p.number} respondido; revisão pedida de novo a ${plan.reviewers.join(', ')}`, b, L.noticeSummary(L.notify(plan.reviewers.map(L.agentOf), `PR #${p.number}: resposta à sua revisão, sem commit novo: fsd-pr --todo.`, { wake: true }))].filter(Boolean).join(' | '));
-}
-else if (a[0] === 'open') {
-  const title = a[1] && !a[1].startsWith('-') ? a[1] : ''; const dir = opt('-C') || process.cwd(); const docs = a.includes('--docs');
-  if (!title && !a.includes('--reply') && !a.includes('--verified')) L.die('uso: fsd-pr open "<título>" (--verified <arquivo|-> | --docs) [--dev "<desvio>"] [--reply <arquivo|->] [-C <pasta>]', 2);
-  const verified = docs ? 'Documentation only; no behaviour change.' : a.includes('--verified') ? L.readArgFile(opt('--verified')).trim() : '';
+  console.log(
+    [
+      `PR #${p.number} respondido; revisão pedida de novo a ${plan.reviewers.join(', ')}`,
+      b,
+      L.noticeSummary(
+        L.notify(
+          plan.reviewers.map(L.agentOf),
+          `PR #${p.number}: resposta à sua revisão, sem commit novo: fsd-pr --todo.`,
+          { wake: true },
+        ),
+      ),
+    ]
+      .filter(Boolean)
+      .join(' | '),
+  );
+} else if (a[0] === 'open') {
+  const title = a[1] && !a[1].startsWith('-') ? a[1] : '';
+  const dir = opt('-C') || process.cwd();
+  const docs = a.includes('--docs');
+  if (!title && !a.includes('--reply') && !a.includes('--verified')) {
+    L.die(
+      'uso: fsd-pr open "<título>" (--verified <arquivo|-> | --docs) [--dev "<desvio>"] [--reply <arquivo|->] [-C <pasta>]',
+      2,
+    );
+  }
+  const verified = docs
+    ? 'Documentation only; no behaviour change.'
+    : a.includes('--verified')
+      ? L.readArgFile(opt('--verified')).trim()
+      : '';
   const git = (...x) => L.run('git', ['-C', dir, ...x]);
   const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
-  if (!new RegExp(`^(${L.BRANCH_TYPES.join('|')})/[a-z0-9]`).test(branch)) L.die(`branch "${branch}" fora do padrão <tipo>/<n>-<slug> ou <tipo>/<slug>, tipo em ${L.BRANCH_TYPES.join(', ')} (crie com fsd-dev start)`, 1);
-  const mark = markGet(branch, 'issue', { cwd: dir });   // ~/.fsd/marks.json na sessão nova (F2.2), senão a config do git
+  if (!new RegExp(`^(${L.BRANCH_TYPES.join('|')})/[a-z0-9]`).test(branch)) {
+    L.die(
+      `branch "${branch}" fora do padrão <tipo>/<n>-<slug> ou <tipo>/<slug>, tipo em ${L.BRANCH_TYPES.join(', ')} (crie com fsd-dev start)`,
+      1,
+    );
+  }
+  const mark = markGet(branch, 'issue', { cwd: dir }); // ~/.fsd/marks.json na sessão nova (F2.2), senão a config do git
   const issue = /^\d+$/.test(mark) ? Number(mark) : 0;
-  if (issue && L.issue(issue).state !== 'OPEN') L.die(`issue #${issue} da tarefa não está aberto`, 1);
-  if (opt('--verified') === '-' && opt('--reply') === '-') L.die('só um de --verified/--reply pode usar -', 2);
+  if (issue && L.issue(issue).state !== 'OPEN') {
+    L.die(`issue #${issue} da tarefa não está aberto`, 1);
+  }
+  if (opt('--verified') === '-' && opt('--reply') === '-') {
+    L.die('só um de --verified/--reply pode usar -', 2);
+  }
   git('fetch', '-q', 'origin', 'develop');
-  const log = git('log', '--format=- %s', 'origin/develop..HEAD'); if (!log) L.die('nenhum commit novo em relação à develop', 1);
-  const up = L.run('git', ['-C', dir, 'rev-parse', '--verify', '-q', `refs/remotes/origin/${branch}`], { allowFail: true }).ok ? `origin/${branch}` : 'origin/develop';
+  const log = git('log', '--format=- %s', 'origin/develop..HEAD');
+  if (!log) {
+    L.die('nenhum commit novo em relação à develop', 1);
+  }
+  const up = L.run('git', ['-C', dir, 'rev-parse', '--verify', '-q', `refs/remotes/origin/${branch}`], {
+    allowFail: true,
+  }).ok
+    ? `origin/${branch}`
+    : 'origin/develop';
   // Só os commits do próprio branch: os que vieram da develop num fsd-dev sync já estão nela (^origin/develop).
   const own = git('rev-list', '--no-merges', 'HEAD', `^${up}`, '^origin/develop').split('\n').filter(Boolean);
   const lint = own.length ? commitlint() : '';
   process.env.FSD_ISSUE = issue ? String(issue) : '';
-  const cfg = [join(dir, 'commitlint.config.mjs'), join(L.REPO_DIR, 'commitlint.config.mjs')].find((p) => existsSync(p));
-  const bad = own.map((c) => ({ c, r: L.run(lint, cfg ? ['--config', cfg] : [], { input: git('log', '-1', '--format=%B', c), cwd: dir, allowFail: true }) })).filter((x) => !x.r.ok);
-  if (bad.length) L.die(`commit fora da regra ${issue ? `(tarefa #${issue}: o cabeçalho termina com (#${issue}))` : '(sem tarefa)'}, ver commitlint.config.mjs:\n${bad.map(({ c, r }) => `  ${c.slice(0, 7)} ${git('log', '-1', '--format=%s', c)}\n${r.out.split('\n').filter((l) => /^\s*✖/.test(l) && !/found \d+ problems/.test(l)).map((l) => '    ' + l.trim()).join('\n')}`).join('\n')}\ncorrija a mensagem antes do push (último commit: git -C ${dir} commit --amend) e rode de novo.`, 1);
+  const cfg = [join(dir, 'commitlint.config.mjs'), join(L.REPO_DIR, 'commitlint.config.mjs')].find((p) =>
+    existsSync(p),
+  );
+  const bad = own
+    .map((c) => ({
+      c,
+      r: L.run(lint, cfg ? ['--config', cfg] : [], {
+        input: git('log', '-1', '--format=%B', c),
+        cwd: dir,
+        allowFail: true,
+      }),
+    }))
+    .filter((x) => !x.r.ok);
+  if (bad.length) {
+    L.die(
+      `commit fora da regra ${issue ? `(tarefa #${issue}: o cabeçalho termina com (#${issue}))` : '(sem tarefa)'}, ver commitlint.config.mjs:\n${bad
+        .map(
+          ({ c, r }) =>
+            `  ${c.slice(0, 7)} ${git('log', '-1', '--format=%s', c)}\n${r.out
+              .split('\n')
+              .filter((l) => /^\s*✖/.test(l) && !/found \d+ problems/.test(l))
+              .map((l) => '    ' + l.trim())
+              .join('\n')}`,
+        )
+        .join('\n')}\ncorrija a mensagem antes do push (último commit: git -C ${dir} commit --amend) e rode de novo.`,
+      1,
+    );
+  }
   // O último passo do desenvolvedor é o PR aberto sem conflito com a develop (#154): confere antes de enviar (merge-tree só lê).
-  const mt = L.run('git', ['-C', dir, 'merge-tree', '--write-tree', '--name-only', 'origin/develop', 'HEAD'], { allowFail: true });
+  const mt = L.run('git', ['-C', dir, 'merge-tree', '--write-tree', '--name-only', 'origin/develop', 'HEAD'], {
+    allowFail: true,
+  });
   if (!mt.ok) {
     const files = conflictFiles(mt.out);
-    if (!files.length) L.die(`não consegui conferir o conflito com a develop (o git merge-tree --write-tree exige git ≥ 2.38): ${L.firstLine(mt.out || mt.err || 'git merge-tree falhou')}`, 3);
-    L.die(`o branch tem conflito com a develop; nada foi enviado. Arquivos:\n${files.map((f) => '  ' + f).join('\n')}\nresolva: fsd-dev sync -C ${dir}, corrija, commite e rode fsd-pr open de novo.`, 1);
+    if (!files.length) {
+      L.die(
+        `não consegui conferir o conflito com a develop (o git merge-tree --write-tree exige git ≥ 2.38): ${L.firstLine(mt.out || mt.err || 'git merge-tree falhou')}`,
+        3,
+      );
+    }
+    L.die(
+      `o branch tem conflito com a develop; nada foi enviado. Arquivos:\n${files.map((f) => '  ' + f).join('\n')}\nresolva: fsd-dev sync -C ${dir}, corrija, commite e rode fsd-pr open de novo.`,
+      1,
+    );
   }
   // T3.7.3: na sessão nova o PR sai com o JSON do contrato entrega-codigo (--entrega), conferido com o card, o branch e o HEAD.
   // O número do PR o comando preenche depois de criar (sem ele no arquivo, a validação usa um provisório).
   let delivery = null;
   // Documento sem card (Kevin, Mel): não há entrega de card para cobrar; com --entrega (a correção de um PR sem card), confere.
   if (C.sessionRunner() && (issue || !docs || ENTREGA)) {
-    const n = loadTask(L.ME)?.acceptance ?? (issue ? acceptanceOf(L.issue(issue).body || '').length || undefined : undefined);
-    const r = C.requireDelivery({ kind: 'entrega-codigo', file: ENTREGA, acceptance: n, expect: { card: issue || null, role: L.ME || null, branch, head: git('rev-parse', 'HEAD') }, fill: { pr: 1 } });
-    if (!r.ok) L.die(`entrega inválida: nada foi enviado.\n${r.errors.map((e) => `- ${e}`).join('\n')}`, 1);
+    const n =
+      loadTask(L.ME)?.acceptance ?? (issue ? acceptanceOf(L.issue(issue).body || '').length || undefined : undefined);
+    const r = C.requireDelivery({
+      kind: 'entrega-codigo',
+      file: ENTREGA,
+      acceptance: n,
+      expect: { card: issue || null, role: L.ME || null, branch, head: git('rev-parse', 'HEAD') },
+      fill: { pr: 1 },
+    });
+    if (!r.ok) {
+      L.die(`entrega inválida: nada foi enviado.\n${r.errors.map((e) => `- ${e}`).join('\n')}`, 1);
+    }
     delivery = r.data;
   }
-  L.write('git', ['-C', dir, 'push', '-q', ...(process.env.FSD_RUNNER === 'session' ? [] : ['-u']), 'origin', branch]);   // -u grava na config, que é do root na sessão nova
+  L.write('git', ['-C', dir, 'push', '-q', ...(process.env.FSD_RUNNER === 'session' ? [] : ['-u']), 'origin', branch]); // -u grava na config, que é do root na sessão nova
   const sha = git('rev-parse', '--short', 'HEAD');
   const existing = L.ghJson(['pr', 'list', '--head', branch, '--state', 'open', '--json', 'number,url']);
   let num, out;
   if (existing.length) {
-    num = existing[0].number; out = `PR #${num} atualizado (${sha})`;
-    if (a.includes('--reply')) L.ghw(['pr', 'comment', String(num), '--body-file', '-'], { input: L.readArgFile(opt('--reply')) });
-    if (!docs && verified) L.ghw(['pr', 'comment', String(num), '--body-file', '-'], { input: `Re-verified on ${sha}:\n\n${verified}` });
+    num = existing[0].number;
+    out = `PR #${num} atualizado (${sha})`;
+    if (a.includes('--reply')) {
+      L.ghw(['pr', 'comment', String(num), '--body-file', '-'], { input: L.readArgFile(opt('--reply')) });
+    }
+    if (!docs && verified) {
+      L.ghw(['pr', 'comment', String(num), '--body-file', '-'], { input: `Re-verified on ${sha}:\n\n${verified}` });
+    }
   } else {
-    if (!title) L.die('PR novo precisa de título: fsd-pr open "<título>" …', 2);
-    if (!verified) L.die('PR novo precisa de --verified <arquivo|-> (ou --docs)', 2);
+    if (!title) {
+      L.die('PR novo precisa de título: fsd-pr open "<título>" …', 2);
+    }
+    if (!verified) {
+      L.die('PR novo precisa de --verified <arquivo|-> (ou --docs)', 2);
+    }
     const body = `${issue ? `Closes #${issue}\n\n` : ''}## What changed\n${log}\n\n## How I verified it\n${verified}\n\n## Deviations from the SPEC\n${opt('--dev') || 'None.'}\n`;
-    const url = L.ghw(['pr', 'create', '--base', 'develop', '--head', branch, '--title', title, '--body-file', '-'], { input: body });
-    num = Number(url.split('/').pop()); out = `PR #${num} ${url}`;
+    const url = L.ghw(['pr', 'create', '--base', 'develop', '--head', branch, '--title', title, '--body-file', '-'], {
+      input: body,
+    });
+    num = Number(url.split('/').pop());
+    out = `PR #${num} ${url}`;
   }
-  if (delivery) { delivery.pr = num || delivery.pr; out += ` | entrega ${C.saveDelivery(delivery).split('/').pop()}`; }
+  if (delivery) {
+    delivery.pr = num || delivery.pr;
+    out += ` | entrega ${C.saveDelivery(delivery).split('/').pop()}`;
+  }
   // Logo depois do push a API ainda pode responder com o commit antigo (e com a mudança pedida ou o conflito dele): vale o commit enviado.
-  const head = git('rev-parse', 'HEAD'), p = num ? L.pr(num) : null;   // em FSD_DRY o PR novo não existe
+  const head = git('rev-parse', 'HEAD'),
+    p = num ? L.pr(num) : null; // em FSD_DRY o PR novo não existe
   const b = p ? L.boardPr(p.headRefOid === head || L.DRY ? p : { ...p, headRefOid: head, mergeable: 'UNKNOWN' }) : '';
-  const n = L.noticeSummary(L.notify(L.REVIEWERS.includes(L.ME) ? [...L.REVIEWERS, 'kevin'] : L.REVIEWERS, `PR #${num}${issue ? ` (issue #${issue})` : ''} ${existing.length ? 'tem commit novo' : 'pronto para revisão'}: fsd-pr --todo.`));
+  const n = L.noticeSummary(
+    L.notify(
+      L.REVIEWERS.includes(L.ME) ? [...L.REVIEWERS, 'kevin'] : L.REVIEWERS,
+      `PR #${num}${issue ? ` (issue #${issue})` : ''} ${existing.length ? 'tem commit novo' : 'pronto para revisão'}: fsd-pr --todo.`,
+    ),
+  );
   console.log([out, b, n].filter(Boolean).join(' | '));
+} else if (/^\d+$/.test(a[0])) {
+  console.log(line(L.pr(a[0])));
+} else {
+  L.die('uso: fsd-pr [n] | --todo [agente] | --mine [agente] | --ready | reply <n> <arquivo|-> | open "<título>" …', 2);
 }
-else if (/^\d+$/.test(a[0])) console.log(line(L.pr(a[0])));
-else L.die('uso: fsd-pr [n] | --todo [agente] | --mine [agente] | --ready | reply <n> <arquivo|-> | open "<título>" …', 2);

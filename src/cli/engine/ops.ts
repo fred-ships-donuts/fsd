@@ -27,7 +27,9 @@ export const realOps: Ops = {
     try {
       renameSync(from, to);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EXDEV') throw error;
+      if ((error as NodeJS.ErrnoException).code !== 'EXDEV') {
+        throw error;
+      }
       cpSync(from, to, { recursive: true, verbatimSymlinks: true });
       rmSync(from, { recursive: true, force: true });
     }

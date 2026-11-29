@@ -1,4 +1,15 @@
-import { chmodSync, lstatSync, mkdirSync, readFileSync, readlinkSync, renameSync, rmdirSync, rmSync, writeFileSync, type Stats } from 'node:fs';
+import {
+  chmodSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readlinkSync,
+  renameSync,
+  rmdirSync,
+  rmSync,
+  writeFileSync,
+  type Stats,
+} from 'node:fs';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 
 // Small filesystem queries and the atomic writes (JSON and text) shared by the whole CLI.
@@ -22,7 +33,8 @@ export function pointsTo(link: string, target: string): boolean {
 }
 
 /** True when `link` is a symbolic link to `target`. */
-export const isLinkTo = (link: string, target: string): boolean => exists(link)?.isSymbolicLink() === true && pointsTo(link, target);
+export const isLinkTo = (link: string, target: string): boolean =>
+  exists(link)?.isSymbolicLink() === true && pointsTo(link, target);
 
 export const isInside = (root: string, path: string): boolean => path === root || path.startsWith(root + sep);
 
@@ -33,7 +45,9 @@ export function missingAncestors(path: string): string[] {
   while (!exists(current)) {
     missing.unshift(current);
     const parent = dirname(current);
-    if (parent === current) break;
+    if (parent === current) {
+      break;
+    }
     current = parent;
   }
   return missing;
@@ -42,7 +56,9 @@ export function missingAncestors(path: string): string[] {
 /** `path`, or its nearest ancestor that exists. */
 export function nearestExisting(path: string): string {
   let current = path;
-  while (!exists(current) && dirname(current) !== current) current = dirname(current);
+  while (!exists(current) && dirname(current) !== current) {
+    current = dirname(current);
+  }
   return current;
 }
 
@@ -56,7 +72,9 @@ export function readTextOrNull(file: string): string | null {
   try {
     return readFileSync(file, 'utf8');
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return null;
+    }
     throw error;
   }
 }
@@ -89,8 +107,12 @@ export function writeTextAtomic(file: string, content: string, options: WriteTex
     writeFileSync(temp, content);
     // The rename replaces the file, so the new one gets the old one's permissions.
     const mode = modeOf(file);
-    if (mode !== undefined) chmodSync(temp, mode);
-    if (options.expected !== undefined && readTextOrNull(file) !== options.expected) throw new FileChangedError(file);
+    if (mode !== undefined) {
+      chmodSync(temp, mode);
+    }
+    if (options.expected !== undefined && readTextOrNull(file) !== options.expected) {
+      throw new FileChangedError(file);
+    }
     renameSync(temp, file);
   } catch (error) {
     rmSync(temp, { force: true });
@@ -137,17 +159,25 @@ export interface UpdateTextResult {
  * and transforms again, up to `retries` more times, then throws FileChangedError. `transform` gets null when there is no
  * file, and may throw to refuse the change (nothing is written).
  */
-export function updateTextFile(file: string, transform: (current: string | null) => string, options: { retries?: number } = {}): UpdateTextResult {
+export function updateTextFile(
+  file: string,
+  transform: (current: string | null) => string,
+  options: { retries?: number } = {},
+): UpdateTextResult {
   const retries = options.retries ?? 1;
   for (let attempt = 0; ; attempt++) {
     const current = readTextOrNull(file);
     const next = transform(current);
-    if (next === current) return { changed: false, content: next };
+    if (next === current) {
+      return { changed: false, content: next };
+    }
     try {
       writeTextAtomic(file, next, { expected: current });
       return { changed: true, content: next };
     } catch (error) {
-      if (!(error instanceof FileChangedError) || attempt >= retries) throw error;
+      if (!(error instanceof FileChangedError) || attempt >= retries) {
+        throw error;
+      }
     }
   }
 }

@@ -1,0 +1,40 @@
+#!/usr/bin/env node
+// format [--check]   formata com o prettier (.prettierrc.json) todo o JS/TS versionado, com chaves em todo if, for e
+// while (prettier-plugin-curly); --check só confere e sai 1 se algo estiver fora do formato (é o que o CI roda:
+// npm run format:check).
+// Os executáveis de node sem extensão (team/bin/fsd-qa, team/setup/check-paths...) são escolhidos pelo shebang, não por uma
+// lista mantida à mão: script novo entra sozinho. O prettier não os acharia pela extensão, então vão com --parser babel.
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join, dirname, basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const args = process.argv.slice(2);
+if (args.some((a) => a !== '--check')) {
+  console.log('uso: format [--check]');
+  process.exit(2);
+}
+const mode = args.includes('--check') ? '--check' : '--write';
+const files = spawnSync('git', ['-C', ROOT, 'ls-files', '-z'], { encoding: 'utf8' }).stdout.split('\0').filter(Boolean);
+const byExt = files.filter((f) => /\.(m|c)?(j|t)sx?$/.test(f));
+const shebang = (f) => {
+  try {
+    return /^#!.*\bnode\b/.test(readFileSync(join(ROOT, f), 'utf8').split('\n', 1)[0]);
+  } catch {
+    return false;
+  }
+};
+const noExt = files.filter((f) => !basename(f).includes('.') && shebang(f));
+const prettier = join(ROOT, 'node_modules', '.bin', 'prettier');
+let code = 0;
+for (const [list, extra] of [
+  [byExt, []],
+  [noExt, ['--parser', 'babel']],
+]) {
+  if (!list.length) continue;
+  const r = spawnSync(prettier, [mode, '--log-level', 'warn', ...extra, ...list], { cwd: ROOT, stdio: 'inherit' });
+  if (r.status !== 0) code = r.status ?? 1;
+}
+if (code === 0) console.log(`format: ${byExt.length + noExt.length} arquivo(s) ${mode === '--check' ? 'no formato' : 'formatados'}`);
+process.exit(code);

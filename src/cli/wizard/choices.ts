@@ -17,10 +17,23 @@ export interface InstallChoices {
 
 /** The choices the wizard opens with: every skill marked, the preferences as saved. */
 export function initialChoices(config: Config, skills: string[]): InstallChoices {
-  return { scope: 'global', skills, lang: '', autoUpdate: config.autoUpdate, updateSkills: config.updateSkills, theme: config.theme, conflicts: {} };
+  return {
+    scope: 'global',
+    skills,
+    lang: '',
+    autoUpdate: config.autoUpdate,
+    updateSkills: config.updateSkills,
+    theme: config.theme,
+    conflicts: {},
+  };
 }
 
 /** initialChoices from the saved preferences and the whole catalog. */
-export const startingChoices = (): InstallChoices => initialChoices(readConfig(), listSkills().map((skill) => skill.name));
+export const startingChoices = (): InstallChoices =>
+  initialChoices(
+    readConfig(),
+    listSkills().map((skill) => skill.name),
+  );
 
-export const conflictChoiceOf = (choices: InstallChoices, name: string): ConflictChoice => choices.conflicts[name] ?? 'keep';
+export const conflictChoiceOf = (choices: InstallChoices, name: string): ConflictChoice =>
+  choices.conflicts[name] ?? 'keep';

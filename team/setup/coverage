@@ -12,65 +12,208 @@ import { spawnSync, execFileSync } from 'node:child_process';
 import { join, dirname, basename, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..'), argv = process.argv.slice(2), sep = argv.indexOf('--'), own = sep < 0 ? argv : argv.slice(0, sep), tests = sep < 0 ? [] : argv.slice(sep + 1);
-const mi = own.indexOf('--min'), min = mi < 0 ? [90, 90, 90] : own.slice(mi + 1, mi + 4).map(Number);
-if (min.length !== 3 || min.some((n) => !(n >= 0 && n <= 100)) || own.some((x, i) => !['--min', '--list'].includes(x) && !(mi >= 0 && i > mi && i <= mi + 3))) { console.log('uso: coverage [--min <linhas> <branches> <funções>] [--list] [-- <arquivos de teste…>]'); process.exit(2); }
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..'),
+  argv = process.argv.slice(2),
+  sep = argv.indexOf('--'),
+  own = sep < 0 ? argv : argv.slice(0, sep),
+  tests = sep < 0 ? [] : argv.slice(sep + 1);
+const mi = own.indexOf('--min'),
+  min = mi < 0 ? [90, 90, 90] : own.slice(mi + 1, mi + 4).map(Number);
+if (
+  min.length !== 3 ||
+  min.some((n) => !(n >= 0 && n <= 100)) ||
+  own.some((x, i) => !['--min', '--list'].includes(x) && !(mi >= 0 && i > mi && i <= mi + 3))
+) {
+  console.log('uso: coverage [--min <linhas> <branches> <funções>] [--list] [-- <arquivos de teste…>]');
+  process.exit(2);
+}
 
 // Os arquivos de team/ que são JavaScript: módulos e executáveis com shebang do node. Testes ficam de fora.
 export const isNode = (f, text) => /\.mjs$/.test(f) || /^#!.*\bnode\b/.test(text.split('\n')[0]);
 const files = new Map();
-for (const f of execFileSync('git', ['-C', ROOT, 'ls-files', 'team'], { encoding: 'utf8' }).split('\n').filter(Boolean)) {
-  if (/\.test\.mjs$/.test(f) || /^team\/(docs|contracts|evals)\//.test(f) || !existsSync(join(ROOT, f)) || !statSync(join(ROOT, f)).isFile()) continue;
-  const text = readFileSync(join(ROOT, f), 'utf8'); if (isNode(f, text)) files.set(f, { text, hit: null, branches: new Map(), functions: new Map() });
+for (const f of execFileSync('git', ['-C', ROOT, 'ls-files', 'team'], { encoding: 'utf8' })
+  .split('\n')
+  .filter(Boolean)) {
+  if (
+    /\.test\.mjs$/.test(f) ||
+    /^team\/(docs|contracts|evals)\//.test(f) ||
+    !existsSync(join(ROOT, f)) ||
+    !statSync(join(ROOT, f)).isFile()
+  ) {
+    continue;
+  }
+  const text = readFileSync(join(ROOT, f), 'utf8');
+  if (isNode(f, text)) {
+    files.set(f, { text, hit: null, branches: new Map(), functions: new Map() });
+  }
 }
-const byName = new Map(); for (const f of files.keys()) byName.set(basename(f), [...(byName.get(basename(f)) || []), f]);
+const byName = new Map();
+for (const f of files.keys()) {
+  byName.set(basename(f), [...(byName.get(basename(f)) || []), f]);
+}
 // O arquivo de team/ de que este script é o próprio ou uma cópia igual.
 function owner(url, size) {
-  let p; try { p = fileURLToPath(url); } catch { return null; }
-  const rel = relative(ROOT, p); if (files.has(rel)) return rel;
+  let p;
+  try {
+    p = fileURLToPath(url);
+  } catch {
+    return null;
+  }
+  const rel = relative(ROOT, p);
+  if (files.has(rel)) {
+    return rel;
+  }
   for (const f of byName.get(basename(p)) || []) {
-    const { text } = files.get(f); if (!p.endsWith('/' + f.replace(/^team\//, '')) && !p.endsWith('/' + f)) { if (!/\/(bin|setup|scripts)\//.test(p)) continue; }
-    let same = null; try { same = readFileSync(p, 'utf8') === text; } catch {}
-    if (same === true || (same === null && size === text.length)) return f;
+    const { text } = files.get(f);
+    if (!p.endsWith('/' + f.replace(/^team\//, '')) && !p.endsWith('/' + f)) {
+      if (!/\/(bin|setup|scripts)\//.test(p)) {
+        continue;
+      }
+    }
+    let same = null;
+    try {
+      same = readFileSync(p, 'utf8') === text;
+    } catch {}
+    if (same === true || (same === null && size === text.length)) {
+      return f;
+    }
   }
   return null;
 }
 function add(script) {
-  const size = Math.max(0, ...script.functions.flatMap((f) => f.ranges.map((r) => r.endOffset))); const f = owner(script.url, size); if (!f) return;
-  const e = files.get(f), n = e.text.length, hit = new Uint8Array(n).fill(0);
+  const size = Math.max(0, ...script.functions.flatMap((f) => f.ranges.map((r) => r.endOffset)));
+  const f = owner(script.url, size);
+  if (!f) {
+    return;
+  }
+  const e = files.get(f),
+    n = e.text.length,
+    hit = new Uint8Array(n).fill(0);
   // Do trecho maior para o menor: o de dentro corrige o de fora.
-  const ranges = script.functions.flatMap((x) => x.ranges).sort((a, b) => (b.endOffset - b.startOffset) - (a.endOffset - a.startOffset) || a.startOffset - b.startOffset);
-  for (const r of ranges) hit.fill(r.count > 0 ? 1 : 0, r.startOffset, Math.min(n, r.endOffset));
-  if (!e.hit) e.hit = new Uint8Array(n); for (let i = 0; i < n; i++) if (hit[i]) e.hit[i] = 1;
+  const ranges = script.functions
+    .flatMap((x) => x.ranges)
+    .sort((a, b) => b.endOffset - b.startOffset - (a.endOffset - a.startOffset) || a.startOffset - b.startOffset);
+  for (const r of ranges) {
+    hit.fill(r.count > 0 ? 1 : 0, r.startOffset, Math.min(n, r.endOffset));
+  }
+  if (!e.hit) {
+    e.hit = new Uint8Array(n);
+  }
+  for (let i = 0; i < n; i++) {
+    if (hit[i]) {
+      e.hit[i] = 1;
+    }
+  }
   for (const x of script.functions) {
-    const [top, ...blocks] = x.ranges; const key = `${top.startOffset}:${top.endOffset}`;
-    if (top.startOffset > 0 || top.endOffset < n - 1) e.functions.set(key, (e.functions.get(key) || 0) + top.count);
-    if (x.isBlockCoverage) for (const b of blocks) e.branches.set(`${b.startOffset}:${b.endOffset}`, b.startOffset);
+    const [top, ...blocks] = x.ranges;
+    const key = `${top.startOffset}:${top.endOffset}`;
+    if (top.startOffset > 0 || top.endOffset < n - 1) {
+      e.functions.set(key, (e.functions.get(key) || 0) + top.count);
+    }
+    if (x.isBlockCoverage) {
+      for (const b of blocks) {
+        e.branches.set(`${b.startOffset}:${b.endOffset}`, b.startOffset);
+      }
+    }
   }
 }
 const dir = mkdtempSync(join(tmpdir(), 'cov-'));
-const run = spawnSync(process.execPath, ['--import', './team/setup/test-env.mjs', '--import', 'tsx', '--test', ...(tests.length ? tests : ['team/bin/*.test.mjs', 'team/setup/*.test.mjs', 'team/agents/*/claude/skills/*/scripts/*.test.mjs'])], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 30, env: { ...process.env, NODE_V8_COVERAGE: dir, NODE_TEST_CONTEXT: undefined } });   // dentro de um teste, o node --test viraria filho e não rodaria nada
-for (const f of readdirSync(dir)) { let j; try { j = JSON.parse(readFileSync(join(dir, f), 'utf8')); } catch { continue; } for (const s of j.result || []) if (s.url.startsWith('file:')) add(s); }
+const run = spawnSync(
+  process.execPath,
+  [
+    '--import',
+    './team/setup/test-env.mjs',
+    '--import',
+    'tsx',
+    '--test',
+    ...(tests.length
+      ? tests
+      : ['team/bin/*.test.mjs', 'team/setup/*.test.mjs', 'team/agents/*/claude/skills/*/scripts/*.test.mjs']),
+  ],
+  {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 1 << 30,
+    env: { ...process.env, NODE_V8_COVERAGE: dir, NODE_TEST_CONTEXT: undefined },
+  },
+); // dentro de um teste, o node --test viraria filho e não rodaria nada
+for (const f of readdirSync(dir)) {
+  let j;
+  try {
+    j = JSON.parse(readFileSync(join(dir, f), 'utf8'));
+  } catch {
+    continue;
+  }
+  for (const s of j.result || []) {
+    if (s.url.startsWith('file:')) {
+      add(s);
+    }
+  }
+}
 rmSync(dir, { recursive: true, force: true });
 
 // Linha conta se tem código (não vazia, não só comentário ou fechamento) e algum caractere dela foi executado.
-const pct = (a, b) => (b ? (100 * a) / b : 100), rows = []; let T = [0, 0, 0, 0, 0, 0];
+const pct = (a, b) => (b ? (100 * a) / b : 100),
+  rows = [];
+let T = [0, 0, 0, 0, 0, 0];
 for (const [f, e] of [...files].sort()) {
-  let at = 0, lines = 0, covered = 0; const miss = [];
+  let at = 0,
+    lines = 0,
+    covered = 0;
+  const miss = [];
   e.text.split('\n').forEach((l, i) => {
-    const s = l.trim(), from = at + (l.length - l.trimStart().length), to = at + l.trimEnd().length; at += l.length + 1;
-    if (!s || s.startsWith('//') || s.startsWith('#!') || /^[\])};,]+$/.test(s)) return;
-    lines++; let ok = false; if (e.hit) for (let k = from; k < to; k++) if (e.hit[k]) { ok = true; break; }
-    if (ok) covered++; else miss.push(i + 1);
+    const s = l.trim(),
+      from = at + (l.length - l.trimStart().length),
+      to = at + l.trimEnd().length;
+    at += l.length + 1;
+    if (!s || s.startsWith('//') || s.startsWith('#!') || /^[\])};,]+$/.test(s)) {
+      return;
+    }
+    lines++;
+    let ok = false;
+    if (e.hit) {
+      for (let k = from; k < to; k++) {
+        if (e.hit[k]) {
+          ok = true;
+          break;
+        }
+      }
+    }
+    if (ok) {
+      covered++;
+    } else {
+      miss.push(i + 1);
+    }
   });
-  const br = [...e.branches.values()], bc = br.filter((o) => e.hit?.[o]).length, fn = [...e.functions.values()], fc = fn.filter((c) => c > 0).length;
+  const br = [...e.branches.values()],
+    bc = br.filter((o) => e.hit?.[o]).length,
+    fn = [...e.functions.values()],
+    fc = fn.filter((c) => c > 0).length;
   // Nunca carregado: cada linha, e uma função e um branch que não rodaram, para o 0% pesar.
-  const b = e.hit ? [bc, br.length] : [0, 1], fu = e.hit ? [fc, fn.length] : [0, 1];
-  rows.push({ f, l: pct(covered, lines), b: pct(...b), fn: pct(...fu), miss, loaded: !!e.hit }); T = T.map((x, i) => x + [covered, lines, ...b, ...fu][i]);
+  const b = e.hit ? [bc, br.length] : [0, 1],
+    fu = e.hit ? [fc, fn.length] : [0, 1];
+  rows.push({ f, l: pct(covered, lines), b: pct(...b), fn: pct(...fu), miss, loaded: !!e.hit });
+  T = T.map((x, i) => x + [covered, lines, ...b, ...fu][i]);
 }
-const show = (x) => x.toFixed(1).padStart(6), below = (r) => r.l < min[0] || r.b < min[1] || r.fn < min[2];
-for (const r of rows.filter((x) => own.includes('--list') || below(x))) console.log(`${show(r.l)} ${show(r.b)} ${show(r.fn)}  ${r.f}${r.loaded ? '' : '  (nenhum teste carrega)'}${r.miss.length ? `  linhas ${r.miss.slice(0, 12).join(',')}${r.miss.length > 12 ? '…' : ''}` : ''}`);
+const show = (x) => x.toFixed(1).padStart(6),
+  below = (r) => r.l < min[0] || r.b < min[1] || r.fn < min[2];
+for (const r of rows.filter((x) => own.includes('--list') || below(x))) {
+  console.log(
+    `${show(r.l)} ${show(r.b)} ${show(r.fn)}  ${r.f}${r.loaded ? '' : '  (nenhum teste carrega)'}${r.miss.length ? `  linhas ${r.miss.slice(0, 12).join(',')}${r.miss.length > 12 ? '…' : ''}` : ''}`,
+  );
+}
 const total = [pct(T[0], T[1]), pct(T[2], T[3]), pct(T[4], T[5])];
-console.log(`total team/: ${show(total[0])} linhas · ${show(total[1])} branches · ${show(total[2])} funções (piso ${min.join(' · ')}); ${rows.length} arquivos, ${rows.filter(below).length} abaixo`);
-if (run.status !== 0) { console.log((run.stdout || '').split('\n').filter((l) => /^(✖|ℹ (pass|fail))/.test(l)).join('\n') || run.stderr); console.log('testes falharam'); process.exit(1); }
+console.log(
+  `total team/: ${show(total[0])} linhas · ${show(total[1])} branches · ${show(total[2])} funções (piso ${min.join(' · ')}); ${rows.length} arquivos, ${rows.filter(below).length} abaixo`,
+);
+if (run.status !== 0) {
+  console.log(
+    (run.stdout || '')
+      .split('\n')
+      .filter((l) => /^(✖|ℹ (pass|fail))/.test(l))
+      .join('\n') || run.stderr,
+  );
+  console.log('testes falharam');
+  process.exit(1);
+}
 process.exit(total.some((x, i) => x < min[i]) ? 1 : 0);

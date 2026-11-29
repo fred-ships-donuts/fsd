@@ -19,7 +19,12 @@ export function tempEnv(): TempEnv {
   const env: Env = { home: join(base, 'home'), cwd: join(base, 'proj') };
   mkdirSync(env.home);
   mkdirSync(env.cwd);
-  return { base, env, cache: scopePaths('project', env).cache, cleanup: () => rmSync(base, { recursive: true, force: true }) };
+  return {
+    base,
+    env,
+    cache: scopePaths('project', env).cache,
+    cleanup: () => rmSync(base, { recursive: true, force: true }),
+  };
 }
 
 /** Real operations, except that the n-th call (1-based, any operation) throws `boom`; `n` of 0 never fails. */
@@ -28,7 +33,9 @@ export function failingOps(n: number): Ops {
   const ops = {} as Record<string, unknown>;
   for (const [name, op] of Object.entries(realOps)) {
     ops[name] = (...args: unknown[]) => {
-      if (++calls === n) throw new Error('boom');
+      if (++calls === n) {
+        throw new Error('boom');
+      }
       return (op as (...a: unknown[]) => unknown)(...args);
     };
   }
@@ -37,13 +44,29 @@ export function failingOps(n: number): Ops {
 
 /** Real operations, except that the named one always throws `boom`. */
 export function opsFailing(name: keyof Ops): Ops {
-  return { ...realOps, [name]: () => { throw new Error('boom'); } };
+  return {
+    ...realOps,
+    [name]: () => {
+      throw new Error('boom');
+    },
+  };
 }
 
 export const DEAD_PID = 2999999;
 
 export function journalOf(runDir: string, actions: Action[], extra: Partial<Journal> = {}): Journal {
-  return { schema: JOURNAL_SCHEMA, id: 'x', pid: DEAD_PID, startedAt: '2026-01-01T00:00:00.000Z', scope: 'project', runAncestors: [], cacheCreated: false, actions, committed: false, ...extra };
+  return {
+    schema: JOURNAL_SCHEMA,
+    id: 'x',
+    pid: DEAD_PID,
+    startedAt: '2026-01-01T00:00:00.000Z',
+    scope: 'project',
+    runAncestors: [],
+    cacheCreated: false,
+    actions,
+    committed: false,
+    ...extra,
+  };
 }
 
 /** Creates `<cache>/run-<pid>-<name>` holding `journal` (any JSON), and returns its path. */

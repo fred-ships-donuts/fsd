@@ -43,8 +43,12 @@ interface Frontmatter {
 
 function splitFrontmatter(text: string): Frontmatter {
   const match = FRONTMATTER.exec(text);
-  if (!match && EMPTY_FRONTMATTER.test(text)) throw new InvalidTaskFileError('frontmatter is not a map');
-  if (!match) throw new InvalidTaskFileError('no frontmatter between --- lines');
+  if (!match && EMPTY_FRONTMATTER.test(text)) {
+    throw new InvalidTaskFileError('frontmatter is not a map');
+  }
+  if (!match) {
+    throw new InvalidTaskFileError('no frontmatter between --- lines');
+  }
   const [whole, head = '', yaml = '', close = ''] = match;
   return { head, yaml, close, body: text.slice(whole.length) };
 }
@@ -55,8 +59,12 @@ function splitFrontmatter(text: string): Frontmatter {
 function parseMap(text: string, what: string): Document.Parsed {
   const doc = parseDocument(text);
   const error = doc.errors[0];
-  if (error) throw new InvalidTaskFileError(`${what} is not valid YAML (${error.message.split('\n')[0]?.replace(/:$/, '')})`);
-  if (!isMap(doc.contents)) throw new InvalidTaskFileError(`${what} is not a map`);
+  if (error) {
+    throw new InvalidTaskFileError(`${what} is not valid YAML (${error.message.split('\n')[0]?.replace(/:$/, '')})`);
+  }
+  if (!isMap(doc.contents)) {
+    throw new InvalidTaskFileError(`${what} is not a map`);
+  }
   return doc;
 }
 
@@ -64,26 +72,39 @@ function parseMap(text: string, what: string): Document.Parsed {
 function readText(doc: Document, key: string, required: boolean, loose = false): string | undefined {
   const node = doc.get(key, true);
   if (node === undefined || (isScalar(node) && node.value === null)) {
-    if (required) throw new InvalidTaskFileError(`${key} is missing`);
+    if (required) {
+      throw new InvalidTaskFileError(`${key} is missing`);
+    }
     return undefined;
   }
-  if (loose && isScalar(node) && (typeof node.value === 'number' || typeof node.value === 'boolean')) return String(node.value);
-  if (!isScalar(node) || typeof node.value !== 'string') throw new InvalidTaskFileError(`${key} is not text`);
-  if (required && node.value.trim() === '') throw new InvalidTaskFileError(`${key} is empty`);
+  if (loose && isScalar(node) && (typeof node.value === 'number' || typeof node.value === 'boolean')) {
+    return String(node.value);
+  }
+  if (!isScalar(node) || typeof node.value !== 'string') {
+    throw new InvalidTaskFileError(`${key} is not text`);
+  }
+  if (required && node.value.trim() === '') {
+    throw new InvalidTaskFileError(`${key} is empty`);
+  }
   return node.value;
 }
 
 function readStatus<S extends string>(doc: Document, allowed: readonly S[]): S {
   const value = readText(doc, 'status', true) as string;
-  if (!(allowed as readonly string[]).includes(value)) throw new InvalidTaskFileError(`status ${value} is unknown (expected ${allowed.join(', ')})`);
+  if (!(allowed as readonly string[]).includes(value)) {
+    throw new InvalidTaskFileError(`status ${value} is unknown (expected ${allowed.join(', ')})`);
+  }
   return value as S;
 }
 
 // Changes a value in place when it is a scalar, so a comment on the same line (`status: pending # note`) stays.
 function setText(doc: Document, key: string, value: string): void {
   const node = doc.get(key, true);
-  if (isScalar(node)) node.value = value;
-  else doc.set(key, value);
+  if (isScalar(node)) {
+    node.value = value;
+  } else {
+    doc.set(key, value);
+  }
 }
 
 /** The frontmatter of a Markdown file as a plain object (for files that are not task files, such as a Baker). */
@@ -108,7 +129,9 @@ export function parsePlan(text: string): PlanFields {
 export function setPlanStatus(text: string, status: TaskStatus, now: Date): string {
   const parts = splitFrontmatter(text);
   const doc = parseMap(parts.yaml, 'frontmatter');
-  if (readStatus(doc, TASK_STATUSES) === status) return text;
+  if (readStatus(doc, TASK_STATUSES) === status) {
+    return text;
+  }
   setText(doc, 'status', status);
   setText(doc, 'updatedAt', now.toISOString());
   const yaml = doc.toString(TO_STRING).replace(/\n$/, '');
@@ -147,13 +170,19 @@ export const stepFileName = (n: number, slug: string): string => `${stepLabel(n)
 export function parseStep(text: string): StepFields {
   const doc = parseMap(text, 'step');
   const description = readText(doc, 'description', false);
-  return { title: readText(doc, 'title', true, true) as string, status: readStatus(doc, STEP_STATUSES), ...(description !== undefined ? { description } : {}) };
+  return {
+    title: readText(doc, 'title', true, true) as string,
+    status: readStatus(doc, STEP_STATUSES),
+    ...(description !== undefined ? { description } : {}),
+  };
 }
 
 /** The step with a new status and `updatedAt`, keeping its other fields and comments. The same text when nothing changes. */
 export function setStepStatus(text: string, status: StepStatus, now: Date): string {
   const doc = parseMap(text, 'step');
-  if (readStatus(doc, STEP_STATUSES) === status) return text;
+  if (readStatus(doc, STEP_STATUSES) === status) {
+    return text;
+  }
   setText(doc, 'status', status);
   setText(doc, 'updatedAt', now.toISOString());
   // yaml reads a BOM but does not write it back.
@@ -165,7 +194,9 @@ export function newStep(title: string, description: string | undefined, now: Dat
   const doc = new Document({ title, status: 'pending' satisfies StepStatus });
   if (description !== undefined) {
     const node = doc.createNode(description);
-    if (description.includes('\n')) node.type = Scalar.BLOCK_LITERAL;
+    if (description.includes('\n')) {
+      node.type = Scalar.BLOCK_LITERAL;
+    }
     doc.set('description', node);
   }
   doc.set('updatedAt', now.toISOString());

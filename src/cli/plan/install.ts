@@ -6,7 +6,15 @@ import { planGitignore } from '../core/gitignore.js';
 import { readRegistry, skillState } from '../core/registry.js';
 import { realEnv, type Env, type Scope } from '../core/scope.js';
 import { isValidVersion } from '../core/semver.js';
-import { addItem, emptyPlan, snapshotOf, type ActionResult, type ConflictChoice, type Plan, type PlanExtras } from './types.js';
+import {
+  addItem,
+  emptyPlan,
+  snapshotOf,
+  type ActionResult,
+  type ConflictChoice,
+  type Plan,
+  type PlanExtras,
+} from './types.js';
 
 export interface InstallRequest {
   name: string;
@@ -20,14 +28,22 @@ export interface InstallRequest {
 const NOT_OURS = 'folder exists and is not managed by fsd';
 
 // Install and upgrade rules (SPEC 6.2). Reads the disk and decides; changes nothing.
-export function planInstall(scope: Scope, requests: InstallRequest[], env: Env = realEnv(), extras: PlanExtras = {}): Plan {
+export function planInstall(
+  scope: Scope,
+  requests: InstallRequest[],
+  env: Env = realEnv(),
+  extras: PlanExtras = {},
+): Plan {
   const plan = emptyPlan(scope, env, extras);
   const registry = readRegistry(scope, env);
   // The project `.gitignore` gets the lines of SPEC 4.2 with the base structure; the global scope never touches one.
   if (scope === 'project' && extras.ensureBase) {
     const change = planGitignore(env.cwd);
-    if (change && 'error' in change) plan.errors.push(change.error);
-    else if (change) plan.textFiles = [{ path: change.path, content: change.content, expected: change.expected }];
+    if (change && 'error' in change) {
+      plan.errors.push(change.error);
+    } else if (change) {
+      plan.textFiles = [{ path: change.path, content: change.content, expected: change.expected }];
+    }
   }
 
   for (const request of requests) {
@@ -48,7 +64,12 @@ export function planInstall(scope: Scope, requests: InstallRequest[], env: Env =
     const conflicts = conflictPaths(scope, skill.name, destination, env);
     const choice = request.onConflict ?? 'keep';
     const unlinkedByChoice = entry?.linked === false;
-    const result = (action: ActionResult['action'], lang: string, note?: string, conflict?: string[]): ActionResult => ({
+    const result = (
+      action: ActionResult['action'],
+      lang: string,
+      note?: string,
+      conflict?: string[],
+    ): ActionResult => ({
       name: skill.name,
       action,
       version,
@@ -58,21 +79,30 @@ export function planInstall(scope: Scope, requests: InstallRequest[], env: Env =
       ...(conflict ? { conflict } : {}),
     });
     const base = { name: skill.name, expectConflicts: conflicts, entrySnapshot: snapshotOf(entry) };
-    const skip = (lang: string, note: string, conflict?: string[]) => plan.results.push(result('skip', lang, note, conflict));
+    const skip = (lang: string, note: string, conflict?: string[]) =>
+      plan.results.push(result('skip', lang, note, conflict));
 
     if (state === 'up to date') {
       // Installed and current: at most the link needs work.
-      const relink = (note: string, replaceLink: boolean) => addItem(plan, { kind: 'link', ...base, destination, replaceLink, result: result('link', entry!.lang, note) });
-      if (isLinkTo(link, destination)) skip(entry!.lang, 'up to date');
-      else if (unlinkedByChoice && choice !== 'replace') skip(entry!.lang, 'up to date');
-      else if (!exists(link)) relink('link restored', false);
-      else if (choice === 'replace') relink('replaced the original', true);
-      else skip(entry!.lang, 'up to date', conflicts);
+      const relink = (note: string, replaceLink: boolean) =>
+        addItem(plan, { kind: 'link', ...base, destination, replaceLink, result: result('link', entry!.lang, note) });
+      if (isLinkTo(link, destination)) {
+        skip(entry!.lang, 'up to date');
+      } else if (unlinkedByChoice && choice !== 'replace') {
+        skip(entry!.lang, 'up to date');
+      } else if (!exists(link)) {
+        relink('link restored', false);
+      } else if (choice === 'replace') {
+        relink('replaced the original', true);
+      } else {
+        skip(entry!.lang, 'up to date', conflicts);
+      }
       continue;
     }
 
     // A skill the user chose to keep unlinked is updated without touching the link.
-    const keepUnlinked = unlinkedByChoice && choice === 'keep' && conflicts.length > 0 && conflicts.every((path) => path === link);
+    const keepUnlinked =
+      unlinkedByChoice && choice === 'keep' && conflicts.length > 0 && conflicts.every((path) => path === link);
     if (conflicts.length > 0 && choice === 'keep' && !keepUnlinked) {
       skip(request.lang ?? '', NOT_OURS, conflicts);
       continue;
@@ -83,14 +113,26 @@ export function planInstall(scope: Scope, requests: InstallRequest[], env: Env =
     }
 
     const variants = skill.variants;
-    const variant = request.lang ? variants.find((candidate) => candidate.lang === request.lang) : variants.length === 1 ? variants[0] : undefined;
+    const variant = request.lang
+      ? variants.find((candidate) => candidate.lang === request.lang)
+      : variants.length === 1
+        ? variants[0]
+        : undefined;
     if (!variant) {
-      plan.errors.push(`skill ${skill.name}: language '${request.lang ?? ''}' not available (${variants.map((v) => v.lang).join(', ')})`);
+      plan.errors.push(
+        `skill ${skill.name}: language '${request.lang ?? ''}' not available (${variants.map((v) => v.lang).join(', ')})`,
+      );
       continue;
     }
 
     const unlinked = keepUnlinked || (conflicts.length > 0 && choice === 'unlinked');
-    const note = keepUnlinked ? undefined : unlinked ? 'original kept, not linked' : conflicts.length > 0 ? 'replaced the original' : undefined;
+    const note = keepUnlinked
+      ? undefined
+      : unlinked
+        ? 'original kept, not linked'
+        : conflicts.length > 0
+          ? 'replaced the original'
+          : undefined;
     addItem(plan, {
       kind: 'install',
       ...base,

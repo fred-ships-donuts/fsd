@@ -16,21 +16,37 @@ export const EOD_PROMPT = [
   '3. Commit e push de tudo o que estiver no disco (git add, git commit, git push ou fsd-pr open). Nada pode ficar só no disco.',
   'Não comece trabalho novo. A próxima tarefa abre uma sessão nova, que lê a sua passagem.',
 ].join('\n');
-export const NEW_DAY_NOTE = '[fsd] Sessão nova (a conversa anterior fechou): leia o handoff do ai-memory, se houver, e o estado do PR e dos seus worktrees antes de seguir o cartão.';
+export const NEW_DAY_NOTE =
+  '[fsd] Sessão nova (a conversa anterior fechou): leia o handoff do ai-memory, se houver, e o estado do PR e dos seus worktrees antes de seguir o cartão.';
 
 const git = (cwd, ...a) => spawnSync('git', ['-C', cwd, ...a], { encoding: 'utf8' });
 export function unsaved(role, { repo }) {
   const out = [];
-  const wt = git(repo, 'worktree', 'list', '--porcelain').stdout.split('\n\n').map((b) => ({ path: /^worktree (.+)$/m.exec(b)?.[1], branch: /^branch refs\/heads\/(.+)$/m.exec(b)?.[1] })).filter((w) => w.path && w.branch);
+  const wt = git(repo, 'worktree', 'list', '--porcelain')
+    .stdout.split('\n\n')
+    .map((b) => ({ path: /^worktree (.+)$/m.exec(b)?.[1], branch: /^branch refs\/heads\/(.+)$/m.exec(b)?.[1] }))
+    .filter((w) => w.path && w.branch);
   for (const w of wt) {
     // Dono: na sessão nova (F2.2) o worktree está na home do papel; fora dela, a marca branch.<b>.fsd-agent.
-    const owner = w.path.startsWith(`${process.env.FSD_ROLE_HOME_PREFIX || '/home/fsd-'}${role}/`) ? role : markGet(w.branch, 'agent', { cwd: repo });
-    if (owner !== role) continue;
-    if (spawnSync('test', ['-r', w.path]).status !== 0) { out.push({ path: w.path, branch: w.branch, dirty: null, ahead: null, unreadable: true }); continue; }   // sem acesso: não dá para dizer que está limpo
+    const owner = w.path.startsWith(`${process.env.FSD_ROLE_HOME_PREFIX || '/home/fsd-'}${role}/`)
+      ? role
+      : markGet(w.branch, 'agent', { cwd: repo });
+    if (owner !== role) {
+      continue;
+    }
+    if (spawnSync('test', ['-r', w.path]).status !== 0) {
+      out.push({ path: w.path, branch: w.branch, dirty: null, ahead: null, unreadable: true });
+      continue;
+    } // sem acesso: não dá para dizer que está limpo
     const dirty = git(w.path, 'status', '--porcelain').stdout.trim().split('\n').filter(Boolean).length;
     const up = git(w.path, 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}');
-    const ahead = up.status === 0 ? Number(git(w.path, 'rev-list', '--count', '@{u}..HEAD').stdout.trim() || 0) : Number(git(w.path, 'rev-list', '--count', 'HEAD', '--not', '--remotes').stdout.trim() || 0);
-    if (dirty || ahead) out.push({ path: w.path, branch: w.branch, dirty, ahead });
+    const ahead =
+      up.status === 0
+        ? Number(git(w.path, 'rev-list', '--count', '@{u}..HEAD').stdout.trim() || 0)
+        : Number(git(w.path, 'rev-list', '--count', 'HEAD', '--not', '--remotes').stdout.trim() || 0);
+    if (dirty || ahead) {
+      out.push({ path: w.path, branch: w.branch, dirty, ahead });
+    }
   }
   return out;
 }
@@ -39,9 +55,21 @@ export function blownOf(transcript) {
   let blown = false;
   try {
     for (const l of readFileSync(transcript, 'utf8').split('\n')) {
-      if (!l.includes('"assistant"')) continue; let j; try { j = JSON.parse(l); } catch { continue; }
-      if (j?.type !== 'assistant' || j.isSidechain) continue;
-      blown = j.message?.model === '<synthetic>' && /Prompt is too long|Context limit reached/i.test(JSON.stringify(j.message.content || ''));
+      if (!l.includes('"assistant"')) {
+        continue;
+      }
+      let j;
+      try {
+        j = JSON.parse(l);
+      } catch {
+        continue;
+      }
+      if (j?.type !== 'assistant' || j.isSidechain) {
+        continue;
+      }
+      blown =
+        j.message?.model === '<synthetic>' &&
+        /Prompt is too long|Context limit reached/i.test(JSON.stringify(j.message.content || ''));
     }
   } catch {}
   return blown;
@@ -50,8 +78,23 @@ export function ctxOf(transcript) {
   let last = 0;
   try {
     for (const l of readFileSync(transcript, 'utf8').split('\n')) {
-      if (!l.includes('"usage"')) continue; let j; try { j = JSON.parse(l); } catch { continue; }
-      const u = j.message?.usage; if (j.type === 'assistant' && u) last = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.output_tokens || 0);
+      if (!l.includes('"usage"')) {
+        continue;
+      }
+      let j;
+      try {
+        j = JSON.parse(l);
+      } catch {
+        continue;
+      }
+      const u = j.message?.usage;
+      if (j.type === 'assistant' && u) {
+        last =
+          (u.input_tokens || 0) +
+          (u.cache_read_input_tokens || 0) +
+          (u.cache_creation_input_tokens || 0) +
+          (u.output_tokens || 0);
+      }
     }
   } catch {}
   return last;

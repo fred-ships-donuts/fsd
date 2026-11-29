@@ -3,7 +3,13 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { appendGitignore, gitignoreLines, gitignoreProblem, missingGitignoreLines, planGitignore } from './gitignore.js';
+import {
+  appendGitignore,
+  gitignoreLines,
+  gitignoreProblem,
+  missingGitignoreLines,
+  planGitignore,
+} from './gitignore.js';
 
 describe('missingGitignoreLines', () => {
   it('no file or an empty file: both lines', () => {
@@ -46,7 +52,12 @@ describe('planGitignore', () => {
   afterEach(() => rmSync(root, { recursive: true, force: true }));
 
   it('no file: a change that creates it', () => {
-    assert.deepEqual(planGitignore(root), { path: join(root, '.gitignore'), expected: null, content: '.fsd/cache/\n.fsd/logs/\n', lines: gitignoreLines });
+    assert.deepEqual(planGitignore(root), {
+      path: join(root, '.gitignore'),
+      expected: null,
+      content: '.fsd/cache/\n.fsd/logs/\n',
+      lines: gitignoreLines,
+    });
   });
   it('both lines present: null', () => {
     writeFileSync(join(root, '.gitignore'), '.fsd/cache/\n.fsd/logs/\n');

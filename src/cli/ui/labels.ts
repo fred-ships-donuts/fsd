@@ -20,7 +20,13 @@ export const CONFLICT_CHOICE_TEXT: Record<ConflictChoice, string> = {
   replace: 'replace the original with ours',
 };
 
-export const PHASE_LABEL: Record<Phase, string> = { verify: 'Verify', prepare: 'Prepare', apply: 'Apply', register: 'Register', conclude: 'Conclude' };
+export const PHASE_LABEL: Record<Phase, string> = {
+  verify: 'Verify',
+  prepare: 'Prepare',
+  apply: 'Apply',
+  register: 'Register',
+  conclude: 'Conclude',
+};
 
 export const HINT_MOVE = '↑↓ move · enter confirm · ← back';
 export const HINT_MARK = '↑↓ move · space mark · enter confirm · ← back';

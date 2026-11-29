@@ -59,7 +59,8 @@ export function conflictsFor(choices: InstallChoices, env: Env = realEnv()): str
   return choices.skills.filter((name) => hasConflict(choices.scope, name, env));
 }
 
-export const conflictWhere = (choices: InstallChoices, name: string, env: Env = realEnv()): string[] => conflictPaths(choices.scope, name, undefined, env);
+export const conflictWhere = (choices: InstallChoices, name: string, env: Env = realEnv()): string[] =>
+  conflictPaths(choices.scope, name, undefined, env);
 
 // `unlinked` needs the original to be in .claude/skills, not at our own destination.
 export function unlinkedAvailable(choices: InstallChoices, name: string, env: Env = realEnv()): boolean {
@@ -69,9 +70,17 @@ export function unlinkedAvailable(choices: InstallChoices, name: string, env: En
 
 /** The summary line for the project `.gitignore`: only when Install will change it (SPEC 4.2); null otherwise. */
 export function gitignoreNoteFor(scope: Scope, cwd: string): string | null {
-  if (scope !== 'project') return null;
+  if (scope !== 'project') {
+    return null;
+  }
   const change = planGitignore(cwd);
-  if (!change) return null;
-  if ('error' in change) return change.error;
-  return change.expected === null ? `.gitignore: creates it with ${change.lines.join(', ')}` : `.gitignore: adds ${change.lines.join(', ')}`;
+  if (!change) {
+    return null;
+  }
+  if ('error' in change) {
+    return change.error;
+  }
+  return change.expected === null
+    ? `.gitignore: creates it with ${change.lines.join(', ')}`
+    : `.gitignore: adds ${change.lines.join(', ')}`;
 }

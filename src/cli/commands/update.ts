@@ -10,7 +10,10 @@ import { consoleIo, type Io } from './io.js';
 import { isInstalledSomewhere, runSkillPlans, skillsContext, type SkillsCommandOptions } from './skillPlans.js';
 
 // `fsd update skill [name]`: global scope, plus the project scope when it has a registry (SPEC 5.3).
-export async function updateSkillsCommand(name: string | undefined, options: SkillsCommandOptions = {}): Promise<number> {
+export async function updateSkillsCommand(
+  name: string | undefined,
+  options: SkillsCommandOptions = {},
+): Promise<number> {
   const context = skillsContext(options);
   if (name && !isInstalledSomewhere(context, name)) {
     context.io.err(`skill ${name} is not installed`);
@@ -24,7 +27,12 @@ export async function updateSkillsCommand(name: string | undefined, options: Ski
     const requests = Object.entries(readRegistry(scope, context.env).skills)
       .filter(([skillName]) => !name || skillName === name)
       // --force replaces originals only for skills that should be linked (SPEC 5.3).
-      .map(([skillName, entry]) => ({ name: skillName, lang: entry.lang, destination: entry.path, onConflict: context.force && entry.linked !== false ? ('replace' as const) : ('keep' as const) }));
+      .map(([skillName, entry]) => ({
+        name: skillName,
+        lang: entry.lang,
+        destination: entry.path,
+        onConflict: context.force && entry.linked !== false ? ('replace' as const) : ('keep' as const),
+      }));
     return planInstall(scope, requests, context.env);
   });
 }
@@ -47,7 +55,11 @@ const defaultDeps: UpdateDeps = {
 };
 
 // `fsd update`: updates the CLI itself, regardless of `autoUpdate` and of the 24h limit.
-export async function updateCliCommand(version: string, io: Io = consoleIo, deps: UpdateDeps = defaultDeps): Promise<number> {
+export async function updateCliCommand(
+  version: string,
+  io: Io = consoleIo,
+  deps: UpdateDeps = defaultDeps,
+): Promise<number> {
   if (!deps.isGlobal()) {
     io.out('nothing to update (not installed globally)');
     return EXIT_OK;

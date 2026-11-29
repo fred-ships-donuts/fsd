@@ -6,16 +6,64 @@
 import { readdirSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-const L = await import('./fsd-lib.mjs'); const { context } = await import('./fsd-context.mjs'); const { ctxOf } = await import('./fsd-eod.mjs'); const { restartFile } = await import('./fsd-messenger.mjs');
-const a = process.argv.slice(2); if (a.some((x) => x !== '--dry-run')) L.die('uso: fsd-restart [--dry-run]', 2);
-if (!L.AGENTS.includes(L.ME)) L.die('fsd-restart: rode dentro da sessão de um agente (FSD_AGENT)', 1);
-let above; try { above = Number(context(L.ME).restartAbove); } catch (e) { L.die(`fsd-restart: ${e.message}`, 2); }
+const L = await import('./fsd-lib.mjs');
+const { context } = await import('./fsd-context.mjs');
+const { ctxOf } = await import('./fsd-eod.mjs');
+const { restartFile } = await import('./fsd-messenger.mjs');
+const a = process.argv.slice(2);
+if (a.some((x) => x !== '--dry-run')) {
+  L.die('uso: fsd-restart [--dry-run]', 2);
+}
+if (!L.AGENTS.includes(L.ME)) {
+  L.die('fsd-restart: rode dentro da sessão de um agente (FSD_AGENT)', 1);
+}
+let above;
+try {
+  above = Number(context(L.ME).restartAbove);
+} catch (e) {
+  L.die(`fsd-restart: ${e.message}`, 2);
+}
 // O transcript mais novo do papel é o desta conversa.
-let best = null; const base = join(process.env.CLAUDE_CONFIG_DIR || join(process.env.HOME || '', '.claude'), 'projects');
-try { for (const d of readdirSync(base)) { let fs = []; try { fs = readdirSync(join(base, d)); } catch { continue; } for (const f of fs.filter((x) => x.endsWith('.jsonl'))) { const p = join(base, d, f), m = statSync(p).mtimeMs; if (!best || m > best.m) best = { p, m }; } } } catch {}
-const ctx = best ? ctxOf(best.p) : 0, k = (n) => `${Math.round(n / 1000)}k`, dry = a.includes('--dry-run') || L.DRY;
-if (existsSync(L.pausePath())) { console.log(`${dry ? '[dry] ' : ''}fsd-restart: time em PAUSE. Termine o turno; nada novo começa até o PAUSE sair.`); process.exit(0); }
-if (ctx > 0 && ctx <= above) { console.log(`fsd-restart: contexto ${k(ctx)} ≤ ${k(above)}, não reinicio. Termine o turno; a próxima tarefa vem nesta conversa.`); process.exit(0); }
-if (dry) { console.log(`[dry] pediria conversa nova para ${L.ME} (contexto ${ctx ? k(ctx) : 'desconhecido'})`); process.exit(0); }
-mkdirSync(join(L.roleStateDir(L.ME), 'session-state'), { recursive: true }); writeFileSync(restartFile(L.ME), JSON.stringify({ at: new Date(L.clock()).toISOString(), ctx }) + '\n', { mode: L.shareMode(0o600) });
-console.log(`fsd-restart: conversa nova pedida para ${L.ME}. Termine o turno agora: com tudo enviado (commit e push), o supervisor aposenta esta conversa e a próxima tarefa abre outra.`);
+let best = null;
+const base = join(process.env.CLAUDE_CONFIG_DIR || join(process.env.HOME || '', '.claude'), 'projects');
+try {
+  for (const d of readdirSync(base)) {
+    let fs = [];
+    try {
+      fs = readdirSync(join(base, d));
+    } catch {
+      continue;
+    }
+    for (const f of fs.filter((x) => x.endsWith('.jsonl'))) {
+      const p = join(base, d, f),
+        m = statSync(p).mtimeMs;
+      if (!best || m > best.m) {
+        best = { p, m };
+      }
+    }
+  }
+} catch {}
+const ctx = best ? ctxOf(best.p) : 0,
+  k = (n) => `${Math.round(n / 1000)}k`,
+  dry = a.includes('--dry-run') || L.DRY;
+if (existsSync(L.pausePath())) {
+  console.log(`${dry ? '[dry] ' : ''}fsd-restart: time em PAUSE. Termine o turno; nada novo começa até o PAUSE sair.`);
+  process.exit(0);
+}
+if (ctx > 0 && ctx <= above) {
+  console.log(
+    `fsd-restart: contexto ${k(ctx)} ≤ ${k(above)}, não reinicio. Termine o turno; a próxima tarefa vem nesta conversa.`,
+  );
+  process.exit(0);
+}
+if (dry) {
+  console.log(`[dry] pediria conversa nova para ${L.ME} (contexto ${ctx ? k(ctx) : 'desconhecido'})`);
+  process.exit(0);
+}
+mkdirSync(join(L.roleStateDir(L.ME), 'session-state'), { recursive: true });
+writeFileSync(restartFile(L.ME), JSON.stringify({ at: new Date(L.clock()).toISOString(), ctx }) + '\n', {
+  mode: L.shareMode(0o600),
+});
+console.log(
+  `fsd-restart: conversa nova pedida para ${L.ME}. Termine o turno agora: com tudo enviado (commit e push), o supervisor aposenta esta conversa e a próxima tarefa abre outra.`,
+);

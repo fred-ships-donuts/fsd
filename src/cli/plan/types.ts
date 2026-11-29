@@ -76,7 +76,16 @@ export interface PlanExtras {
 }
 
 export function emptyPlan(scope: Scope, env: Env, extras: PlanExtras = {}): Plan {
-  return { scope, env, items: [], results: [], errors: [], label: 'install', ensureBase: extras.ensureBase ?? false, ...(extras.config ? { config: extras.config } : {}) };
+  return {
+    scope,
+    env,
+    items: [],
+    results: [],
+    errors: [],
+    label: 'install',
+    ensureBase: extras.ensureBase ?? false,
+    ...(extras.config ? { config: extras.config } : {}),
+  };
 }
 
 /** Adds an item that needs work, and its result. */
@@ -88,4 +97,5 @@ export function addItem(plan: Plan, item: PlanItem): void {
 export const snapshotOf = (entry: Entry | undefined): string => (entry ? JSON.stringify(entry) : '');
 
 /** One line per result, as the CLI and the wizard print it. */
-export const formatResult = (r: ActionResult): string => `${r.action}${r.note ? ` (${r.note})` : ''} ${r.name} ${r.version} [${r.lang}] ${r.destination}`;
+export const formatResult = (r: ActionResult): string =>
+  `${r.action}${r.note ? ` (${r.note})` : ''} ${r.name} ${r.version} [${r.lang}] ${r.destination}`;

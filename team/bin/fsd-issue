@@ -8,47 +8,130 @@
 //     decisao-do-autor → label decision e "Deadlock: author decision needed". Entrega inválida: nada muda.
 // (não existe "ask": o time não pergunta ao autor)
 import * as L from './fsd-lib.mjs';
-const a = process.argv.slice(2); const cmd = a[0];
-const opt = (k) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
+const a = process.argv.slice(2);
+const cmd = a[0];
+const opt = (k) => {
+  const i = a.indexOf(k);
+  return i >= 0 ? a[i + 1] : undefined;
+};
 if (cmd === 'show') {
-  const n = a[1]; if (!/^\d+$/.test(n || '')) L.die('uso: fsd-issue show <n> [--full]', 2);
-  const i = L.issue(n); const h = L.handoffOf(i);
+  const n = a[1];
+  if (!/^\d+$/.test(n || '')) {
+    L.die('uso: fsd-issue show <n> [--full]', 2);
+  }
+  const i = L.issue(n);
+  const h = L.handoffOf(i);
   const dec = (i.comments || []).filter((c) => /^Decision \((author|PM)|^Decisão \((autor|PM)/i.test(c.body.trim()));
-  console.log(`#${n} ${i.title} [${i.state}] ${i.labels.map((l) => l.name).join(',')}\n${a.includes('--full') ? i.body.trim() : L.clip(i.body, 40)}`);
-  if (h) console.log(`\n--- handoff (${L.norm(h.author?.login)})\n${L.clip(h.body, 60)}`);
-  if (dec.length) console.log(`\n--- decisões\n${dec.map((c) => c.body.trim().split('\n')[0].slice(0, 300)).join('\n')}`);
+  console.log(
+    `#${n} ${i.title} [${i.state}] ${i.labels.map((l) => l.name).join(',')}\n${a.includes('--full') ? i.body.trim() : L.clip(i.body, 40)}`,
+  );
+  if (h) {
+    console.log(`\n--- handoff (${L.norm(h.author?.login)})\n${L.clip(h.body, 60)}`);
+  }
+  if (dec.length) {
+    console.log(`\n--- decisões\n${dec.map((c) => c.body.trim().split('\n')[0].slice(0, 300)).join('\n')}`);
+  }
 } else if (cmd === 'new') {
-  const title = a[1]; const area = opt('--area'); const size = opt('--size'); const file = a[a.length - 1];
-  if (!title || title.startsWith('-') || !area || !/^[SML]$/.test(size || '')) L.die('uso: fsd-issue new "<título>" --area <a> --size S|M|L [--milestone m] [--to coluna] [--force] <arquivo|->', 2);
+  const title = a[1];
+  const area = opt('--area');
+  const size = opt('--size');
+  const file = a[a.length - 1];
+  if (!title || title.startsWith('-') || !area || !/^[SML]$/.test(size || '')) {
+    L.die(
+      'uso: fsd-issue new "<título>" --area <a> --size S|M|L [--milestone m] [--to coluna] [--force] <arquivo|->',
+      2,
+    );
+  }
   const body = L.readArgFile(file).trim();
-  const miss = (size === 'S' ? ['What', 'Acceptance'] : ['What', 'Why', 'Acceptance', 'References']).filter((h) => !new RegExp(`^##\\s+${h}\\b`, 'mi').test(body));
-  if (miss.length) L.die(`faltam seções: ${miss.join(', ')}`, 1);
+  const miss = (size === 'S' ? ['What', 'Acceptance'] : ['What', 'Why', 'Acceptance', 'References']).filter(
+    (h) => !new RegExp(`^##\\s+${h}\\b`, 'mi').test(body),
+  );
+  if (miss.length) {
+    L.die(`faltam seções: ${miss.join(', ')}`, 1);
+  }
   if (!a.includes('--force')) {
-    const words = title.replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter((w) => w.length > 3).slice(0, 5).join(' ');
-    const dup = words ? L.ghJson(['issue', 'list', '--state', 'open', '--search', `${words} in:title`, '--limit', '5', '--json', 'number,title']) : [];
-    if (dup.length) L.die(`possíveis duplicados: ${dup.map((d) => `#${d.number} ${d.title.slice(0, 50)}`).join(' ; ')} (use --force se não for)`, 1);
+    const words = title
+      .replace(/[^\p{L}\p{N} ]/gu, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 3)
+      .slice(0, 5)
+      .join(' ');
+    const dup = words
+      ? L.ghJson([
+          'issue',
+          'list',
+          '--state',
+          'open',
+          '--search',
+          `${words} in:title`,
+          '--limit',
+          '5',
+          '--json',
+          'number,title',
+        ])
+      : [];
+    if (dup.length) {
+      L.die(
+        `possíveis duplicados: ${dup.map((d) => `#${d.number} ${d.title.slice(0, 50)}`).join(' ; ')} (use --force se não for)`,
+        1,
+      );
+    }
   }
   const args = ['issue', 'create', '--title', title, '--body-file', '-', '--label', `area:${area},size:${size}`];
-  if (opt('--milestone')) args.push('--milestone', opt('--milestone'));
+  if (opt('--milestone')) {
+    args.push('--milestone', opt('--milestone'));
+  }
   // Time nativo (D8, T3.5.2): issue criado por agente numa sessão nova fica com aguardando-autor e fora do quadro até a decisão do autor
   // (fsd-admit põe no Backlog).
   const held = process.env.FSD_RUNNER === 'session';
-  if (held) args[args.indexOf('--label') + 1] += ',aguardando-autor';
-  const url = L.ghw(args, { input: body }); const num = Number(url.split('/').pop());
-  console.log([`#${num} ${url}`, held ? 'aguardando-autor: fora do quadro até a decisão do autor' : L.board(opt('--to') || L.STAGE.backlog, [num], { quiet: false })].filter(Boolean).join(' | '));
+  if (held) {
+    args[args.indexOf('--label') + 1] += ',aguardando-autor';
+  }
+  const url = L.ghw(args, { input: body });
+  const num = Number(url.split('/').pop());
+  console.log(
+    [
+      `#${num} ${url}`,
+      held
+        ? 'aguardando-autor: fora do quadro até a decisão do autor'
+        : L.board(opt('--to') || L.STAGE.backlog, [num], { quiet: false }),
+    ]
+      .filter(Boolean)
+      .join(' | '),
+  );
 } else if (cmd === 'decide') {
-  if (L.ME !== 'kevin') L.die('só o kevin registra decisão', 1);
-  const n = a[1]; const text = a[2]; if (!/^\d+$/.test(n || '') || !text) L.die('uso: fsd-issue decide <n> "<texto>"', 2);
+  if (L.ME !== 'kevin') {
+    L.die('só o kevin registra decisão', 1);
+  }
+  const n = a[1];
+  const text = a[2];
+  if (!/^\d+$/.test(n || '') || !text) {
+    L.die('uso: fsd-issue decide <n> "<texto>"', 2);
+  }
   L.ghw(['issue', 'comment', n, '--body', `Decision (PM, ${L.today()}): ${text}`]);
   L.write(L.GH, ['issue', 'edit', n, '--remove-label', 'decision'], { allowFail: true });
   console.log(`#${n} decisão registrada`);
 } else if (cmd === 'triage') {
-  if (L.ME !== 'kevin') L.die('só o kevin faz a triagem', 1);
-  const n = a[1]; const ei = a.indexOf('--entrega'); if (!/^\d+$/.test(n || '')) L.die('uso: fsd-issue triage <n> --entrega <json>', 2);
+  if (L.ME !== 'kevin') {
+    L.die('só o kevin faz a triagem', 1);
+  }
+  const n = a[1];
+  const ei = a.indexOf('--entrega');
+  if (!/^\d+$/.test(n || '')) {
+    L.die('uso: fsd-issue triage <n> --entrega <json>', 2);
+  }
   const C = await import('./fsd-contract.mjs');
-  const r = C.requireDelivery({ kind: 'triagem', file: ei >= 0 ? a[ei + 1] : undefined, expect: { card: Number(n), role: 'kevin' } });
-  if (!r.ok) L.die(`entrega inválida: nada mudou.\n${r.errors.map((e) => `- ${e}`).join('\n')}`, 1);
-  const t = r.data; const i = L.issue(n); const out = [];
+  const r = C.requireDelivery({
+    kind: 'triagem',
+    file: ei >= 0 ? a[ei + 1] : undefined,
+    expect: { card: Number(n), role: 'kevin' },
+  });
+  if (!r.ok) {
+    L.die(`entrega inválida: nada mudou.\n${r.errors.map((e) => `- ${e}`).join('\n')}`, 1);
+  }
+  const t = r.data;
+  const i = L.issue(n);
+  const out = [];
   if (t.decision === 'aceitar') {
     const old = (i.labels || []).map((l) => l.name).filter((x) => /^size:/.test(x) && x !== `size:${t.size}`);
     L.ghw(['issue', 'edit', n, '--add-label', `size:${t.size}`, ...old.flatMap((x) => ['--remove-label', x])]);
@@ -56,11 +139,21 @@ if (cmd === 'show') {
     out.push(`size:${t.size}`, L.board(L.STAGE[t.column], [Number(n)], { quiet: false }));
   } else if (t.decision === 'decisao-do-autor') {
     L.ghw(['issue', 'edit', n, '--add-label', 'decision']);
-    L.ghw(['issue', 'comment', n, '--body', `Deadlock: author decision needed\n\n${t.reason}`]); out.push('aguardando a decisão do autor (label decision)');
+    L.ghw(['issue', 'comment', n, '--body', `Deadlock: author decision needed\n\n${t.reason}`]);
+    out.push('aguardando a decisão do autor (label decision)');
   } else {
-    L.ghw(['issue', 'comment', n, '--body', `Decision (PM, ${L.today()}): ${t.decision === 'duplicado' ? 'duplicate. ' : 'declined. '}${t.reason}`]);
-    L.ghw(['issue', 'close', n]); out.push(t.decision === 'duplicado' ? 'fechado como duplicado' : 'recusado e fechado');
+    L.ghw([
+      'issue',
+      'comment',
+      n,
+      '--body',
+      `Decision (PM, ${L.today()}): ${t.decision === 'duplicado' ? 'duplicate. ' : 'declined. '}${t.reason}`,
+    ]);
+    L.ghw(['issue', 'close', n]);
+    out.push(t.decision === 'duplicado' ? 'fechado como duplicado' : 'recusado e fechado');
   }
   C.saveDelivery(t);
   console.log([`#${n} triado: ${t.decision}`, ...out].filter(Boolean).join(' | '));
-} else L.die('uso: fsd-issue show|new|decide|triage …', 2);
+} else {
+  L.die('uso: fsd-issue show|new|decide|triage …', 2);
+}

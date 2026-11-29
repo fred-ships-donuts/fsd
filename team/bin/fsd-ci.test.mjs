@@ -5,7 +5,16 @@ import { ciState, ready, reviewOutcome, REQUIRED_CI } from './fsd-lib.mjs';
 const check = (name, conclusion, status = 'COMPLETED') => ({ name, conclusion, status, workflowName: 'regression' });
 const all = (conclusion) => REQUIRED_CI.map((n) => check(n, conclusion));
 const approved = (login) => ({ state: 'APPROVED', author: { login }, commit: { oid: 'abc' } });
-const pr = (rollup) => ({ state: 'OPEN', isDraft: false, baseRefName: 'develop', mergeable: 'MERGEABLE', headRefOid: 'abc', author: { login: 'fsd-stuart[bot]' }, reviews: [approved('fsd-mel[bot]'), approved('fsd-bob[bot]')], statusCheckRollup: rollup });
+const pr = (rollup) => ({
+  state: 'OPEN',
+  isDraft: false,
+  baseRefName: 'develop',
+  mergeable: 'MERGEABLE',
+  headRefOid: 'abc',
+  author: { login: 'fsd-stuart[bot]' },
+  reviews: [approved('fsd-mel[bot]'), approved('fsd-bob[bot]')],
+  statusCheckRollup: rollup,
+});
 
 test('ciState: green only when every required job succeeded', () => {
   assert.equal(ciState({ statusCheckRollup: all('SUCCESS') }), 'green');
@@ -16,7 +25,10 @@ test('ciState: a failed job is red even while others are pending', () => {
 });
 
 test('ciState: pending when a job is running or missing, and with no checks yet', () => {
-  assert.equal(ciState({ statusCheckRollup: [...all('SUCCESS').slice(1), check('build', '', 'IN_PROGRESS')] }), 'pending');
+  assert.equal(
+    ciState({ statusCheckRollup: [...all('SUCCESS').slice(1), check('build', '', 'IN_PROGRESS')] }),
+    'pending',
+  );
   assert.equal(ciState({ statusCheckRollup: all('SUCCESS').slice(1) }), 'pending');
   assert.equal(ciState({ statusCheckRollup: [] }), 'pending');
   assert.equal(ciState({}), 'pending');

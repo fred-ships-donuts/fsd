@@ -7,25 +7,69 @@
 import { spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-const H = await import('./fsd-host.mjs'); const ROLES = ['kevin', 'mel', 'stuart', 'bob'];
-const [role, ...cmd] = process.argv.slice(2); const out = (m, c) => { console.error(m); process.exit(c); };
-if (!ROLES.includes(role)) out(`uso: fsd-agent <${ROLES.join('|')}> [comando…] | fsd-agent <papel> claude ["texto"]`, 2);
-if (ROLES.includes(process.env.FSD_AGENT)) out('fsd-agent: é do autor; de uma sessão de papel, fale com o colega por fsd-diga', 2);
-const user = `fsd-${role}`, env = H.roleEnv(role), tty = !!(process.stdin.isTTY && process.stdout.isTTY), BIN = dirname(fileURLToPath(import.meta.url));
-const need = (r) => { if (r.status === 4 || H.dockerDown(r)) out(`fsd-agent: ${H.dockerDown(r) ? `o container ${H.container()} não está no ar (docker start ${H.container()})` : r.stderr}`, 4); return r; };
+const H = await import('./fsd-host.mjs');
+const ROLES = ['kevin', 'mel', 'stuart', 'bob'];
+const [role, ...cmd] = process.argv.slice(2);
+const out = (m, c) => {
+  console.error(m);
+  process.exit(c);
+};
+if (!ROLES.includes(role)) {
+  out(`uso: fsd-agent <${ROLES.join('|')}> [comando…] | fsd-agent <papel> claude ["texto"]`, 2);
+}
+if (ROLES.includes(process.env.FSD_AGENT)) {
+  out('fsd-agent: é do autor; de uma sessão de papel, fale com o colega por fsd-diga', 2);
+}
+const user = `fsd-${role}`,
+  env = H.roleEnv(role),
+  tty = !!(process.stdin.isTTY && process.stdout.isTTY),
+  BIN = dirname(fileURLToPath(import.meta.url));
+const need = (r) => {
+  if (r.status === 4 || H.dockerDown(r)) {
+    out(
+      `fsd-agent: ${H.dockerDown(r) ? `o container ${H.container()} não está no ar (docker start ${H.container()})` : r.stderr}`,
+      4,
+    );
+  }
+  return r;
+};
 const call = (argv, o = {}) => need(H.runAs(user, argv, { env, cwd: `/home/${user}`, ...o }));
 // Ordem ao supervisor: como o fsd-dispatch, com a voz do autor.
-const team = (name, ...args) => need(H.runAs('fsd-dispatch', [`${H.TEAM_BIN}/${name}`, ...args], { env: H.supervisorEnv() }));
+const team = (name, ...args) =>
+  need(H.runAs('fsd-dispatch', [`${H.TEAM_BIN}/${name}`, ...args], { env: H.supervisorEnv() }));
 if (cmd[0] === 'claude') {
   const text = cmd.slice(1).join(' ').trim();
-  if (cmd.slice(1).some((x) => /^--?[a-z]/i.test(x))) out('fsd-agent: as opções do claude são fixas no nativo (perfil do root); modelo e esforço: agents.json → agents.<papel>.claude', 2);
-  if (text) {
-    const back = team('fsd-stop', '--religar', role); if (/religado/.test(back.stdout)) console.log(back.stdout.trim());
-    const r = team('fsd-notify', role, text); console.log((r.stdout || r.stderr || '').trim()); process.exit(r.status ?? 4);
+  if (cmd.slice(1).some((x) => /^--?[a-z]/i.test(x))) {
+    out(
+      'fsd-agent: as opções do claude são fixas no nativo (perfil do root); modelo e esforço: agents.json → agents.<papel>.claude',
+      2,
+    );
   }
-  let list = []; const r = call(['/usr/local/bin/claude', 'agents', '--json']); try { list = JSON.parse(r.stdout || '[]'); } catch { out(`fsd-agent: não li as sessões de ${role} (${(r.stderr || r.stdout || '').trim().split('\n')[0]})`, 4); }
-  const live = (Array.isArray(list) ? list : []).find((a) => a.kind === 'background' && a.name === role && (a.pid != null || a.status != null));
-  if (!live) out(`${role} está desligado. Para falar: fsd-agent ${role} claude "texto"; a conversa abre com a próxima tarefa ou mensagem.`, 1);
+  if (text) {
+    const back = team('fsd-stop', '--religar', role);
+    if (/religado/.test(back.stdout)) {
+      console.log(back.stdout.trim());
+    }
+    const r = team('fsd-notify', role, text);
+    console.log((r.stdout || r.stderr || '').trim());
+    process.exit(r.status ?? 4);
+  }
+  let list = [];
+  const r = call(['/usr/local/bin/claude', 'agents', '--json']);
+  try {
+    list = JSON.parse(r.stdout || '[]');
+  } catch {
+    out(`fsd-agent: não li as sessões de ${role} (${(r.stderr || r.stdout || '').trim().split('\n')[0]})`, 4);
+  }
+  const live = (Array.isArray(list) ? list : []).find(
+    (a) => a.kind === 'background' && a.name === role && (a.pid != null || a.status != null),
+  );
+  if (!live) {
+    out(
+      `${role} está desligado. Para falar: fsd-agent ${role} claude "texto"; a conversa abre com a próxima tarefa ou mensagem.`,
+      1,
+    );
+  }
   process.exit(call(['/usr/local/bin/claude', 'attach', live.id], { tty, inherit: true }).status ?? 4);
 }
 process.exit(call(cmd.length ? cmd : ['bash', '-l'], { tty, inherit: true }).status ?? 4);

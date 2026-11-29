@@ -7,25 +7,71 @@
 import { spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-const args = process.argv.slice(2), li = args.indexOf('--loop');
-if (args.some((x, i) => !['--fix', '--loop'].includes(x) && !(li >= 0 && i === li + 1 && Number(x) > 0))) { console.log('uso: fsd-watch [--fix] [--loop [segundos]]'); process.exit(2); }
+const args = process.argv.slice(2),
+  li = args.indexOf('--loop');
+if (args.some((x, i) => !['--fix', '--loop'].includes(x) && !(li >= 0 && i === li + 1 && Number(x) > 0))) {
+  console.log('uso: fsd-watch [--fix] [--loop [segundos]]');
+  process.exit(2);
+}
 (await import('./fsd-host.mjs')).relay('fsd-watch');
-const T = await import('./fsd-team.mjs'); const { clock } = await import('./fsd-lib.mjs'); const { timing, timingLocalError } = await import('./fsd-timing.mjs');
-const BIN = dirname(fileURLToPath(import.meta.url)), FIX = args.includes('--fix');
-const min = (t, now) => (Number.isFinite(Date.parse(t ?? '')) ? `${Math.max(0, Math.round((now - Date.parse(t)) / 60000))} min` : '-');
+const T = await import('./fsd-team.mjs');
+const { clock } = await import('./fsd-lib.mjs');
+const { timing, timingLocalError } = await import('./fsd-timing.mjs');
+const BIN = dirname(fileURLToPath(import.meta.url)),
+  FIX = args.includes('--fix');
+const min = (t, now) =>
+  Number.isFinite(Date.parse(t ?? '')) ? `${Math.max(0, Math.round((now - Date.parse(t)) / 60000))} min` : '-';
 function show() {
-  const now = clock(), s = T.snapshot({ now });
-  const rows = Object.entries(s.roles).map(([r, x]) => [T.cap(r), T.STATE_PT[x.state], min(x.hook?.at, now), x.hook?.ctx ? `${Math.round(x.hook.ctx / 1000)}k` : '-', x.task ? `${x.task.kind} #${x.task.n}` : '-',
-    [x.stopped ? 'parado pelo autor' : '', x.cooling ? `falhando: tenta de novo em ${Math.max(1, Math.ceil((x.cooling - now) / 60000))} min` : '', x.stuckTimes ? `travou ${x.stuckTimes}x` : '', x.inbox ? `${x.inbox} na caixa` : ''].filter(Boolean).join('; ') || '-']);
+  const now = clock(),
+    s = T.snapshot({ now });
+  const rows = Object.entries(s.roles).map(([r, x]) => [
+    T.cap(r),
+    T.STATE_PT[x.state],
+    min(x.hook?.at, now),
+    x.hook?.ctx ? `${Math.round(x.hook.ctx / 1000)}k` : '-',
+    x.task ? `${x.task.kind} #${x.task.n}` : '-',
+    [
+      x.stopped ? 'parado pelo autor' : '',
+      x.cooling ? `falhando: tenta de novo em ${Math.max(1, Math.ceil((x.cooling - now) / 60000))} min` : '',
+      x.stuckTimes ? `travou ${x.stuckTimes}x` : '',
+      x.inbox ? `${x.inbox} na caixa` : '',
+    ]
+      .filter(Boolean)
+      .join('; ') || '-',
+  ]);
   console.log(T.box(['Agente', 'Estado', 'Último sinal', 'Contexto', 'Tarefa', 'Observação'], rows));
-  console.log([s.loop ? `supervisor: no ar (pid ${s.loop})` : 'supervisor: PARADO', s.paused ? `PAUSE ligado${s.usagePause ? ' (uso da conta)' : ''}` : '', s.notices ? `${s.notices} aviso(s) na fila` : '', s.failures ? `${s.failures} falha(s) em aberto` : '', s.held.length ? `retidas: ${s.held.join(', ')}` : ''].filter(Boolean).join(' · '));
-  if (s.error) console.log(`sessões não lidas: ${s.error}`);
-  if (timingLocalError()) console.log(`agents.local.json (timing) ignorado: ${timingLocalError()}`);
+  console.log(
+    [
+      s.loop ? `supervisor: no ar (pid ${s.loop})` : 'supervisor: PARADO',
+      s.paused ? `PAUSE ligado${s.usagePause ? ' (uso da conta)' : ''}` : '',
+      s.notices ? `${s.notices} aviso(s) na fila` : '',
+      s.failures ? `${s.failures} falha(s) em aberto` : '',
+      s.held.length ? `retidas: ${s.held.join(', ')}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  );
+  if (s.error) {
+    console.log(`sessões não lidas: ${s.error}`);
+  }
+  if (timingLocalError()) {
+    console.log(`agents.local.json (timing) ignorado: ${timingLocalError()}`);
+  }
   return s;
 }
-const loop = li >= 0 ? Number(args[li + 1]) || Number(timing().turn.watchSeconds) : 0, rounds = Number(process.env.FSD_WATCH_ROUNDS) || Infinity;   // testes: um número fixo
+const loop = li >= 0 ? Number(args[li + 1]) || Number(timing().turn.watchSeconds) : 0,
+  rounds = Number(process.env.FSD_WATCH_ROUNDS) || Infinity; // testes: um número fixo
 for (let i = 0; i < (loop ? rounds : 1); i++) {
   const s = show();
-  if (FIX) { if (s.loop) console.log('o supervisor já cuida: nada a fazer'); else { const r = spawnSync(join(BIN, 'fsd-dispatch'), ['round'], { encoding: 'utf8', env: process.env }); console.log((r.stdout || r.stderr || '').trim()); } }
-  if (loop && i + 1 < rounds) await new Promise((r) => setTimeout(r, loop * 1000));
+  if (FIX) {
+    if (s.loop) {
+      console.log('o supervisor já cuida: nada a fazer');
+    } else {
+      const r = spawnSync(join(BIN, 'fsd-dispatch'), ['round'], { encoding: 'utf8', env: process.env });
+      console.log((r.stdout || r.stderr || '').trim());
+    }
+  }
+  if (loop && i + 1 < rounds) {
+    await new Promise((r) => setTimeout(r, loop * 1000));
+  }
 }

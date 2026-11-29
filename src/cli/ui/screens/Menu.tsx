@@ -13,7 +13,12 @@ export function Menu({ selected, onChange }: { selected: MenuChoice; onChange: (
   return (
     <>
       <Title text="What do you want to do?" />
-      <Pick multi={false} selected={[selected]} onChange={([value]) => onChange((value as MenuChoice | undefined) ?? 'install')} options={OPTIONS} />
+      <Pick
+        multi={false}
+        selected={[selected]}
+        onChange={([value]) => onChange((value as MenuChoice | undefined) ?? 'install')}
+        options={OPTIONS}
+      />
     </>
   );
 }

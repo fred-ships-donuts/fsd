@@ -33,12 +33,25 @@ const defaultDeps: InitDeps = {
 // right away only when config.json already exists.
 async function autoUpdate(version: string, io: Io, deps: InitDeps): Promise<WizardOptions> {
   const config = readConfig(deps.env);
-  if (!shouldCheck({ autoUpdate: config.autoUpdate, lastUpdateCheck: config.lastUpdateCheck, now: deps.now(), globalInstall: deps.globalInstall() })) return {};
+  if (
+    !shouldCheck({
+      autoUpdate: config.autoUpdate,
+      lastUpdateCheck: config.lastUpdateCheck,
+      now: deps.now(),
+      globalInstall: deps.globalInstall(),
+    })
+  ) {
+    return {};
+  }
   try {
     const latest = await deps.fetchLatest();
     const checkedAt = deps.now().toISOString();
-    if (existsSync(configPath(deps.env))) writeConfig({ ...config, lastUpdateCheck: checkedAt }, deps.env);
-    if (isNewer(latest, version) && deps.installLatest()) io.out(`fsd ${latest} installed; it takes effect on the next run`);
+    if (existsSync(configPath(deps.env))) {
+      writeConfig({ ...config, lastUpdateCheck: checkedAt }, deps.env);
+    }
+    if (isNewer(latest, version) && deps.installLatest()) {
+      io.out(`fsd ${latest} installed; it takes effect on the next run`);
+    }
     return { lastUpdateCheck: checkedAt };
   } catch {
     // Network or write failures never block the wizard.

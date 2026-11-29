@@ -16,13 +16,17 @@ export const nookRel = (...parts: string[]): string => ['nook', ...parts].join('
 /** The refusal for a task that cannot be read. */
 export function invalidMessage(task: Task): string {
   const invalid = task.invalid as NonNullable<Task['invalid']>;
-  const file = invalid.file === '.' || invalid.file === task.slug ? nookRel(task.dir, task.slug) : nookRel(task.dir, task.slug, invalid.file);
+  const file =
+    invalid.file === '.' || invalid.file === task.slug
+      ? nookRel(task.dir, task.slug)
+      : nookRel(task.dir, task.slug, invalid.file);
   return `task ${task.slug} is invalid: ${invalidText(invalid)} (fix ${file} and run again)`;
 }
 
 export const notFoundMessage = (name: string): string => `task ${name} not found ${LIST_ALL}`;
 
-export const notInBenchMessage = (task: Task): string => `task ${task.slug} is not in nook/bench: it is in ${nookRel(task.dir)} (run: fsd task new "<new title>")`;
+export const notInBenchMessage = (task: Task): string =>
+  `task ${task.slug} is not in nook/bench: it is in ${nookRel(task.dir)} (run: fsd task new "<new title>")`;
 
 export const changedMessage = (path: string): string => `${path} changed while writing, try again`;
 
@@ -50,19 +54,44 @@ const TARGET: Record<TaskMoveCommand, { from: TaskDir; to: TaskDir; status: Task
 };
 
 /** Order of the checks: not found, invalid, already, wrong folder, open steps (`done` only). */
-export function planTaskMove(env: Env, task: Task | undefined, name: string, command: TaskMoveCommand, now: Date): TaskMovePlan {
+export function planTaskMove(
+  env: Env,
+  task: Task | undefined,
+  name: string,
+  command: TaskMoveCommand,
+  now: Date,
+): TaskMovePlan {
   const target = TARGET[command];
-  if (!task) return { kind: 'error', message: notFoundMessage(name) };
-  if (task.invalid) return { kind: 'error', message: invalidMessage(task) };
-  if (task.dir === target.to) return { kind: 'already', message: `task ${task.slug} already ${command === 'done' ? 'done' : 'archived'}` };
+  if (!task) {
+    return { kind: 'error', message: notFoundMessage(name) };
+  }
+  if (task.invalid) {
+    return { kind: 'error', message: invalidMessage(task) };
+  }
+  if (task.dir === target.to) {
+    return { kind: 'already', message: `task ${task.slug} already ${command === 'done' ? 'done' : 'archived'}` };
+  }
   if (task.dir !== target.from) {
-    const hint = command === 'archive' ? (task.dir === 'bench' ? `run: fsd task done ${task.slug}` : 'run: fsd task list --all') : 'run: fsd task new "<new title>"';
-    return { kind: 'error', message: `task ${task.slug} is not in ${nookRel(target.from)}: it is in ${nookRel(task.dir)} (${hint})` };
+    const hint =
+      command === 'archive'
+        ? task.dir === 'bench'
+          ? `run: fsd task done ${task.slug}`
+          : 'run: fsd task list --all'
+        : 'run: fsd task new "<new title>"';
+    return {
+      kind: 'error',
+      message: `task ${task.slug} is not in ${nookRel(target.from)}: it is in ${nookRel(task.dir)} (${hint})`,
+    };
   }
   if (command === 'done') {
     const open = openSteps(task);
     const first = open[0];
-    if (first) return { kind: 'error', message: `task ${task.slug} has open steps: ${open.map((step) => step.label).join(', ')} (run: fsd task step done ${task.slug} ${first.label})` };
+    if (first) {
+      return {
+        kind: 'error',
+        message: `task ${task.slug} has open steps: ${open.map((step) => step.label).join(', ')} (run: fsd task step done ${task.slug} ${first.label})`,
+      };
+    }
   }
   const dirs = nookPaths(env).dirs;
   const snapshot = task.planText as string;

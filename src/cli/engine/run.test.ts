@@ -18,16 +18,25 @@ afterEach(() => t.cleanup());
 
 const name = listSkills()[0]!.name;
 const root = () => join(t.env.cwd, '.fsd');
-const registry = () => JSON.parse(readFileSync(join(root(), 'installed.json'), 'utf8')) as { skills: Record<string, { path: string; linked?: boolean; version?: string }> };
+const registry = () =>
+  JSON.parse(readFileSync(join(root(), 'installed.json'), 'utf8')) as {
+    skills: Record<string, { path: string; linked?: boolean; version?: string }>;
+  };
 const link = () => join(t.env.cwd, '.claude/skills', name);
-const install = () => planInstall('project', [{ name, lang: 'en', onConflict: 'keep' }], t.env, { ensureBase: true, config: { theme: 'x', autoUpdate: false, updateSkills: false } as never });
+const install = () =>
+  planInstall('project', [{ name, lang: 'en', onConflict: 'keep' }], t.env, {
+    ensureBase: true,
+    config: { theme: 'x', autoUpdate: false, updateSkills: false } as never,
+  });
 const leftovers = () => (existsSync(t.cache) ? readdirSync(t.cache) : []);
 
 describe('runPlan (skills client)', () => {
   it('10a. install with ensureBase: base dirs, skill, link, registry, config; no run dir left', async () => {
     const outcome = await runPlan(install());
     assert.equal(outcome.status, 'done');
-    for (const dir of ['nook/kitchen', 'nook/bakers', '.fsd/oven', '.fsd/cache', '.fsd/logs']) assert.equal(lstatSync(join(t.env.cwd, dir)).isDirectory(), true, dir);
+    for (const dir of ['nook/kitchen', 'nook/bakers', '.fsd/oven', '.fsd/cache', '.fsd/logs']) {
+      assert.equal(lstatSync(join(t.env.cwd, dir)).isDirectory(), true, dir);
+    }
     assert.equal(existsSync(join(root(), 'skills', name, 'SKILL.md')), true);
     assert.equal(lstatSync(link()).isSymbolicLink(), true);
     assert.equal(registry().skills[name]?.path, join(root(), 'skills', name));
@@ -71,9 +80,16 @@ describe('runPlan (skills client)', () => {
     const counted = tempEnv();
     let total = 0;
     try {
-      const probe = planInstall('project', [{ name, lang: 'en', onConflict: 'keep' }], counted.env, { ensureBase: true });
+      const probe = planInstall('project', [{ name, lang: 'en', onConflict: 'keep' }], counted.env, {
+        ensureBase: true,
+      });
       const counting = {} as Record<string, unknown>;
-      for (const [key, op] of Object.entries(realOps)) counting[key] = (...args: unknown[]) => { total++; return (op as (...a: unknown[]) => unknown)(...args); };
+      for (const [key, op] of Object.entries(realOps)) {
+        counting[key] = (...args: unknown[]) => {
+          total++;
+          return (op as (...a: unknown[]) => unknown)(...args);
+        };
+      }
       await runPlan(probe, { ops: counting as unknown as Ops });
     } finally {
       counted.cleanup();
@@ -90,7 +106,14 @@ describe('runPlan (skills client)', () => {
 
   it('10f. a cancel in apply leaves the tree as it was', async () => {
     const control: RunControl = { cancelled: false };
-    const outcome = await runPlan(install(), { control, onEvent: (e: RunEvent) => { if (e.phase === 'apply' && e.state === 'running' && e.item) control.cancelled = true; } });
+    const outcome = await runPlan(install(), {
+      control,
+      onEvent: (e: RunEvent) => {
+        if (e.phase === 'apply' && e.state === 'running' && e.item) {
+          control.cancelled = true;
+        }
+      },
+    });
     assert.equal(outcome.status, 'cancelled');
     assert.equal(existsSync(join(root(), 'skills', name)), false);
     assert.equal(existsSync(link()), false);
@@ -122,22 +145,37 @@ describe('runPlan (skills client)', () => {
 
   it('11c. remove failing in apply says "remove failed and was undone"', async () => {
     await runPlan(install());
-    assert.equal(await failed(planUninstall('project', [name], t.env), opsFailing('move')), 'remove failed and was undone (apply: boom)');
+    assert.equal(
+      await failed(planUninstall('project', [name], t.env), opsFailing('move')),
+      'remove failed and was undone (apply: boom)',
+    );
   });
 
   it('11d. enable failing in apply says "enable failed and was undone"', async () => {
     await runPlan(install());
     rmSync(link());
-    assert.equal(await failed(planLink('project', [name], false, t.env), opsFailing('symlink')), 'enable failed and was undone (apply: boom)');
+    assert.equal(
+      await failed(planLink('project', [name], false, t.env), opsFailing('symlink')),
+      'enable failed and was undone (apply: boom)',
+    );
   });
 
   it('11e. a failing undo keeps the "undo failed" suffix after the action name', async () => {
     // The undo uses the real operations: make it fail for real by locking the folder it has to clean (not for root).
     const skills = join(root(), 'skills');
-    const lock: Ops = { ...realOps, symlink: () => { chmodSync(skills, 0o555); throw new Error('boom'); } };
+    const lock: Ops = {
+      ...realOps,
+      symlink: () => {
+        chmodSync(skills, 0o555);
+        throw new Error('boom');
+      },
+    };
     try {
       const message = await failed(install(), lock);
-      assert.match(message, /^install failed and was undone \(apply: boom\); undo failed \(.*EACCES.*\); run fsd again to recover$/);
+      assert.match(
+        message,
+        /^install failed and was undone \(apply: boom\); undo failed \(.*EACCES.*\); run fsd again to recover$/,
+      );
     } finally {
       chmodSync(skills, 0o755);
     }

@@ -9,13 +9,22 @@ import { context } from './fsd-context.mjs';
 const dirs = [];
 const oldState = process.env.FSD_STATE;
 const withLocal = (obj) => {
-  const d = mkdtempSync(join(tmpdir(), 'fsd-context-')); dirs.push(d);
-  if (obj !== undefined) writeFileSync(join(d, 'agents.local.json'), typeof obj === 'string' ? obj : JSON.stringify(obj));
+  const d = mkdtempSync(join(tmpdir(), 'fsd-context-'));
+  dirs.push(d);
+  if (obj !== undefined) {
+    writeFileSync(join(d, 'agents.local.json'), typeof obj === 'string' ? obj : JSON.stringify(obj));
+  }
   process.env.FSD_STATE = d;
 };
 afterEach(() => {
-  while (dirs.length) rmSync(dirs.pop(), { recursive: true, force: true });
-  if (oldState === undefined) delete process.env.FSD_STATE; else process.env.FSD_STATE = oldState;
+  while (dirs.length) {
+    rmSync(dirs.pop(), { recursive: true, force: true });
+  }
+  if (oldState === undefined) {
+    delete process.env.FSD_STATE;
+  } else {
+    process.env.FSD_STATE = oldState;
+  }
 });
 
 test('sem agents.local.json: vale o agents.json', () => {
@@ -40,7 +49,10 @@ test('precedência: json comum < local comum < local do agente (o agents.json n�
   const base = context('agente-inexistente');
   // 2º nível: agents.<nome>.context do agents.json, que também está no repositório; usa o agente real mais próximo.
   const nivel2 = context('stuart');
-  withLocal({ claude_common: { context: { limit: 111111, restartAbove: 55555 } }, agents: { stuart: { context: { restartAbove: 77777 } } } });
+  withLocal({
+    claude_common: { context: { limit: 111111, restartAbove: 55555 } },
+    agents: { stuart: { context: { restartAbove: 77777 } } },
+  });
   const stuart = context('stuart');
   assert.equal(stuart.limit, 111111, 'local comum vence o json');
   assert.equal(stuart.restartAbove, 77777, 'local do agente vence o local comum');
@@ -76,6 +88,7 @@ test('valor que não é objeto no local substitui o do json (arrays e escalares 
 
 test('the end of the day comes before the guard: dispatch.endOfDayAt stays mediumFree below restartAbove', async () => {
   const { readFileSync } = await import('node:fs');
-  const a = JSON.parse(readFileSync(new URL('../agents.json', import.meta.url), 'utf8')), c = a.claude_common.context;
+  const a = JSON.parse(readFileSync(new URL('../agents.json', import.meta.url), 'utf8')),
+    c = a.claude_common.context;
   assert.ok(a.dispatch.endOfDayAt <= c.restartAbove - c.mediumFree);
 });
