@@ -309,13 +309,6 @@ export function promote(p) {
   const n = p.number; const cl = closes(p.body); const author = agentOf(p.author?.login);
   return [board(STAGE.mergeReady, cl), noticeSummary(notify([author], `PR #${n} tem 2 aprovações e CI verde: o supervisor mescla.`))].filter(Boolean).join(' | ');
 }
-// CI que ficou verde depois das 2 aprovações: leva o card para Ready to Merge. Devolve os PRs promovidos.
-export function promoteGreen(prs) {
-  const have = new Set(columnCards(STAGE.mergeReady));
-  const out = [];
-  for (const p of prs) { const cl = closes(p.body); if (!ready(p) || (cl.length && cl.every((c) => have.has(c)))) continue; promote(p); out.push(p.number); }
-  return out;
-}
 // Depois de uma revisão: mudança pedida → Changes Requested (Stuart) + avisa o autor (e, se ele está em outro card, manda terminar o commit,
 // devolver o card novo para Ready for Development e ir para a correção); 2 aprovações atuais → Ready to Merge (Kevin) + avisa o autor.
 // A decisão pura de afterReview (sem gh nem avisos): 'changes' | 'promote' | 'hold-ci' (2 aprovações, CI não verde) | 'count'.
