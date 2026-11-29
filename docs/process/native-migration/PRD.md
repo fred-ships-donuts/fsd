@@ -29,7 +29,7 @@ Todo comando que o time usava no tmux funciona no nativo, com o mesmo propósito
 | R10 | Worktree e branch mesclados somem sozinhos, sem tocar em trabalho não enviado | L1, L7 |
 | R11 | As regras de todos voltam ao texto da sessão nativa | L20 |
 | R12 | Nenhuma peça só do tmux continua no repositório | matriz, "DESCARTAR" |
-| R13 | Cobertura de testes de `team/` de 90% ou mais em linhas, branches e funções, com cada arquivo executável contado | pedido do autor |
+| R13 | Cobertura de testes de 95% ou mais em statements, linhas, branches e funções, as quatro iguais, medida no projeto inteiro (`team/` e `src/` juntos), com cada arquivo executável contado e sem comentário que mande a cobertura ignorar um trecho | pedido do autor (95%, statements, `src/`, medida global e a proibição: 2026-11-29) |
 | R14 | Testes de integração simulam os agentes trabalhando no supervisor real, com os erros que podem acontecer | pedido do autor |
 | R15 | Todo erro que aparecer durante a implementação vira um teste, listado em [TEST](TEST.md#4-erros-da-implementação-r15) | pedido do autor |
 

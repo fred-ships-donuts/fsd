@@ -9,7 +9,20 @@
 | Container | usuários, permissões e serviços | `simulate-container` |
 
 ## 2. Cobertura (R13)
-Piso de 90% em linhas, branches e funções de `team/`, conferido no CI. Arquivo executável que nenhum teste carrega conta como 0%. Ponto de partida, com `src/` junto: 86,1% · 75,5% · 82,1%, 759 testes.
+Piso de 95% em statements, linhas, branches e funções, as quatro iguais, conferido no CI. A medida é global: `team/` e `src/` contam juntos, num número só. Arquivo executável ou módulo que nenhum teste carrega conta como 0%.
+
+Comentário que manda a cobertura ignorar um trecho (`node:coverage ignore`, `c8 ignore`, `istanbul ignore`) é proibido, e o CI falha se aparecer. Código que nenhuma entrada alcança é apagado, e o resto é testado. Decisões do autor de 2026-11-29: o piso de 95% igual para as quatro métricas, statements incluído, `src/` dentro da regra, a medida global e a proibição.
+
+Com a cobertura do V8 (node e c8), statements e linhas saem quase iguais: os dois vêm dos mesmos trechos executados. Só a instrumentação do Istanbul (nyc) conta cada comando à parte.
+
+Ponto de partida, com `src/` junto: 86,1% · 75,5% · 82,1%, 759 testes.
+
+Medição global de 2026-11-29, no `22a4798`, pelo c8 com `--all` sobre os 908 testes (statements · linhas · branches · funções): **65,0% · 65,0% · 89,3% · 90,6%**. Branches e funções estão otimistas: o c8 não conta os de arquivo que nenhum teste carrega. Também não credita as execuções feitas em cópias de `team/` (a fixada do supervisor, os clones): o `team/setup/coverage` dá 98,4% de linhas para `team/`, e o c8, perto de 96%. Para o piso de 95%, faltam cerca de 4.000 linhas cobertas, quase todas em `src/`.
+
+Por pasta, no mesmo commit (linhas · branches · funções):
+
+- `team/`, pelo `team/setup/coverage`: 98,4% · 91,1% · 97,9%, já acima do piso no total. Dos 101 arquivos, 50 ficam abaixo de 90% em alguma das três métricas, quase sempre em branches.
+- `src/`, pelo c8 com `--all`: 28,3% de linhas. Dos 69 arquivos, 45 não são carregados por nenhum teste: a UI inteira, o assistente, os comandos e o `core/`. O c8 não conta branches nem funções de arquivo não carregado, então os 74,0% de branches e 66,0% de funções que ele mostra são otimistas. É aqui que está o trabalho da T7.3.
 
 ## 3. Cenários dos agentes simulados (R14)
 | # | Cenário | Esperado |
