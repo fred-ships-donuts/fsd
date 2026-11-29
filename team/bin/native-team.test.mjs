@@ -8,6 +8,7 @@ import { spawnSync, spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { REQUIRED_CI } from './fsd-lib.mjs';
 const BIN = dirname(fileURLToPath(import.meta.url)),
   SETUP = join(BIN, '..', 'setup'),
   MIN = 60000;
@@ -44,7 +45,7 @@ const PR = (number, who, o = {}) => ({
   reviews: [],
   comments: [],
   reviewRequests: [],
-  statusCheckRollup: ['build', 'test', 'paths', 'shellcheck'].map((name) => ({
+  statusCheckRollup: REQUIRED_CI.map((name) => ({
     workflowName: 'regression',
     name,
     status: 'COMPLETED',

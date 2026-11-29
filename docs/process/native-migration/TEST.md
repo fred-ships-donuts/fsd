@@ -80,3 +80,4 @@ Cada erro encontrado ao implementar, com o teste que o segura.
 | E34 | `fsd-release audit verify` não acusava adulteração da última entrada nem o corte do fim do arquivo: nenhuma linha seguinte guardava o hash dela | `fsd-release-publish`: "the head of the chain is anchored"; `fsd-release-cli`: "publish" |
 | E35 | `check-docs` cobrava a documentação de arquivos que só chegaram por merge da `develop` (trabalho de outra tarefa) | `fsd-tools`: "check-docs" |
 | E36 | `team/setup/format` foi commitado fora do próprio formato: o check só vê arquivos do git, e ele ainda não estava | `fsd-tools`: "format" |
+| E37 | Os jobs obrigatórios do CI estavam escritos à mão em 9 lugares (fake-agent e testes); `format` e `docs` em `REQUIRED_CI` deixaram o CI falso pendente. Agora todos vêm de `REQUIRED_CI` | `native-team`: S1–S16b; `fsd-column`, `fsd-wait`, `fsd-dispatch-cli` |

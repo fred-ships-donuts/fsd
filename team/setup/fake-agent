@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, append
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { REQUIRED_CI } from '../bin/fsd-lib.mjs';
 const SETUP = dirname(fileURLToPath(import.meta.url)),
   TEAM = join(SETUP, '..'),
   BIN = join(TEAM, 'bin'),
@@ -125,7 +126,7 @@ const stamp = () => {
     }
   }
 };
-const GREEN = ['build', 'test', 'paths', 'shellcheck'].map((name) => ({
+const GREEN = REQUIRED_CI.map((name) => ({
     workflowName: 'regression',
     name,
     status: 'COMPLETED',

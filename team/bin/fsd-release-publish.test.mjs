@@ -19,6 +19,7 @@ import {
   auditVerify,
   sectionOf,
 } from './fsd-release.mjs';
+import { REQUIRED_CI } from './fsd-lib.mjs';
 
 const BIN = dirname(fileURLToPath(import.meta.url));
 const green = () => 'green';
@@ -176,7 +177,7 @@ test('the release notes are the version section of the CHANGELOG', () => {
 test('publish --dry with an approved, green PR; refusal without approval; rollback --dry; audit verify', () => {
   const d = mkdtempSync(join(tmpdir(), 'pub-'));
   const fx = join(d, 'pr.json');
-  const ci = ['build', 'test', 'paths', 'shellcheck'].map((name) => ({
+  const ci = REQUIRED_CI.map((name) => ({
     name,
     status: 'COMPLETED',
     conclusion: 'SUCCESS',

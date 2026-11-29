@@ -21,6 +21,7 @@ import { spawnSync, spawn } from 'node:child_process';
 import { tmpdir, userInfo } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { REQUIRED_CI } from './fsd-lib.mjs';
 
 const BIN = dirname(fileURLToPath(import.meta.url)),
   TEAM = join(BIN, '..');
@@ -265,7 +266,7 @@ test('gather: cards with column, blocked, unsized, PR, head and who already revi
 
 test('gather: CI green after the two approvals → the supervisor takes the card to Ready to Merge; --dry, pending CI or one approval do not move it', () => {
   const ci = (over = {}) =>
-    ['build', 'test', 'paths', 'shellcheck'].map((name) => ({
+    REQUIRED_CI.map((name) => ({
       workflowName: 'regression',
       name,
       status: 'COMPLETED',
@@ -1840,7 +1841,7 @@ const RV = (who, state = 'APPROVED', oid = 'h1') => ({
   commit: { oid },
   submittedAt: '2026-11-21T11:00:00Z',
 });
-const GREEN = ['build', 'test', 'paths', 'shellcheck'].map((name) => ({
+const GREEN = REQUIRED_CI.map((name) => ({
   workflowName: 'regression',
   name,
   status: 'COMPLETED',

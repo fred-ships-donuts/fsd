@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { REQUIRED_CI } from './fsd-lib.mjs';
 const BIN = dirname(fileURLToPath(import.meta.url)),
   SETUP = join(BIN, '..', 'setup');
 const json = (f, d) => {
@@ -146,7 +147,7 @@ test('any: what matters to each role now, and ends', () => {
   assert.match(empty, /^nada agora\n/);
 });
 test('each case alone; wrong use; GitHub and board out of reach', () => {
-  const g = ['build', 'test', 'paths', 'shellcheck'].map((name) => ({
+  const g = REQUIRED_CI.map((name) => ({
     workflowName: 'regression',
     name,
     status: 'COMPLETED',

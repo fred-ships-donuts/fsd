@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cardColumn, prFromGh, prFromGraphQL } from './fsd-column.mjs';
-import { STAGE } from './fsd-lib.mjs';
+import { STAGE, REQUIRED_CI } from './fsd-lib.mjs';
 
 const H = 'head1',
   OLD = 'old0';
@@ -67,7 +67,7 @@ test('other workflows green but a required job missing → In Review', () => {
   });
   assert.equal(p.ci, 'pending');
   assert.equal(cardColumn(p), STAGE.review);
-  p.ci = prFromGh({ statusCheckRollup: [job('build'), job('test'), job('paths'), job('shellcheck')] }).ci;
+  p.ci = prFromGh({ statusCheckRollup: REQUIRED_CI.map((n) => job(n)) }).ci;
   assert.equal(cardColumn(p), STAGE.mergeReady);
 });
 test("the author's own approval does not count", () =>
@@ -99,7 +99,7 @@ test('prFromGraphQL and prFromGh give the same shape for the same PR', () => {
             statusCheckRollup: {
               state: 'SUCCESS',
               contexts: {
-                nodes: ['build', 'test', 'paths', 'shellcheck'].map((name) => ({
+                nodes: REQUIRED_CI.map((name) => ({
                   name,
                   status: 'COMPLETED',
                   conclusion: 'SUCCESS',
@@ -121,7 +121,7 @@ test('prFromGraphQL and prFromGh give the same shape for the same PR', () => {
     author: { login: 'fsd-stuart[bot]' },
     reviews: [{ author: { login: 'fsd-bob[bot]' }, state: 'CHANGES_REQUESTED', commit: { oid: H } }],
     reviewRequests: [{ login: 'fsd-mel' }],
-    statusCheckRollup: ['build', 'test', 'paths', 'shellcheck'].map((name) => ({
+    statusCheckRollup: REQUIRED_CI.map((name) => ({
       name,
       conclusion: 'SUCCESS',
       status: 'COMPLETED',
