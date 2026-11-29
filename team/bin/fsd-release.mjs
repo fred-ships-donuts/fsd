@@ -92,8 +92,14 @@ export function setPackageVersion(pkgText, version) {
   }
   return pkgText.replace(/("version"\s*:\s*")[^"]+(")/, `$1${version}$2`);
 }
+/**
+ * Os itens que o autor confere antes de aprovar o PR de release; entram no corpo do PR como caixas a marcar
+ * (releaseBody) e espelham o checklist de RELEASE.md.
+ *
+ * @type {string[]}
+ */
 export const CHECKLIST = [
-  'CI green on the release branch (build, test, paths, shellcheck)',
+  'CI green on the release branch (build, test, paths, format, docs, shellcheck)',
   'CHANGELOG section matches what ships (Keep a Changelog)',
   'package.json version = the tag',
   'Release notes reviewed',

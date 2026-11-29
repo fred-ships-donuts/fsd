@@ -3,7 +3,8 @@
 # (CLI e team/bin/*.test.mjs) quebra ou a cobertura fica abaixo do piso (npm run test:coverage: linhas 80, branches 70,
 # funções 72), um link ou caminho citado no repositório não
 # existe (npm run check:paths), o shellcheck acha aviso nos scripts bash de team/bin e team/setup (escolhidos pelo shebang),
-# ou um arquivo JS/TS está fora do formato do prettier (npm run format:check; npm run format corrige).
+# um arquivo JS/TS está fora do formato do prettier (npm run format:check; npm run format corrige), ou um trecho que o
+# PR mexeu está sem a documentação de CONTRIBUTING.md (npm run check:docs).
 # Não gasta token: sem chamada ao Claude, sem chave de App, sem secret e sem a API do GitHub (só checkout, setup-node e npm ci).
 # O simulate-envs não roda aqui: é o passo do QA (#153). Tornar este workflow check obrigatório é o #152.
 name: regression
@@ -70,6 +71,23 @@ jobs:
       - run: npm ci
       # O prettier de .prettierrc.json sobre todo o JS/TS versionado, incluindo os executáveis de node sem extensão.
       - run: npm run format:check
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      # O head do PR, não o merge que o checkout faz por padrão: o check-docs segue a linha da própria branch
+      # (--first-parent), e no merge ela é a da base. O histórico inteiro é para o git blame.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Só o que o PR tocou: o exportado com uma linha mexida tem JSDoc completo, e o tsc confere os tipos dela.
+      - run: team/setup/check-docs --base origin/${{ github.base_ref }}
 
   shellcheck:
     runs-on: ubuntu-latest

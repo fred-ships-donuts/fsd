@@ -170,7 +170,7 @@ O `CHANGELOG.md` (raiz, em inglês) segue o [Keep a Changelog 1.1.0](https://kee
 - **Como:** uma linha para quem usa a CLI, não o cabeçalho do commit, no grupo certo (`Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`, nessa ordem), terminando com os links do PR e do issue: `([#108](https://github.com/fred-ships-donuts/fsd/pull/108), [#103](https://github.com/fred-ships-donuts/fsd/issues/103))`. Mudança incompatível começa com **BREAKING** e traz a nota de migração.
 - **O que fica de fora:** `team/`, só docs, CI e refactors sem efeito visível. Esses PRs levam o label `no-changelog`, posto por quem abre o PR ou pelo Kevin.
 - **CI:** o check `changelog` falha um PR `feat`/`fix`/`!` que mexe em `src/cli/`, `src/skills/` ou `package.json`, não toca o `CHANGELOG.md` e não tem o label `no-changelog`. Ele só confere que o arquivo foi tocado; o texto é revisado pela Mel e pelo Bob.
-- **CI de regressão:** o workflow `regression` roda em todo PR para a `develop` e mostra cinco checks, cada um o seu: `build` (`npm run build`), `test` (`npm test`: testes do CLI e de `team/bin/*.test.mjs`), `paths` (`npm run check:paths`), `format` (`npm run format:check`: o prettier de `.prettierrc.json` sobre todo o JS/TS, incluindo os executáveis de node sem extensão, com chaves em todo `if`, `for` e `while`; `npm run format` corrige) e `shellcheck` (os scripts bash de `team/bin` e `team/setup`, escolhidos pelo shebang, severidade `warning`). Não gasta token: sem Claude, sem chave de App, sem secret. O `simulate-envs` não roda aí: é o passo do Bob na verificação (#153). Rode os mesmos comandos antes de abrir o PR.
+- **CI de regressão:** o workflow `regression` roda em todo PR para a `develop` e mostra seis checks, cada um o seu: `build` (`npm run build`), `test` (`npm test`: testes do CLI e de `team/bin/*.test.mjs`), `paths` (`npm run check:paths`), `format` (`npm run format:check`: o prettier de `.prettierrc.json` sobre todo o JS/TS, incluindo os executáveis de node sem extensão, com chaves em todo `if`, `for` e `while`; `npm run format` corrige), `docs` (`npm run check:docs`: a documentação do que o PR mexeu, ver [Documentação do código](#documentação-do-código)) e `shellcheck` (os scripts bash de `team/bin` e `team/setup`, escolhidos pelo shebang, severidade `warning`). Não gasta token: sem Claude, sem chave de App, sem secret. O `simulate-envs` não roda aí: é o passo do Bob na verificação (#153). Rode os mesmos comandos antes de abrir o PR.
 - **Release** (quem faz está em aberto: decisão do autor): renomeia `## [Unreleased]` para `## [x.y.z] - AAAA-MM-DD`, abre um `Unreleased` novo e vazio, atualiza os links de comparação no fim, sobe o `version` do `package.json`, cria a tag `vX.Y.Z` e publica a Release com o texto da seção: `gh release create vX.Y.Z --notes-file <arquivo>`.
 
 ## 5. Verificação
@@ -187,6 +187,20 @@ A verificação do PR é do QA (Bob):
 - **Fora do QA:** o cabeçalho (a rosquinha) é conferido pelo autor; o QA não faz testes visuais dele.
 
 **Antes de um PR que move ou renomeia arquivos**, rode `npm run check:paths` (`team/setup/check-paths`). Ele confere os links Markdown e âncoras, os caminhos dos scripts do time e da instalação, os links simbólicos e os caminhos do produto (`package.json`, `tsconfig.json`, imports de `src/`). Cada problema sai como `arquivo:linha`, e a saída é 1 se houver algum. Corrija a referência no mesmo PR.
+
+### Documentação do código
+
+Todo símbolo exportado (função, classe, método, interface, tipo, constante) tem um JSDoc no padrão do `@types/node`:
+
+- **descrição**: o que faz e quando usar, não o nome repetido;
+- **`@param`** de cada parâmetro, com o que ele significa (o tipo sozinho não basta);
+- **`@returns`** com o que volta, inclusive os casos especiais (`undefined`, o mesmo texto quando nada muda);
+- **`@throws`** quando lança, com a classe e quando;
+- **`@example`** quando o uso não é óbvio, com a saída de verdade (rode o exemplo antes de escrever o resultado).
+
+Em TS os tipos vêm do código e não se repetem no JSDoc. Em JS (`team/`), eles vão no JSDoc (`@param {string} file`) e o tsc os confere (`checkJs`, sem `strict`). Os comentários seguem a língua do código em volta: inglês em `src/`, português em `team/`. O modelo é [`src/cli/core/taskFiles.ts`](src/cli/core/taskFiles.ts).
+
+A regra vale para todo o código, mas é cobrada **só no que uma tarefa mexe**: o exportado que tem uma linha tocada pela branch precisa estar documentado, e o resto do arquivo pode esperar a sua vez. `npm run check:docs` (`team/setup/check-docs`) confere isso pelo `git blame`. Linhas que vieram por merge, commits só de formatação (`.git-blame-ignore-revs`) e o código anterior à regra não contam. O mesmo check roda no CI (job `docs`, obrigatório para o merge) e no hook de verificação do Stuart, logo depois de cada edição. Os executáveis sem extensão ficam de fora: o cabeçalho de uso deles já é a documentação.
 
 ## 6. Coordenação entre as sessões
 

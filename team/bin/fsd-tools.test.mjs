@@ -1,7 +1,8 @@
-// Ferramentas sem teste até aqui: fsd-mcp-filter, fsd-map, fsd-eval, fsd-flow, fsd-judge, fsd-mint, preflight, profile, check-paths e coverage.
+// Ferramentas sem teste até aqui: fsd-mcp-filter, fsd-map, fsd-eval, fsd-flow, fsd-judge, fsd-mint, preflight, profile, check-paths,
+// coverage, format e check-docs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, existsSync, mkdirSync, symlinkSync, cpSync, utimesSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, symlinkSync, cpSync, utimesSync, rmSync } from 'node:fs';
 import { spawnSync, spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createServer as tcp } from 'node:net';
@@ -555,6 +556,105 @@ test('check-paths: each kind of broken reference, with file and line; a clean tr
   is(node(join(SETUP, 'check-paths'), ['x']), 2);
   is(node(join(SETUP, 'check-paths')), 0, /0 broken/);
 });
+// Um repositório git com o script de setup copiado e os pacotes de verdade (eslint, tsc, prettier) do clone.
+function setupRepo(script, extra = []) {
+  const g = gitRepo();
+  const w = (f, t) => {
+    mkdirSync(join(g.repo, f, '..'), { recursive: true });
+    writeFileSync(join(g.repo, f), t);
+  };
+  mkdirSync(join(g.repo, 'team', 'setup'), { recursive: true });
+  cpSync(join(SETUP, script), join(g.repo, 'team', 'setup', script));
+  rmSync(join(g.repo, 'node_modules'), { recursive: true, force: true });
+  symlinkSync(join(TEAM, '..', 'node_modules'), join(g.repo, 'node_modules'));
+  for (const f of extra) {
+    cpSync(join(TEAM, '..', f), join(g.repo, f));
+  }
+  const commit = (msg) => {
+    g.g(g.repo, 'add', '-A');
+    g.g(g.repo, 'commit', '-q', '-m', msg);
+    return g.g(g.repo, 'rev-parse', 'HEAD');
+  };
+  const run = (...a) => node(join(g.repo, 'team', 'setup', script), a, {}, { cwd: g.repo });
+  return { g, w, commit, run, read: (f) => readFileSync(join(g.repo, f), 'utf8') };
+}
+
+test('format: JS/TS and node executables by the shebang, only tracked files, braces; --check; wrong use', () => {
+  const { w, commit, run, read } = setupRepo('format', ['.prettierrc.json']);
+  w('a.mjs', 'export const f = (x) => { if (x) return 1; return 2 }\n');
+  w('tool', '#!/usr/bin/env node\nif (process.argv[2]) console.log( "x" )\n');
+  w('shell', '#!/bin/sh\necho   x\n');
+  commit('chore: files');
+  w('solto.mjs', 'export const y=1\n'); // fora do git: o format não o vê
+  const r = is(run('--check'), 1);
+  assert.match(r.stdout + r.stderr, /a\.mjs[\s\S]*tool|tool[\s\S]*a\.mjs/);
+  is(run(), 0, /format: 3 arquivo\(s\) formatados/);
+  is(run('--check'), 0, /format: 3 arquivo\(s\) no formato/);
+  assert.match(read('a.mjs'), /if \(x\) \{\n {4}return 1;\n {2}\}/);
+  assert.match(read('tool'), /^#!\/usr\/bin\/env node\nif \(process\.argv\[2\]\) \{\n {2}console\.log\('x'\);\n\}/);
+  assert.equal(read('shell'), '#!/bin/sh\necho   x\n');
+  assert.equal(read('solto.mjs'), 'export const y=1\n');
+  is(run('--x'), 2, /uso: format/);
+});
+
+test('check-docs: only the code a task touched after the rule, not merges nor formatting commits; JSDoc and tsc', () => {
+  const { g, w, commit, run } = setupRepo('check-docs', ['eslint.config.mjs']);
+  const two = 'export function old(a) {\n  return a;\n}\n\nexport function other(b) {\n  return b;\n}\n';
+  const documented = [
+    '/**',
+    ' * Doubles a number.',
+    ' *',
+    ' * @param {number} n The number.',
+    ' * @returns {number} Twice `n`.',
+    ' */',
+    'export function dbl(n) {',
+    '  return n * 2;',
+    '}',
+    '',
+  ].join('\n');
+  rmSync(join(g.repo, 'eslint.config.mjs'));
+  w('old.mjs', two);
+  w('before.mjs', two);
+  commit('chore: code from before the rule');
+  g.g(g.repo, 'push', '-q', 'origin', 'develop');
+  g.g(g.repo, 'switch', '-q', '-c', 'feat/x');
+  w('before.mjs', two.replace('return a;', 'return a + 0;'));
+  commit('chore: touched before the rule');
+  is(run(), 0, /sem eslint\.config\.mjs, a regra ainda não existe aqui/);
+  cpSync(join(TEAM, '..', 'eslint.config.mjs'), join(g.repo, 'eslint.config.mjs'));
+  w('a.mjs', documented);
+  w('a.test.mjs', "import { test } from 'node:test';\ntest('x', () => {});\n");
+  commit('feat: the rule');
+  is(run(), 0, /3 arquivo\(s\) conferido\(s\), documentação em dia/);
+  g.g(g.repo, 'switch', '-q', 'develop');
+  w('dev.mjs', two); // trabalho de outra tarefa, que chega pelo merge
+  commit('feat: other task');
+  g.g(g.repo, 'switch', '-q', 'feat/x');
+  g.g(g.repo, 'merge', '-q', '--no-ff', '--no-edit', 'develop');
+  is(run('--base', 'feat/x~1'), 0, /documentação em dia/);
+  w('old.mjs', two.replace('return a;', 'return  a;'));
+  const fmt = commit('style: formatting only');
+  writeFileSync(join(g.repo, '.git-blame-ignore-revs'), `# formatação\n${fmt}\n`);
+  commit('chore: blame skips it');
+  is(run(), 0, /documentação em dia/);
+  // Mexer no corpo de old cobra a doc de old, e só dela: other, no mesmo arquivo, segue sem doc.
+  w('old.mjs', two.replace('return a;', 'return a * 1;'));
+  let r = is(run(), 1, /1 problema\(s\)/);
+  assert.match(r.stdout, /^old\.mjs:1:8: Missing JSDoc comment\. \(jsdoc\/require-jsdoc\)$/m);
+  assert.doesNotMatch(r.stdout, /old\.mjs:5|before\.mjs|dev\.mjs|a\.test\.mjs/);
+  w('old.mjs', documented.replace('dbl', 'old') + '\nexport function other(b) {\n  return b;\n}\n');
+  w('b.mjs', `${IMP} { dbl } ${['fr', 'om'].join('')} './a.mjs';\n\ndbl('x');\n`); // o check-paths lê este arquivo
+  r = is(run(), 1, /b\.mjs\(3,5\): error TS2345/);
+  assert.doesNotMatch(r.stdout, /old\.mjs/);
+  rmSync(join(g.repo, 'b.mjs'));
+  w('c.ts', 'export const sum = (a: number, b: number): number => a + b;\n');
+  r = is(run(), 1);
+  assert.match(r.stdout, /^c\.ts:1:\d+: Missing JSDoc comment/m);
+  is(run('a.mjs'), 0, /1 arquivo\(s\) conferido\(s\)/);
+  is(run('--base', 'nada'), 2, /nada não tem base comum/);
+  is(run('--x'), 2, /uso: check-docs/);
+});
+
 test('coverage: counts copies of a file, a file nobody loads is zero, the floor and the faults', () => {
   const g = gitRepo(),
     w = (f, t) => {

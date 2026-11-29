@@ -9,6 +9,17 @@ import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, basename, extname, relative } from 'node:path';
 
+/**
+ * Um passo da verificação: um comando com os argumentos, e o nome que aparece na mensagem ao agente.
+ *
+ * @typedef {{ name: string, cmd: string, args: string[] }} Step
+ */
+/**
+ * O resultado de um passo: `ok` diz se passou e `out` traz a saída; `skipped` diz por que ele não rodou.
+ *
+ * @typedef {{ ok: boolean, out?: string, skipped?: string }} StepResult
+ */
+
 const CODE = /\.(ts|tsx|mts|cts|mjs|js)$/;
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit']);
 const rootOf = (f, exists) => {
@@ -24,6 +35,18 @@ const rootOf = (f, exists) => {
     d = up;
   }
 };
+/**
+ * Decide o que verificar depois da edição de um arquivo, sem rodar nada: o tsc do projeto (para .ts), o
+ * `node --check` (para JS), o check-docs do arquivo (quando o repositório o tem) e o teste do arquivo (ele mesmo, se
+ * for teste, ou o irmão `<nome>.test.<ext>`).
+ *
+ * @param {string | undefined} file O caminho absoluto do arquivo editado.
+ * @param {{ exists?: (path: string) => boolean }} [options] `exists` troca o `existsSync` nos testes.
+ * @returns {{ root: string, steps: Step[] } | null} A raiz do projeto (a pasta do package.json mais próximo) e os
+ * passos, em ordem; `null` quando o arquivo não é código ou não está num projeto.
+ * @example
+ * plan('/r/team/bin/x.mjs'); // { root: '/r', steps: [{ name: 'node --check', ... }, { name: 'teste team/bin/x.test.mjs', ... }] }
+ */
 export function plan(file, { exists = existsSync } = {}) {
   if (!CODE.test(file || '')) {
     return null;
@@ -46,6 +69,11 @@ export function plan(file, { exists = existsSync } = {}) {
   if (!ts) {
     steps.push({ name: 'node --check', cmd: process.execPath, args: ['--check', file] });
   }
+  // A documentação do arquivo (CONTRIBUTING.md, "Documentação do código"): só no repositório que tem o check-docs.
+  const docs = join(root, 'team', 'setup', 'check-docs');
+  if (exists(docs) && exists(join(root, 'node_modules', '.bin', 'eslint'))) {
+    steps.push({ name: 'check-docs', cmd: process.execPath, args: [docs, file] });
+  }
   const sib = join(dirname(file), `${basename(file, ext)}.test${ext}`);
   const test = isTest ? file : exists(sib) ? sib : null;
   if (test) {
@@ -60,11 +88,27 @@ export function plan(file, { exists = existsSync } = {}) {
 // Validação R15: o teste e o tsc rodam código que o agente escreveu, e o hook roda fora do sandbox do Bash. Por isso cada passo roda num
 // bwrap que troca por /dev/null a credencial da assinatura e os tokens do ai-memory (os mesmos que o sandbox do perfil nega). Sem o
 // bwrap funcionando, a verificação não roda (avisa): nunca o código do agente fora de um sandbox.
+/**
+ * Os arquivos da casa do usuário que o código do agente não pode ler na verificação: a credencial da assinatura e os
+ * tokens do ai-memory. Caminhos relativos ao HOME.
+ */
 export const SECRETS = [
   '.claude/.credentials.json',
   '.local/share/ai-memory/auth-token',
   '.local/share/ai-memory/auth-header',
 ];
+/**
+ * Embrulha um passo num bwrap que troca por /dev/null cada arquivo de {@link SECRETS} que existe; o resto do sistema
+ * fica visível como está.
+ *
+ * @param {Step} step O passo a embrulhar.
+ * @param {{ home?: string, exists?: (path: string) => boolean }} [options] `home` é a casa onde procurar os segredos
+ * (padrão: o HOME); `exists` troca o `existsSync` nos testes.
+ * @returns {{ cmd: string, args: string[] }} O comando `bwrap` com os argumentos, pronto para o spawn.
+ * @example
+ * sandboxed({ name: 't', cmd: 'node', args: ['--test', 'a.test.mjs'] }, { home: '/h' });
+ * // { cmd: 'bwrap', args: ['--die-with-parent', '--dev-bind', '/', '/', '--ro-bind', '/dev/null', '/h/.claude/.credentials.json', '--', 'node', '--test', 'a.test.mjs'] }
+ */
 export function sandboxed(step, { home = process.env.HOME, exists = existsSync } = {}) {
   const mask = SECRETS.map((f) => join(home || '/nonexistent', f))
     .filter((f) => exists(f))
@@ -78,9 +122,10 @@ const defaultRun = (s, root) => {
   const r = spawnSync(w.cmd, w.args, { cwd: root, encoding: 'utf8', timeout: 120000, env });
   const out = `${r.stdout || ''}${r.stderr || ''}${r.error ? r.error.message : ''}`;
   if (r.error || (/^bwrap: /m.test(r.stderr || '') && r.status !== 0 && !r.stdout)) {
+    const code = /** @type {NodeJS.ErrnoException | undefined} */ (r.error)?.code;
     return {
       ok: true,
-      skipped: `sem sandbox para verificar (${(r.error?.code || (r.stderr || '').split('\n')[0]).toString().slice(0, 80)})`,
+      skipped: `sem sandbox para verificar (${(code || (r.stderr || '').split('\n')[0]).toString().slice(0, 80)})`,
     };
   }
   return { ok: r.status === 0, out };
@@ -93,6 +138,16 @@ const brief = (name, out) => {
     : l;
   return (keep.length ? keep : l).slice(0, 30).join('\n');
 };
+/**
+ * Roda a verificação de uma edição a partir da entrada do hook PostToolUse e diz ao claude o que fazer.
+ *
+ * @param {{ tool_name?: string, tool_input?: { file_path?: string } } | null} input A entrada do hook, já lida do stdin.
+ * @param {{ run?: (step: Step, root: string) => StepResult, exists?: (path: string) => boolean }} [options] `run` roda
+ * um passo (padrão: no bwrap, sem as variáveis FSD_*); `exists` troca o `existsSync` nos testes.
+ * @returns {string} `''` quando não há o que dizer (outra ferramenta, arquivo que não é código, tudo passou); senão o
+ * JSON para o stdout: `decision: "block"` com os erros de cada passo que falhou, ou um aviso quando a verificação não
+ * pôde rodar.
+ */
 export function verify(input, { run = defaultRun, exists = existsSync } = {}) {
   if (!EDIT_TOOLS.has(input?.tool_name)) {
     return '';

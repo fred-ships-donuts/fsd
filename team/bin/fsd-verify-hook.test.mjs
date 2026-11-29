@@ -36,6 +36,14 @@ test('plan: tsc + sibling test for a .ts, node --check + test for a .mjs, nothin
     plan('/r/team/bin/x.mjs', { exists: ex }).steps.map((s) => s.name),
     ['node --check', 'teste team/bin/x.test.mjs'],
   );
+  const withDocs = has(new Set(['/r/package.json', '/r/team/setup/check-docs', '/r/node_modules/.bin/eslint']));
+  assert.deepEqual(
+    plan('/r/team/bin/x.mjs', { exists: withDocs }).steps.map((s) => [s.name, s.args.at(-1)]),
+    [
+      ['node --check', '/r/team/bin/x.mjs'],
+      ['check-docs', '/r/team/bin/x.mjs'],
+    ],
+  );
   assert.equal(plan('/r/README.md', { exists: ex }), null);
   assert.equal(plan('/elsewhere/a.ts', { exists: () => false }), null);
   assert.equal(

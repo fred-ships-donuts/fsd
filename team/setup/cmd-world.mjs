@@ -17,7 +17,13 @@ export const json = (f, d) => {
 export const tmp = (p = 'cmd-') => mkdtempSync(join(tmpdir(), p));
 export const exe = (f, body) =>
   writeFileSync(f, body.startsWith('#!') ? body : `#!/bin/sh\n${body}\n`, { mode: 0o755 });
-export const GREEN = ['build', 'test', 'paths', 'shellcheck'].map((name) => ({
+/**
+ * O statusCheckRollup de um PR com a regressão toda verde: um check SUCCESS para cada job obrigatório (os mesmos de
+ * REQUIRED_CI, em fsd-lib.mjs). Para um PR falso pronto para o merge.
+ *
+ * @type {{ workflowName: string, name: string, status: string, conclusion: string }[]}
+ */
+export const GREEN = ['build', 'test', 'paths', 'format', 'docs', 'shellcheck'].map((name) => ({
   workflowName: 'regression',
   name,
   status: 'COMPLETED',

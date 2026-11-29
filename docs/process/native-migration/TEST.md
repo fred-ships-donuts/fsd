@@ -78,3 +78,5 @@ Cada erro encontrado ao implementar, com o teste que o segura.
 | E32 | Um comentário sem `body` no PR derrubava o `fsd-qa prep` com `FSD_QA_REDO` | `fsd-qa`: "session: prep, run, wait" |
 | E33 | `fsd-release` ignorava o `FSD_GH` e chamaria o GitHub real num teste | `fsd-release-cli`: "plan and prepare", "rollback" |
 | E34 | `fsd-release audit verify` não acusava adulteração da última entrada nem o corte do fim do arquivo: nenhuma linha seguinte guardava o hash dela | `fsd-release-publish`: "the head of the chain is anchored"; `fsd-release-cli`: "publish" |
+| E35 | `check-docs` cobrava a documentação de arquivos que só chegaram por merge da `develop` (trabalho de outra tarefa) | `fsd-tools`: "check-docs" |
+| E36 | `team/setup/format` foi commitado fora do próprio formato: o check só vê arquivos do git, e ele ainda não estava | `fsd-tools`: "format" |

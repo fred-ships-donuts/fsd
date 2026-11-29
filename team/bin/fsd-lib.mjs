@@ -577,9 +577,15 @@ export function boardPr(p, { pulled = false, state } = {}) {
   const col = cardColumn(n, { pulled });
   return col ? board(col, closes(p.body)) : '';
 }
-// CI obrigatório (#152): os jobs do workflow regression.yml. 'green' só com todos presentes e SUCCESS; 'red' se algum falhou;
-// 'pending' se falta job ou algum não terminou (inclui "ainda sem checks").
-export const REQUIRED_CI = ['build', 'test', 'paths', 'shellcheck'];
+// ciState: 'green' só com todos os jobs de REQUIRED_CI presentes e SUCCESS; 'red' se algum falhou; 'pending' se falta
+// job ou algum não terminou (inclui "ainda sem checks").
+/**
+ * Os jobs do workflow regression.yml que têm de estar verdes para um PR ir a Ready to Merge e ser mesclado (#152).
+ * Job novo no workflow só bloqueia o merge depois de entrar aqui.
+ *
+ * @type {readonly string[]}
+ */
+export const REQUIRED_CI = ['build', 'test', 'paths', 'format', 'docs', 'shellcheck'];
 const CI_BAD = ['FAILURE', 'CANCELLED', 'TIMED_OUT', 'ACTION_REQUIRED', 'STARTUP_FAILURE', 'ERROR'];
 export function ciState(p) {
   const by = new Map(
