@@ -32,9 +32,15 @@ for (const [list, extra] of [
   [byExt, []],
   [noExt, ['--parser', 'babel']],
 ]) {
-  if (!list.length) continue;
+  if (!list.length) {
+    continue;
+  }
   const r = spawnSync(prettier, [mode, '--log-level', 'warn', ...extra, ...list], { cwd: ROOT, stdio: 'inherit' });
-  if (r.status !== 0) code = r.status ?? 1;
+  if (r.status !== 0) {
+    code = r.status ?? 1;
+  }
 }
-if (code === 0) console.log(`format: ${byExt.length + noExt.length} arquivo(s) ${mode === '--check' ? 'no formato' : 'formatados'}`);
+if (code === 0) {
+  console.log(`format: ${byExt.length + noExt.length} arquivo(s) ${mode === '--check' ? 'no formato' : 'formatados'}`);
+}
 process.exit(code);
