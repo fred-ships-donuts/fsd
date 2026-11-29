@@ -55,6 +55,35 @@ test('T5.3.3: the audit is a hash chain; editing an entry breaks it', () => {
   assert.deepEqual(auditVerify(f), { ok: false, at: 1 });
 });
 
+test('T5.3.3: malformed entries and a forged predecessor fail at their exact entry', () => {
+  const f = join(mkdtempSync(join(tmpdir(), 'aud-')), 'releases.jsonl');
+  writeFileSync(f, '\n{"event":"release","prev":"genesis"}\nnot json\n');
+  assert.deepEqual(auditVerify(f), { ok: false, at: 1 });
+  writeFileSync(f, '{"event":"release","prev":"genesis"}\n{"event":"rollback","prev":"genesis"}\n');
+  assert.deepEqual(auditVerify(f), { ok: false, at: 1 });
+});
+
+test('T5.3.3 (E34): the head of the chain is anchored, so the last entry and the end of the file are covered too', () => {
+  const f = join(mkdtempSync(join(tmpdir(), 'aud-')), 'releases.jsonl');
+  assert.deepEqual(auditVerify(f), { ok: true, entries: 0 });
+  auditAppend(f, { event: 'release', tag: 'v1.0.0', sha: 'a' });
+  assert.deepEqual(auditVerify(f), { ok: true, entries: 1 });
+  const one = readFileSync(f, 'utf8');
+  writeFileSync(f, one.replace('"sha":"a"', '"sha":"z"'));
+  assert.deepEqual(auditVerify(f), { ok: false, at: 0, why: 'a última entrada não confere com a cabeça' });
+  writeFileSync(f, one); auditAppend(f, { event: 'rollback', tag: 'v1.0.0', fix: 'v1.0.1' }); const head = readFileSync(`${f}.head`, 'utf8');
+  writeFileSync(f, one);
+  assert.deepEqual(auditVerify(f), { ok: false, at: 1, why: 'a cabeça registra 2 entrada(s) e o arquivo tem 1' });
+  writeFileSync(f, '');
+  assert.deepEqual(auditVerify(f), { ok: false, at: 0, why: 'a cabeça registra 2 entrada(s) e o arquivo tem 0' });
+  writeFileSync(f, one); writeFileSync(`${f}.head`, JSON.stringify({ entries: 1, hash: JSON.parse(head).hash }));
+  assert.deepEqual(auditVerify(f), { ok: false, at: 0, why: 'a última entrada não confere com a cabeça' });
+  for (const bad of ['não é json', '{"entries":-1,"hash":"x"}', '{"entries":1}']) {
+    writeFileSync(`${f}.head`, bad);
+    assert.deepEqual(auditVerify(f), { ok: false, at: 0, why: 'sem a cabeça da cadeia, ou ela está ilegível' });
+  }
+});
+
 test('the release notes are the version section of the CHANGELOG', () => {
   assert.equal(sectionOf('## [Unreleased]\n\n## [1.1.0] - d\n\n### Fixed\n\n- A.\n\n## [1.0.0] - d\n\n- B.\n', '1.1.0'), '### Fixed\n\n- A.');
 });

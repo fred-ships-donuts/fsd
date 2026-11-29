@@ -75,3 +75,6 @@ Cada erro encontrado ao implementar, com o teste que o segura.
 | E29 | `cat <<< x` era lido como heredoc e escondia do hook os comandos das linhas seguintes | `fsd-hooks`: "tokenize" |
 | E30 | Uma instalação do motor do `fsd-map` que falhava deixava a trava por 10 min, e os outros agentes desistiam | `fsd-tools`: "another version is reinstalled" |
 | E31 | `check-paths x` aceitava o argumento errado; `fsd-judge` ignorava o `FSD_GH` | `fsd-tools`: "check-paths", "fsd-judge" |
+| E32 | Um comentário sem `body` no PR derrubava o `fsd-qa prep` com `FSD_QA_REDO` | `fsd-qa`: "session: prep, run, wait" |
+| E33 | `fsd-release` ignorava o `FSD_GH` e chamaria o GitHub real num teste | `fsd-release-cli`: "plan and prepare", "rollback" |
+| E34 | `fsd-release audit verify` não acusava adulteração da última entrada nem o corte do fim do arquivo: nenhuma linha seguinte guardava o hash dela | `fsd-release-publish`: "the head of the chain is anchored"; `fsd-release-cli`: "publish" |
