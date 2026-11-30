@@ -1,7 +1,8 @@
-# tmux in short
+# The fsd-qa test terminal in short
 
-- Own socket and size: `tmux -L <name> new-session -d -x 80 -y 24`.
-- Keys by name (`Enter`, `Down`, `C-c`); text with `send-keys -l`.
-- Read with `capture-pane -p`; wait for a text, never a fixed sleep.
-- The exit code of an interactive program comes from a file the shell writes after it ends.
-- Kill only your own socket (`kill-server` on `-L <name>`).
+- `fsd-qa prep <n>` opens it: 80x24, temporary HOME, the PR's build, the program as `fsd-run`.
+- `fsd-qa run <k> "<command>"` starts item k; quotes, `$`, `|`, `>` or several lines go in a file (`--file`).
+- `fsd-qa key <Key…>` named keys; `fsd-qa key --text "<text>"` literal text. Each prints the screen.
+- `fsd-qa wait <s>` looks again without a key; `AINDA RODANDO` while the program lives.
+- The exit code is `EXIT=n`, from a file written when the program ends; never `echo $?`.
+- No terminal of your own: raw `tmux` would run the PR as you, and `tmux send-keys` is denied.

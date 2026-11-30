@@ -1,6 +1,6 @@
-# driving-terminal-apps — driving terminal programs with tmux
+# driving-terminal-apps — driving terminal programs through fsd-qa
 
-An isolated fixed-size session, named keys and literal text, reading the screen, waiting for text instead of sleeping, exit codes of interactive programs, signals, resizing, TTY versus pipe, environment and evidence.
+The fsd-qa test terminal, named keys and literal text, reading the screen, waiting without a blind key or a sleep, exit codes of interactive programs, Ctrl+C, TTY versus pipe and evidence.
 
 > The source of truth for behavior is [`SKILL.md`](SKILL.md); the scenarios that check it are in [`evals/evals.json`](evals/evals.json).
 
@@ -13,5 +13,5 @@ An isolated fixed-size session, named keys and literal text, reading the screen,
 ## Files
 
 - [`SKILL.md`](SKILL.md) — the behavior
-- [`references/tmux.md`](references/tmux.md) — read when needed
-- [`evals/evals.json`](evals/evals.json) — 2 scenarios, including what it must NOT do
+- [`references/fsd-qa-terminal.md`](references/fsd-qa-terminal.md) — read when needed
+- [`evals/evals.json`](evals/evals.json) — 3 scenarios, including what it must NOT do

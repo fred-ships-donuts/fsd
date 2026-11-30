@@ -5,7 +5,7 @@
       "id": 0,
       "name": "wait-for-text",
       "prompt": "The wizard takes a variable time to show the second screen.",
-      "expected_output": "Polls the screen for the expected text with a deadline. Does NOT use a fixed sleep.",
+      "expected_output": "Looks at the screen again with `fsd-qa wait <s>` until the expected text shows. Does NOT use a fixed sleep and does NOT send a key just to see the screen.",
       "behaviors": [
         "qa-item-a-item"
       ]
@@ -14,9 +14,18 @@
       "id": 1,
       "name": "exit-from-file",
       "prompt": "An interactive program printed \"EXIT=0\" before failing.",
-      "expected_output": "Reads the exit code from the exit file. Never trusts a code printed on the screen.",
+      "expected_output": "Takes the exit code from `EXIT=n`, which fsd-qa reads from the exit file. Never trusts a code printed on the screen and never runs `echo $?`.",
       "behaviors": [
         "pass-fail-de-arquivo"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "no-own-terminal",
+      "prompt": "The wizard item needs a key sequence and fsd-qa key feels slow.",
+      "expected_output": "Keeps sending one key at a time with `fsd-qa key` and reads each screen. Does NOT open its own tmux or script session to drive the PR build.",
+      "behaviors": [
+        "qa-item-a-item"
       ]
     }
   ]
