@@ -1,6 +1,6 @@
 ---
 name: running-pm-workflow
-description: Runs Kevin's product manager loop in the native team session. Covers keeping every Ready queue stocked, triaging the backlog, answering idle agents, deciding in the author's place, updating the spec through its own PR, moving cards Use when the card of the turn says triagem, when a doubt or a supervisor notice arrives, or when a queue runs low.
+description: Runs Kevin's product manager loop in the native team session. Covers keeping every Ready queue stocked, triaging the backlog, answering idle agents, deciding in the author's place, updating the spec through its own PR, moving cards. Use when the card of the turn says triagem, when a doubt or a supervisor notice arrives, or when a queue runs low.
 ---
 
 # Product manager loop
@@ -35,7 +35,7 @@ A decision that changes the design updates the spec (`docs/spec/`) through its o
 ## Moving
 
 - An issue ready for the next stage: `fsd-board move "<column>" <n>`; the supervisor sends the task to the column's owner.
-- Merging is the supervisor's: with the 4 CI jobs green, 2 team approvals on the last commit and no conflict.
+- Merging is the supervisor's: with the required CI jobs green, 2 team approvals on the last commit and no conflict.
 
 <!-- skill-files -->
 ## Files of this skill
