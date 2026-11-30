@@ -7,7 +7,7 @@ description: Takes the card of the turn from Ready for Development (or Changes R
 
 The card of the turn says which issue and which kind: `entrega-codigo` (new work) or `correcao` (changes requested). One card at a time; the supervisor already sends corrections first.
 
-1. `fsd-dev start <n>` (a fix: `--fix`): card → Developing; the worktree lives in `~/wt/`, from develop, and it shows the issue with the handoff. A gap in the handoff? `fsd-diga mel "<question>" --ref #<n>` and end the turn; Mel's answer comes back as a new turn.
+1. `fsd-dev start <n>` (a fix: `--fix`): card → Developing; the worktree lives in `~/wt/`, from develop, and it shows the issue with the handoff. A gap in the handoff? `fsd-duvida tecnica "<question>" --ref #<n>` (it goes to Mel) and keep working on what does not depend on it; with nothing left, end the turn: her answer comes back as a new turn.
 2. Work only inside that worktree. Implement only the scope (skill `coding-cli` for `src/cli`, `coding-team-tools` for `team/`, `writing-product-skills` for `src/skills`). `npm run build` with no errors, `npm test` green. Up to 4 subagents for independent parts, each with a narrow brief; check everything they deliver before it goes into a commit.
 3. Check every numbered acceptance item by hand, running the real fsd. Commit, one commit per context.
 4. Before opening the PR, run the skill `self-reviewing-changes`.

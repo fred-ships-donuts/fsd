@@ -6,4 +6,4 @@
 4. Every exported symbol you touched has its JSDoc (CONTRIBUTING.md, "Documentação do código"): description, `@param` for each parameter, `@returns`, `@throws`; types in the JSDoc for JS. `npm run check:docs` exits 0. Code you did not touch can wait.
 5. Commits follow the commitlint rule, the header ends with `(#n)`.
 6. The PR body says what changed and how it was verified; `Closes #n`.
-7. In the new session, `fsd-pr open … --entrega <json>` with a valid `entrega-codigo` delivery (card, branch, head).
+7. `fsd-pr open … --entrega <json>` with a valid `entrega-codigo` delivery (card, branch, head).
