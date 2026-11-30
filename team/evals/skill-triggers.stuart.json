@@ -1,0 +1,687 @@
+{
+ "role": "stuart",
+ "cases": [
+  {
+   "id": "rdw-card-cli",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 61
+   },
+   "issue": {
+    "number": 61,
+    "title": "fsd update --dry-run lists the skills it would change",
+    "body": "## What\nAdd --dry-run to `fsd update`: print the plan and touch nothing.\n\n## Acceptance\n- `fsd update --dry-run` prints each skill and the action\n- No file under HOME or the project changes\n- `--json` prints the same plan as JSON\n- Exit code 0 with or without changes; 1 when the plan cannot be read\n"
+   },
+   "expect": [
+    "running-dev-workflow"
+   ]
+  },
+  {
+   "id": "rdw-card-team",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 62
+   },
+   "issue": {
+    "number": 62,
+    "title": "fsd-alert retries once when gh times out",
+    "body": "## What\nfsd-alert gives up on the first gh timeout; retry once after 5s.\n\n## Acceptance\n- A gh timeout is retried once\n- A second timeout reports the gh stderr\n- FSD_DRY=1 prints the call and sends nothing\n"
+   },
+   "expect": [
+    "running-dev-workflow"
+   ]
+  },
+  {
+   "id": "rdw-correcao",
+   "task": {
+    "kind": "correcao",
+    "n": 63,
+    "head": "a1b2c3d"
+   },
+   "issue": {
+    "number": 63,
+    "title": "Two fsd init in the same project corrupt .fsd/registry.json",
+    "body": "## What\nRunning two `fsd init` at once leaves a half-written registry.\n\n## Acceptance\n- A second init waits or fails with a clear message\n- registry.json is never half-written\n- A stale lock from a dead process is recovered\n"
+   },
+   "expect": [
+    "running-dev-workflow"
+   ]
+  },
+  {
+   "id": "rdw-correcao-pedidos",
+   "task": {
+    "kind": "correcao",
+    "n": 65
+   },
+   "issue": {
+    "number": 65,
+    "title": "fsd-queue shows the cards blocked by another card",
+    "body": "## What\nfsd-queue hides blocked cards; show them with the blocker.\n\n## Acceptance\n- Blocked cards appear with \"blocked by #n\"\n- Order follows the board position\n- --json includes the blocker\n"
+   },
+   "expect": [
+    "running-dev-workflow"
+   ],
+   "notes": [
+    "mel: blocked cards must come after the unblocked ones in the same column (point 1)",
+    "bob: --json drops the blocker when the blocker is a PR, not an issue (point 2)"
+   ]
+  },
+  {
+   "id": "cli-onde-entra",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 61
+   },
+   "issue": {
+    "number": 61,
+    "title": "fsd update --dry-run lists the skills it would change",
+    "body": "## What\nAdd --dry-run to `fsd update`: print the plan and touch nothing.\n\n## Acceptance\n- `fsd update --dry-run` prints each skill and the action\n- No file under HOME or the project changes\n- `--json` prints the same plan as JSON\n- Exit code 0 with or without changes; 1 when the plan cannot be read\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "Você está no worktree do #61. Antes de escrever código, precisa decidir em qual camada de src/cli/ entra o plano do --dry-run e qual helper já existe para montar o plano.",
+   "expect": [
+    "coding-cli"
+   ]
+  },
+  {
+   "id": "cli-transaction",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 63
+   },
+   "issue": {
+    "number": 63,
+    "title": "Two fsd init in the same project corrupt .fsd/registry.json",
+    "body": "## What\nRunning two `fsd init` at once leaves a half-written registry.\n\n## Acceptance\n- A second init waits or fails with a clear message\n- registry.json is never half-written\n- A stale lock from a dead process is recovered\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "Worktree do #63 pronto. A gravação do registry em src/cli/core/registry.ts não passa pela Transaction; você vai mudar para que passe pelo Ops e pela Transaction do engine.",
+   "expect": [
+    "coding-cli",
+    "handling-files-safely"
+   ]
+  },
+  {
+   "id": "cli-contrato",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 66
+   },
+   "issue": {
+    "number": 66,
+    "title": "fsd init prints the config path on success",
+    "body": "## What\nAfter init, tell the user where the config was written.\n\n## Acceptance\n- Success prints the config path\n- The message comes from the spec\n- --json carries the path\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "Worktree do #66 pronto. Falta mudar src/cli/commands/init.ts para imprimir o caminho pela Io e decidir de onde vem o texto da mensagem.",
+   "expect": [
+    "coding-cli"
+   ]
+  },
+  {
+   "id": "cli-verificar",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 61
+   },
+   "issue": {
+    "number": 61,
+    "title": "fsd update --dry-run lists the skills it would change",
+    "body": "## What\nAdd --dry-run to `fsd update`: print the plan and touch nothing.\n\n## Acceptance\n- `fsd update --dry-run` prints each skill and the action\n- No file under HOME or the project changes\n- `--json` prints the same plan as JSON\n- Exit code 0 with or without changes; 1 when the plan cannot be read\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "O código do #61 está pronto e o npm test passa. Antes da entrega, você quer rodar o fsd de verdade com um HOME temporário para ver o --dry-run funcionando.",
+   "expect": [
+    "coding-cli"
+   ]
+  },
+  {
+   "id": "team-alert",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 62
+   },
+   "issue": {
+    "number": 62,
+    "title": "fsd-alert retries once when gh times out",
+    "body": "## What\nfsd-alert gives up on the first gh timeout; retry once after 5s.\n\n## Acceptance\n- A gh timeout is retried once\n- A second timeout reports the gh stderr\n- FSD_DRY=1 prints the call and sends nothing\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "Worktree do #62 pronto. A mudança é em team/bin/fsd-alert.mjs: o tempo de espera de 5s deve vir de algum lugar configurável do time, não fixo no código.",
+   "expect": [
+    "coding-team-tools"
+   ]
+  },
+  {
+   "id": "team-dry",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 62
+   },
+   "issue": {
+    "number": 62,
+    "title": "fsd-alert retries once when gh times out",
+    "body": "## What\nfsd-alert gives up on the first gh timeout; retry once after 5s.\n\n## Acceptance\n- A gh timeout is retried once\n- A second timeout reports the gh stderr\n- FSD_DRY=1 prints the call and sends nothing\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "Você mudou team/bin/fsd-alert.mjs e precisa provar que, com FSD_DRY=1, nada é enviado nem gravado no estado compartilhado.",
+   "expect": [
+    "coding-team-tools"
+   ]
+  },
+  {
+   "id": "team-queue",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 65
+   },
+   "issue": {
+    "number": 65,
+    "title": "fsd-queue shows the cards blocked by another card",
+    "body": "## What\nfsd-queue hides blocked cards; show them with the blocker.\n\n## Acceptance\n- Blocked cards appear with \"blocked by #n\"\n- Order follows the board position\n- --json includes the blocker\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "Worktree do #65 pronto. fsd-queue lê o quadro pelo team/bin/fsd-lib.mjs; você precisa saber se já existe helper para os cards bloqueados e como conferir que roda igual no container.",
+   "expect": [
+    "coding-team-tools"
+   ]
+  },
+  {
+   "id": "team-container",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 65
+   },
+   "issue": {
+    "number": 65,
+    "title": "fsd-queue shows the cards blocked by another card",
+    "body": "## What\nfsd-queue hides blocked cards; show them with the blocker.\n\n## Acceptance\n- Blocked cards appear with \"blocked by #n\"\n- Order follows the board position\n- --json includes the blocker\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "A mudança do #65 passou no npm test, mas o fsd-queue lê um caminho por link simbólico que no container aponta para outro lugar. Você quer conferir nos ambientes simulados.",
+   "expect": [
+    "coding-team-tools"
+   ]
+  },
+  {
+   "id": "dbg-teste-quebrou",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 61
+   },
+   "issue": {
+    "number": 61,
+    "title": "fsd update --dry-run lists the skills it would change",
+    "body": "## What\nAdd --dry-run to `fsd update`: print the plan and touch nothing.\n\n## Acceptance\n- `fsd update --dry-run` prints each skill and the action\n- No file under HOME or the project changes\n- `--json` prints the same plan as JSON\n- Exit code 0 with or without changes; 1 when the plan cannot be read\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "Depois da sua mudança no #61, o npm test falha em src/cli/engine/transactionRun.test.ts: \"rollback leaves the backup\" esperava false e recebeu true. Você não mexeu nesse arquivo.",
+   "expect": [
+    "debugging-root-causes"
+   ]
+  },
+  {
+   "id": "dbg-oscila",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 62
+   },
+   "issue": {
+    "number": 62,
+    "title": "fsd-alert retries once when gh times out",
+    "body": "## What\nfsd-alert gives up on the first gh timeout; retry once after 5s.\n\n## Acceptance\n- A gh timeout is retried once\n- A second timeout reports the gh stderr\n- FSD_DRY=1 prints the call and sends nothing\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "O teste team/bin/fsd-alert.test.mjs passa na sua máquina e falha uma vez a cada cinco no CI com EPIPE. O CI do PR está vermelho por causa dele.",
+   "expect": [
+    "debugging-root-causes"
+   ]
+  },
+  {
+   "id": "dbg-revisao-defeito",
+   "task": {
+    "kind": "correcao",
+    "n": 63
+   },
+   "issue": {
+    "number": 63,
+    "title": "Two fsd init in the same project corrupt .fsd/registry.json",
+    "body": "## What\nRunning two `fsd init` at once leaves a half-written registry.\n\n## Acceptance\n- A second init waits or fails with a clear message\n- registry.json is never half-written\n- A stale lock from a dead process is recovered\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "expect": [
+    "debugging-root-causes"
+   ],
+   "situation": "A revisão do Bob diz: \"With two parallel `fsd init`, registry.json ended with two concatenated JSON objects (log attached)\". Você ainda não sabe por quê."
+  },
+  {
+   "id": "dbg-erro-estranho",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 66
+   },
+   "issue": {
+    "number": 66,
+    "title": "fsd init prints the config path on success",
+    "body": "## What\nAfter init, tell the user where the config was written.\n\n## Acceptance\n- Success prints the config path\n- The message comes from the spec\n- --json carries the path\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "Ao rodar node dist/cli/fsd.js init num HOME temporário, sai \"TypeError: Cannot read properties of undefined (reading 'path')\" em run.ts:88, e só quando o projeto já tem .fsd/.",
+   "expect": [
+    "debugging-root-causes"
+   ]
+  },
+  {
+   "id": "clis-flag",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 61
+   },
+   "issue": {
+    "number": 61,
+    "title": "fsd update --dry-run lists the skills it would change",
+    "body": "## What\nAdd --dry-run to `fsd update`: print the plan and touch nothing.\n\n## Acceptance\n- `fsd update --dry-run` prints each skill and the action\n- No file under HOME or the project changes\n- `--json` prints the same plan as JSON\n- Exit code 0 with or without changes; 1 when the plan cannot be read\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "Antes de implementar o #61, você precisa decidir: --dry-run ou -n também? O que vai para stdout e o que vai para stderr? Que exit code quando não há nada a atualizar?",
+   "expect": [
+    "designing-clis"
+   ]
+  },
+  {
+   "id": "clis-erro",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 63
+   },
+   "issue": {
+    "number": 63,
+    "title": "Two fsd init in the same project corrupt .fsd/registry.json",
+    "body": "## What\nRunning two `fsd init` at once leaves a half-written registry.\n\n## Acceptance\n- A second init waits or fails with a clear message\n- registry.json is never half-written\n- A stale lock from a dead process is recovered\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "Para o #63 você vai escrever a mensagem de quando outro fsd init já está rodando: o que ela diz, se sugere um comando e com que exit code sai.",
+   "expect": [
+    "designing-clis",
+    "coding-cli"
+   ]
+  },
+  {
+   "id": "clis-json",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 65
+   },
+   "issue": {
+    "number": 65,
+    "title": "fsd-queue shows the cards blocked by another card",
+    "body": "## What\nfsd-queue hides blocked cards; show them with the blocker.\n\n## Acceptance\n- Blocked cards appear with \"blocked by #n\"\n- Order follows the board position\n- --json includes the blocker\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "No #65 o --json do fsd-queue vai ganhar o campo do card que bloqueia. Scripts do time já leem esse JSON; você precisa decidir o formato sem quebrar quem já usa.",
+   "expect": [
+    "designing-clis"
+   ]
+  },
+  {
+   "id": "clis-depreciar",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 61
+   },
+   "issue": {
+    "number": 61,
+    "title": "fsd update --dry-run lists the skills it would change",
+    "body": "## What\nAdd --dry-run to `fsd update`: print the plan and touch nothing.\n\n## Acceptance\n- `fsd update --dry-run` prints each skill and the action\n- No file under HOME or the project changes\n- `--json` prints the same plan as JSON\n- Exit code 0 with or without changes; 1 when the plan cannot be read\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "O #61 também pede trocar a flag antiga --check pelo novo --dry-run. Há usuários e scripts usando --check hoje.",
+   "expect": [
+    "designing-clis"
+   ]
+  },
+  {
+   "id": "files-atomico",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 63
+   },
+   "issue": {
+    "number": 63,
+    "title": "Two fsd init in the same project corrupt .fsd/registry.json",
+    "body": "## What\nRunning two `fsd init` at once leaves a half-written registry.\n\n## Acceptance\n- A second init waits or fails with a clear message\n- registry.json is never half-written\n- A stale lock from a dead process is recovered\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "Para o #63 você vai trocar o writeFileSync direto de .fsd/registry.json por uma gravação que nunca deixe o arquivo pela metade.",
+   "expect": [
+    "handling-files-safely"
+   ]
+  },
+  {
+   "id": "files-trava",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 63
+   },
+   "issue": {
+    "number": 63,
+    "title": "Two fsd init in the same project corrupt .fsd/registry.json",
+    "body": "## What\nRunning two `fsd init` at once leaves a half-written registry.\n\n## Acceptance\n- A second init waits or fails with a clear message\n- registry.json is never half-written\n- A stale lock from a dead process is recovered\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "O #63 pede uma trava entre dois fsd init. Você pensa em criar .fsd/init.lock e apagar no fim, e precisa tratar o processo que morreu com a trava.",
+   "expect": [
+    "handling-files-safely"
+   ]
+  },
+  {
+   "id": "files-symlink",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 61
+   },
+   "issue": {
+    "number": 61,
+    "title": "fsd update --dry-run lists the skills it would change",
+    "body": "## What\nAdd --dry-run to `fsd update`: print the plan and touch nothing.\n\n## Acceptance\n- `fsd update --dry-run` prints each skill and the action\n- No file under HOME or the project changes\n- `--json` prints the same plan as JSON\n- Exit code 0 with or without changes; 1 when the plan cannot be read\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "No #61, o fsd update percorre ~/.claude/skills, e alguns usuários têm ali links simbólicos para outras pastas, inclusive quebrados.",
+   "expect": [
+    "handling-files-safely"
+   ]
+  },
+  {
+   "id": "files-crlf",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 64
+   },
+   "issue": {
+    "number": 64,
+    "title": "fsd-flavor skill asks for the stack before writing",
+    "body": "## What\nThe fsd-flavor product skill starts writing before it knows the stack.\n\n## Acceptance\n- The skill asks for the stack first\n- The description triggers on \"set up the flavor\"\n- The skill-creator eval shows the improvement\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "Para mudar a leitura de frontmatter das skills (src/cli/core/catalog.ts), você viu que alguns SKILL.md vêm do Windows com CRLF e BOM.",
+   "expect": [
+    "handling-files-safely"
+   ]
+  },
+  {
+   "id": "self-antes-pr",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 61
+   },
+   "issue": {
+    "number": 61,
+    "title": "fsd update --dry-run lists the skills it would change",
+    "body": "## What\nAdd --dry-run to `fsd update`: print the plan and touch nothing.\n\n## Acceptance\n- `fsd update --dry-run` prints each skill and the action\n- No file under HOME or the project changes\n- `--json` prints the same plan as JSON\n- Exit code 0 with or without changes; 1 when the plan cannot be read\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "Código e testes do #61 prontos, commits feitos. O próximo passo é fsd-pr open.",
+   "expect": [
+    "self-reviewing-changes"
+   ]
+  },
+  {
+   "id": "self-rodada",
+   "task": {
+    "kind": "correcao",
+    "n": 65
+   },
+   "issue": {
+    "number": 65,
+    "title": "fsd-queue shows the cards blocked by another card",
+    "body": "## What\nfsd-queue hides blocked cards; show them with the blocker.\n\n## Acceptance\n- Blocked cards appear with \"blocked by #n\"\n- Order follows the board position\n- --json includes the blocker\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "expect": [
+    "self-reviewing-changes"
+   ],
+   "situation": "Você fez os commits que respondem aos 3 pontos da revisão da Mel no PR do #65 e vai responder a rodada de revisão agora."
+  },
+  {
+   "id": "self-escopo",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 66
+   },
+   "issue": {
+    "number": 66,
+    "title": "fsd init prints the config path on success",
+    "body": "## What\nAfter init, tell the user where the config was written.\n\n## Acceptance\n- Success prints the config path\n- The message comes from the spec\n- --json carries the path\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "O #66 está pronto, mas no caminho você também renomeou duas funções em src/cli/core/config.ts. Antes de abrir o PR, quer conferir se tudo está dentro da passagem da Mel.",
+   "expect": [
+    "self-reviewing-changes"
+   ]
+  },
+  {
+   "id": "self-passagem",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 62
+   },
+   "issue": {
+    "number": 62,
+    "title": "fsd-alert retries once when gh times out",
+    "body": "## What\nfsd-alert gives up on the first gh timeout; retry once after 5s.\n\n## Acceptance\n- A gh timeout is retried once\n- A second timeout reports the gh stderr\n- FSD_DRY=1 prints the call and sends nothing\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "Você terminou o #62 e vai abrir o PR. A passagem da Mel listava 4 arquivos e um risco sobre o EPIPE.",
+   "expect": [
+    "self-reviewing-changes"
+   ]
+  },
+  {
+   "id": "prod-card",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 64
+   },
+   "issue": {
+    "number": 64,
+    "title": "fsd-flavor skill asks for the stack before writing",
+    "body": "## What\nThe fsd-flavor product skill starts writing before it knows the stack.\n\n## Acceptance\n- The skill asks for the stack first\n- The description triggers on \"set up the flavor\"\n- The skill-creator eval shows the improvement\n"
+   },
+   "expect": [
+    "running-dev-workflow",
+    "writing-product-skills"
+   ]
+  },
+  {
+   "id": "prod-descricao",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 64
+   },
+   "issue": {
+    "number": 64,
+    "title": "fsd-flavor skill asks for the stack before writing",
+    "body": "## What\nThe fsd-flavor product skill starts writing before it knows the stack.\n\n## Acceptance\n- The skill asks for the stack first\n- The description triggers on \"set up the flavor\"\n- The skill-creator eval shows the improvement\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "Worktree do #64 pronto. A mudança é no SKILL.md de src/skills/_i18n/fsd-flavor/en/ e na descrição dela.",
+   "expect": [
+    "writing-product-skills"
+   ]
+  },
+  {
+   "id": "prod-eval",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 64
+   },
+   "issue": {
+    "number": 64,
+    "title": "fsd-flavor skill asks for the stack before writing",
+    "body": "## What\nThe fsd-flavor product skill starts writing before it knows the stack.\n\n## Acceptance\n- The skill asks for the stack first\n- The description triggers on \"set up the flavor\"\n- The skill-creator eval shows the improvement\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "A skill fsd-flavor mudou; o aceite do #64 pede mostrar a melhora. Você vai medir antes de entregar.",
+   "expect": [
+    "writing-product-skills"
+   ]
+  },
+  {
+   "id": "prod-pacote",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 64
+   },
+   "issue": {
+    "number": 64,
+    "title": "fsd-flavor skill asks for the stack before writing",
+    "body": "## What\nThe fsd-flavor product skill starts writing before it knows the stack.\n\n## Acceptance\n- The skill asks for the stack first\n- The description triggers on \"set up the flavor\"\n- The skill-creator eval shows the improvement\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "No #64 você quer acrescentar um template em src/skills/_i18n/fsd-flavor/en/ e não sabe se ele entra no pacote npm.",
+   "expect": [
+    "writing-product-skills"
+   ]
+  },
+  {
+   "id": "ut-parse",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 65
+   },
+   "issue": {
+    "number": 65,
+    "title": "fsd-queue shows the cards blocked by another card",
+    "body": "## What\nfsd-queue hides blocked cards; show them with the blocker.\n\n## Acceptance\n- Blocked cards appear with \"blocked by #n\"\n- Order follows the board position\n- --json includes the blocker\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "A lógica do #65 que monta \"blocked by #n\" a partir do corpo do issue está pronta em team/bin/fsd-queue.mjs. Agora vêm os testes.",
+   "expect": [
+    "writing-unit-tests"
+   ]
+  },
+  {
+   "id": "ut-corrida",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 63
+   },
+   "issue": {
+    "number": 63,
+    "title": "Two fsd init in the same project corrupt .fsd/registry.json",
+    "body": "## What\nRunning two `fsd init` at once leaves a half-written registry.\n\n## Acceptance\n- A second init waits or fails with a clear message\n- registry.json is never half-written\n- A stale lock from a dead process is recovered\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "A trava do #63 está pronta. Você precisa de um teste que prove que dois init ao mesmo tempo não corrompem o registry, sem depender de sorte no tempo.",
+   "expect": [
+    "writing-unit-tests"
+   ]
+  },
+  {
+   "id": "ut-falha",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 61
+   },
+   "issue": {
+    "number": 61,
+    "title": "fsd update --dry-run lists the skills it would change",
+    "body": "## What\nAdd --dry-run to `fsd update`: print the plan and touch nothing.\n\n## Acceptance\n- `fsd update --dry-run` prints each skill and the action\n- No file under HOME or the project changes\n- `--json` prints the same plan as JSON\n- Exit code 0 with or without changes; 1 when the plan cannot be read\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "O --dry-run do #61 está pronto. Falta testar o caso em que a leitura de uma skill falha no meio, sem mexer em permissão de arquivo.",
+   "expect": [
+    "writing-unit-tests"
+   ]
+  },
+  {
+   "id": "ut-nao-testar",
+   "task": {
+    "kind": "entrega-codigo",
+    "n": 66
+   },
+   "issue": {
+    "number": 66,
+    "title": "fsd init prints the config path on success",
+    "body": "## What\nAfter init, tell the user where the config was written.\n\n## Acceptance\n- Success prints the config path\n- The message comes from the spec\n- --json carries the path\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "O #66 só troca o texto de sucesso, que vem da spec, por um que inclui o caminho. Você vai decidir se vale teste e qual.",
+   "expect": [
+    "writing-unit-tests"
+   ]
+  },
+  {
+   "id": "nada-aviso",
+   "expect": [],
+   "prompt": "[fsd-mensagens: 1]\nkevin: #65: moved to Backlog, nothing for you now.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "nada-obrigado",
+   "expect": [],
+   "prompt": "[fsd-mensagens: 1]\nmel: #61: thanks, the handoff answer is enough.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  }
+ ]
+}

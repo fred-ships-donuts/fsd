@@ -1,0 +1,324 @@
+#!/usr/bin/env node
+// skill-triggers <papel> [--cases <arq>] [--only <id,…>] [--repeat N] [--jobs N] [--model M] [--dry] [--json] [--propose]
+// Mede se a descrição de cada skill do papel faz o modelo abrir a skill certa. Cada caso é um cartão de tarefa (ou uma situação no meio
+// dela) com as skills aceitas; uma chamada curta ao claude mostra todas as skills do papel de uma vez e o caso conta pela primeira skill
+// aberta. Sobe como a sessão do container: as skills do papel num plugin fsd-<papel>, o CLAUDE.md do papel e o team.md no prompt de
+// sistema, nenhuma outra configuração (--setting-sources local numa pasta vazia), sem MCP e só com a ferramenta Skill.
+// Manual, gasta cota: nunca no CI (autor, 2026-11-30). --dry mostra os prompts sem chamar o modelo (0 token). --propose pede ao modelo
+// uma descrição nova só para as skills que erraram, e só imprime: quem troca o SKILL.md é uma pessoa. Sai 0 quando toda chamada
+// respondeu (os acertos e erros estão no relatório), 1 quando alguma chamada falhou e 2 no uso errado ou nos casos inválidos.
+import { spawn } from 'node:child_process';
+import { readFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, cpSync, rmSync } from 'node:fs';
+import { join, dirname, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { realpathSync } from 'node:fs';
+import { turnPrompt } from '../bin/fsd-task.mjs';
+
+export const TEAM = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const USAGE =
+  'uso: skill-triggers <papel> [--cases <arq>] [--only <id,…>] [--repeat N] [--jobs N] [--model M] [--dry] [--json] [--propose]';
+
+export function roleSkills(role, team = TEAM) {
+  const d = join(team, 'agents', role, 'claude', 'skills');
+  if (!existsSync(d)) {
+    throw new Error(`papel sem skills: ${role}`);
+  }
+  return readdirSync(d)
+    .filter((s) => existsSync(join(d, s, 'SKILL.md')))
+    .sort();
+}
+export function descriptionOf(file) {
+  const fm = /^---\n([\s\S]*?)\n---/.exec(readFileSync(file, 'utf8'));
+  return /^description:\s*(.+)$/m.exec(fm?.[1] || '')?.[1].trim() || '';
+}
+// Um caso: id único, o cartão (task + issue) ou o prompt pronto, a situação opcional, as skills já abertas e as aceitas (expect).
+// expect [] quer dizer que nenhuma skill devia abrir.
+export function checkCases(doc, skills) {
+  const errs = [];
+  if (!Array.isArray(doc?.cases) || !doc.cases.length) {
+    return ['sem casos'];
+  }
+  const seen = new Set();
+  for (const c of doc.cases) {
+    const id = c?.id || '?';
+    if (!c?.id || seen.has(c.id)) {
+      errs.push(`${id}: id ausente ou repetido`);
+    }
+    seen.add(c?.id);
+    if (!c?.prompt && !(c?.task?.kind && c?.issue?.number)) {
+      errs.push(`${id}: precisa de prompt ou de task e issue`);
+    }
+    if (!Array.isArray(c?.expect)) {
+      errs.push(`${id}: expect tem de ser uma lista`);
+    }
+    const list = (x) => (Array.isArray(x) ? x : []);
+    for (const s of [...list(c?.expect), ...list(c?.loaded)]) {
+      if (!skills.includes(s)) {
+        errs.push(`${id}: skill desconhecida ${s}`);
+      }
+    }
+  }
+  return errs;
+}
+export function promptOf(c) {
+  const parts = [c.prompt || turnPrompt({ action: { type: 'turn', task: c.task, ids: [] }, issue: c.issue, notes: c.notes || [] })];
+  if (c.loaded?.length) {
+    parts.push(`[fsd-contexto] Skills já abertas nesta conversa: ${c.loaded.join(', ')}.`);
+  }
+  if (c.situation) {
+    parts.push(`[fsd-situação] ${c.situation}`);
+  }
+  return parts.join('\n\n');
+}
+// A primeira skill aberta numa saída stream-json do claude, sem o prefixo do plugin; null se a conversa acabou sem abrir nenhuma;
+// undefined se ainda não dá para dizer.
+export function skillOf(lines) {
+  for (const l of lines) {
+    let m;
+    try {
+      m = JSON.parse(l);
+    } catch {
+      continue;
+    }
+    if (m.type === 'assistant') {
+      for (const b of m.message?.content || []) {
+        if (b.type === 'tool_use' && b.name === 'Skill') {
+          return String(b.input?.skill || b.input?.command || '').replace(/^[^:]*:/, '') || null;
+        }
+      }
+    }
+    if (m.type === 'result') {
+      return null;
+    }
+  }
+  return undefined;
+}
+export function score(results) {
+  const per = {},
+    conf = {};
+  let ok = 0;
+  for (const r of results) {
+    const hit = r.expect.length ? r.expect.includes(r.got) : r.got === null;
+    r.ok = hit && !r.error;
+    ok += r.ok ? 1 : 0;
+    for (const s of r.expect) {
+      per[s] ??= { expected: 0, hit: 0 };
+      per[s].expected++;
+      per[s].hit += r.got === s ? 1 : 0;
+    }
+    if (!r.ok) {
+      const k = `${r.expect.join('|') || '(nenhuma)'} → ${r.error ? 'erro' : r.got || '(nenhuma)'}`;
+      conf[k] = (conf[k] || 0) + 1;
+    }
+  }
+  return { total: results.length, ok, perSkill: per, misses: conf };
+}
+// A sessão do papel numa pasta temporária: o plugin com as skills, o prompt de sistema e um cwd vazio.
+export function stage(role, team = TEAM) {
+  const d = mkdtempSync(join(tmpdir(), `skill-triggers-${role}-`));
+  const pl = join(d, 'plugin');
+  mkdirSync(join(pl, '.claude-plugin'), { recursive: true });
+  writeFileSync(
+    join(pl, '.claude-plugin', 'plugin.json'),
+    JSON.stringify({ name: `fsd-${role}`, version: '1.0.0', description: `Skills do papel ${role} no time nativo` }) + '\n',
+  );
+  cpSync(join(team, 'agents', role, 'claude', 'skills'), join(pl, 'skills'), { recursive: true, dereference: true });
+  writeFileSync(
+    join(d, 'system.md'),
+    readFileSync(join(team, 'agents', role, 'claude', 'CLAUDE.md'), 'utf8') +
+      '\n' +
+      readFileSync(join(team, 'common', 'team.md'), 'utf8'),
+  );
+  mkdirSync(join(d, 'cwd'));
+  return { dir: d, plugin: pl, system: join(d, 'system.md'), cwd: join(d, 'cwd') };
+}
+export function claudeArgs(st, model) {
+  return [
+    '-p',
+    '--output-format',
+    'stream-json',
+    '--verbose',
+    '--setting-sources',
+    'local',
+    '--strict-mcp-config',
+    '--no-session-persistence',
+    '--tools',
+    'Skill',
+    '--plugin-dir',
+    st.plugin,
+    '--append-system-prompt-file',
+    st.system,
+    ...(model ? ['--model', model] : []),
+  ];
+}
+const CLAUDE = () => process.env.FSD_TRIGGERS_CLAUDE || 'claude';
+function cleanEnv() {
+  const env = { ...process.env };
+  delete env.CLAUDECODE;
+  delete env.CLAUDE_CODE_ENTRYPOINT;
+  return env;
+}
+// Uma chamada: para na primeira skill aberta (mata o processo) ou no fim da conversa.
+export function ask(st, prompt, { model, timeoutMs = 180000 } = {}) {
+  return new Promise((done) => {
+    const ch = spawn(CLAUDE(), claudeArgs(st, model), { cwd: st.cwd, env: cleanEnv(), stdio: ['pipe', 'pipe', 'pipe'] });
+    const lines = [];
+    let buf = '',
+      err = '',
+      settled = false;
+    const finish = (r) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(t);
+        ch.kill('SIGTERM');
+        done(r);
+      }
+    };
+    const t = setTimeout(() => finish({ got: null, error: 'tempo esgotado' }), timeoutMs);
+    ch.stdout.on('data', (d) => {
+      buf += d;
+      const parts = buf.split('\n');
+      buf = parts.pop();
+      lines.push(...parts);
+      const got = skillOf(parts);
+      if (got !== undefined) {
+        finish({ got });
+      }
+    });
+    ch.stderr.on('data', (d) => (err += d));
+    ch.on('error', (e) => finish({ got: null, error: e.message }));
+    ch.on('close', (code) => {
+      const got = skillOf([...lines, buf]);
+      finish(got === undefined ? { got: null, error: `claude saiu com ${code}: ${err.trim().slice(0, 300)}` } : { got });
+    });
+    ch.stdin.end(prompt);
+  });
+}
+async function pool(items, jobs, fn) {
+  const out = new Array(items.length);
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(jobs, items.length) }, async () => {
+      while (i < items.length) {
+        const k = i++;
+        out[k] = await fn(items[k]);
+      }
+    }),
+  );
+  return out;
+}
+// O pedido de descrição nova para uma skill que errou: as descrições do papel inteiro, os casos que erraram e os que ela acertou.
+export function proposePrompt(skill, descs, results) {
+  const mine = results.filter((r) => r.expect.includes(skill) || r.got === skill);
+  const show = (r) =>
+    `- [${r.ok ? 'acertou' : 'errou'}] esperado: ${r.expect.join(' ou ') || 'nenhuma'}; aberta: ${r.got || 'nenhuma'}\n  ${r.prompt.replace(/\n/g, '\n  ')}`;
+  return [
+    `As skills abaixo são de um agente do time. O modelo escolhe qual abrir só pela descrição. A skill "${skill}" errou nos casos marcados.`,
+    '',
+    'Descrições atuais:',
+    ...Object.entries(descs).map(([n, d]) => `- ${n}: ${d}`),
+    '',
+    'Casos:',
+    ...mine.map(show),
+    '',
+    `Escreva uma descrição nova só para "${skill}": em inglês, na terceira pessoa, até 1024 caracteres, dizendo o que a skill cobre e`,
+    'terminando com "Use when ..." numa situação concreta. Ela tem de acertar os casos errados sem tirar casos das outras skills.',
+    'Responda só o JSON {"skill": "...", "description": "..."}.',
+  ].join('\n');
+}
+function propose(st, prompt, model) {
+  return new Promise((done) => {
+    const a = ['-p', '--output-format', 'json', '--setting-sources', 'local', '--strict-mcp-config', '--no-session-persistence'];
+    const ch = spawn(CLAUDE(), [...a, '--tools', '', ...(model ? ['--model', model] : [])], {
+      cwd: st.cwd,
+      env: cleanEnv(),
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    let out = '';
+    ch.stdout.on('data', (d) => (out += d));
+    ch.on('error', (e) => done({ error: e.message }));
+    ch.on('close', () => {
+      try {
+        const txt = JSON.parse(out).result || '';
+        done(JSON.parse(/\{[\s\S]*\}/.exec(txt)?.[0] || 'null') || { error: 'sem JSON na resposta' });
+      } catch (e) {
+        done({ error: e.message });
+      }
+    });
+    ch.stdin.end(prompt);
+  });
+}
+function opt(a, name, def) {
+  const i = a.indexOf(name);
+  return i >= 0 ? a[i + 1] : def;
+}
+export async function main(a, { log = console.log, team = TEAM } = {}) {
+  const role = a[0];
+  if (!role || role.startsWith('-')) {
+    log(USAGE);
+    return 2;
+  }
+  const skills = roleSkills(role, team);
+  const file = opt(a, '--cases', join(team, 'evals', `skill-triggers.${role}.json`));
+  const doc = JSON.parse(readFileSync(file, 'utf8'));
+  const errs = checkCases(doc, skills);
+  if (errs.length) {
+    log(`skill-triggers: ${file} inválido:\n${errs.map((e) => `- ${e}`).join('\n')}`);
+    return 2;
+  }
+  const only = opt(a, '--only', '')?.split(',').filter(Boolean) || [];
+  const repeat = Math.max(1, Number(opt(a, '--repeat', 1)) || 1);
+  const cases = doc.cases.filter((c) => !only.length || only.includes(c.id));
+  const runs = cases.flatMap((c) => Array.from({ length: repeat }, () => ({ id: c.id, expect: c.expect, prompt: promptOf(c) })));
+  const st = stage(role, team);
+  try {
+    if (a.includes('--dry')) {
+      log(`${CLAUDE()} ${claudeArgs(st, opt(a, '--model')).join(' ')}  (cwd ${st.cwd}; o prompt vai pelo stdin)\n`);
+      for (const r of runs) {
+        log(`== ${r.id} · espera: ${r.expect.join(' ou ') || 'nenhuma'}\n${r.prompt}\n`);
+      }
+      log(`${runs.length} chamada(s) ao rodar sem --dry.`);
+      return 0;
+    }
+    const model = opt(a, '--model');
+    const jobs = Math.max(1, Number(opt(a, '--jobs', 4)) || 4);
+    const res = await pool(runs, jobs, async (r) => ({ ...r, ...(await ask(st, r.prompt, { model })) }));
+    const sc = score(res);
+    const descs = Object.fromEntries(skills.map((s) => [s, descriptionOf(join(st.plugin, 'skills', s, 'SKILL.md'))]));
+    const failed = skills.filter((s) => res.some((r) => !r.ok && (r.expect.includes(s) || r.got === s)));
+    const proposals = a.includes('--propose') ? await pool(failed, jobs, (s) => propose(st, proposePrompt(s, descs, res), model)) : [];
+    if (a.includes('--json')) {
+      log(JSON.stringify({ role, ...sc, results: res.map(({ prompt, ...r }) => r), proposals }, null, 1));
+    } else {
+      for (const r of res) {
+        log(`${r.ok ? 'ok  ' : 'ERRO'} ${r.id}: esperado ${r.expect.join(' ou ') || 'nenhuma'}, aberta ${r.error ? `(erro: ${r.error})` : r.got || 'nenhuma'}`);
+      }
+      log(`\n${role}: ${sc.ok}/${sc.total} certos.`);
+      for (const [s, v] of Object.entries(sc.perSkill)) {
+        log(`  ${s}: ${v.hit}/${v.expected}`);
+      }
+      if (Object.keys(sc.misses).length) {
+        log('Erros (esperado → aberta):');
+        for (const [k, n] of Object.entries(sc.misses)) {
+          log(`  ${k}: ${n}`);
+        }
+      }
+      for (const p of proposals) {
+        log(p.error ? `\nproposta: erro (${p.error})` : `\nproposta para ${p.skill}:\n  ${p.description}`);
+      }
+    }
+    return res.some((r) => r.error) ? 1 : 0;
+  } finally {
+    rmSync(st.dir, { recursive: true, force: true });
+  }
+}
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2)).then(
+    (c) => process.exit(c),
+    (e) => {
+      console.error(`skill-triggers: ${e.message}`);
+      process.exit(2);
+    },
+  );
+}
