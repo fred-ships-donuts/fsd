@@ -11,6 +11,8 @@
 ## 2. Cobertura (R13)
 Piso de 95% em statements, linhas, branches e funções, as quatro iguais, conferido no CI. A medida é global: `team/` e `src/` contam juntos, num número só. Arquivo executável ou módulo que nenhum teste carrega conta como 0%.
 
+A arte e o layout da UI ficam fora da medida, porque a regra do projeto é não testá-los ([ARQUITETURA](../../ARQUITETURA.md#tests), `writing-unit-tests`): `src/cli/ui/art/`, `src/cli/ui/hero/`, `src/cli/ui/components/`, `src/cli/ui/screens/`, `src/cli/ui/App.tsx`, `src/cli/ui/layout.ts` e `src/cli/ui/theme.ts`. A exclusão é a lista de caminhos no `test:coverage` (`--test-coverage-exclude`), nunca comentário no código. O resto de `src/cli/ui/` (`run.ts`, `labels.ts`, `terminal/`) continua contado. Decisão do autor de 2026-11-30.
+
 Comentário que manda a cobertura ignorar um trecho (`node:coverage ignore`, `c8 ignore`, `istanbul ignore`) é proibido, e o CI falha se aparecer. Código que nenhuma entrada alcança é apagado, e o resto é testado. Decisões do autor de 2026-11-29: o piso de 95% igual para as quatro métricas, statements incluído, `src/` dentro da regra, a medida global e a proibição.
 
 Com a cobertura do V8 (node e c8), statements e linhas saem quase iguais: os dois vêm dos mesmos trechos executados. Só a instrumentação do Istanbul (nyc) conta cada comando à parte.
