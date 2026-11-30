@@ -6,4 +6,4 @@
 4. Documentation of what the PR touched: the `docs` check proves the JSDoc exists; you judge whether it is true and useful (a description that only repeats the name, or an `@example` whose output is wrong, is Blocking).
 5. **Checked** says what you ran or read to conclude.
 6. Anything in Blocking means `changes`; nothing in Blocking means `approve`.
-7. In the new session, the `revisao` delivery is valid, with the PR number, the head you read and the verdict.
+7. The `revisao` delivery is valid, with the PR number, the head you read and the verdict.

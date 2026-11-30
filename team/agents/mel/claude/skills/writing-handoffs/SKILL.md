@@ -8,7 +8,8 @@ description: Prepares an fsd issue for development by publishing the "Architect 
 1. `fsd-arq start <n>` (card → Architecting; shows the issue and its acceptance).
 2. Read the spec it cites (in `docs/spec/`; `docs/spec/MAP.md` resolves the "SPEC x.y" numbers) and the code of the area, checking each claim at `file:line` (skill `architecting-cli`). Product questions go to Kevin with your recommendation; he decides. Nothing goes to the author.
    For a wide area, delegate the reading to an `Explore` subagent with a narrow brief (the question, the folders, what you already ruled out) and keep only its conclusions. Check every `file:line` it reports before it goes into the handoff.
-3. Publish with `fsd-arq publish <n> - <<'X'` + the text + `X` (it checks the sections, publishes, moves the card to Ready for Development and notifies Stuart). The sections scale with the size: **size:L** all six; **size:M** only What to do, Files and Verification (the others only when there is something real to say); **size:S** has no handoff (`fsd-arq start` refuses and Kevin sends it straight to the developer):
+3. Write the delivery: `fsd-entrega modelo arquitetura > /tmp/mel-arquitetura.json`, then fill it (the `plan` in one or two lines, the numbered acceptance, the files, the risks, the Definition of Done all `true`).
+4. Publish with `fsd-arq publish <n> - --entrega /tmp/mel-arquitetura.json <<'X'` + the text + `X` (it checks the sections and the delivery, puts the `plan` on the card as **Plan:**, publishes, moves the card to Ready for Development and notifies Stuart; an invalid delivery publishes nothing and says what is missing). The sections scale with the size: **size:L** all six; **size:M** only What to do, Files and Verification (the others only when there is something real to say); **size:S** has no handoff (`fsd-arq start` refuses and Kevin sends it straight to the developer):
 
 ```
 **What to do:** <concrete steps, in order>
