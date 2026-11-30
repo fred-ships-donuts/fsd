@@ -51,7 +51,7 @@ Tests sit next to the module (`*.test.ts`, `node:test`), run with `npm test`. Us
 
 ## Check it for real
 
-`npm run build`, then run `node dist/cli/fsd.js` (or the linked `fsd`) with a temporary HOME and project. The wizard: in tmux at 80x24.
+`npm run build`, then run `node dist/cli/fsd.js` (or the linked `fsd`) with a temporary HOME and project, only the paths without interaction (commands, flags, `--json`, exit codes, no TTY). Do not open the wizard: it needs a terminal, and checking it in a real terminal is Bob's job in QA, with `fsd-qa`. Say in the PR what of the wizard changed, so Bob knows what to look at.
 
 <!-- skill-files -->
 ## Files of this skill
