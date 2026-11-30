@@ -23,10 +23,10 @@ Body of an M or L task, in a file or on standard input:
 - docs/spec/<area>/ (SPEC §x) · related issues
 ```
 
-- Create: `fsd-issue new "<type>: <title>" --area <a> --size S|M|L --milestone "<phase>" [--to "Ready for Architecture"] <file|->`. It checks the sections, refuses a probable duplicate (`--force` if it is not one) and puts the issue on the board.
+- Create: `fsd-issue new "<type>: <title>" --area <a> --size S|M|L --milestone "<phase>" <file|->`. It checks the sections and refuses a probable duplicate (`--force` if it is not one). The new issue gets the label `aguardando-autor` and stays off the board until the author admits it (`fsd-admit` puts it in the Backlog); from there it moves like any card.
 - Never ask the author. Decide: `fsd-issue decide <n> "<decision>"` (the decision and the why; it removes the `decision` label). If the decision changes the acceptance, rewrite the affected items in the same moment.
 - The acceptance must be runnable by someone who did not read the conversation, one item per numbered line (skill `writing-acceptance-criteria`).
-- Labels: `area:cli|nook|process|release|ui`, `size:S|M|L`, `decision`, `bug`. Milestone = the phase. Initial column: Backlog, or `--to "Ready for Architecture"` when it can already go to Mel (she is notified).
+- Labels: `area:cli|nook|process|release|ui`, `size:S|M|L`, `decision`, `bug`. Milestone = the phase.
 
 <!-- skill-files -->
 ## Files of this skill
