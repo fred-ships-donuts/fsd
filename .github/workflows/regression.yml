@@ -57,6 +57,7 @@ jobs:
           node-version: 22
       - run: npm run check:paths
       # T4.9.5: só avisa quais papéis mudaram e pedem rodada de evals; nunca falha.
+      # O CI nunca roda fsd-eval --real com o modelo: a rodada com modelo é manual, no container (autor, 2026-11-30).
       # No PR o checkout é o merge: o primeiro pai é a base.
       - run: git fetch -q --deepen=1 && node team/setup/evals-needed 'HEAD^1' || true
 

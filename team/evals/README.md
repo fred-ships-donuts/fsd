@@ -35,6 +35,9 @@ triage --entrega`, `fsd-qa prep`); as escritas seguem só impressas (`FSD_DRY`).
   ruim é reprovado com o motivo.
 - **`--real` (M, gasta cota):** a sessão de verdade do papel, no ambiente isolado da E2 (`FSD_SESSION_VIA=sudo`). O `play` é ignorado.
 
+O CI nunca roda `--real` com o modelo: a rodada com modelo é manual, no container, quando o autor pede (decisão do autor de 2026-11-30).
+No CI, as evals rodam só sem token; o `evals-needed` só avisa, e o K18 do `simulate-container` passa `--real` com o `stub-claude`.
+
 ## Nota
 
 `fsd-eval run [<papel>|<arquivo.json>…]` mostra cada cenário e a nota por papel, e sai com 0 só se todo papel chegar a
