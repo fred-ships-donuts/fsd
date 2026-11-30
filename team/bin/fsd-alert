@@ -89,7 +89,8 @@ const channels = {
       { input: body, timeout: 10000, encoding: 'utf8', env: { ...process.env, FSD_AGENT: 'kevin' } },
     );
     if (r.status !== 0) {
-      console.error(`github: ${sanitize(r.error?.message || r.stderr || `exit ${r.status}`, 160)}`);
+      // O motivo do próprio gh vem antes do erro do spawn: um gh que sai sem ler a entrada dá EPIPE, e o EPIPE escondia a causa.
+      console.error(`github: ${sanitize(r.stderr?.trim() || r.error?.message || `exit ${r.status}`, 160)}`);
     }
     return r.status === 0;
   },
