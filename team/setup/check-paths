@@ -108,6 +108,7 @@ const MD_SCOPE = [
   /^docs\/.*\.md$/,
   /^team\/README\.md$/,
   /^team\/(docs|common)\/.*\.md$/,
+  /^team\/agents\/[^/]+\/claude\/(CLAUDE\.md$|skills\/.*\.md$)/,
   /^src\/skills\/.*\.md$/,
 ];
 const mdFiles = files.filter((f) => f.endsWith('.md') && MD_SCOPE.some((r) => r.test(f)));
