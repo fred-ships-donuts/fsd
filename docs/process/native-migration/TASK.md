@@ -49,4 +49,4 @@ Uma linha por tarefa; marcada no commit que a entrega. Cada etapa termina com te
 - [ ] T7.1 Cada executável e módulo contado na cobertura, em `team/` e em `src/` (o que nenhum teste carrega conta como 0%)
 - [x] T7.2 Agentes simulados no supervisor real
 - [ ] T7.3 95% em statements, linhas, branches e funções, medidos no projeto inteiro (`team/` e `src/` juntos); piso no CI; o CI falha com comentário de ignorar trecho na cobertura
-- [ ] T7.4 Simulação em container
+- [x] T7.4 Simulação em container
