@@ -66,8 +66,8 @@ O teto de contexto é um só: `min(limit − outputReserve, restartAbove)`. As f
 ├── claude-settings.json        hooks e deny de todos
 ├── redirects.json              fonte única de "ação negada → comando do time" (common/redirects.md é gerado)
 ├── mcp.json                    o único MCP: ai-memory
-├── common/team.md              as regras do time, no prompt de todos · common/skills/ as skills técnicas
-├── agents/<papel>/claude/      CLAUDE.md (o papel), settings.json e settings.session.json, skills/ (ligadas a common/skills por link)
+├── common/team.md              as regras do time, no prompt de todos
+├── agents/<papel>/claude/      CLAUDE.md (o papel), settings.json e settings.session.json, skills/ (todas as do papel, sem link)
 ├── setup/                      container, simulação, falsos de teste (stub-claude, fake-gh)
 └── docs/, evals/               fixtures, passo a passo do container, cenários de avaliação
 

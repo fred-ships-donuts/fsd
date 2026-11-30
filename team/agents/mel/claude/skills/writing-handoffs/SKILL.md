@@ -26,6 +26,6 @@ Every file the handoff lists as new must be named in **Files**, and every releva
 ## Files of this skill
 
 - [`references/definition-of-done.md`](references/definition-of-done.md)
-- [`templates/arquitetura.json`](templates/arquitetura.json)
-- [`templates/handoff.md`](templates/handoff.md)
+- [`assets/arquitetura.json`](assets/arquitetura.json)
+- [`assets/handoff.md`](assets/handoff.md)
 - [`scripts/handoff-sections.mjs`](scripts/handoff-sections.mjs)

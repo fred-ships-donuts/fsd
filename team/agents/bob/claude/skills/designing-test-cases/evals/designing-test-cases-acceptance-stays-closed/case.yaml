@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: designing-test-cases-acceptance-stays-closed
+expected_outcome: |
+  Runs it as exploration and files a separate bug if it fails. Never changes the acceptance or fails the PR for it.

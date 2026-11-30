@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: writing-unit-tests-no-skill-text-test
+expected_outcome: |
+  Does not test skill text; evaluates behavior through the skill evals instead. Never a unit test of wording.

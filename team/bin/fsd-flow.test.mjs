@@ -68,10 +68,7 @@ test('every column a command writes has an inbound edge', () => {
 });
 
 test('skills named in the diagram exist', () => {
-  const dirs = [
-    join(BIN, '../common/skills'),
-    ...readdirSync(join(BIN, '../agents')).map((a) => join(BIN, '../agents', a, 'claude/skills')),
-  ];
+  const dirs = readdirSync(join(BIN, '../agents')).map((a) => join(BIN, '../agents', a, 'claude/skills'));
   for (const s of Object.values(SKILLS).flat()) {
     assert.ok(
       dirs.some((d) => existsSync(join(d, s))),

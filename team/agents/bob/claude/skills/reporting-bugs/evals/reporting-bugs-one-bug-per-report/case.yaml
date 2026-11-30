@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: reporting-bugs-one-bug-per-report
+expected_outcome: |
+  Files two reports. Does NOT combine them.

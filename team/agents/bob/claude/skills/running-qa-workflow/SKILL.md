@@ -36,5 +36,5 @@ Every PR that closes an issue goes through this script, including one that only 
 ## Files of this skill
 
 - [`references/definition-of-done.md`](references/definition-of-done.md)
-- [`templates/qa.json`](templates/qa.json)
+- [`assets/qa.json`](assets/qa.json)
 - [`scripts/qa-verdict.mjs`](scripts/qa-verdict.mjs)

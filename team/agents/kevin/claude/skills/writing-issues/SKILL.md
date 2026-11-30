@@ -32,4 +32,4 @@ Body of an M or L task, in a file or on standard input:
 ## Files of this skill
 
 - [`references/definition-of-done.md`](references/definition-of-done.md)
-- [`templates/issue.md`](templates/issue.md)
+- [`assets/issue.md`](assets/issue.md)

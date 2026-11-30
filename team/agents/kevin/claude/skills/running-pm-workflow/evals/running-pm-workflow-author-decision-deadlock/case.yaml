@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: running-pm-workflow-author-decision-deadlock
+expected_outcome: |
+  #39 is reserved to the author: the triage is `decisao-do-autor`, which adds the `decision` label and the deadlock line. Does NOT decide it and does NOT write to the author directly.

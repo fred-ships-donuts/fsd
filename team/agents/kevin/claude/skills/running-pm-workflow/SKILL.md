@@ -42,4 +42,4 @@ A decision that changes the design updates the spec (`docs/spec/`) through its o
 
 - [`references/definition-of-done.md`](references/definition-of-done.md)
 - [`references/reserved-to-the-author.md`](references/reserved-to-the-author.md)
-- [`templates/triagem.json`](templates/triagem.json)
+- [`assets/triagem.json`](assets/triagem.json)

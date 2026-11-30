@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: writing-product-skills-eval-not-unit-test
+expected_outcome: |
+  Evaluates the skill with skill-creator scenarios in `evals/evals.json`. Does NOT write a unit test of skill text.

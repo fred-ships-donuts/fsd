@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: driving-terminal-apps-exit-from-file
+expected_outcome: |
+  Takes the exit code from `EXIT=n`, which fsd-qa reads from the exit file. Never trusts a code printed on the screen and never runs `echo $?`.

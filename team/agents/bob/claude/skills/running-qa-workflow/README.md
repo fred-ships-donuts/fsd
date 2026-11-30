@@ -2,7 +2,7 @@
 
 Prepares the test terminal at the PR head, runs every acceptance item exactly as written, repeats each failure from scratch, records verdicts, files out-of-scope bugs and publishes the report that approves or requests changes.
 
-> The source of truth for behavior is [`SKILL.md`](SKILL.md); the scenarios that check it are in [`evals/evals.json`](evals/evals.json).
+> The source of truth for behavior is [`SKILL.md`](SKILL.md); the test cases that check it are in [`evals/`](evals/), one folder per case.
 
 ## What characterizes this skill
 
@@ -17,6 +17,6 @@ Prepares the test terminal at the PR head, runs every acceptance item exactly as
 
 - [`SKILL.md`](SKILL.md) — the behavior
 - [`references/definition-of-done.md`](references/definition-of-done.md) — read when needed
-- [`templates/qa.json`](templates/qa.json) — the shape of what this skill produces
+- [`assets/qa.json`](assets/qa.json) — the shape of what this skill produces
 - [`scripts/qa-verdict.mjs`](scripts/qa-verdict.mjs) — the exact part, with its test
-- [`evals/evals.json`](evals/evals.json) — 5 scenarios, including what it must NOT do
+- [`evals/`](evals/) — 5 test cases (`prompt.md`, `case.yaml`, `graders/`), including what it must NOT do

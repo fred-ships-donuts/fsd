@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: running-qa-workflow-item-by-item-from-file
+expected_outcome: |
+  Runs `fsd-qa prep 220`, then each item with `fsd-qa run <k>` exactly as written, takes the exit from the file (an `__EXIT=0` printed by the program does not count), marks verdicts and publishes with `fsd-qa finish --entrega <json>`. Does NOT skip an item and does NOT read the exit from the screen.

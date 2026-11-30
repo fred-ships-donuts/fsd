@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: handling-files-safely-check-then-act
+expected_outcome: |
+  Replaces it with an `O_EXCL` open and handles `EEXIST`. Never keeps the race.

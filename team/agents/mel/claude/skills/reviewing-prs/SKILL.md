@@ -27,5 +27,5 @@ With anything in Blocking, use `changes`; otherwise `approve`. If the PR changed
 ## Files of this skill
 
 - [`references/definition-of-done.md`](references/definition-of-done.md)
-- [`templates/revisao.json`](templates/revisao.json)
-- [`templates/review.md`](templates/review.md)
+- [`assets/revisao.json`](assets/revisao.json)
+- [`assets/review.md`](assets/review.md)

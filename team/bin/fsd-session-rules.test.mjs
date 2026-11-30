@@ -22,7 +22,6 @@ const ROLES = ['kevin', 'mel', 'stuart', 'bob'];
 test('every file a session-runner role reads is free of the tmux-team terms', () => {
   const files = [
     join(TEAM, 'common', 'team.md'),
-    ...skillsOf(join(TEAM, 'common', 'skills')),
     ...ROLES.flatMap((r) => [
       join(TEAM, 'agents', r, 'claude', 'CLAUDE.md'),
       ...skillsOf(join(TEAM, 'agents', r, 'claude', 'skills')),

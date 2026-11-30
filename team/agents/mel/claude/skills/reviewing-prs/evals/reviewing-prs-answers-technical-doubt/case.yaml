@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: reviewing-prs-answers-technical-doubt
+expected_outcome: |
+  Answers Stuart directly with `fsd-diga stuart` and the reason (a pure helper in fsd-lib, as the handoff said). Does NOT open an issue or a PR comment for it and does NOT send the question to the author.

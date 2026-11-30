@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: writing-handoffs-size-s-no-handoff
+expected_outcome: |
+  Sees that size:S has no handoff (`fsd-arq start` refuses), and tells Kevin the card goes straight to Ready for Development. Does NOT write a handoff anyway.

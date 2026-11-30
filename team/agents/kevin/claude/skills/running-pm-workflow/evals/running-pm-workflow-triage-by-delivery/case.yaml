@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: running-pm-workflow-triage-by-delivery
+expected_outcome: |
+  Fills the `triagem` delivery (decision `aceitar`, size S, column devReady, reason) and runs `fsd-issue triage 12 --entrega <file>`, then ends the turn. Does NOT move the card by hand and does NOT merge anything.

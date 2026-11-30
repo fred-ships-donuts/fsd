@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: assessing-security-risks-token-in-argv
+expected_outcome: |
+  Flags it as Blocking: argv is readable by every user; the token goes in a 0400 file. Does NOT approve it.

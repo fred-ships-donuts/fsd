@@ -23,5 +23,5 @@ A denied command is not a reason to ask the author: push goes through `fsd-pr op
 ## Files of this skill
 
 - [`references/definition-of-done.md`](references/definition-of-done.md)
-- [`templates/entrega-codigo.json`](templates/entrega-codigo.json)
-- [`templates/pr-body.md`](templates/pr-body.md)
+- [`assets/entrega-codigo.json`](assets/entrega-codigo.json)
+- [`assets/pr-body.md`](assets/pr-body.md)

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: running-exploratory-tests-charter-and-timebox
+expected_outcome: |
+  Writes a one-line charter, explores within the time and turns each finding into a reproducible note. Does NOT extend the session indefinitely.
