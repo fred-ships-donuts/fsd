@@ -1,0 +1,496 @@
+{
+ "role": "mel",
+ "cases": [
+  {
+   "id": "ho-card",
+   "task": {
+    "kind": "arquitetura",
+    "n": 71
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "expect": [
+    "writing-handoffs"
+   ]
+  },
+  {
+   "id": "ho-card-contrato",
+   "task": {
+    "kind": "arquitetura",
+    "n": 76
+   },
+   "issue": {
+    "number": 76,
+    "title": "Run journal records the skill version",
+    "body": "## What\nThe run journal should say which version of each skill was installed.\n\n## Acceptance\n- Each journal entry has the version\n- Old journals still load\n- `fsd history --json` shows the version\n"
+   },
+   "expect": [
+    "writing-handoffs",
+    "architecting-cli",
+    "designing-contracts"
+   ]
+  },
+  {
+   "id": "ho-pedido",
+   "expect": [
+    "writing-handoffs"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nkevin: #78 está em Ready for Architecture há um dia. Consegue publicar a passagem hoje?\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "ho-corrigir",
+   "task": {
+    "kind": "arquitetura",
+    "n": 78
+   },
+   "issue": {
+    "number": 78,
+    "title": "fsd update --scope project only touches ./.fsd",
+    "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
+   },
+   "loaded": [
+    "writing-handoffs"
+   ],
+   "situation": "O Stuart achou que a passagem do #78 lista o arquivo errado (scope.ts em vez de config.ts). Você vai corrigir a passagem publicada.",
+   "expect": [
+    "writing-handoffs",
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "rev-card",
+   "task": {
+    "kind": "revisao",
+    "n": 71,
+    "head": "c0ffee1"
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "expect": [
+    "reviewing-prs"
+   ]
+  },
+  {
+   "id": "rev-card-engine",
+   "task": {
+    "kind": "revisao",
+    "n": 72,
+    "head": "beefca5"
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "expect": [
+    "reviewing-prs"
+   ]
+  },
+  {
+   "id": "rev-novo-head",
+   "expect": [
+    "reviewing-prs"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #91 (card #78) ganhou head novo depois da sua revisão com Blocking. fsd-pr --todo lista ele de novo.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "rev-docs",
+   "task": {
+    "kind": "revisao",
+    "n": 74,
+    "head": "ab12cd3"
+   },
+   "issue": {
+    "number": 74,
+    "title": "Update should be faster",
+    "body": "## What\nUsers say update is slow.\n\n## Acceptance\n- Update is faster\n- Nothing breaks\n"
+   },
+   "situation": "O PR #93 é do Kevin, só de documento: muda CONTRIBUTING.md §3. Você vai revisar.",
+   "expect": [
+    "reviewing-prs"
+   ]
+  },
+  {
+   "id": "cli-contratos",
+   "task": {
+    "kind": "arquitetura",
+    "n": 78
+   },
+   "issue": {
+    "number": 78,
+    "title": "fsd update --scope project only touches ./.fsd",
+    "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
+   },
+   "loaded": [
+    "writing-handoffs"
+   ],
+   "situation": "Para a passagem do #78 você precisa listar quais saídas do update são contrato (--json, exit codes, mensagens da spec) e onde cada uma vive.",
+   "expect": [
+    "architecting-cli"
+   ]
+  },
+  {
+   "id": "cli-riscos",
+   "task": {
+    "kind": "arquitetura",
+    "n": 72
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "writing-handoffs"
+   ],
+   "situation": "O #72 mexe no engine/ e no core/. Você quer os riscos conhecidos dessas camadas antes de escrever a passagem.",
+   "expect": [
+    "architecting-cli"
+   ]
+  },
+  {
+   "id": "cli-tamanho",
+   "task": {
+    "kind": "arquitetura",
+    "n": 71
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "loaded": [
+    "writing-handoffs"
+   ],
+   "situation": "O #71 é M. Você não sabe quanto detalhe a passagem de um M precisa ter para o Stuart.",
+   "expect": [
+    "architecting-cli",
+    "writing-handoffs"
+   ]
+  },
+  {
+   "id": "cli-revisao",
+   "task": {
+    "kind": "revisao",
+    "n": 78,
+    "head": "f00d123"
+   },
+   "issue": {
+    "number": 78,
+    "title": "fsd update --scope project only touches ./.fsd",
+    "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
+   },
+   "loaded": [
+    "reviewing-prs"
+   ],
+   "situation": "O PR do #78 mudou src/cli/commands/update.ts e src/cli/core/scope.ts. Você quer saber onde cada decisão e mensagem desse comando está registrada.",
+   "expect": [
+    "architecting-cli"
+   ]
+  },
+  {
+   "id": "ad-erros",
+   "task": {
+    "kind": "revisao",
+    "n": 72,
+    "head": "beefca5"
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "reviewing-prs"
+   ],
+   "situation": "No diff do #72, o cache é lido sem tratar o arquivo corrompido em um dos dois caminhos. Você quer julgar se isso é bloqueante.",
+   "expect": [
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "ad-concorrencia",
+   "task": {
+    "kind": "revisao",
+    "n": 76,
+    "head": "1234abc"
+   },
+   "issue": {
+    "number": 76,
+    "title": "Run journal records the skill version",
+    "body": "## What\nThe run journal should say which version of each skill was installed.\n\n## Acceptance\n- Each journal entry has the version\n- Old journals still load\n- `fsd history --json` shows the version\n"
+   },
+   "loaded": [
+    "reviewing-prs"
+   ],
+   "situation": "O PR do #76 grava o journal de dois processos ao mesmo tempo sem trava. Você está avaliando o desenho.",
+   "expect": [
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "ad-antes",
+   "task": {
+    "kind": "arquitetura",
+    "n": 72
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "writing-handoffs"
+   ],
+   "situation": "Você tem duas ideias de desenho para o cache do #72 e quer julgar qual é mais simples e correta antes de passar ao Stuart.",
+   "expect": [
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "ad-dry",
+   "task": {
+    "kind": "revisao",
+    "n": 78,
+    "head": "f00d123"
+   },
+   "issue": {
+    "number": 78,
+    "title": "fsd update --scope project only touches ./.fsd",
+    "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
+   },
+   "loaded": [
+    "reviewing-prs"
+   ],
+   "situation": "No PR do #78, o --dry-run chama uma função que cria ./.fsd se ela não existe. Você quer classificar o achado.",
+   "expect": [
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "sec-shell",
+   "task": {
+    "kind": "revisao",
+    "n": 75,
+    "head": "9abcdef"
+   },
+   "issue": {
+    "number": 75,
+    "title": "Install skills from a git URL",
+    "body": "## What\n`fsd add <git-url>` clones a repo and installs the skills it declares in fsd.yaml.\n\n## Acceptance\n- `fsd add <url>` installs every skill listed in fsd.yaml\n- A skill name with \"/\" or \"..\" is refused\n- The clone runs without a shell\n"
+   },
+   "loaded": [
+    "reviewing-prs"
+   ],
+   "situation": "O PR do #75 monta `git clone ${url}` numa string e passa ao exec.",
+   "expect": [
+    "assessing-security-risks"
+   ]
+  },
+  {
+   "id": "sec-yaml",
+   "task": {
+    "kind": "arquitetura",
+    "n": 75
+   },
+   "issue": {
+    "number": 75,
+    "title": "Install skills from a git URL",
+    "body": "## What\n`fsd add <git-url>` clones a repo and installs the skills it declares in fsd.yaml.\n\n## Acceptance\n- `fsd add <url>` installs every skill listed in fsd.yaml\n- A skill name with \"/\" or \"..\" is refused\n- The clone runs without a shell\n"
+   },
+   "loaded": [
+    "writing-handoffs"
+   ],
+   "situation": "O #75 vai ler fsd.yaml de um repositório qualquer da internet e usar os nomes das skills como caminhos.",
+   "expect": [
+    "assessing-security-risks"
+   ]
+  },
+  {
+   "id": "sec-token",
+   "task": {
+    "kind": "revisao",
+    "n": 75,
+    "head": "9abcdef"
+   },
+   "issue": {
+    "number": 75,
+    "title": "Install skills from a git URL",
+    "body": "## What\n`fsd add <git-url>` clones a repo and installs the skills it declares in fsd.yaml.\n\n## Acceptance\n- `fsd add <url>` installs every skill listed in fsd.yaml\n- A skill name with \"/\" or \"..\" is refused\n- The clone runs without a shell\n"
+   },
+   "loaded": [
+    "reviewing-prs"
+   ],
+   "situation": "O PR do #75 imprime a URL do clone no log de erro, e URLs privadas podem trazer o token.",
+   "expect": [
+    "assessing-security-risks"
+   ]
+  },
+  {
+   "id": "sec-dep",
+   "task": {
+    "kind": "revisao",
+    "n": 72,
+    "head": "beefca5"
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "reviewing-prs"
+   ],
+   "situation": "O PR do #72 adiciona uma dependência nova do npm para o cache.",
+   "expect": [
+    "assessing-security-risks"
+   ]
+  },
+  {
+   "id": "con-formato",
+   "task": {
+    "kind": "arquitetura",
+    "n": 76
+   },
+   "issue": {
+    "number": 76,
+    "title": "Run journal records the skill version",
+    "body": "## What\nThe run journal should say which version of each skill was installed.\n\n## Acceptance\n- Each journal entry has the version\n- Old journals still load\n- `fsd history --json` shows the version\n"
+   },
+   "loaded": [
+    "writing-handoffs"
+   ],
+   "situation": "O #76 acrescenta um campo ao journal. Journals antigos têm de continuar abrindo e versões antigas do fsd vão ler journals novos.",
+   "expect": [
+    "designing-contracts"
+   ]
+  },
+  {
+   "id": "con-json",
+   "task": {
+    "kind": "arquitetura",
+    "n": 71
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "loaded": [
+    "writing-handoffs"
+   ],
+   "situation": "O --json do fsd doctor vai ser lido por scripts de usuário. Você precisa definir o formato e como ele evolui.",
+   "expect": [
+    "designing-contracts"
+   ]
+  },
+  {
+   "id": "con-exit",
+   "task": {
+    "kind": "revisao",
+    "n": 78,
+    "head": "f00d123"
+   },
+   "issue": {
+    "number": 78,
+    "title": "fsd update --scope project only touches ./.fsd",
+    "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
+   },
+   "loaded": [
+    "reviewing-prs"
+   ],
+   "situation": "O PR do #78 troca o exit code de \"no project skills\" de 1 para 2. Scripts de usuários podem depender do 1.",
+   "expect": [
+    "designing-contracts"
+   ]
+  },
+  {
+   "id": "con-migracao",
+   "task": {
+    "kind": "arquitetura",
+    "n": 72
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "writing-handoffs"
+   ],
+   "situation": "O #72 muda o installed.json para guardar o hash do catálogo. Precisa de migração do arquivo existente.",
+   "expect": [
+    "designing-contracts"
+   ]
+  },
+  {
+   "id": "dec-escolha",
+   "task": {
+    "kind": "arquitetura",
+    "n": 72
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "writing-handoffs"
+   ],
+   "situation": "Para o #72 você escolheu cache em arquivo único em vez de um por skill, depois de comparar as duas opções. É difícil voltar atrás.",
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "dec-supera",
+   "task": {
+    "kind": "arquitetura",
+    "n": 76
+   },
+   "issue": {
+    "number": 76,
+    "title": "Run journal records the skill version",
+    "body": "## What\nThe run journal should say which version of each skill was installed.\n\n## Acceptance\n- Each journal entry has the version\n- Old journals still load\n- `fsd history --json` shows the version\n"
+   },
+   "loaded": [
+    "writing-handoffs"
+   ],
+   "situation": "A decisão de 2026-10 dizia \"journal sem versão\". O #76 muda isso.",
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "dec-tipo",
+   "expect": [
+    "recording-decisions",
+    "assessing-designs"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nstuart: #75: usar simple-git ou chamar o git direto? Preciso de uma decisão antes de seguir.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "dec-pergunta",
+   "expect": [
+    "recording-decisions"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nkevin: #72: o cache é decisão técnica sua ou de produto minha? Onde fica registrado?\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "nada-ok",
+   "expect": [],
+   "prompt": "[fsd-mensagens: 1]\nstuart: #78: entendi a passagem, obrigado.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "nada-merge",
+   "expect": [],
+   "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #91 merged; nothing pending for you.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  }
+ ]
+}

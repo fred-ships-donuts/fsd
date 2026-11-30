@@ -52,7 +52,7 @@ skill certa. Os casos de um papel ficam em `skill-triggers.<papel>.json` (o pont
 `fsd-eval`). Cada caso é um cartão de tarefa (`task` e `issue`, com `notes` para os pedidos de uma correção) ou um `prompt` pronto;
 `loaded` diz as skills já abertas na conversa, `situation` diz onde a tarefa está, e `expect` lista as skills aceitas (`[]`: nenhuma
 devia abrir). Uma chamada curta por caso mostra todas as skills do papel de uma vez, como na sessão do container, e o caso conta pela
-primeira skill aberta.
+primeira ação.
 
 - `node team/setup/skill-triggers stuart --dry`: os prompts e o comando, sem chamar o modelo (0 token). Para revisar os casos.
 - `node team/setup/skill-triggers stuart`: o relatório por caso, a nota por skill e as trocas (esperado → aberta). `--repeat N`
@@ -60,5 +60,6 @@ primeira skill aberta.
   `team/agents.json`, porque outro modelo aciona skills de outro jeito; `--model` e `--effort` trocam só de propósito.
 - `--propose`: uma descrição nova só para as skills que erraram, impressa; quem troca o `SKILL.md` é uma pessoa.
 
-Gasta cota e roda à mão, nunca no CI. A sessão aqui só tem a ferramenta Skill, então o modelo tende a abrir skill mais do que na
-sessão real; a confirmação final é o `fsd-eval run <papel> --real` no container.
+A sessão tem as ferramentas padrão e a chamada para na primeira ação, antes de executá-la: a skill aberta ou, quando o agente age
+direto, `ferramenta:<nome>` (com o texto das skills de `loaded` já no prompt, como na conversa real). Só com a ferramenta Skill o modelo
+desistia por não ter Bash. Gasta cota e roda à mão, nunca no CI; a confirmação final é o `fsd-eval run <papel> --real` no container.

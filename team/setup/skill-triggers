@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // skill-triggers <papel> [--cases <arq>] [--only <id,…>] [--repeat N] [--jobs N] [--model M] [--effort E] [--dry] [--json] [--propose]
 // Mede se a descrição de cada skill do papel faz o modelo abrir a skill certa. Cada caso é um cartão de tarefa (ou uma situação no meio
-// dela) com as skills aceitas; uma chamada curta ao claude mostra todas as skills do papel de uma vez e o caso conta pela primeira skill
-// aberta. Sobe como a sessão do container: as skills do papel num plugin fsd-<papel>, o CLAUDE.md do papel e o team.md no prompt de
-// sistema, nenhuma outra configuração (--setting-sources local numa pasta vazia), sem MCP e só com a ferramenta Skill. O modelo e o
+// dela) com as skills aceitas; uma chamada curta ao claude mostra todas as skills do papel de uma vez e o caso conta pela primeira ação:
+// a skill aberta ou, se ele agiu sem skill, a ferramenta (ferramenta:Bash). Sobe como a sessão do container: as skills do papel num plugin
+// fsd-<papel>, o CLAUDE.md do papel e o team.md no prompt de sistema, nenhuma outra configuração (--setting-sources local numa pasta
+// vazia), sem MCP e com as ferramentas padrão: só com a Skill, o modelo desiste por não ter Bash. A chamada para na primeira ação, antes
+// de executá-la, e sem regra de permissão o claude -p nega Bash e edição de qualquer forma. O modelo e o
 // esforço são os do papel em team/agents.json: medir com outro modelo mede outra coisa. --model e --effort trocam de propósito.
 // Manual, gasta cota: nunca no CI (autor, 2026-11-30). --dry mostra os prompts sem chamar o modelo (0 token). --propose pede ao modelo
 // uma descrição nova só para as skills que erraram, e só imprime: quem troca o SKILL.md é uma pessoa. Sai 0 quando toda chamada
@@ -62,19 +64,26 @@ export function checkCases(doc, skills) {
   }
   return errs;
 }
-export function promptOf(c) {
+// skillText(nome) dá o texto da skill já aberta: na sessão real ele já está na conversa, e só o nome faria o modelo abri-la de novo.
+export function promptOf(c, skillText = () => '') {
   const parts = [
     c.prompt || turnPrompt({ action: { type: 'turn', task: c.task, ids: [] }, issue: c.issue, notes: c.notes || [] }),
   ];
   if (c.loaded?.length) {
-    parts.push(`[fsd-contexto] Skills já abertas nesta conversa: ${c.loaded.join(', ')}.`);
+    parts.push(
+      [
+        `[fsd-contexto] Skills já abertas nesta conversa: ${c.loaded.join(', ')}. O texto delas segue; não precisa abrir de novo.`,
+        ...c.loaded.map((s) => `<skill name="${s}">\n${skillText(s).trim()}\n</skill>`),
+      ].join('\n'),
+    );
   }
   if (c.situation) {
     parts.push(`[fsd-situação] ${c.situation}`);
   }
   return parts.join('\n\n');
 }
-// A primeira skill aberta numa saída stream-json do claude, sem o prefixo do plugin; null se a conversa acabou sem abrir nenhuma;
+// A primeira ação numa saída stream-json do claude: a skill aberta, sem o prefixo do plugin, ou ferramenta:<nome> quando ele agiu sem
+// skill; null se a conversa acabou sem ação;
 // undefined se ainda não dá para dizer.
 export function skillOf(lines) {
   for (const l of lines) {
@@ -86,8 +95,10 @@ export function skillOf(lines) {
     }
     if (m.type === 'assistant') {
       for (const b of m.message?.content || []) {
-        if (b.type === 'tool_use' && b.name === 'Skill') {
-          return String(b.input?.skill || b.input?.command || '').replace(/^[^:]*:/, '') || null;
+        if (b.type === 'tool_use') {
+          return b.name === 'Skill'
+            ? String(b.input?.skill || b.input?.command || '').replace(/^[^:]*:/, '') || null
+            : `ferramenta:${b.name}`;
         }
       }
     }
@@ -102,7 +113,7 @@ export function score(results) {
     conf = {};
   let ok = 0;
   for (const r of results) {
-    const hit = r.expect.length ? r.expect.includes(r.got) : r.got === null;
+    const hit = r.expect.length ? r.expect.includes(r.got) : !r.got || r.got.startsWith('ferramenta:');
     r.ok = hit && !r.error;
     ok += r.ok ? 1 : 0;
     for (const s of r.expect) {
@@ -153,7 +164,7 @@ export function claudeArgs(st, { model, effort } = {}) {
     '--strict-mcp-config',
     '--no-session-persistence',
     '--tools',
-    'Skill',
+    'default',
     '--plugin-dir',
     st.plugin,
     '--append-system-prompt-file',
@@ -295,7 +306,11 @@ export async function main(a, { log = console.log, team = TEAM } = {}) {
   const repeat = Math.max(1, Number(opt(a, '--repeat', 1)) || 1);
   const cases = doc.cases.filter((c) => !only.length || only.includes(c.id));
   const runs = cases.flatMap((c) =>
-    Array.from({ length: repeat }, () => ({ id: c.id, expect: c.expect, prompt: promptOf(c) })),
+    Array.from({ length: repeat }, () => ({
+      id: c.id,
+      expect: c.expect,
+      prompt: promptOf(c, (s) => readFileSync(join(team, 'agents', role, 'claude', 'skills', s, 'SKILL.md'), 'utf8')),
+    })),
   );
   const def = roleModel(role, team);
   const cfg = { model: opt(a, '--model', def.model), effort: opt(a, '--effort', def.effort) };
