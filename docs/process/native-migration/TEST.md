@@ -94,3 +94,4 @@ Cada erro encontrado ao implementar, com o teste que o segura.
 | E35 | `check-docs` cobrava a documentação de arquivos que só chegaram por merge da `develop` (trabalho de outra tarefa) | `fsd-tools`: "check-docs" |
 | E36 | `team/setup/format` foi commitado fora do próprio formato: o check só vê arquivos do git, e ele ainda não estava | `fsd-tools`: "format" |
 | E37 | Os jobs obrigatórios do CI estavam escritos à mão em 9 lugares (fake-agent e testes); `format` e `docs` em `REQUIRED_CI` deixaram o CI falso pendente. Agora todos vêm de `REQUIRED_CI` | `native-team`: S1–S16b; `fsd-column`, `fsd-wait`, `fsd-dispatch-cli` |
+| E38 | O K18 procurava a resposta do juiz na caixa do Kevin, mas desde a T1.1 o supervisor grava um aviso que acorda em `dispatch/notices/`: o `simulate-container` falhava com o supervisor certo | `k-checks`: K18 "R28: a resposta do juiz chega ao Kevin" |

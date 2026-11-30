@@ -253,7 +253,8 @@ if [ -x /usr/local/sbin/fsd-session-exec ] && [ -n "${FSD_SIM_TEAM:-}" ] && comm
   printf '{"#77":{"at":%s,"state":"running"}}' "$(date +%s%3N)" > "$KD/st/dispatch/judging.json"; echo 0 > "$JD/77.done"
   printf 'fsd-judge: author decision needed (low confidence)\n**Deadlock: author decision needed**\nk18-comentario\n' > "$JD/77.out"; chown -R fsd-dispatch: "$KD/st/dispatch"
   disp >/dev/null
-  judge_reported() { grep -q 'k18-comentario' "$SR/kevin/inbox/kevin" && jq -e 'index("#77")' "$KD/st/dispatch/judged.json" >/dev/null && [ ! -e "$JD/77.done" ]; }
+  # O aviso ao Kevin é um aviso que acorda (T1.1): fica em dispatch/notices até a entrega, ou já está na caixa dele.
+  judge_reported() { grep -qs 'k18-comentario' "$KD"/st/dispatch/notices/*.json "$SR/kevin/inbox/kevin" && jq -e 'index("#77")' "$KD/st/dispatch/judged.json" >/dev/null && [ ! -e "$JD/77.done" ]; }
   check K18 "R28: a resposta do juiz chega ao Kevin (comentário do autor) e o ref fica julgado só depois dela" judge_reported
   # R31: o fsd-eval --real como o supervisor: a situação vai para a pasta da Mel, a sessão sobe pelo wrapper, o eval espera o Stop da
   # conversa nova, lê a transcrição pelo verbo transcript e as mensagens pela pasta dela (o stub faz o papel do claude).
