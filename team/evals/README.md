@@ -56,7 +56,8 @@ primeira skill aberta.
 
 - `node team/setup/skill-triggers stuart --dry`: os prompts e o comando, sem chamar o modelo (0 token). Para revisar os casos.
 - `node team/setup/skill-triggers stuart`: o relatório por caso, a nota por skill e as trocas (esperado → aberta). `--repeat N`
-  repete cada caso, `--only a,b` escolhe casos, `--model` escolhe o modelo, `--json` dá a saída para máquina.
+  repete cada caso, `--only a,b` escolhe casos, `--json` dá a saída para máquina. O modelo e o esforço são os do papel em
+  `team/agents.json`, porque outro modelo aciona skills de outro jeito; `--model` e `--effort` trocam só de propósito.
 - `--propose`: uma descrição nova só para as skills que erraram, impressa; quem troca o `SKILL.md` é uma pessoa.
 
 Gasta cota e roda à mão, nunca no CI. A sessão aqui só tem a ferramenta Skill, então o modelo tende a abrir skill mais do que na

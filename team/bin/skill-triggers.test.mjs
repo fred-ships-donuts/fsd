@@ -73,8 +73,14 @@ test('the Stuart cases in the repository are valid and cover every skill of the 
   const doc = JSON.parse(readFileSync(join(T.TEAM, 'evals', 'skill-triggers.stuart.json'), 'utf8'));
   const sk = T.roleSkills('stuart');
   assert.deepEqual(T.checkCases(doc, sk), []);
-  assert.deepEqual(sk.filter((s) => !doc.cases.some((c) => c.expect.includes(s))), []);
-  assert.ok(doc.cases.some((c) => c.expect.length === 0), 'um caso em que nenhuma skill devia abrir');
+  assert.deepEqual(
+    sk.filter((s) => !doc.cases.some((c) => c.expect.includes(s))),
+    [],
+  );
+  assert.ok(
+    doc.cases.some((c) => c.expect.length === 0),
+    'um caso em que nenhuma skill devia abrir',
+  );
 });
 
 test('the prompt is the real task card, then the skills already open, then the situation', () => {
@@ -87,18 +93,27 @@ test('the prompt is the real task card, then the skills already open, then the s
   });
   assert.match(p, /^\[fsd-cartão\] correcao · #7 x/);
   assert.match(p, /Pedidos a atender:\n- mel: ponto 1/);
-  assert.match(p, /\n\n\[fsd-contexto\] Skills já abertas nesta conversa: running-dev-workflow\.\n\n\[fsd-situação\] o teste quebrou$/);
+  assert.match(
+    p,
+    /\n\n\[fsd-contexto\] Skills já abertas nesta conversa: running-dev-workflow\.\n\n\[fsd-situação\] o teste quebrou$/,
+  );
   assert.equal(T.promptOf({ prompt: 'só isto' }), 'só isto');
 });
 
 test('the first Skill call is the answer, without the plugin prefix; a finished turn without it is none', () => {
   const tool = (skill) =>
-    JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Skill', input: { skill } }] } });
+    JSON.stringify({
+      type: 'assistant',
+      message: { content: [{ type: 'tool_use', name: 'Skill', input: { skill } }] },
+    });
   assert.equal(T.skillOf(['lixo', tool('fsd-stuart:coding-cli'), tool('fsd-stuart:designing-clis')]), 'coding-cli');
   assert.equal(T.skillOf([tool('writing-unit-tests')]), 'writing-unit-tests');
   assert.equal(T.skillOf([JSON.stringify({ type: 'result' })]), null);
   assert.equal(T.skillOf([JSON.stringify({ type: 'system' })]), undefined);
-  const bash = JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', input: {} }] } });
+  const bash = JSON.stringify({
+    type: 'assistant',
+    message: { content: [{ type: 'tool_use', name: 'Bash', input: {} }] },
+  });
   assert.equal(T.skillOf([bash]), undefined);
 });
 
@@ -129,22 +144,48 @@ test('the session is staged like the container: role plugin, CLAUDE.md plus team
   const st = T.stage('stuart');
   const pl = JSON.parse(readFileSync(join(st.plugin, '.claude-plugin', 'plugin.json'), 'utf8'));
   assert.equal(pl.name, 'fsd-stuart');
-  assert.ok(existsSync(join(st.plugin, 'skills', 'writing-unit-tests', 'SKILL.md')), 'os links das skills são seguidos');
+  assert.ok(
+    existsSync(join(st.plugin, 'skills', 'writing-unit-tests', 'SKILL.md')),
+    'os links das skills são seguidos',
+  );
   const sys = readFileSync(st.system, 'utf8');
   assert.match(sys, /^# Você é o Stuart/);
   assert.match(sys, /## Regras/);
-  const a = T.claudeArgs(st, 'm1');
-  for (const x of ['--setting-sources', 'local', '--strict-mcp-config', '--no-session-persistence', st.plugin, st.system]) {
+  const a = T.claudeArgs(st, { model: 'm1', effort: 'low' });
+  for (const x of [
+    '--setting-sources',
+    'local',
+    '--strict-mcp-config',
+    '--no-session-persistence',
+    st.plugin,
+    st.system,
+  ]) {
     assert.ok(a.includes(x), x);
   }
   assert.equal(a[a.indexOf('--tools') + 1], 'Skill');
-  assert.deepEqual(a.slice(-2), ['--model', 'm1']);
-  assert.equal(T.descriptionOf(join(st.plugin, 'skills', 'coding-cli', 'SKILL.md')).startsWith('Explains how the fsd CLI'), true);
+  assert.deepEqual(a.slice(-4), ['--model', 'm1', '--effort', 'low']);
+  assert.equal(T.claudeArgs(st).includes('--model'), false);
+  assert.equal(
+    T.descriptionOf(join(st.plugin, 'skills', 'coding-cli', 'SKILL.md')).startsWith('Explains how the fsd CLI'),
+    true,
+  );
+});
+
+test('the model and effort are the role ones from agents.json unless --model or --effort say otherwise', () => {
+  const ag = JSON.parse(readFileSync(join(T.TEAM, 'agents.json'), 'utf8')).agents.stuart.claude;
+  assert.deepEqual(T.roleModel('stuart'), { model: ag.model, effort: ag.effort });
+  assert.deepEqual(T.roleModel('ninguem'), { model: '', effort: '' });
+  const d = run(['stuart', '--dry', '--only', 'nada-aviso']);
+  assert.ok(d.stdout.includes(`--model ${ag.model} --effort ${ag.effort}`), d.stdout);
+  const o = run(['stuart', '--dry', '--only', 'nada-aviso', '--model', 'x', '--effort', 'high']);
+  assert.ok(o.stdout.includes('--model x --effort high'), o.stdout);
 });
 
 test('--dry shows the prompts and never calls the model', () => {
   const f = fake();
-  const r = run(['stuart', '--dry', '--only', 'nada-aviso,rdw-card-cli', '--repeat', '2'], { FSD_TRIGGERS_CLAUDE: f.bin });
+  const r = run(['stuart', '--dry', '--only', 'nada-aviso,rdw-card-cli', '--repeat', '2'], {
+    FSD_TRIGGERS_CLAUDE: f.bin,
+  });
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /== rdw-card-cli · espera: running-dev-workflow\n\[fsd-cartão\] entrega-codigo · #61/);
   assert.match(r.stdout, /== nada-aviso · espera: nenhuma/);
@@ -165,7 +206,10 @@ test('a run reports hits and misses, stops at the first skill, and --propose ask
       ],
     }),
   );
-  const env = { FSD_TRIGGERS_CLAUDE: f.bin, FAKE_MAP: JSON.stringify({ 'PALAVRA-CLI': 'coding-cli', 'PALAVRA-TEAM': 'coding-team-tools' }) };
+  const env = {
+    FSD_TRIGGERS_CLAUDE: f.bin,
+    FAKE_MAP: JSON.stringify({ 'PALAVRA-CLI': 'coding-cli', 'PALAVRA-TEAM': 'coding-team-tools' }),
+  };
   const r = run(['stuart', '--cases', cases, '--json', '--propose', '--jobs', '2'], env);
   assert.equal(r.status, 0, r.stderr);
   const o = JSON.parse(r.stdout);
@@ -185,9 +229,16 @@ test('a run reports hits and misses, stops at the first skill, and --propose ask
   ]);
   const calls = readFileSync(f.calls, 'utf8').trim().split('\n').map(JSON.parse);
   assert.equal(calls.length, 5, '3 casos e 2 propostas (coding-cli e coding-team-tools erraram)');
+  assert.ok(
+    calls.every((c) => c.includes('--model') && c.includes('--effort')),
+    'casos e propostas com o modelo do papel',
+  );
   const text = run(['stuart', '--cases', cases], env);
   assert.match(text.stdout, /ERRO troca: esperado coding-cli, aberta coding-team-tools/);
-  assert.match(text.stdout, /stuart: 2\/3 certos\.\n {2}coding-cli: 1\/2\nErros \(esperado → aberta\):\n {2}coding-cli → coding-team-tools: 1/);
+  assert.match(
+    text.stdout,
+    /stuart \(claude-[a-z0-9-]+, esforço [a-z]+\): 2\/3 certos\.\n {2}coding-cli: 1\/2\nErros \(esperado → aberta\):\n {2}coding-cli → coding-team-tools: 1/,
+  );
 });
 
 test('a failed call exits 1 with the reason; bad cases and a missing role exit 2', () => {

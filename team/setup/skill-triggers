@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// skill-triggers <papel> [--cases <arq>] [--only <id,…>] [--repeat N] [--jobs N] [--model M] [--dry] [--json] [--propose]
+// skill-triggers <papel> [--cases <arq>] [--only <id,…>] [--repeat N] [--jobs N] [--model M] [--effort E] [--dry] [--json] [--propose]
 // Mede se a descrição de cada skill do papel faz o modelo abrir a skill certa. Cada caso é um cartão de tarefa (ou uma situação no meio
 // dela) com as skills aceitas; uma chamada curta ao claude mostra todas as skills do papel de uma vez e o caso conta pela primeira skill
 // aberta. Sobe como a sessão do container: as skills do papel num plugin fsd-<papel>, o CLAUDE.md do papel e o team.md no prompt de
-// sistema, nenhuma outra configuração (--setting-sources local numa pasta vazia), sem MCP e só com a ferramenta Skill.
+// sistema, nenhuma outra configuração (--setting-sources local numa pasta vazia), sem MCP e só com a ferramenta Skill. O modelo e o
+// esforço são os do papel em team/agents.json: medir com outro modelo mede outra coisa. --model e --effort trocam de propósito.
 // Manual, gasta cota: nunca no CI (autor, 2026-11-30). --dry mostra os prompts sem chamar o modelo (0 token). --propose pede ao modelo
 // uma descrição nova só para as skills que erraram, e só imprime: quem troca o SKILL.md é uma pessoa. Sai 0 quando toda chamada
 // respondeu (os acertos e erros estão no relatório), 1 quando alguma chamada falhou e 2 no uso errado ou nos casos inválidos.
@@ -17,7 +18,7 @@ import { turnPrompt } from '../bin/fsd-task.mjs';
 
 export const TEAM = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const USAGE =
-  'uso: skill-triggers <papel> [--cases <arq>] [--only <id,…>] [--repeat N] [--jobs N] [--model M] [--dry] [--json] [--propose]';
+  'uso: skill-triggers <papel> [--cases <arq>] [--only <id,…>] [--repeat N] [--jobs N] [--model M] [--effort E] [--dry] [--json] [--propose]';
 
 export function roleSkills(role, team = TEAM) {
   const d = join(team, 'agents', role, 'claude', 'skills');
@@ -62,7 +63,9 @@ export function checkCases(doc, skills) {
   return errs;
 }
 export function promptOf(c) {
-  const parts = [c.prompt || turnPrompt({ action: { type: 'turn', task: c.task, ids: [] }, issue: c.issue, notes: c.notes || [] })];
+  const parts = [
+    c.prompt || turnPrompt({ action: { type: 'turn', task: c.task, ids: [] }, issue: c.issue, notes: c.notes || [] }),
+  ];
   if (c.loaded?.length) {
     parts.push(`[fsd-contexto] Skills já abertas nesta conversa: ${c.loaded.join(', ')}.`);
   }
@@ -121,7 +124,8 @@ export function stage(role, team = TEAM) {
   mkdirSync(join(pl, '.claude-plugin'), { recursive: true });
   writeFileSync(
     join(pl, '.claude-plugin', 'plugin.json'),
-    JSON.stringify({ name: `fsd-${role}`, version: '1.0.0', description: `Skills do papel ${role} no time nativo` }) + '\n',
+    JSON.stringify({ name: `fsd-${role}`, version: '1.0.0', description: `Skills do papel ${role} no time nativo` }) +
+      '\n',
   );
   cpSync(join(team, 'agents', role, 'claude', 'skills'), join(pl, 'skills'), { recursive: true, dereference: true });
   writeFileSync(
@@ -133,7 +137,12 @@ export function stage(role, team = TEAM) {
   mkdirSync(join(d, 'cwd'));
   return { dir: d, plugin: pl, system: join(d, 'system.md'), cwd: join(d, 'cwd') };
 }
-export function claudeArgs(st, model) {
+// O modelo e o esforço com que o papel trabalha (team/agents.json → agents.<papel>.claude).
+export function roleModel(role, team = TEAM) {
+  const c = JSON.parse(readFileSync(join(team, 'agents.json'), 'utf8')).agents?.[role]?.claude || {};
+  return { model: c.model || '', effort: c.effort || '' };
+}
+export function claudeArgs(st, { model, effort } = {}) {
   return [
     '-p',
     '--output-format',
@@ -150,6 +159,7 @@ export function claudeArgs(st, model) {
     '--append-system-prompt-file',
     st.system,
     ...(model ? ['--model', model] : []),
+    ...(effort ? ['--effort', effort] : []),
   ];
 }
 const CLAUDE = () => process.env.FSD_TRIGGERS_CLAUDE || 'claude';
@@ -160,9 +170,9 @@ function cleanEnv() {
   return env;
 }
 // Uma chamada: para na primeira skill aberta (mata o processo) ou no fim da conversa.
-export function ask(st, prompt, { model, timeoutMs = 180000 } = {}) {
+export function ask(st, prompt, { cfg = {}, timeoutMs = 180000 } = {}) {
   return new Promise((done) => {
-    const ch = spawn(CLAUDE(), claudeArgs(st, model), { cwd: st.cwd, env: cleanEnv(), stdio: ['pipe', 'pipe', 'pipe'] });
+    const ch = spawn(CLAUDE(), claudeArgs(st, cfg), { cwd: st.cwd, env: cleanEnv(), stdio: ['pipe', 'pipe', 'pipe'] });
     const lines = [];
     let buf = '',
       err = '',
@@ -190,7 +200,9 @@ export function ask(st, prompt, { model, timeoutMs = 180000 } = {}) {
     ch.on('error', (e) => finish({ got: null, error: e.message }));
     ch.on('close', (code) => {
       const got = skillOf([...lines, buf]);
-      finish(got === undefined ? { got: null, error: `claude saiu com ${code}: ${err.trim().slice(0, 300)}` } : { got });
+      finish(
+        got === undefined ? { got: null, error: `claude saiu com ${code}: ${err.trim().slice(0, 300)}` } : { got },
+      );
     });
     ch.stdin.end(prompt);
   });
@@ -227,14 +239,26 @@ export function proposePrompt(skill, descs, results) {
     'Responda só o JSON {"skill": "...", "description": "..."}.',
   ].join('\n');
 }
-function propose(st, prompt, model) {
+function propose(st, prompt, { model, effort } = {}) {
   return new Promise((done) => {
-    const a = ['-p', '--output-format', 'json', '--setting-sources', 'local', '--strict-mcp-config', '--no-session-persistence'];
-    const ch = spawn(CLAUDE(), [...a, '--tools', '', ...(model ? ['--model', model] : [])], {
-      cwd: st.cwd,
-      env: cleanEnv(),
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
+    const a = [
+      '-p',
+      '--output-format',
+      'json',
+      '--setting-sources',
+      'local',
+      '--strict-mcp-config',
+      '--no-session-persistence',
+    ];
+    const ch = spawn(
+      CLAUDE(),
+      [...a, '--tools', '', ...(model ? ['--model', model] : []), ...(effort ? ['--effort', effort] : [])],
+      {
+        cwd: st.cwd,
+        env: cleanEnv(),
+        stdio: ['pipe', 'pipe', 'pipe'],
+      },
+    );
     let out = '';
     ch.stdout.on('data', (d) => (out += d));
     ch.on('error', (e) => done({ error: e.message }));
@@ -270,31 +294,40 @@ export async function main(a, { log = console.log, team = TEAM } = {}) {
   const only = opt(a, '--only', '')?.split(',').filter(Boolean) || [];
   const repeat = Math.max(1, Number(opt(a, '--repeat', 1)) || 1);
   const cases = doc.cases.filter((c) => !only.length || only.includes(c.id));
-  const runs = cases.flatMap((c) => Array.from({ length: repeat }, () => ({ id: c.id, expect: c.expect, prompt: promptOf(c) })));
+  const runs = cases.flatMap((c) =>
+    Array.from({ length: repeat }, () => ({ id: c.id, expect: c.expect, prompt: promptOf(c) })),
+  );
+  const def = roleModel(role, team);
+  const cfg = { model: opt(a, '--model', def.model), effort: opt(a, '--effort', def.effort) };
   const st = stage(role, team);
   try {
     if (a.includes('--dry')) {
-      log(`${CLAUDE()} ${claudeArgs(st, opt(a, '--model')).join(' ')}  (cwd ${st.cwd}; o prompt vai pelo stdin)\n`);
+      log(`${CLAUDE()} ${claudeArgs(st, cfg).join(' ')}  (cwd ${st.cwd}; o prompt vai pelo stdin)\n`);
       for (const r of runs) {
         log(`== ${r.id} · espera: ${r.expect.join(' ou ') || 'nenhuma'}\n${r.prompt}\n`);
       }
       log(`${runs.length} chamada(s) ao rodar sem --dry.`);
       return 0;
     }
-    const model = opt(a, '--model');
     const jobs = Math.max(1, Number(opt(a, '--jobs', 4)) || 4);
-    const res = await pool(runs, jobs, async (r) => ({ ...r, ...(await ask(st, r.prompt, { model })) }));
+    const res = await pool(runs, jobs, async (r) => ({ ...r, ...(await ask(st, r.prompt, { cfg })) }));
     const sc = score(res);
     const descs = Object.fromEntries(skills.map((s) => [s, descriptionOf(join(st.plugin, 'skills', s, 'SKILL.md'))]));
     const failed = skills.filter((s) => res.some((r) => !r.ok && (r.expect.includes(s) || r.got === s)));
-    const proposals = a.includes('--propose') ? await pool(failed, jobs, (s) => propose(st, proposePrompt(s, descs, res), model)) : [];
+    const proposals = a.includes('--propose')
+      ? await pool(failed, jobs, (s) => propose(st, proposePrompt(s, descs, res), cfg))
+      : [];
     if (a.includes('--json')) {
-      log(JSON.stringify({ role, ...sc, results: res.map(({ prompt, ...r }) => r), proposals }, null, 1));
+      log(JSON.stringify({ role, ...cfg, ...sc, results: res.map(({ prompt, ...r }) => r), proposals }, null, 1));
     } else {
       for (const r of res) {
-        log(`${r.ok ? 'ok  ' : 'ERRO'} ${r.id}: esperado ${r.expect.join(' ou ') || 'nenhuma'}, aberta ${r.error ? `(erro: ${r.error})` : r.got || 'nenhuma'}`);
+        log(
+          `${r.ok ? 'ok  ' : 'ERRO'} ${r.id}: esperado ${r.expect.join(' ou ') || 'nenhuma'}, aberta ${r.error ? `(erro: ${r.error})` : r.got || 'nenhuma'}`,
+        );
       }
-      log(`\n${role}: ${sc.ok}/${sc.total} certos.`);
+      log(
+        `\n${role} (${cfg.model || 'modelo padrão'}, esforço ${cfg.effort || 'padrão'}): ${sc.ok}/${sc.total} certos.`,
+      );
       for (const [s, v] of Object.entries(sc.perSkill)) {
         log(`  ${s}: ${v.hit}/${v.expected}`);
       }
