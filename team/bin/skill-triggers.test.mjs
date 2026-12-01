@@ -107,7 +107,7 @@ test('the prompt is the real task card, then the text of the skills already open
   assert.match(p, /Pedidos a atender:\n- mel: ponto 1/);
   assert.match(
     p,
-    /\n\n\[fsd-contexto\] Skills já abertas nesta conversa: running-dev-workflow\. O texto delas segue; não precisa abrir de novo\.\n<skill name="running-dev-workflow">\ncorpo de running-dev-workflow\n<\/skill>\n\n\[fsd-situação\] o teste quebrou$/,
+    /\n\n\[fsd-contexto\] Skills já abertas nesta conversa: running-dev-workflow\. O texto delas segue; não precisa abrir de novo\. Os passos anteriores da tarefa \(o start do card e as leituras\) já foram feitos nesta conversa: siga da situação abaixo\.\n<skill name="running-dev-workflow">\ncorpo de running-dev-workflow\n<\/skill>\n\n\[fsd-situação\] o teste quebrou$/,
   );
   assert.equal(T.promptOf({ prompt: 'só isto' }), 'só isto');
 });

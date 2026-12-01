@@ -65,6 +65,8 @@ export function checkCases(doc, skills) {
   return errs;
 }
 // skillText(nome) dá o texto da skill já aberta: na sessão real ele já está na conversa, e só o nome faria o modelo abri-la de novo.
+// Com skills abertas e uma situação, o caso está no meio da tarefa: sem dizer que o start já rodou, o modelo recomeça do passo 1 e a primeira ação vira
+// o start (E39).
 export function promptOf(c, skillText = () => '') {
   const parts = [
     c.prompt || turnPrompt({ action: { type: 'turn', task: c.task, ids: [] }, issue: c.issue, notes: c.notes || [] }),
@@ -72,7 +74,10 @@ export function promptOf(c, skillText = () => '') {
   if (c.loaded?.length) {
     parts.push(
       [
-        `[fsd-contexto] Skills já abertas nesta conversa: ${c.loaded.join(', ')}. O texto delas segue; não precisa abrir de novo.`,
+        `[fsd-contexto] Skills já abertas nesta conversa: ${c.loaded.join(', ')}. O texto delas segue; não precisa abrir de novo.` +
+          (c.situation
+            ? ' Os passos anteriores da tarefa (o start do card e as leituras) já foram feitos nesta conversa: siga da situação abaixo.'
+            : ''),
         ...c.loaded.map((s) => `<skill name="${s}">\n${skillText(s).trim()}\n</skill>`),
       ].join('\n'),
     );
