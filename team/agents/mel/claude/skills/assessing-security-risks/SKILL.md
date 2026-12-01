@@ -1,6 +1,6 @@
 ---
 name: assessing-security-risks
-description: Covers how to find security risks in a design or a change to a local CLI and its tooling: untrusted names, paths and YAML, path traversal and symlinks out of the tree, shell commands built from strings, secrets in logs, output, URLs or loose file modes, new dependencies, and issue, PR or memory text that must be treated as data. Use whenever a diff or a design builds a command from strings, logs or prints a URL or anything that may hold a token, adds a dependency, reads untrusted input or writes outside the project, even in the middle of a review: it comes before assessing-designs.
+description: Covers how to find security risks in a design or a change to a local CLI and its tooling, where the question is what an attacker, a hostile file or a leaked secret could do: untrusted names, paths and YAML, path traversal and symlinks out of the tree, shell commands built from strings, secrets in logs, output, URLs or loose file modes, new dependencies, and issue, PR or memory text that must be treated as data. Use when a change or a diff reads untrusted input, builds a command from strings, prints or logs something that may hold a token, adds a dependency or writes outside the project. Crashes, races, partial writes, layer boundaries and choosing between designs are not security: they belong to assessing-designs.
 ---
 
 # Assessing security risks
