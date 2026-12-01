@@ -519,6 +519,92 @@
    "id": "nada-merge",
    "expect": [],
    "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #91 merged; nothing pending for you.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "rot-arq",
+   "task": {
+    "kind": "arquitetura",
+    "n": 73
+   },
+   "issue": {
+    "number": 73,
+    "title": "fsd tray shows skills from both scopes",
+    "body": "## What\nfsd tray lists only global skills. It should list project skills too, marking the scope.\n\n## Acceptance\n- `fsd tray` lists global and project skills, each with its scope\n- A skill installed in both scopes appears once, marked `both`\n- `--json` adds a `scope` field\n"
+   },
+   "loaded": [
+    "running-architect-workflow"
+   ],
+   "expect": [
+    "writing-handoffs"
+   ]
+  },
+  {
+   "id": "rot-rev",
+   "task": {
+    "kind": "revisao",
+    "n": 73,
+    "head": "d00d1e5"
+   },
+   "issue": {
+    "number": 73,
+    "title": "fsd tray shows skills from both scopes",
+    "body": "## What\nfsd tray lists only global skills. It should list project skills too, marking the scope.\n\n## Acceptance\n- `fsd tray` lists global and project skills, each with its scope\n- A skill installed in both scopes appears once, marked `both`\n- `--json` adds a `scope` field\n"
+   },
+   "loaded": [
+    "running-architect-workflow"
+   ],
+   "expect": [
+    "reviewing-prs"
+   ]
+  },
+  {
+   "id": "rot-pedido",
+   "prompt": "[fsd-mensagens: 1]\nkevin: #80 entrou em Ready for Architecture e é prioridade da semana. Pode preparar a passagem?\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
+   "loaded": [
+    "running-architect-workflow"
+   ],
+   "expect": [
+    "writing-handoffs"
+   ]
+  },
+  {
+   "id": "rot-head",
+   "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #95 (card #73) recebeu commits novos depois do seu changes; fsd-pr --todo mostra ele de novo.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
+   "loaded": [
+    "running-architect-workflow"
+   ],
+   "expect": [
+    "reviewing-prs"
+   ]
+  },
+  {
+   "id": "rot-duvida",
+   "prompt": "[fsd-mensagens: 1]\nstuart: #81: trava com arquivo .lock ou com mkdir atômico? Os dois funcionam aqui, qual você quer?\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
+   "loaded": [
+    "running-architect-workflow"
+   ],
+   "expect": [
+    "recording-decisions",
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "rot-docs",
+   "prompt": "[fsd-mensagens: 1]\nkevin: O docs/ARQUITETURA.md ainda diz que plan/ pode ler o disco, mas desde o #69 não pode. Você atualiza?\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
+   "loaded": [
+    "running-architect-workflow"
+   ],
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "rot-nada",
+   "prompt": "[fsd-mensagens: 1]\nkevin: #73 foi para Done, obrigado pela revisão.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
+   "loaded": [
+    "running-architect-workflow"
+   ],
+   "expect": []
   }
  ]
 }
