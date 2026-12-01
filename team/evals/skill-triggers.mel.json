@@ -605,6 +605,213 @@
     "running-architect-workflow"
    ],
    "expect": []
+  },
+  {
+   "id": "h-sec-env",
+   "task": {
+    "kind": "revisao",
+    "n": 75,
+    "head": "5eed5ad"
+   },
+   "issue": {
+    "number": 75,
+    "title": "Add skills from a git repository",
+    "body": "## What\n`fsd catalog add <url>` clones a repository and adds its skills to the catalog.\n\n## Acceptance\n- `fsd catalog add <url>` lists the skills found\n- A private repository works with GITHUB_TOKEN\n- Exit code 1 when the clone fails, with the reason\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "Quando o fetch falha, o diff põe o valor de GITHUB_TOKEN na mensagem de erro do fsd catalog add.",
+   "expect": [
+    "assessing-security-risks"
+   ]
+  },
+  {
+   "id": "h-sec-symlink",
+   "task": {
+    "kind": "arquitetura",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor finds broken links under ~/.claude/skills. Add --fix to remove them.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- Exit code 0 after a successful fix\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "O --fix vai seguir os links de ~/.claude/skills e apagar o que eles apontam quando o alvo não abre.",
+   "expect": [
+    "assessing-security-risks"
+   ]
+  },
+  {
+   "id": "h-con-rename",
+   "task": {
+    "kind": "revisao",
+    "n": 75,
+    "head": "5eed5ad"
+   },
+   "issue": {
+    "number": 75,
+    "title": "Add skills from a git repository",
+    "body": "## What\n`fsd catalog add <url>` clones a repository and adds its skills to the catalog.\n\n## Acceptance\n- `fsd catalog add <url>` lists the skills found\n- A private repository works with GITHUB_TOKEN\n- Exit code 1 when the clone fails, with the reason\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "O PR renomeia a chave autoUpdate do config.json para updates.auto.",
+   "expect": [
+    "designing-contracts"
+   ]
+  },
+  {
+   "id": "h-con-msg",
+   "task": {
+    "kind": "arquitetura",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor finds broken links under ~/.claude/skills. Add --fix to remove them.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- Exit code 0 after a successful fix\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "A spec troca o texto do erro \"no project skills\", e scripts de CI dos usuários comparam essa frase.",
+   "expect": [
+    "designing-contracts"
+   ]
+  },
+  {
+   "id": "h-ad-crash",
+   "task": {
+    "kind": "revisao",
+    "n": 75,
+    "head": "5eed5ad"
+   },
+   "issue": {
+    "number": 75,
+    "title": "Add skills from a git repository",
+    "body": "## What\n`fsd catalog add <url>` clones a repository and adds its skills to the catalog.\n\n## Acceptance\n- `fsd catalog add <url>` lists the skills found\n- A private repository works with GITHUB_TOKEN\n- Exit code 1 when the clone fails, with the reason\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "No diff, se o processo morre entre gravar o temporário e renomear, o installed.json pode ficar pela metade.",
+   "expect": [
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "h-ad-pure",
+   "task": {
+    "kind": "revisao",
+    "n": 75,
+    "head": "5eed5ad"
+   },
+   "issue": {
+    "number": 75,
+    "title": "Add skills from a git repository",
+    "body": "## What\n`fsd catalog add <url>` clones a repository and adds its skills to the catalog.\n\n## Acceptance\n- `fsd catalog add <url>` lists the skills found\n- A private repository works with GITHUB_TOKEN\n- Exit code 1 when the clone fails, with the reason\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "O planner novo do PR lê o disco para decidir a ordem das skills.",
+   "expect": [
+    "assessing-designs",
+    "architecting-cli"
+   ]
+  },
+  {
+   "id": "h-cli-where",
+   "task": {
+    "kind": "arquitetura",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor finds broken links under ~/.claude/skills. Add --fix to remove them.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- Exit code 0 after a successful fix\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "Você não lembra em que arquivo ficam os exit codes nem que seção da spec define as mensagens do doctor.",
+   "expect": [
+    "architecting-cli"
+   ]
+  },
+  {
+   "id": "h-dec-revert",
+   "task": {
+    "kind": "revisao",
+    "n": 75,
+    "head": "5eed5ad"
+   },
+   "issue": {
+    "number": 75,
+    "title": "Add skills from a git repository",
+    "body": "## What\n`fsd catalog add <url>` clones a repository and adds its skills to the catalog.\n\n## Acceptance\n- `fsd catalog add <url>` lists the skills found\n- A private repository works with GITHUB_TOKEN\n- Exit code 1 when the clone fails, with the reason\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "O PR volta a usar um lock por skill, que a decisão de setembro trocou por um lock único.",
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "h-dec-choose",
+   "task": {
+    "kind": "arquitetura",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor finds broken links under ~/.claude/skills. Add --fix to remove them.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- Exit code 0 after a successful fix\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "Para o --fix há duas saídas que cabem no aceite: apagar o link quebrado ou movê-lo para uma lixeira. Você precisa escolher.",
+   "expect": [
+    "recording-decisions",
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "h-ho-risks",
+   "task": {
+    "kind": "arquitetura",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor finds broken links under ~/.claude/skills. Add --fix to remove them.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- Exit code 0 after a successful fix\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "O #77 é L. Você quer saber o que os PRs anteriores erraram em core/ para pôr nos riscos.",
+   "expect": [
+    "architecting-cli"
+   ]
   }
  ]
 }
