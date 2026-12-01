@@ -13,6 +13,7 @@
     "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
    },
    "expect": [
+    "running-architect-workflow",
     "writing-handoffs"
    ]
   },
@@ -28,6 +29,7 @@
     "body": "## What\nThe run journal should say which version of each skill was installed.\n\n## Acceptance\n- Each journal entry has the version\n- Old journals still load\n- `fsd history --json` shows the version\n"
    },
    "expect": [
+    "running-architect-workflow",
     "writing-handoffs",
     "architecting-cli",
     "designing-contracts"
@@ -36,6 +38,7 @@
   {
    "id": "ho-pedido",
    "expect": [
+    "running-architect-workflow",
     "writing-handoffs"
    ],
    "prompt": "[fsd-mensagens: 1]\nkevin: #78 está em Ready for Architecture há um dia. Consegue publicar a passagem hoje?\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
@@ -52,6 +55,7 @@
     "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "writing-handoffs"
    ],
    "situation": "O Stuart achou que a passagem do #78 lista o arquivo errado (scope.ts em vez de config.ts). Você vai corrigir a passagem publicada.",
@@ -73,6 +77,7 @@
     "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
    },
    "expect": [
+    "running-architect-workflow",
     "reviewing-prs"
    ]
   },
@@ -89,12 +94,14 @@
     "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
    },
    "expect": [
+    "running-architect-workflow",
     "reviewing-prs"
    ]
   },
   {
    "id": "rev-novo-head",
    "expect": [
+    "running-architect-workflow",
     "reviewing-prs"
    ],
    "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #91 (card #78) ganhou head novo depois da sua revisão com Blocking. fsd-pr --todo lista ele de novo.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
@@ -113,6 +120,7 @@
    },
    "situation": "O PR #93 é do Kevin, só de documento: muda CONTRIBUTING.md §3. Você vai revisar.",
    "expect": [
+    "running-architect-workflow",
     "reviewing-prs"
    ]
   },
@@ -128,6 +136,7 @@
     "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "writing-handoffs"
    ],
    "situation": "Para a passagem do #78 você precisa listar quais saídas do update são contrato (--json, exit codes, mensagens da spec) e onde cada uma vive.",
@@ -147,6 +156,7 @@
     "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "writing-handoffs"
    ],
    "situation": "O #72 mexe no engine/ e no core/. Você quer os riscos conhecidos dessas camadas antes de escrever a passagem.",
@@ -166,6 +176,7 @@
     "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "writing-handoffs"
    ],
    "situation": "O #71 é M. Você não sabe quanto detalhe a passagem de um M precisa ter para o Stuart.",
@@ -187,6 +198,7 @@
     "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "reviewing-prs"
    ],
    "situation": "O PR do #78 mudou src/cli/commands/update.ts e src/cli/core/scope.ts. Você quer saber onde cada decisão e mensagem desse comando está registrada.",
@@ -207,6 +219,7 @@
     "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "reviewing-prs"
    ],
    "situation": "No diff do #72, o cache é lido sem tratar o arquivo corrompido em um dos dois caminhos. Você quer julgar se isso é bloqueante.",
@@ -227,6 +240,7 @@
     "body": "## What\nThe run journal should say which version of each skill was installed.\n\n## Acceptance\n- Each journal entry has the version\n- Old journals still load\n- `fsd history --json` shows the version\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "reviewing-prs"
    ],
    "situation": "O PR do #76 grava o journal de dois processos ao mesmo tempo sem trava. Você está avaliando o desenho.",
@@ -246,6 +260,7 @@
     "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "writing-handoffs"
    ],
    "situation": "Você tem duas ideias de desenho para o cache do #72 e quer julgar qual é mais simples e correta antes de passar ao Stuart.",
@@ -266,6 +281,7 @@
     "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "reviewing-prs"
    ],
    "situation": "No PR do #78, o --dry-run chama uma função que cria ./.fsd se ela não existe. Você quer classificar o achado.",
@@ -286,6 +302,7 @@
     "body": "## What\n`fsd add <git-url>` clones a repo and installs the skills it declares in fsd.yaml.\n\n## Acceptance\n- `fsd add <url>` installs every skill listed in fsd.yaml\n- A skill name with \"/\" or \"..\" is refused\n- The clone runs without a shell\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "reviewing-prs"
    ],
    "situation": "O PR do #75 monta `git clone ${url}` numa string e passa ao exec.",
@@ -305,6 +322,7 @@
     "body": "## What\n`fsd add <git-url>` clones a repo and installs the skills it declares in fsd.yaml.\n\n## Acceptance\n- `fsd add <url>` installs every skill listed in fsd.yaml\n- A skill name with \"/\" or \"..\" is refused\n- The clone runs without a shell\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "writing-handoffs"
    ],
    "situation": "O #75 vai ler fsd.yaml de um repositório qualquer da internet e usar os nomes das skills como caminhos.",
@@ -325,6 +343,7 @@
     "body": "## What\n`fsd add <git-url>` clones a repo and installs the skills it declares in fsd.yaml.\n\n## Acceptance\n- `fsd add <url>` installs every skill listed in fsd.yaml\n- A skill name with \"/\" or \"..\" is refused\n- The clone runs without a shell\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "reviewing-prs"
    ],
    "situation": "O PR do #75 imprime a URL do clone no log de erro, e URLs privadas podem trazer o token.",
@@ -345,6 +364,7 @@
     "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "reviewing-prs"
    ],
    "situation": "O PR do #72 adiciona uma dependência nova do npm para o cache.",
@@ -364,6 +384,7 @@
     "body": "## What\nThe run journal should say which version of each skill was installed.\n\n## Acceptance\n- Each journal entry has the version\n- Old journals still load\n- `fsd history --json` shows the version\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "writing-handoffs"
    ],
    "situation": "O #76 acrescenta um campo ao journal. Journals antigos têm de continuar abrindo e versões antigas do fsd vão ler journals novos.",
@@ -383,6 +404,7 @@
     "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "writing-handoffs"
    ],
    "situation": "O --json do fsd doctor vai ser lido por scripts de usuário. Você precisa definir o formato e como ele evolui.",
@@ -403,6 +425,7 @@
     "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "reviewing-prs"
    ],
    "situation": "O PR do #78 troca o exit code de \"no project skills\" de 1 para 2. Scripts de usuários podem depender do 1.",
@@ -422,6 +445,7 @@
     "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "writing-handoffs"
    ],
    "situation": "O #72 muda o installed.json para guardar o hash do catálogo. Precisa de migração do arquivo existente.",
@@ -441,6 +465,7 @@
     "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "writing-handoffs"
    ],
    "situation": "Para o #72 você escolheu cache em arquivo único em vez de um por skill, depois de comparar as duas opções. É difícil voltar atrás.",
@@ -460,6 +485,7 @@
     "body": "## What\nThe run journal should say which version of each skill was installed.\n\n## Acceptance\n- Each journal entry has the version\n- Old journals still load\n- `fsd history --json` shows the version\n"
    },
    "loaded": [
+    "running-architect-workflow",
     "writing-handoffs"
    ],
    "situation": "A decisão de 2026-10 dizia \"journal sem versão\". O #76 muda isso.",
@@ -470,6 +496,7 @@
   {
    "id": "dec-tipo",
    "expect": [
+    "running-architect-workflow",
     "recording-decisions",
     "assessing-designs"
    ],
@@ -478,6 +505,7 @@
   {
    "id": "dec-pergunta",
    "expect": [
+    "running-architect-workflow",
     "recording-decisions"
    ],
    "prompt": "[fsd-mensagens: 1]\nkevin: #72: o cache é decisão técnica sua ou de produto minha? Onde fica registrado?\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
