@@ -10,7 +10,8 @@ const F = join(dirname(fileURLToPath(import.meta.url)), '..', 'setup', 'skill-tr
 const T = await import(F);
 
 // O claude falso: abre a skill cuja palavra aparece no prompt (FAKE_MAP) e fica parado, como a sessão que segue depois da skill;
-// sem palavra, responde texto e termina. No --propose (saída json), devolve uma descrição. FAKE_FAIL faz sair com erro.
+// sem palavra, responde texto e termina. No --propose (saída json), devolve uma descrição. FAKE_FAIL faz sair com erro e FAKE_LIMIT
+// termina num result de erro, como a cota esgotada.
 function fake() {
   const d = mkdtempSync(join(tmpdir(), 'st-fake-'));
   const f = join(d, 'claude');
@@ -20,6 +21,10 @@ function fake() {
 const fs = require('node:fs');
 fs.appendFileSync(${JSON.stringify(join(d, 'calls'))}, JSON.stringify(process.argv.slice(2)) + '\\n');
 if (process.env.FAKE_FAIL) { process.stderr.write('login expirado'); process.exit(1); }
+if (process.env.FAKE_LIMIT) {
+  console.log(JSON.stringify({ type: 'result', subtype: 'success', is_error: true, result: "You've hit your limit" }));
+  process.exit(1);
+}
 const p = fs.readFileSync(0, 'utf8');
 const out = (o) => process.stdout.write(JSON.stringify(o) + '\\n');
 if (process.argv.includes('json')) {
@@ -116,6 +121,9 @@ test('the first action is the answer: the skill without the plugin prefix, or th
   assert.equal(T.skillOf(['lixo', tool('fsd-stuart:coding-cli'), tool('fsd-stuart:designing-clis')]), 'coding-cli');
   assert.equal(T.skillOf([tool('writing-unit-tests')]), 'writing-unit-tests');
   assert.equal(T.skillOf([JSON.stringify({ type: 'result' })]), null);
+  assert.deepEqual(T.skillOf([JSON.stringify({ type: 'result', is_error: true, result: "You've hit your limit" })]), {
+    error: "a chamada acabou em erro: You've hit your limit",
+  });
   assert.equal(T.skillOf([JSON.stringify({ type: 'system' })]), undefined);
   const bash = JSON.stringify({
     type: 'assistant',
@@ -258,6 +266,13 @@ test('a failed call exits 1 with the reason; bad cases and a missing role exit 2
   const r = run(['stuart', '--only', 'nada-aviso'], { FSD_TRIGGERS_CLAUDE: f.bin, FAKE_FAIL: '1' });
   assert.equal(r.status, 1);
   assert.match(r.stdout, /ERRO nada-aviso: esperado nenhuma, aberta \(erro: claude saiu com 1: login expirado\)/);
+  // E38: com a cota esgotada a chamada termina num result de erro, sem ação; contar isso como "nenhuma" zerou uma rodada inteira.
+  const l = run(['stuart', '--only', 'nada-aviso'], { FSD_TRIGGERS_CLAUDE: f.bin, FAKE_LIMIT: '1' });
+  assert.equal(l.status, 1);
+  assert.match(
+    l.stdout,
+    /ERRO nada-aviso: esperado nenhuma, aberta \(erro: a chamada acabou em erro: You've hit your limit\)/,
+  );
   const bad = join(f.dir, 'bad.json');
   writeFileSync(bad, JSON.stringify({ cases: [{ id: 'x', prompt: 'p', expect: ['nao-existe'] }] }));
   const b = run(['stuart', '--cases', bad]);

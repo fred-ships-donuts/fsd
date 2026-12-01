@@ -83,7 +83,7 @@ export function promptOf(c, skillText = () => '') {
   return parts.join('\n\n');
 }
 // A primeira ação numa saída stream-json do claude: a skill aberta, sem o prefixo do plugin, ou ferramenta:<nome> quando ele agiu sem
-// skill; null se a conversa acabou sem ação;
+// skill; null se a conversa acabou sem ação; { error } se ela acabou em erro (cota esgotada, falha da API), que não é "nenhuma";
 // undefined se ainda não dá para dizer.
 export function skillOf(lines) {
   for (const l of lines) {
@@ -103,7 +103,9 @@ export function skillOf(lines) {
       }
     }
     if (m.type === 'result') {
-      return null;
+      return m.is_error
+        ? { error: `a chamada acabou em erro: ${String(m.result || m.subtype || 'sem detalhe').slice(0, 300)}` }
+        : null;
     }
   }
   return undefined;
@@ -180,6 +182,7 @@ function cleanEnv() {
   delete env.CLAUDE_CODE_ENTRYPOINT;
   return env;
 }
+const answer = (got) => (got?.error ? { got: null, error: got.error } : { got });
 // Uma chamada: para na primeira skill aberta (mata o processo) ou no fim da conversa.
 export function ask(st, prompt, { cfg = {}, timeoutMs = 180000 } = {}) {
   return new Promise((done) => {
@@ -204,7 +207,7 @@ export function ask(st, prompt, { cfg = {}, timeoutMs = 180000 } = {}) {
       lines.push(...parts);
       const got = skillOf(parts);
       if (got !== undefined) {
-        finish({ got });
+        finish(answer(got));
       }
     });
     ch.stderr.on('data', (d) => (err += d));
@@ -212,7 +215,7 @@ export function ask(st, prompt, { cfg = {}, timeoutMs = 180000 } = {}) {
     ch.on('close', (code) => {
       const got = skillOf([...lines, buf]);
       finish(
-        got === undefined ? { got: null, error: `claude saiu com ${code}: ${err.trim().slice(0, 300)}` } : { got },
+        got === undefined ? { got: null, error: `claude saiu com ${code}: ${err.trim().slice(0, 300)}` } : answer(got),
       );
     });
     ch.stdin.end(prompt);
