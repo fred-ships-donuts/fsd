@@ -132,6 +132,45 @@ test('the first action is the answer: the skill without the plugin prefix, or th
   assert.equal(T.skillOf([bash, tool('fsd-stuart:coding-cli')]), 'ferramenta:Bash');
 });
 
+test('a read-only first action is a read, not an action: Read, Grep and Bash made only of read commands (E40)', () => {
+  for (const c of [
+    'fsd-issue show 195 2>&1 | head -60',
+    'fsd-review diff 72 src/cli/core',
+    'fsd-pr 60',
+    'fsd-pr --todo',
+    'gh issue view 59 --comments',
+    'fsd-issue show 6; fsd-entrega modelo arquitetura | head -40',
+    'git log --oneline -5 && git diff develop -- src',
+  ]) {
+    assert.equal(T.isRead('Bash', { command: c }), true, c);
+  }
+  for (const c of [
+    'fsd-entrega modelo arquitetura > /tmp/a.json',
+    'fsd-diga kevin "ok"',
+    'fsd-review start 72',
+    'fsd-pr open "x" -C wt',
+    'fsd-issue show 6 && fsd-arq start 6',
+    'cat $(echo x)',
+    '',
+  ]) {
+    assert.equal(T.isRead('Bash', { command: c }), false, c);
+  }
+  assert.equal(T.isRead('Read', { file_path: 'x' }), true);
+  assert.equal(T.isRead('Edit', {}), false);
+  const use = (name, input) =>
+    JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name, input }] } });
+  assert.equal(T.skillOf([use('Bash', { command: 'fsd-issue show 59' })]), 'leitura:Bash');
+  assert.equal(T.skillOf([use('Bash', { command: 'fsd-review start 59' })]), 'ferramenta:Bash');
+  const s = T.score([
+    { expect: ['recording-decisions'], got: 'leitura:Bash' },
+    { expect: ['recording-decisions'], got: 'recording-decisions' },
+    { expect: ['recording-decisions'], got: 'ferramenta:Bash' },
+  ]);
+  assert.deepEqual([s.total, s.ok, s.reads], [2, 1, 1]);
+  assert.deepEqual(s.perSkill, { 'recording-decisions': { expected: 2, hit: 1 } });
+  assert.deepEqual(s.misses, { 'recording-decisions → ferramenta:Bash': 1 });
+});
+
 test('the score counts any accepted skill as right, none as right only when none was expected, and groups the misses', () => {
   const s = T.score([
     { expect: ['coding-cli', 'designing-clis'], got: 'designing-clis' },

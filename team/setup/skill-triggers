@@ -2,7 +2,7 @@
 // skill-triggers <papel> [--cases <arq>] [--only <id,…>] [--repeat N] [--jobs N] [--model M] [--effort E] [--dry] [--json] [--propose]
 // Mede se a descrição de cada skill do papel faz o modelo abrir a skill certa. Cada caso é um cartão de tarefa (ou uma situação no meio
 // dela) com as skills aceitas; uma chamada curta ao claude mostra todas as skills do papel de uma vez e o caso conta pela primeira ação:
-// a skill aberta ou, se ele agiu sem skill, a ferramenta (ferramenta:Bash). Sobe como a sessão do container: as skills do papel num plugin
+// a skill aberta ou, se ele agiu sem skill, a ferramenta (ferramenta:Bash); uma leitura primeiro (leitura:Bash) fica fora da conta. Sobe como a sessão do container: as skills do papel num plugin
 // fsd-<papel>, o CLAUDE.md do papel e o team.md no prompt de sistema, nenhuma outra configuração (--setting-sources local numa pasta
 // vazia), sem MCP e com as ferramentas padrão: só com a Skill, o modelo desiste por não ter Bash. A chamada para na primeira ação, antes
 // de executá-la, e sem regra de permissão o claude -p nega Bash e edição de qualquer forma. O modelo e o
@@ -87,8 +87,33 @@ export function promptOf(c, skillText = () => '') {
   }
   return parts.join('\n\n');
 }
-// A primeira ação numa saída stream-json do claude: a skill aberta, sem o prefixo do plugin, ou ferramenta:<nome> quando ele agiu sem
-// skill; null se a conversa acabou sem ação; { error } se ela acabou em erro (cota esgotada, falha da API), que não é "nenhuma";
+// Uma leitura não decide nada: as skills de workflow mandam ler as decisões, a spec e o diff antes de agir, então ler primeiro não é
+// erro nem acerto e fica fora da conta (E40). Só conta como leitura o que não muda nada: Read, Grep, Glob, e um Bash cujos trechos
+// (separados por ;, &&, || e |) são todos comandos de leitura, sem redirecionar para arquivo.
+const READ_TOOLS = new Set(['Read', 'Grep', 'Glob']);
+const READ_CMD =
+  /^(fsd-issue show|fsd-review (diff|read)|fsd-pr( --todo| \d+)?$|fsd-pr --todo|fsd-board list|fsd-queue|fsd-entrega modelo|fsd-map|gh (issue|pr) (view|diff|list)|git (log|diff|show|status|blame)|cat|head|tail|sed -n|grep|rg|ls|wc)(\s|$)/;
+export function isRead(name, input = {}) {
+  if (READ_TOOLS.has(name)) {
+    return true;
+  }
+  if (name !== 'Bash') {
+    return false;
+  }
+  const cmd = String(input.command || '')
+    .replace(/\s*2>&1/g, '')
+    .replace(/\s*2?>\s*\/dev\/null/g, '');
+  if (!cmd.trim() || /[<>`]|\$\(/.test(cmd)) {
+    return false;
+  }
+  return cmd
+    .split(/;|&&|\|\||\||\n/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .every((x) => READ_CMD.test(x));
+}
+// A primeira ação numa saída stream-json do claude: a skill aberta, sem o prefixo do plugin, leitura:<nome> quando ele só leu, ou
+// ferramenta:<nome> quando ele agiu sem skill; null se a conversa acabou sem ação; { error } se ela acabou em erro (cota esgotada, falha da API), que não é "nenhuma";
 // undefined se ainda não dá para dizer.
 export function skillOf(lines) {
   for (const l of lines) {
@@ -101,9 +126,10 @@ export function skillOf(lines) {
     if (m.type === 'assistant') {
       for (const b of m.message?.content || []) {
         if (b.type === 'tool_use') {
-          return b.name === 'Skill'
-            ? String(b.input?.skill || b.input?.command || '').replace(/^[^:]*:/, '') || null
-            : `ferramenta:${b.name}`;
+          if (b.name === 'Skill') {
+            return String(b.input?.skill || b.input?.command || '').replace(/^[^:]*:/, '') || null;
+          }
+          return `${isRead(b.name, b.input) ? 'leitura' : 'ferramenta'}:${b.name}`;
         }
       }
     }
@@ -118,8 +144,15 @@ export function skillOf(lines) {
 export function score(results) {
   const per = {},
     conf = {};
-  let ok = 0;
+  let ok = 0,
+    reads = 0;
   for (const r of results) {
+    r.read = !r.error && String(r.got || '').startsWith('leitura:');
+    if (r.read) {
+      r.ok = undefined;
+      reads++;
+      continue;
+    }
     const hit = r.expect.length ? r.expect.includes(r.got) : !r.got || r.got.startsWith('ferramenta:');
     r.ok = hit && !r.error;
     ok += r.ok ? 1 : 0;
@@ -133,7 +166,7 @@ export function score(results) {
       conf[k] = (conf[k] || 0) + 1;
     }
   }
-  return { total: results.length, ok, perSkill: per, misses: conf };
+  return { total: results.length - reads, ok, reads, perSkill: per, misses: conf };
 }
 // A sessão do papel numa pasta temporária: o plugin com as skills, o prompt de sistema e um cwd vazio.
 export function stage(role, team = TEAM) {
@@ -336,7 +369,7 @@ export async function main(a, { log = console.log, team = TEAM } = {}) {
     const res = await pool(runs, jobs, async (r) => ({ ...r, ...(await ask(st, r.prompt, { cfg })) }));
     const sc = score(res);
     const descs = Object.fromEntries(skills.map((s) => [s, descriptionOf(join(st.plugin, 'skills', s, 'SKILL.md'))]));
-    const failed = skills.filter((s) => res.some((r) => !r.ok && (r.expect.includes(s) || r.got === s)));
+    const failed = skills.filter((s) => res.some((r) => r.ok === false && (r.expect.includes(s) || r.got === s)));
     const proposals = a.includes('--propose')
       ? await pool(failed, jobs, (s) => propose(st, proposePrompt(s, descs, res), cfg))
       : [];
@@ -345,11 +378,11 @@ export async function main(a, { log = console.log, team = TEAM } = {}) {
     } else {
       for (const r of res) {
         log(
-          `${r.ok ? 'ok  ' : 'ERRO'} ${r.id}: esperado ${r.expect.join(' ou ') || 'nenhuma'}, aberta ${r.error ? `(erro: ${r.error})` : r.got || 'nenhuma'}`,
+          `${r.read ? 'leu ' : r.ok ? 'ok  ' : 'ERRO'} ${r.id}: esperado ${r.expect.join(' ou ') || 'nenhuma'}, aberta ${r.error ? `(erro: ${r.error})` : r.got || 'nenhuma'}`,
         );
       }
       log(
-        `\n${role} (${cfg.model || 'modelo padrão'}, esforço ${cfg.effort || 'padrão'}): ${sc.ok}/${sc.total} certos.`,
+        `\n${role} (${cfg.model || 'modelo padrão'}, esforço ${cfg.effort || 'padrão'}): ${sc.ok}/${sc.total} certos${sc.reads ? ` (+${sc.reads} leram primeiro, fora da conta)` : ''}.`,
       );
       for (const [s, v] of Object.entries(sc.perSkill)) {
         log(`  ${s}: ${v.hit}/${v.expected}`);
