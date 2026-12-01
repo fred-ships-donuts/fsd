@@ -1,6 +1,6 @@
 ---
 name: designing-contracts
-description: Covers how to design the contracts other code and people depend on (file formats, machine output, public signatures, exit codes, messages others match on) and how to change them without breaking anyone. Includes versioned schemas, reading old and writing new, idempotent migrations, refusing unknown newer versions, deprecation paths, and typed errors. Use when a change adds or alters a file format, an output, a public function or an error.
+description: Covers how to design the contracts other code and people depend on (file formats, machine output, public signatures, exit codes, messages others match on) and how to change them without breaking anyone: versioned schemas, reading old and writing new, idempotent migrations, refusing unknown newer versions, deprecation paths and typed errors. Use when a change or a diff adds, alters or removes a file field, a --json shape, an exit code, a public function or a message others match on, or old files and older fsd versions must keep reading it, in a handoff or in a review. Not for judging concurrency, error handling or which design is simpler: that is assessing-designs.
 ---
 
 # Designing contracts

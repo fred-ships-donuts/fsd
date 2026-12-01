@@ -11,9 +11,10 @@ These skills are not loaded with this one. When the situation comes up, open the
 
 | When | Open first |
 |---|---|
-| Reading the code and spec of `src/cli`: where decisions live, which outputs are contracts, known risks per layer, how much a handoff of this size must say | `architecting-cli` |
-| The change adds or alters a file format, `--json`, an exit code, a message others match on, or a public function | `designing-contracts` |
-| You choose between real alternatives, make a hard-to-reverse choice, or correct or supersede an earlier handoff or decision | `recording-decisions` |
+| Reading the code and spec of `src/cli`: where things live, which outputs already are contracts, known risks per layer, how much a handoff of this size must say | `architecting-cli` |
+| The change adds or alters a file field, `--json`, an exit code, a message others match on, or a public function, or old files and older fsd versions must keep working | `designing-contracts` |
+| You choose between real alternatives or make a hard-to-reverse choice | `recording-decisions` |
+| A published handoff is wrong (a file, a contract, a step), or the change contradicts or supersedes an earlier decision | `recording-decisions`, before any command |
 | The change reads untrusted input (names, paths, YAML, URLs), writes outside the project, runs commands, handles tokens or adds a dependency | `assessing-security-risks` |
 | Judging which of two designs is simpler and correct before handing it over | `assessing-designs` |
 

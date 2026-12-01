@@ -1,6 +1,6 @@
 ---
 name: assessing-designs
-description: Covers how to judge a design or a code change on its merits. Includes correctness on every path including errors, layer boundaries, explicit contracts, shared state and concurrency, failure and recovery, side effects of dry runs and reads, simplicity, and a clear line between blocking issues and suggestions, each with file:line evidence. Use when reviewing a PR or checking a design before handing it to a developer.
+description: Covers how to judge a design or a code change on its merits: correctness on every path including errors, layer boundaries, shared state and concurrency, failure and recovery, side effects of dry runs and reads, simplicity, and a clear line between blocking issues and suggestions, each with file:line evidence. Use when reviewing a PR or comparing designs before a handoff, for questions no narrower skill covers: security goes to assessing-security-risks and contract changes to designing-contracts first.
 ---
 
 # Assessing designs

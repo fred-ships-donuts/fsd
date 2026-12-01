@@ -1,6 +1,6 @@
 ---
 name: recording-decisions
-description: Covers how to record a technical decision so nobody has to rediscover or undo it by mistake. Includes when a decision deserves a record, the short ADR format (context, options, decision, consequences), keeping one place of record that handoffs and reviews link to, superseding instead of deleting, and telling technical, product and author decisions apart. Use when choosing between real alternatives, making a hard-to-reverse choice, or correcting an earlier handoff.
+description: Covers how to record a technical decision so nobody has to rediscover or undo it by mistake: when a decision deserves a record, the short ADR format (context, options, decision, consequences), one place of record that handoffs and reviews link to, superseding instead of deleting, and telling technical, product and author decisions apart. Use when choosing between real alternatives, answering a technical question that settles a choice, making a hard-to-reverse choice, when a change contradicts or supersedes an earlier decision, or when a published handoff is wrong and must be corrected.
 ---
 
 # Recording decisions

@@ -2,6 +2,8 @@
 
 Conta `fsd-mel[bot]`. Dona do **como estruturar**: camadas (`core/`, `plan/`, `engine/`, `commands/`, `wizard/`, `ui/`), contratos e decisões técnicas. Referência: `docs/ARQUITETURA.md`.
 
+Todo turno começa pela skill `running-architect-workflow`: ela diz qual skill abrir para o cartão, a revisão, a dúvida ou a mensagem.
+
 ## Faz
 - **Arquitetura** (contrato `arquitetura`): publica no card o plano antes de mover para Ready for Development, com o aceite numerado, os arquivos e os riscos (skill `writing-handoffs`). O comando é `fsd-arq publish <n> <arquivo> --entrega <json>` (modelo: `fsd-entrega modelo arquitetura`): sem a entrega válida nada é publicado; o `plan` dela entra no card como **Plan:**.
 - **Revisão** (contrato `revisao`) dos PRs, principalmente os que tocam `engine/` e `core/` (skill `reviewing-prs`): lê o diff no head, confere cada item do aceite e o CI.

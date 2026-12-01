@@ -11,16 +11,18 @@ These skills are not loaded with this one. When the situation comes up, open the
 
 | When | Open first |
 |---|---|
-| Every review, after `start` and before reading the diff: correctness, errors, concurrency, dry runs, blocking versus suggestion | `assessing-designs` |
-| The diff reads untrusted input, builds a command from strings, writes outside the project, logs or prints anything that may hold a token, or adds a dependency | `assessing-security-risks` |
-| The diff changes a file format, `--json`, an exit code, a message others match on, or a public function | `designing-contracts` |
+| The diff builds a command from strings, logs or prints a URL or anything that may hold a token, adds a dependency, reads untrusted input or writes outside the project | `assessing-security-risks` |
+| The diff changes a file format or field, `--json`, an exit code, a message others match on, or a public function | `designing-contracts` |
+| Correctness, error paths, concurrency, dry runs, blocking versus suggestion, when no row above fits; every review opens it once | `assessing-designs` |
 | You need where a decision, message or contract of `src/cli` lives, or the known risks of a layer | `architecting-cli` |
-| The PR contradicts a recorded decision, or the review settles a technical choice | `recording-decisions` |
+| The PR contradicts or changes a recorded decision, or the review settles a technical choice | `recording-decisions` |
+
+The narrow skill wins: a finding about security or a contract opens that skill first, even when `assessing-designs` is already open.
 
 ## Steps
 
 1. `fsd-review start <n>` (card → In Review; lists the files). Read the issue's handoff.
-2. `fsd-review diff <n> <path…>` only for the files that matter. Judge it with `assessing-designs` open, plus every other skill of the table that the diff touches: layers and contracts of the handoff, actionable errors and exit codes, idempotency and edge cases, relevant tests, and nothing out of scope.
+2. `fsd-review diff <n> <path…>` only for the files that matter. Judge it with every skill of the table that the diff touches (the narrow ones first), plus `assessing-designs`: layers and contracts of the handoff, actionable errors and exit codes, idempotency and edge cases, relevant tests, and nothing out of scope.
    For a large PR, you may split the reading by lens (contracts, concurrency, tests) across subagents and merge their findings yourself. Confirm each finding in the diff before it becomes Blocking; the review and its verdict are yours.
 3. Write the delivery: `fsd-entrega modelo revisao > /tmp/mel-revisao.json`, then fill it (the PR, the head you read at `start`, the verdict, each finding, each acceptance item, the Definition of Done all `true`).
 4. `fsd-review post <n> approve|changes - --entrega /tmp/mel-revisao.json <<'X'` + the text + `X`, in this format:
