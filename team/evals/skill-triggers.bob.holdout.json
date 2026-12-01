@@ -1,0 +1,206 @@
+{
+ "role": "bob",
+ "note": "Conjunto de conferência (2026-12-01) da limpeza das descrições sobrepostas, versionado antes da mudança que ele mede. Não ajuste skill olhando para eles; quando forem usados para isso, passe-os ao arquivo principal e escreva outros.",
+ "cases": [
+  {
+   "id": "b-dois-escopos",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O item 1 começa com a mesma skill instalada no global e no projeto, e o link global quebrado.",
+   "expect": [
+    "testing-cli"
+   ]
+  },
+  {
+   "id": "b-forcar",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O item 3 pede que a gravação do installed.json falhe para ver se nada é apagado.",
+   "expect": [
+    "testing-cli"
+   ]
+  },
+  {
+   "id": "b-teclas",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O item 2 abre o fsd init; você precisa descer até a skill, conferir a marca e sair.",
+   "expect": [
+    "driving-terminal-apps"
+   ]
+  },
+  {
+   "id": "b-quando-ler",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Depois do Enter a tela demora a trocar, e você não sabe quando ler o resultado.",
+   "expect": [
+    "driving-terminal-apps"
+   ]
+  },
+  {
+   "id": "b-falhou",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O item 3 saiu com exit 0 onde o aceite pede 1.",
+   "expect": [
+    "reporting-bugs"
+   ]
+  },
+  {
+   "id": "b-fora",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "No item 2 o cabeçalho sai cortado num terminal de 60 colunas, o que não é deste PR.",
+   "expect": [
+    "reporting-bugs"
+   ]
+  },
+  {
+   "id": "b-oscila",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O item 1 passou na primeira vez e falhou ao repetir do zero, sem nada mudar.",
+   "expect": [
+    "investigating-flaky-results"
+   ]
+  },
+  {
+   "id": "b-vago",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O item 4 diz 'works with many skills' sem dizer quantas nem o que conferir.",
+   "expect": [
+    "designing-test-cases"
+   ]
+  },
+  {
+   "id": "b-sobra",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Todos os itens passaram, o relatório foi publicado e ainda sobrou tempo da sessão.",
+   "expect": [
+    "running-exploratory-tests"
+   ]
+  },
+  {
+   "id": "b-prova",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O item 1 passou, mas você não sabe o que guardar como prova do estado antes e depois.",
+   "expect": [
+    "testing-cli"
+   ]
+  }
+ ]
+}
