@@ -1,217 +1,193 @@
 {
  "role": "mel",
- "note": "Conjunto de conferência v2 (2026-11-30), escrito a partir de Blocking reais das revisões (#49, #62, #67, #69, #77, #107, #136, #158, #210, #42) e versionado antes de qualquer ajuste de skill. Não ajuste skill olhando para eles; quando forem usados para isso, passe-os ao arquivo principal e escreva outros.",
+ "note": "Conjunto de conferência v3 (2026-11-30), escrito a partir de decisões reais (Decision (PM/author) nos issues #23, #31, #37, #39/#40, #59, #12, #73, #195) e versionado antes da mudança de skill que ele mede. Os casos c-* são controles: a decisão aparece, mas o achado é técnico. Não ajuste skill olhando para eles; quando forem usados para isso, passe-os ao arquivo principal e escreva outros.",
  "cases": [
   {
-   "id": "r49-eisdir",
-   "task": {
-    "kind": "revisao",
-    "n": 48,
-    "head": "0a1b2c3"
-   },
-   "issue": {
-    "number": 48,
-    "title": "Install adds the fsd entries to .gitignore",
-    "body": "## What\nInstall adds the fsd entries to .gitignore.\n\n## Acceptance\n- `.gitignore` gains the fsd lines once\n- A `.gitignore` that is not a regular file stops the install with a clear message\n"
-   },
-   "loaded": [
-    "running-architect-workflow",
-    "reviewing-prs"
-   ],
-   "situation": "Lendo o diff: quando .gitignore é um diretório, o planner chama readFileSync e o EISDIR estoura antes do Verify, então a checagem de arquivo não regular nunca roda.",
-   "expect": [
-    "assessing-designs"
-   ]
-  },
-  {
-   "id": "r69-lock",
-   "task": {
-    "kind": "revisao",
-    "n": 68,
-    "head": "0a1b2c3"
-   },
-   "issue": {
-    "number": 68,
-    "title": "fsd task commands take a lock",
-    "body": "## What\nfsd task commands take a lock.\n\n## Acceptance\n- Two simultaneous `fsd task step add` never both write\n- A stale lock from a dead process is taken over\n"
-   },
-   "loaded": [
-    "running-architect-workflow",
-    "reviewing-prs"
-   ],
-   "situation": "No lock novo, abrir com wx e escrever o pid são dois passos; outro processo pode ler o arquivo vazio nesse meio, achar que é lixo e apagar uma trava viva.",
-   "expect": [
-    "assessing-designs"
-   ]
-  },
-  {
-   "id": "r77-label",
-   "task": {
-    "kind": "revisao",
-    "n": 76,
-    "head": "0a1b2c3"
-   },
-   "issue": {
-    "number": 76,
-    "title": "Runs report the right action",
-    "body": "## What\nRuns report the right action.\n\n## Acceptance\n- An upgrade run is reported as upgrade\n- A remove run is reported as remove\n"
-   },
-   "loaded": [
-    "running-architect-workflow",
-    "reviewing-prs"
-   ],
-   "situation": "O PR recalcula o rótulo da execução em engine/run.ts a partir dos itens, mas cada planner já define Plan.label.",
-   "expect": [
-    "assessing-designs",
-    "architecting-cli"
-   ]
-  },
-  {
-   "id": "r67-json",
-   "task": {
-    "kind": "revisao",
-    "n": 18,
-    "head": "0a1b2c3"
-   },
-   "issue": {
-    "number": 18,
-    "title": "task new and task step add print JSON",
-    "body": "## What\ntask new and task step add print JSON.\n\n## Acceptance\n- `fsd task new --json` prints the created task\n- Errors keep stdout empty with --json\n"
-   },
-   "loaded": [
-    "running-architect-workflow",
-    "reviewing-prs"
-   ],
-   "situation": "O PR acrescenta --json a task new e task step add e define o formato do objeto impresso; a seção 5.5 da spec ainda diz que esses comandos não têm --json.",
-   "expect": [
-    "designing-contracts"
-   ]
-  },
-  {
-   "id": "r62-spec",
-   "task": {
-    "kind": "revisao",
-    "n": 60,
-    "head": "0a1b2c3"
-   },
-   "issue": {
-    "number": 60,
-    "title": "Failure message names the action",
-    "body": "## What\nFailure message names the action.\n\n## Acceptance\n- A failed upgrade says `upgrade failed and was undone`\n"
-   },
-   "loaded": [
-    "running-architect-workflow",
-    "reviewing-prs"
-   ],
-   "situation": "A spec ainda diz `install failed and was undone` em dois lugares e o PR não mexe nela. Mudar a spec é com o Kevin.",
-   "expect": [
-    "recording-decisions"
-   ]
-  },
-  {
-   "id": "r107-tests",
-   "task": {
-    "kind": "revisao",
-    "n": 106,
-    "head": "0a1b2c3"
-   },
-   "issue": {
-    "number": 106,
-    "title": "Read Baker definitions from nook/bakers",
-    "body": "## What\nRead Baker definitions from nook/bakers.\n\n## Acceptance\n- Each valid Baker file is listed\n- An invalid file is reported with its name\n"
-   },
-   "loaded": [
-    "running-architect-workflow",
-    "reviewing-prs"
-   ],
-   "situation": "Sua passagem pediu testes automatizados, mas o CONTRIBUTING.md registra que o autor decidiu removê-los; o Kevin confirmou. O PR não tem testes.",
-   "expect": [
-    "recording-decisions"
-   ]
-  },
-  {
-   "id": "r136-deny",
-   "task": {
-    "kind": "revisao",
-    "n": 133,
-    "head": "0a1b2c3"
-   },
-   "issue": {
-    "number": 133,
-    "title": "QA terminal runs on its own tmux socket",
-    "body": "## What\nQA terminal runs on its own tmux socket.\n\n## Acceptance\n- The QA terminal uses its own socket\n- A bare `tmux kill-server` is denied to agents\n"
-   },
-   "loaded": [
-    "running-architect-workflow",
-    "reviewing-prs"
-   ],
-   "situation": "O PR acrescenta regras que negam comandos tmux aos agentes e um parser novo das opções -L, -S, -f; uma opção que o parser não reconheça pode deixar o kill-server passar pela regra.",
-   "expect": [
-    "assessing-security-risks"
-   ]
-  },
-  {
-   "id": "r158-pane",
-   "task": {
-    "kind": "revisao",
-    "n": 155,
-    "head": "0a1b2c3"
-   },
-   "issue": {
-    "number": 155,
-    "title": "Watcher dismisses the auto-mode dialog",
-    "body": "## What\nWatcher dismisses the auto-mode dialog.\n\n## Acceptance\n- The dialog is dismissed when it shows up\n- Nothing is sent to a pane that has no dialog\n"
-   },
-   "loaded": [
-    "running-architect-workflow",
-    "reviewing-prs"
-   ],
-   "situation": "O watcher reconhece o diálogo pela frase do título em qualquer lugar da tela; um agente que só esteja lendo uma issue com essa frase receberia as teclas.",
-   "expect": [
-    "assessing-security-risks",
-    "assessing-designs"
-   ]
-  },
-  {
-   "id": "r210-hook",
-   "task": {
-    "kind": "revisao",
-    "n": 160,
-    "head": "0a1b2c3"
-   },
-   "issue": {
-    "number": 160,
-    "title": "Classifier denials are answered with the team command",
-    "body": "## What\nClassifier denials are answered with the team command.\n\n## Acceptance\n- A denied command with no table entry still gets an answer\n- A command that failed for another reason gets no answer\n"
-   },
-   "loaded": [
-    "running-architect-workflow",
-    "reviewing-prs"
-   ],
-   "situation": "O hook grava a resposta para qualquer comando Bash que falhou e casa com a tabela, então um git push que caiu por rede recebe o texto de ação negada.",
-   "expect": [
-    "assessing-designs"
-   ]
-  },
-  {
-   "id": "a42-scope",
+   "id": "d-oven",
    "task": {
     "kind": "arquitetura",
-    "n": 6
+    "n": 88
    },
    "issue": {
-    "number": 6,
-    "title": "Install writes text files through the transaction",
-    "body": "## What\nInstall writes text files through the transaction.\n\n## Acceptance\n- Text files are written with undo\n- A file changed by someone else stops the run\n"
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
    },
    "loaded": [
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "O Kevin decidiu que o #6 sai em dois PRs. Você está escrevendo a passagem da primeira parte e precisa deixar claro o que fica para a segunda.",
+   "situation": "O desenho mais simples guardaria o estado da execução em .fsd/oven/. A issue #23 tem: \"Decision (PM, 2026-11-15): In this version the Oven holds no state: .fsd/oven/ is created empty and stays empty.\"",
    "expect": [
-    "architecting-cli",
     "recording-decisions"
+   ]
+  },
+  {
+   "id": "d-escopo",
+   "task": {
+    "kind": "revisao",
+    "n": 31,
+    "head": "9f8e7d6"
+   },
+   "issue": {
+    "number": 31,
+    "title": "Failure message names the right action",
+    "body": "## What\nFailure message names the right action.\n\n## Acceptance\n- A failed upgrade prints `upgrade failed and was undone`\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "O PR #62 também muda o exit code do wizard depois de uma falha. Na issue: \"Decision (PM, 2026-11-10): PR #62 scope is the failure message text only. The exit code of a failed wizard run is not changed by this PR.\"",
+   "expect": [
+    "recording-decisions",
+    "architecting-cli"
+   ]
+  },
+  {
+   "id": "d-sem-testes",
+   "task": {
+    "kind": "revisao",
+    "n": 59,
+    "head": "9f8e7d6"
+   },
+   "issue": {
+    "number": 59,
+    "title": "Transaction: commit() should not stay committed when save() throws",
+    "body": "## What\nTransaction: commit() should not stay committed when save() throws.\n\n## Acceptance\n- commit() resets committed when save() throws\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "O PR #65 não traz teste. Na issue: \"Decision (PM, 2026-11-10): Final acceptance for PR #65, by code reading (no CLI path forces save() to fail; no test is added).\" Você ia marcar a falta de teste como Blocking.",
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "d-labels",
+   "task": {
+    "kind": "revisao",
+    "n": 37,
+    "head": "9f8e7d6"
+   },
+   "issue": {
+    "number": 37,
+    "title": "Process: delete redundant labels",
+    "body": "## What\nProcess: delete redundant labels.\n\n## Acceptance\n- Redundant labels are deleted\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "O PR apaga a label decision por parecer redundante. Na issue: \"Decision (author, 2026-11-08): keep decision, bug, area:cli … the fsd-* commands use them.\"",
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "d-ordem",
+   "prompt": "[fsd-mensagens: 1]\nkevin: O #40 está parado no Backlog. Consegue fazer a arquitetura dele agora? Na issue tem: \"Decision (PM, 2026-11-16): my decision above is superseded by the author's. #40 and #39 are always the last items, after every other open issue.\"\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
+   "loaded": [
+    "running-architect-workflow"
+   ],
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "d-capacidade",
+   "prompt": "[fsd-mensagens: 1]\nstuart: Com duas sessões minhas no mesmo perfil (Decision (PM, 2026-11-16), opção 2 do #195), dá para as duas pegarem o mesmo card ao mesmo tempo? Preciso saber antes de seguir.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
+   "loaded": [
+    "running-architect-workflow"
+   ],
+   "expect": [
+    "assessing-designs",
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "d-release",
+   "task": {
+    "kind": "arquitetura",
+    "n": 93
+   },
+   "issue": {
+    "number": 93,
+    "title": "Prepare the v1 release",
+    "body": "## What\nPrepare the v1 release.\n\n## Acceptance\n- `npm pack` contains only the CLI\n- A global install of the packed tarball runs `fsd --version`\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "Na issue #12 há duas decisões: a de 2026-11-09 diz que a v1 sai no fim da Fase 6; a de 2026-11-15 diz que ela sai antes. Sua passagem precisa dizer em que ponto o release entra.",
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "c-lock",
+   "task": {
+    "kind": "revisao",
+    "n": 73,
+    "head": "9f8e7d6"
+   },
+   "issue": {
+    "number": 73,
+    "title": "Tolerate ENOENT when releasing the task lock",
+    "body": "## What\nTolerate ENOENT when releasing the task lock.\n\n## Acceptance\n- Releasing a lock that was already removed does not fail\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "A issue registra a decisão de aceitar o item 2 por leitura de código, e o PR segue isso. Lendo o release(), ele ignora ENOENT, mas também engole EACCES e EPERM, e o comando sai 0 com a trava ainda lá.",
+   "expect": [
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "c-mensagem",
+   "task": {
+    "kind": "revisao",
+    "n": 31,
+    "head": "9f8e7d6"
+   },
+   "issue": {
+    "number": 31,
+    "title": "Failure message names the right action",
+    "body": "## What\nFailure message names the right action.\n\n## Acceptance\n- Each action prints its own failure line\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "A decisão do PM pede uma mensagem por ação, e o PR faz isso. Mas o texto antigo \"install failed and was undone\" some, e a spec cita essa frase como saída que scripts podem comparar.",
+   "expect": [
+    "designing-contracts"
+   ]
+  },
+  {
+   "id": "c-archive",
+   "task": {
+    "kind": "revisao",
+    "n": 23,
+    "head": "9f8e7d6"
+   },
+   "issue": {
+    "number": 23,
+    "title": "fsd task archive moves a task from rack to fridge",
+    "body": "## What\nfsd task archive moves a task from rack to fridge.\n\n## Acceptance\n- `fsd task archive <id>` moves the folder to nook/fridge/\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "O PR segue a decisão de que o archive é o único caminho do rack para o fridge. Ao mover, ele segue links simbólicos dentro da pasta da tarefa, inclusive os que apontam para fora do nook/.",
+   "expect": [
+    "assessing-security-risks"
    ]
   }
  ]
