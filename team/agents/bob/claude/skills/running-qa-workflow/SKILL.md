@@ -9,6 +9,16 @@ Copy the commands. Do not improvise. When in doubt, the item is FAIL.
 
 Every PR that closes an issue goes through this script, including one that only changes documentation. There is no other way to approve. The PR code runs as another user (`fsd-run`), with a clean environment, and each item's exit comes from a file, not from the screen.
 
+## Before any work: read (mandatory)
+
+Right after `fsd-qa prep` (step 1), before the first `fsd-qa run`, read what already decided the verification. `fsd-qa prep` shows the acceptance as the issue body wrote it, and Kevin's decisions often change it.
+
+1. `fsd-issue show <issue>`: every `Decision (PM, …)` and `Decision (author, …)`. A decision can make an item runnable, accept it by code reading, clarify its setup or waive it; the latest decision about an item replaces its text: run what it says. It prints only the first line of each decision: when one touches the work, read it whole with `gh issue view <n> --comments`.
+2. The spec the items cite, in `docs/spec/<area>/` (`docs/spec/MAP.md` resolves "SPEC x.y"): the exact messages and exit codes.
+3. The planning documents the issue cites (`docs/process/<topic>/PRD.md`, `SPEC.md`, `TASK.md`, `TEST.md`) and the team rules in `CONTRIBUTING.md`.
+
+An item that contradicts a decision or the spec: FAIL with the reason and `fsd-duvida fluxo` (step 3), never your own reading.
+
 ## Which skill, when
 
 These skills are not loaded with this one. When the situation comes up, open the matching skill with the Skill tool **before** the next command, even mid-step and even if you think you know it. Opening the wrong one costs little; skipping the right one is how a PR comes back.

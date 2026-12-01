@@ -7,6 +7,17 @@ description: Takes the card of the turn from Ready for Development (or Changes R
 
 The card of the turn says which issue and which kind: `entrega-codigo` (new work) or `correcao` (changes requested). One card at a time; the supervisor already sends corrections first.
 
+## Before any work: read (mandatory)
+
+Right after `fsd-dev start` (step 1), before any code, read what already decided the work. A decision on record wins over the handoff and over your own judgment; skipping this is how a PR comes back.
+
+1. What `fsd-dev start` prints (`fsd-issue show`): the issue, the handoff and every `Decision (PM, …)` and `Decision (author, …)`. It prints only the first line of each decision: when one touches the work, read it whole with `gh issue view <n> --comments`.
+2. The spec the issue and the handoff cite, in `docs/spec/<area>/` (`docs/spec/MAP.md` resolves "SPEC x.y").
+3. `docs/DECISIONS.md` and `docs/ARQUITETURA.md` for the area you touch.
+4. The team rules in `CONTRIBUTING.md` and the planning documents the issue cites (`docs/process/<topic>/PRD.md`, `SPEC.md`, `TASK.md`, `TEST.md`).
+
+The handoff contradicts a decision or the spec, or a decision leaves a gap: `fsd-duvida tecnica` (Mel) or `fsd-duvida fluxo` (Kevin) before coding that part.
+
 ## Which skill, when
 
 These skills are not loaded with this one. When the situation comes up, open the matching skill with the Skill tool **before** the next command, even mid-step and even if you think you know it. Opening the wrong one costs little; skipping the right one is how a PR comes back.

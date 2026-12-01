@@ -5,6 +5,15 @@ description: Runs Kevin's product manager loop in the native team session. Cover
 
 # Product manager loop
 
+## Before any work: read (mandatory)
+
+Before deciding, triaging or answering about an issue, read what already decided it. Two decisions that disagree stall the team.
+
+1. `fsd-issue show <n>`: the issue, the handoff and every earlier `Decision (PM, …)` and `Decision (author, …)`. It prints only the first line of each decision: when one touches the work, read it whole with `gh issue view <n> --comments`. A new decision that changes an earlier one says so ("supersedes my decision of <date>"), never silently.
+2. `docs/DECISIONS.md` and the spec of the area, in `docs/spec/<area>/` (`docs/spec/MAP.md` resolves "SPEC x.y").
+3. What is reserved to the author (`references/reserved-to-the-author.md`) and the author's rules in `CONTRIBUTING.md`.
+4. The planning documents the issue cites (`docs/process/<topic>/PRD.md`, `SPEC.md`, `TASK.md`, `TEST.md`).
+
 ## Which skill, when
 
 These skills are not loaded with this one. When the situation comes up, open the matching skill with the Skill tool **before** the next command, even mid-step and even if you think you know it. Opening the wrong one costs little; skipping the right one is how a PR comes back.

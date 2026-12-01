@@ -7,6 +7,17 @@ description: Routes the architect's turn in the native team session to the right
 
 A turn brings one thing: a card, a PR to review, a question or a message. These skills are not loaded with this one. Open the matching skill with the Skill tool **before** the next command, even mid-task and even if you think you know it. Opening the wrong one costs little; skipping the right one is how a handoff or a review goes out wrong.
 
+## Before any work: read (mandatory)
+
+Before the first handoff line, review finding or answer, read what already decided the work. A decision on record wins over your own judgment; skipping this is how a handoff or a review goes out wrong.
+
+1. `fsd-issue show <issue>`: the issue, the latest Architect handoff and every `Decision (PM, …)` and `Decision (author, …)`. It prints only the first line of each decision: when one touches the work, read it whole with `gh issue view <n> --comments`.
+2. The spec the issue cites, in `docs/spec/<area>/` (`docs/spec/MAP.md` resolves "SPEC x.y").
+3. `docs/DECISIONS.md` and `docs/ARQUITETURA.md` for the area.
+4. The team rules in `CONTRIBUTING.md` (some are author decisions, such as which tests are required) and the planning documents the issue cites (`docs/process/<topic>/PRD.md`, `SPEC.md`, `TASK.md`, `TEST.md`).
+
+A finding, a handoff point or an answer that contradicts something read here is not yours to decide: open `recording-decisions` before writing it. A PM decision goes to Kevin (`fsd-diga kevin`), an author decision stands, and your own published handoff that was wrong is corrected with `fsd-arq publish <n> - --again`.
+
 ## What the turn brings
 
 | The turn brings | Open first | Then |
@@ -23,7 +34,7 @@ A turn brings one thing: a card, a PR to review, a question or a message. These 
 |---|---|
 | A command built from strings, a URL or token in a log or output, a new dependency, untrusted input, a write outside the project | `assessing-security-risks` |
 | A file field, `--json`, an exit code, a message others match on or a public function changes, or old files and older fsd versions must keep working | `designing-contracts` |
-| A real choice between alternatives, or an earlier decision or published handoff that is wrong, changed or superseded | `recording-decisions` |
+| A finding, a plan or an answer that touches a recorded decision (PM, author, `docs/DECISIONS.md`, the spec, a team rule), a real choice between alternatives, or an earlier handoff that is wrong | `recording-decisions` |
 | Where something lives in `src/cli`, which outputs already are contracts, the risks of a layer, how much a handoff must say | `architecting-cli` |
 | Correctness, error paths, concurrency, dry runs, blocking versus suggestion, when nothing above fits | `assessing-designs` |
 

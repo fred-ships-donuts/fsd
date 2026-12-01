@@ -14,13 +14,13 @@ These skills are not loaded with this one. When the situation comes up, open the
 | Reading the code and spec of `src/cli`: where things live, which outputs already are contracts, known risks per layer, how much a handoff of this size must say | `architecting-cli` |
 | The change adds or alters a file field, `--json`, an exit code, a message others match on, or a public function, or old files and older fsd versions must keep working | `designing-contracts` |
 | You choose between real alternatives or make a hard-to-reverse choice | `recording-decisions` |
-| A published handoff is wrong (a file, a contract, a step), or the change contradicts or supersedes an earlier decision | `recording-decisions`, before any command |
+| A plan point touches a recorded decision (PM or author decision, the spec, a team rule), a published handoff is wrong (a file, a contract, a step; republish with `--again`), or the change supersedes an earlier decision | `recording-decisions`, before any command |
 | The change reads untrusted input (names, paths, YAML, URLs), writes outside the project, runs commands, handles tokens or adds a dependency | `assessing-security-risks` |
 | Judging which of two designs is simpler and correct before handing it over | `assessing-designs` |
 
 ## Steps
 
-1. `fsd-arq start <n>` (card → Architecting; shows the issue and its acceptance).
+1. `fsd-arq start <n>` (card → Architecting; shows the issue and its acceptance). Then the mandatory reading of `running-architect-workflow` ("Before any work: read"): `fsd-issue show <n>` for the decisions, the spec, `docs/DECISIONS.md`, `docs/ARQUITETURA.md` and the team rules. Nothing in the handoff may contradict them: a point that would goes through `recording-decisions` first.
 2. Read the spec it cites (in `docs/spec/`; `docs/spec/MAP.md` resolves the "SPEC x.y" numbers) and the code of the area, checking each claim at `file:line` (skill `architecting-cli`). Product questions go to Kevin with your recommendation; he decides. Nothing goes to the author.
    For a wide area, delegate the reading to an `Explore` subagent with a narrow brief (the question, the folders, what you already ruled out) and keep only its conclusions. Check every `file:line` it reports before it goes into the handoff.
 3. Before writing **Contracts** and **Risks**, check the table: a contract change goes through `designing-contracts`, untrusted input through `assessing-security-risks`, a real choice through `recording-decisions`. Then write the delivery: `fsd-entrega modelo arquitetura > /tmp/mel-arquitetura.json`, then fill it (the `plan` in one or two lines, the numbered acceptance, the files, the risks, the Definition of Done all `true`).
