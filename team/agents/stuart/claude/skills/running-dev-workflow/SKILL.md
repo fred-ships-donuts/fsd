@@ -7,9 +7,26 @@ description: Takes the card of the turn from Ready for Development (or Changes R
 
 The card of the turn says which issue and which kind: `entrega-codigo` (new work) or `correcao` (changes requested). One card at a time; the supervisor already sends corrections first.
 
+## Which skill, when
+
+These skills are not loaded with this one. When the situation comes up, open the matching skill with the Skill tool **before** the next command, even mid-step and even if you think you know it. Opening the wrong one costs little; skipping the right one is how a PR comes back.
+
+| When | Open first |
+|---|---|
+| Code under `src/cli`, including running the built fsd for real (its section "Check it for real", not the built-in `run`) | `coding-cli` |
+| Code or config under `team/` | `coding-team-tools` |
+| Anything under `src/skills` | `writing-product-skills` |
+| A command, flag, output, error message or exit code is added, changed or deprecated | `designing-clis` |
+| The code reads, writes, moves or locks files, follows links, or handles line endings and BOM | `handling-files-safely` |
+| Writing tests, or deciding whether a change needs one | `writing-unit-tests` |
+| A test fails, an error you do not understand, or a review reports a defect: before changing code | `debugging-root-causes` |
+| Before `fsd-pr open` and before replying to a review | `self-reviewing-changes` |
+
+## Steps
+
 1. `fsd-dev start <n>` (a fix: `--fix`): card → Developing; the worktree lives in `~/wt/`, from develop, and it shows the issue with the handoff. A gap in the handoff? `fsd-duvida tecnica "<question>" --ref #<n>` (it goes to Mel) and keep working on what does not depend on it; with nothing left, end the turn: her answer comes back as a new turn.
-2. Work only inside that worktree. Implement only the scope (skill `coding-cli` for `src/cli`, `coding-team-tools` for `team/`, `writing-product-skills` for `src/skills`). `npm run build` with no errors, `npm test` green. Up to 4 subagents for independent parts, each with a narrow brief; check everything they deliver before it goes into a commit.
-3. Check every numbered acceptance item by hand, running the real fsd. Commit, one commit per context.
+2. Work only inside that worktree. Implement only the scope, with the skills of the table open (the area first, then the topic: a flag, a file, a test). `npm run build` with no errors, `npm test` green. Up to 4 subagents for independent parts, each with a narrow brief; check everything they deliver before it goes into a commit.
+3. Check every numbered acceptance item by hand, running the real fsd (`coding-cli`, "Check it for real"). A failure here goes to `debugging-root-causes` before any fix. Commit, one commit per context.
 4. Before opening the PR, run the skill `self-reviewing-changes`.
 5. Write the delivery: `fsd-entrega modelo entrega-codigo > /tmp/e.json`, then fill it (each acceptance item with the commit and the test that cover it, the Definition of Done all `true`).
 6. `fsd-pr open "<type>: <title>" -C <worktree> --entrega /tmp/e.json --verified - <<'X'` + what you ran and what it printed + `X` (a deviation from the SPEC: `--dev "<text>"`). It pushes, opens the PR, saves the delivery, moves the card and tells the reviewers.

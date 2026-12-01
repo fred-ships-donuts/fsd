@@ -9,6 +9,21 @@ Copy the commands. Do not improvise. When in doubt, the item is FAIL.
 
 Every PR that closes an issue goes through this script, including one that only changes documentation. There is no other way to approve. The PR code runs as another user (`fsd-run`), with a clean environment, and each item's exit comes from a file, not from the screen.
 
+## Which skill, when
+
+These skills are not loaded with this one. When the situation comes up, open the matching skill with the Skill tool **before** the next command, even mid-step and even if you think you know it. Opening the wrong one costs little; skipping the right one is how a PR comes back.
+
+| When | Open first |
+|---|---|
+| An item needs a state (installed, outdated, missing, both scopes, a clean environment at the commit, a forced failure or interruption) or you do not know what evidence to keep | `testing-cli` |
+| An item needs a screen: the wizard, keys like Esc or Ctrl+C, waiting for a screen, TTY versus pipe | `driving-terminal-apps` |
+| An item is too vague to run as written, or you plan cases beyond the items (boundaries, transitions, combinations) | `designing-test-cases` |
+| An item fails (before writing its FAIL text) or you find a bug outside the acceptance (before `fsd-qa bug`) | `reporting-bugs` |
+| A repeat gives a different result, an item passes alone and fails after another, or output order changes between runs | `investigating-flaky-results` |
+| After `finish`, with time left | `running-exploratory-tests` |
+
+## Steps
+
 1. `fsd-qa prep <N>` → shows the numbered acceptance items (1, 2, 3…) and opens the test terminal.
    - `JÁ VERIFICADO` → go to step 6. Do not look for another way to verify again. The only exception is `FSD_QA_REDO=<N> fsd-qa prep <N>`, and only when the author writes `FSD_QA_REDO` on the PR (team.md, `FSD_QA_REDO`).
    - `BUILD FALHOU` → `fsd-qa finish --entrega <file.json>` (the `qa` contract with verdict `fail`) and go to step 6.
@@ -23,7 +38,7 @@ Every PR that closes an issue goes through this script, including one that only 
    - A documentation item ("file X describes Y") → `fsd-qa run <k> "grep -n '<term>' <file>"` or `fsd-qa run <k> "sed -n 'A,Bp' <file>"` and check the text. It can be run: it is not a FAIL for "cannot run".
    - Do not check the donut art or the header.
 3. PASS only if the output and the exit code are exactly those of the acceptance.
-   - Failed: `fsd-qa verdict <k> FAIL "<what was expected>"`. The first FAIL of an item is kept but does not count yet: `fsd-qa` asks you to repeat the item **from scratch** (with its setup). Repeat and mark it again. If it fails again, the FAIL is confirmed. If it passes, mark PASS, and the report shows the result flipped (skill `investigating-flaky-results`).
+   - Failed: open `reporting-bugs`, then `fsd-qa verdict <k> FAIL "<what was expected>"`. The first FAIL of an item is kept but does not count yet: `fsd-qa` asks you to repeat the item **from scratch** (with its setup). Repeat and mark it again. If it fails again, the FAIL is confirmed. If it passes, mark PASS, and the report shows the result flipped (skill `investigating-flaky-results`).
    - An item that cannot be run or is ambiguous: `fsd-qa verdict <k> FAIL "<reason>"` and `fsd-duvida fluxo "item <k> of PR <N>: <question>" --ref #<N>`.
    - At the end, the ones that passed with `EXIT=0`: `fsd-qa verdict --all-pass` (it lists the ones you did not mark; decide each with `verdict <k>`).
 4. A bug that is **not** in this PR's acceptance: `fsd-qa bug "<what fails>" "<what was expected>" <k>` (does not block the PR; write it with the skill `reporting-bugs`).

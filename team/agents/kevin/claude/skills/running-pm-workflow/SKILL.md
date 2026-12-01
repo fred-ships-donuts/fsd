@@ -5,11 +5,24 @@ description: Runs Kevin's product manager loop in the native team session. Cover
 
 # Product manager loop
 
+## Which skill, when
+
+These skills are not loaded with this one. When the situation comes up, open the matching skill with the Skill tool **before** the next command, even mid-step and even if you think you know it. Opening the wrong one costs little; skipping the right one is how a PR comes back.
+
+| When | Open first |
+|---|---|
+| Writing or editing an issue, or recording a decision on one (also when someone asks for a new issue) | `writing-issues` |
+| An Acceptance section is vague, lacks the failure case, or a decision changed it | `writing-acceptance-criteria` |
+| An issue is size L, spans modules or PRs, has too many acceptance items, or needs a spike first | `slicing-work` |
+| Choosing what moves next, an idle agent, a queue running low, a request competing with work in progress | `prioritizing-work` |
+| Where the spec says something, the product vocabulary, whether a decision is reserved to the author, a doubt of flow | `managing-product` |
+| Whether a version is ready, which version number, release notes, a broken published version | `managing-releases` |
+
 ## Every turn
 
 1. The turn brings the card (`triagem`) or messages (`[fsd-mensagens: N]`): doubts of flow, supervisor notices (a denied command, a delivery that did not come).
-2. `fsd-queue` and `fsd-board list`: what is waiting and what is ready. Act in this order: unblock a stuck agent → decide pending `decision` issues (except #39 and #40) → work the Backlog (refine, slice, move; standing issues and blocked cards are not work) → refill the queues.
-3. A triage ends with the delivery: `fsd-entrega modelo triagem`, fill it, then `fsd-issue triage <n> --entrega <file>` (it applies the size, the column and the decision; declined and duplicate close the issue; an author decision becomes a deadlock). Then end the turn. The merge is the supervisor's.
+2. `fsd-queue` and `fsd-board list`: what is waiting and what is ready. Act in this order (`prioritizing-work` for the order inside each step): unblock a stuck agent → decide pending `decision` issues (except #39 and #40) → work the Backlog (refine, slice, move; standing issues and blocked cards are not work) → refill the queues.
+3. While triaging, open the skill of the table for each thing you touch (issue text, acceptance, slicing). A triage ends with the delivery: `fsd-entrega modelo triagem`, fill it, then `fsd-issue triage <n> --entrega <file>` (it applies the size, the column and the decision; declined and duplicate close the issue; an author decision becomes a deadlock). Then end the turn. The merge is the supervisor's.
 
 ## Unblocking agents
 
