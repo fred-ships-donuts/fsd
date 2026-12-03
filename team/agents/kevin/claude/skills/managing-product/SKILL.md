@@ -1,6 +1,6 @@
 ---
 name: managing-product
-description: Explains the fsd product from the product manager's side. Covers how the spec is organized and resolved through its map, the document chain and product vocabulary, milestones and what blocks the next release, where past decisions live, what is reserved to the author, and how board columns and commands move work. Use when writing an issue, slicing or prioritizing work, or making a product decision.
+description: Explains the fsd product from the product manager's side: how the spec is organized and resolved through its map, the document chain and product vocabulary, the milestones, where past decisions live, what is reserved to the author, and how board columns and commands move work. Use when you need where the spec says something, the product term for a thing, whether a choice is yours or the author's, or the answer to a doubt of flow. Writing an issue or recording a decision is writing-issues, slicing is slicing-work, ordering the queues is prioritizing-work, and whether a version is ready is managing-releases.
 ---
 
 # Managing the fsd product

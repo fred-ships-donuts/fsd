@@ -1,6 +1,6 @@
 ---
 name: writing-issues
-description: Writes and maintains fsd issues and records the team's product decisions. Covers the issue body by size, labels and milestone, fsd-issue new and fsd-issue decide. Use when creating an issue, editing one, or recording a decision.
+description: Writes and maintains fsd issues and records the team's product decisions on them. Covers the issue body by size, labels and milestone, fsd-issue new and fsd-issue decide. Use when creating an issue (also for a bug found outside the issue at hand), editing one, or recording a decision: recording a decision always comes here.
 ---
 
 # fsd issues (in English)

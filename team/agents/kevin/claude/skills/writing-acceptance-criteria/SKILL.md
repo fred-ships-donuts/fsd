@@ -1,6 +1,6 @@
 ---
 name: writing-acceptance-criteria
-description: Covers how to write acceptance criteria anyone can run without having read the discussion. Includes one observable behavior per numbered item, the exact command or keys and the exact output and exit code, the starting state and how to reach it, a failure case with its exact message, wording taken from the spec, and rewriting affected items whenever a later decision changes them. Use when writing or editing the Acceptance section of an issue, or after recording a decision that changes it.
+description: Covers how to write acceptance criteria anyone can run without having read the discussion. Includes one observable behavior per numbered item, the exact command or keys and the exact output and exit code, the starting state and how to reach it, a failure case with its exact message, wording taken from the spec, and rewriting affected items whenever a later decision changes them. Use when writing or editing the Acceptance section of an issue, or rewriting the items a decision changed. Recording the decision itself is writing-issues.
 ---
 
 # Writing acceptance criteria

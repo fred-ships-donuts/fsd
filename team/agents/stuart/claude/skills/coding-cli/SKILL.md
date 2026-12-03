@@ -1,6 +1,6 @@
 ---
 name: coding-cli
-description: Explains how the fsd CLI code under src/cli is organized and how to change it. Covers which layer a change belongs to, which existing helpers to reuse, how disk changes go through Transaction and Ops, the command contract (Io, exit codes, --json, spec messages), and which tests are relevant. Use when implementing or changing anything under src/cli.
+description: Explains how the fsd CLI code under src/cli is organized and how to change it: which layer a change belongs to, which existing helpers to reuse, how disk changes go through Transaction and Ops, how a command receives its Io, and how to check a change by running the real fsd. Use when implementing or changing anything under src/cli, as the area skill. The topic skills come on top of it: designing-clis for a command, flag, output, message or exit code, handling-files-safely for reading, writing, moving or locking files, and writing-unit-tests for tests.
 ---
 
 # Coding the fsd CLI (src/cli)

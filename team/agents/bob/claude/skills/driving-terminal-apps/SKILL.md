@@ -1,6 +1,6 @@
 ---
 name: driving-terminal-apps
-description: Covers how to drive and observe an interactive terminal program, such as the fsd wizard, through the fsd-qa test terminal. Includes opening the screen in an item, sending named keys and literal text one step at a time, reading and waiting for the screen without a blind key or a fixed sleep, where the exit code comes from, Ctrl+C, TTY versus pipe, and the evidence to keep. Use when a QA item needs a real screen.
+description: Covers how to drive and observe an interactive terminal program, such as the fsd wizard, through the fsd-qa test terminal. Includes opening the screen in an item, sending named keys and literal text one step at a time, reading and waiting for the screen without a blind key or a fixed sleep, where the exit code comes from, Ctrl+C, TTY versus pipe, and the evidence to keep. Use when a QA item needs a real screen: keys, waiting for the screen, Ctrl+C or TTY versus pipe. Which state to reach before the screen is testing-cli.
 ---
 
 # Driving terminal apps
