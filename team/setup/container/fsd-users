@@ -57,6 +57,8 @@ for r in "${ROLES[@]}"; do
     [ -f "$src/settings.session.json" ] && install -o root -g root -m 0644 "$src/settings.session.json" "$p/settings.session.json"
     # Skills do papel (as comuns entram pelos links que o papel já tem, seguidos com -L).
     if [ -d "$src/skills" ]; then cp -rL "$src/skills/." "$p/skills/"; fi
+    # <skill>-workspace/ guarda resultados do skill-creator (fora do git): não vai para o perfil.
+    rm -rf "$p"/skills/*-workspace
     chown -R root:root "$p/skills"; chmod -R u=rwX,go=rX "$p/skills"
     # Validação R8: as skills do perfil entram na sessão como plugin (--plugin-dir; com --setting-sources local, as do usuário não
     # carregam). Plugin à parte, só com o manifesto e as skills, para nada mais do perfil virar parte de plugin.

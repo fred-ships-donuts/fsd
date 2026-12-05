@@ -19,10 +19,12 @@ const dirsOf = (p) =>
         .map((d) => join(p, d))
         .filter((d) => statSync(d).isDirectory())
     : [];
+// <skill>-workspace/ ao lado da skill guarda os resultados do skill-creator (fora do git): não é skill.
+const isWorkspace = (d) => basename(d).endsWith('-workspace');
 // Cada skill mora na pasta do papel que a usa, sem link: o papel de cada uma = a pasta onde está.
 const skills = new Map();
 for (const r of ROLES) {
-  for (const d of dirsOf(join(TEAM, 'agents', r, 'claude', 'skills'))) {
+  for (const d of dirsOf(join(TEAM, 'agents', r, 'claude', 'skills')).filter((d) => !isWorkspace(d))) {
     skills.set(d, r);
   }
 }

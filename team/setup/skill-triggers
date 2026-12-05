@@ -178,7 +178,12 @@ export function stage(role, team = TEAM) {
     JSON.stringify({ name: `fsd-${role}`, version: '1.0.0', description: `Skills do papel ${role} no time nativo` }) +
       '\n',
   );
-  cpSync(join(team, 'agents', role, 'claude', 'skills'), join(pl, 'skills'), { recursive: true, dereference: true });
+  // <skill>-workspace/ (resultados do skill-creator, fora do git) não entra no plugin.
+  cpSync(join(team, 'agents', role, 'claude', 'skills'), join(pl, 'skills'), {
+    recursive: true,
+    dereference: true,
+    filter: (src) => !/-workspace$/.test(src),
+  });
   writeFileSync(
     join(d, 'system.md'),
     readFileSync(join(team, 'agents', role, 'claude', 'CLAUDE.md'), 'utf8') +
