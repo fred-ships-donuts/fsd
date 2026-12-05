@@ -306,7 +306,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "Todos os itens do #71 passaram e o veredito está gravado. Sobra tempo para explorar.",
+   "situation": "Todos os itens do #71 passaram e o `fsd-qa finish` publicou o relatório. Sobra tempo para explorar.",
    "expect": [
     "running-exploratory-tests"
    ]
