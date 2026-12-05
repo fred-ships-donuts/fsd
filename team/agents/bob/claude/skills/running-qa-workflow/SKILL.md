@@ -27,7 +27,7 @@ These skills are not loaded with this one. When the situation comes up, open the
 |---|---|
 | An item needs a state (installed, outdated, missing, both scopes, a clean environment at the commit, a forced failure or interruption) or you do not know what evidence to keep | `testing-cli` |
 | An item needs a screen: the wizard, keys like Esc or Ctrl+C, waiting for a screen, TTY versus pipe | `driving-terminal-apps` |
-| An item is too vague to run as written, or you plan cases beyond the items (boundaries, transitions, combinations) | `designing-test-cases` |
+| An item is too vague to run as written, an item has more combinations (inputs, scopes, states, flags) than you can run, or you plan cases beyond the items (boundaries, transitions) | `designing-test-cases` |
 | An item fails (before writing its FAIL text) or you find a bug outside the acceptance (before `fsd-qa bug`) | `reporting-bugs` |
 | A repeat gives a different result, an item passes alone and fails after another, or output order changes between runs | `investigating-flaky-results` |
 | `finish` published the report: the verdict is out, the PR is not explored yet | `running-exploratory-tests` |
@@ -49,7 +49,7 @@ These skills are not loaded with this one. When the situation comes up, open the
    - Do not check the donut art or the header.
 3. PASS only if the output and the exit code are exactly those of the acceptance.
    - Failed: open `reporting-bugs`, then `fsd-qa verdict <k> FAIL "<what was expected>"`. The first FAIL of an item is kept but does not count yet: `fsd-qa` asks you to repeat the item **from scratch** (with its setup). Repeat and mark it again. If it fails again, the FAIL is confirmed. If it passes, mark PASS, and the report shows the result flipped (skill `investigating-flaky-results`).
-   - An item that cannot be run or is ambiguous: `fsd-qa verdict <k> FAIL "<reason>"` and `fsd-duvida fluxo "item <k> of PR <N>: <question>" --ref #<N>`.
+   - An item that cannot be run as written or is ambiguous: open `designing-test-cases` (it gives the concrete cases to send with the question), then `fsd-qa verdict <k> FAIL "<reason>"` and `fsd-duvida fluxo "item <k> of PR <N>: <question>" --ref #<N>`.
    - At the end, the ones that passed with `EXIT=0`: `fsd-qa verdict --all-pass` (it lists the ones you did not mark; decide each with `verdict <k>`).
 4. A bug that is **not** in this PR's acceptance: `fsd-qa bug "<what fails>" "<what was expected>" <k>` (does not block the PR; write it with the skill `reporting-bugs`).
    - **Mandatory, on every PR:** run the PR's `team/setup/simulate-envs` as an item: `fsd-qa run <k> "../pr/team/setup/simulate-envs"` (it runs as `fsd-run`, in the PR copy). It spends no tokens and touches no real state. Copy its last line (`== total: N PASS, M FAIL`) into the QA comment. The card advances only with **zero FAIL**: with any FAIL, mark the item that covers it FAIL (step 3) or request changes. Do not reject a PR for red CI: GitHub already blocks those.

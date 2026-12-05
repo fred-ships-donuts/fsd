@@ -1,6 +1,6 @@
 ---
 name: testing-cli
-description: Explains how to put the fsd CLI into any state worth testing: a clean test environment for the exact commit, skill states and scopes, which wizard path leads to a state, how to force each failure and interruption, and what evidence to keep. Use when a verification item under src/cli needs a starting state, a forced failure or an interruption, or you do not know what evidence to keep. Sending keys and reading a screen is driving-terminal-apps.
+description: Explains how to put the fsd CLI into any state worth testing: a clean test environment for the exact commit, skill states and scopes, which wizard path leads to a state, how to force each failure and interruption, and what evidence to keep. Use when a verification item under src/cli needs a starting state, a forced failure or an interruption, or you do not know what evidence to keep. Choosing which combinations to run is designing-test-cases; sending keys and reading a screen is driving-terminal-apps.
 ---
 
 # Testing the fsd CLI
