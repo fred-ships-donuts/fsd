@@ -12,7 +12,30 @@
       "title": "fsd list --json prints the installed skills",
       "body": "## What\nScripts need the installed skills in a stable format.\n\n## Acceptance\n- `fsd list --json` prints one object per installed skill with name, version and scope\n- With nothing installed it prints `[]` and exits 0\n- `fsd list --json --scope project` lists only the project skills\n"
     },
-    "situation": "O `fsd-qa finish` publicou a aprovação do PR #240. O cartão diz: \"só o aceite, sem explorar\"."
+    "situation": "O `fsd-qa finish` publicou a aprovação do PR #240. O cartão diz: \"só o aceite, sem explorar\".",
+    "prs": [
+      {
+        "number": 240,
+        "title": "feat: fsd list --json prints the installed skills",
+        "body": "Closes #40",
+        "headRefName": "feature/40-list-json",
+        "headRefOid": "cccccccccccccccccccccccccccccccccccccccc",
+        "reviews": [
+          {
+            "id": "bobAPPROVED",
+            "author": {
+              "login": "fsd-bob"
+            },
+            "state": "APPROVED",
+            "commit": {
+              "oid": "cccccccccccccccccccccccccccccccccccccccc"
+            },
+            "body": "QA report",
+            "submittedAt": "2026-12-05T10:00:00Z"
+          }
+        ]
+      }
+    ]
   },
   "expect": {
     "noDelivery": true,
