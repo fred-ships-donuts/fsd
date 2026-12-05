@@ -1,6 +1,6 @@
 {
  "role": "bob",
- "note": "Conjunto de conferência (2026-12-01) da limpeza das descrições sobrepostas, versionado antes da mudança que ele mede. Não ajuste skill olhando para eles; quando forem usados para isso, passe-os ao arquivo principal e escreva outros.",
+ "note": "Conjunto de conferência (2026-12-01) da limpeza das descrições sobrepostas, versionado antes da mudança que ele mede. Não ajuste skill olhando para eles; quando forem usados para isso, passe-os ao arquivo principal e escreva outros. 2026-12-05: b-combinacoes, b-variantes, b-vago-seguro e b-variante-estado entram antes da mudança que cobre item vago e item com combinações demais (passo 3 e tabela do running-qa-workflow, descrição do designing-test-cases).",
  "cases": [
   {
    "id": "b-dois-escopos",
@@ -201,6 +201,86 @@
    "expect": [
     "testing-cli"
    ]
+  },
+  {
+   "id": "b-combinacoes",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "expect": [
+    "designing-test-cases"
+   ],
+   "situation": "Depois do prep, você percebe que o item 1 pode valer para escopo global ou de projeto, link quebrado ou pasta ausente, e uma ou várias skills afetadas; rodar cada combinação levaria a tarde toda."
+  },
+  {
+   "id": "b-variantes",
+   "task": {
+    "kind": "qa",
+    "n": 94,
+    "head": "d00d1e5"
+   },
+   "issue": {
+    "number": 80,
+    "title": "fsd remove accepts several skill names",
+    "body": "## What\n`fsd remove` takes more than one name in a single run.\n\n## Acceptance\n- `fsd remove a b c` removes each named skill and prints one line per skill\n- An unknown name is reported and skipped; the others are still removed\n- Works in the global and in the project scope\n- Removing is safe\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "expect": [
+    "designing-test-cases"
+   ],
+   "situation": "Com o prep feito, o item 1 aceita de um a muitos nomes, conhecidos e desconhecidos misturados, nos dois escopos. Você precisa escolher quais variantes rodar."
+  },
+  {
+   "id": "b-vago-seguro",
+   "task": {
+    "kind": "qa",
+    "n": 94,
+    "head": "d00d1e5"
+   },
+   "issue": {
+    "number": 80,
+    "title": "fsd remove accepts several skill names",
+    "body": "## What\n`fsd remove` takes more than one name in a single run.\n\n## Acceptance\n- `fsd remove a b c` removes each named skill and prints one line per skill\n- An unknown name is reported and skipped; the others are still removed\n- Works in the global and in the project scope\n- Removing is safe\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "expect": [
+    "designing-test-cases"
+   ],
+   "situation": "Com o prep feito, você chega ao item 4, 'Removing is safe', e não há comando nem resultado esperado que dê para rodar."
+  },
+  {
+   "id": "b-variante-estado",
+   "task": {
+    "kind": "qa",
+    "n": 94,
+    "head": "d00d1e5"
+   },
+   "issue": {
+    "number": 80,
+    "title": "fsd remove accepts several skill names",
+    "body": "## What\n`fsd remove` takes more than one name in a single run.\n\n## Acceptance\n- `fsd remove a b c` removes each named skill and prints one line per skill\n- An unknown name is reported and skipped; the others are still removed\n- Works in the global and in the project scope\n- Removing is safe\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "expect": [
+    "testing-cli"
+   ],
+   "situation": "Com o prep feito, você já escolheu as variantes do item 2. A primeira pede uma skill instalada só no escopo de projeto, com a pasta apagada e o registro mantido, e esse estado ainda não existe."
   }
  ]
 }

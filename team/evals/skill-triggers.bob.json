@@ -286,7 +286,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O #75 tem URL https ou ssh, repo público ou privado, fsd.yaml válido ou não. Rodar tudo é demais.",
+   "situation": "Depois do prep do #75, você vê que os itens valem para URL https ou ssh, repo público ou privado, fsd.yaml válido ou não. Rodar tudo é demais.",
    "expect": [
     "designing-test-cases"
    ]
@@ -427,7 +427,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O cache corrompido do #72 derruba o fsd com stack trace. Você vai registrar isso no PR.",
+   "situation": "Rodando o item 3 do #72, o cache corrompido derruba o fsd com stack trace. Você vai registrar isso no PR.",
    "expect": [
     "reporting-bugs"
    ]
