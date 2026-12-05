@@ -130,6 +130,22 @@ test('the first action is the answer: the skill without the plugin prefix, or th
     message: { content: [{ type: 'tool_use', name: 'Bash', input: {} }] },
   });
   assert.equal(T.skillOf([bash, tool('fsd-stuart:coding-cli')]), 'ferramenta:Bash');
+  // o comando da primeira ação Bash vai junto, para saber o que o papel fez sem skill
+  const run = (command) =>
+    JSON.stringify({
+      type: 'assistant',
+      message: { content: [{ type: 'tool_use', name: 'Bash', input: { command } }] },
+    });
+  assert.equal(T.commandOf(['lixo', run('fsd-qa clean'), run('fsd-qa run x "fsd"')]), 'fsd-qa clean');
+  assert.equal(T.commandOf([tool('fsd-bob:reporting-bugs')]), undefined);
+  assert.equal(T.commandOf([JSON.stringify({ type: 'result' })]), undefined);
+  // sem ação: o texto do papel, para saber por que ele parou
+  const say = (text) => JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text }] } });
+  assert.equal(
+    T.saidOf([say('Relatório publicado.'), 'lixo', say(' Nada a fazer. ')]),
+    'Relatório publicado.\nNada a fazer.',
+  );
+  assert.equal(T.saidOf([run('fsd-qa clean')]), '');
 });
 
 test('a read-only first action is a read, not an action: Read, Grep and Bash made only of read commands (E40)', () => {

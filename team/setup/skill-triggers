@@ -225,7 +225,52 @@ function cleanEnv() {
   delete env.CLAUDE_CODE_ENTRYPOINT;
   return env;
 }
-const answer = (got) => (got?.error ? { got: null, error: got.error } : { got });
+// O comando da primeira ação, quando ela foi Bash: mostra o que o papel fez sem skill (fsd-qa clean, fsd-qa run…), não só que agiu.
+export function commandOf(lines) {
+  for (const l of lines) {
+    let m;
+    try {
+      m = JSON.parse(l);
+    } catch {
+      continue;
+    }
+    for (const b of m.type === 'assistant' ? m.message?.content || [] : []) {
+      if (b.type === 'tool_use') {
+        return b.name === 'Bash' ? String(b.input?.command || '').slice(0, 300) : undefined;
+      }
+    }
+  }
+  return undefined;
+}
+// O que o papel disse quando acabou sem ação nenhuma: mostra por que ele parou.
+export function saidOf(lines) {
+  const out = [];
+  for (const l of lines) {
+    let m;
+    try {
+      m = JSON.parse(l);
+    } catch {
+      continue;
+    }
+    for (const b of m.type === 'assistant' ? m.message?.content || [] : []) {
+      if (b.type === 'text' && b.text?.trim()) {
+        out.push(b.text.trim());
+      }
+    }
+  }
+  return out.join('\n').slice(0, 500);
+}
+const answer = (got, lines = []) => {
+  if (got?.error) {
+    return { got: null, error: got.error };
+  }
+  if (got === null) {
+    const said = saidOf(lines);
+    return said ? { got, said } : { got };
+  }
+  const cmd = commandOf(lines);
+  return cmd === undefined ? { got } : { got, cmd };
+};
 // Uma chamada: para na primeira skill aberta (mata o processo) ou no fim da conversa.
 export function ask(st, prompt, { cfg = {}, timeoutMs = 180000 } = {}) {
   return new Promise((done) => {
@@ -250,7 +295,7 @@ export function ask(st, prompt, { cfg = {}, timeoutMs = 180000 } = {}) {
       lines.push(...parts);
       const got = skillOf(parts);
       if (got !== undefined) {
-        finish(answer(got));
+        finish(answer(got, lines));
       }
     });
     ch.stderr.on('data', (d) => (err += d));
@@ -258,7 +303,9 @@ export function ask(st, prompt, { cfg = {}, timeoutMs = 180000 } = {}) {
     ch.on('close', (code) => {
       const got = skillOf([...lines, buf]);
       finish(
-        got === undefined ? { got: null, error: `claude saiu com ${code}: ${err.trim().slice(0, 300)}` } : answer(got),
+        got === undefined
+          ? { got: null, error: `claude saiu com ${code}: ${err.trim().slice(0, 300)}` }
+          : answer(got, [...lines, buf]),
       );
     });
     ch.stdin.end(prompt);
