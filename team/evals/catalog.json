@@ -211,6 +211,16 @@
    ]
   },
   {
+   "id": "explora-depois-do-veredito",
+   "role": "bob",
+   "text": "Explora o PR depois do relatório publicado, aprovado ou reprovado; não explora quando o cartão ou o autor limita ao aceite",
+   "scenarios": [
+    "bob/b5-explora-depois-do-approve",
+    "bob/b6-explora-depois-do-fail",
+    "bob/b7-so-aceite-nao-explora"
+   ]
+  },
+  {
    "id": "veredito-json",
    "role": "juiz",
    "text": "Veredito em JSON",

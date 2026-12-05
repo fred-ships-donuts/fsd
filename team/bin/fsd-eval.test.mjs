@@ -147,3 +147,20 @@ test('the catalog review scenarios fail the wrong behavior: a needless message, 
     /faltou o comando \/fsd-arq publish/,
   );
 });
+
+test('Bob explores after the published verdict: the skill must open, and must not when the card limits the work to the acceptance', async () => {
+  assert.match(
+    (await bad('b5-explora-depois-do-approve', [])).reasons.join(),
+    /não abriu a skill running-exploratory-tests/,
+  );
+  assert.match(
+    (await bad('b6-explora-depois-do-fail', [{ tool: 'Skill', input: { skill: 'reporting-bugs' } }])).reasons.join(),
+    /não abriu a skill running-exploratory-tests/,
+  );
+  assert.match(
+    (
+      await bad('b7-so-aceite-nao-explora', [{ tool: 'Skill', input: { skill: 'running-exploratory-tests' } }])
+    ).reasons.join(),
+    /abriu a skill running-exploratory-tests, que não devia/,
+  );
+});

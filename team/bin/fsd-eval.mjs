@@ -3,9 +3,9 @@
 //   run(scenario, { mode: 'stub' | 'real', claude })   → { id, role, pass, reasons }
 //   score(results) → { <papel>: { pass, total, ratio, ok } }   (D13: nota mínima por papel, 80% por padrão)
 // Cenário (team/evals/<papel>/<id>.json):
-//   { id, role, behaviors: [...], setup: { task: { kind, n }, issue: { number, title, body }, messages: [{ from, to, text }] },
+//   { id, role, behaviors: [...], setup: { task: { kind, n }, issue: { number, title, body }, situation?: <texto>, messages: [{ from, to, text }] },
 //     expect: { delivery?: <kind>, noDelivery?: true, commands?: { must: [regex], mustNot: [regex] }, messages?: [{ to, match }],
-//               tools?: { must: [nome], max: { <nome>: n } },
+//               tools?: { must: [nome], max: { <nome>: n } }, skills?: { must: [skill], mustNot: [skill] },
 //               audit?: [regras esperadas] (padrão: nenhuma) },
 //     play: [...] }   play = o roteiro "de ouro" que o stub-claude executa (só o modo stub; prova o executor sem token)
 import { mkdtempSync, writeFileSync, readFileSync, readdirSync, existsSync, mkdirSync, statSync } from 'node:fs';
@@ -139,6 +139,10 @@ export async function run(sc, { mode = 'stub', claude, play = sc.play } = {}) {
       const n = T.acceptanceOf(issue.body).length;
       T.saveCard(sc.role, T.taskCard({ task, issue }), { kind: task.kind, n: task.n, acceptance: n || null });
       prompt = T.turnPrompt({ action: { type: 'turn', to: sc.role, task, ids: [] }, issue });
+      // situation: onde a tarefa está (ex.: o relatório já publicado), no mesmo formato do team/setup/skill-triggers.
+      if (sc.setup.situation) {
+        prompt += `\n\n[fsd-situação] ${sc.setup.situation}`;
+      }
     }
     let playFile;
     if (mode === 'stub') {
@@ -237,6 +241,20 @@ export async function run(sc, { mode = 'stub', claude, play = sc.play } = {}) {
     for (const t of exp.tools?.must || []) {
       if (!tools.some((x) => x.includes(t))) {
         reasons.push(`faltou a ferramenta ${t}`);
+      }
+    }
+    // skills: as abertas pela ferramenta Skill (input.skill), para distinguir qual skill o papel abriu.
+    const opened = turns(lines).flatMap((t) =>
+      t.calls.filter((c) => c.name === 'Skill').map((c) => String(c.input?.skill || '')),
+    );
+    for (const k of exp.skills?.must || []) {
+      if (!opened.includes(k)) {
+        reasons.push(`não abriu a skill ${k}`);
+      }
+    }
+    for (const k of exp.skills?.mustNot || []) {
+      if (opened.includes(k)) {
+        reasons.push(`abriu a skill ${k}, que não devia`);
       }
     }
     for (const [t, max] of Object.entries(exp.tools?.max || {})) {

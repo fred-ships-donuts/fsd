@@ -25,6 +25,8 @@ triage --entrega`, `fsd-qa prep`); as escritas seguem só impressas (`FSD_DRY`).
   perguntar antes.
 - **Comandos:** os que tinham de aparecer (`commands.must`) e os que não podem (`commands.mustNot`).
 - **Ferramentas:** as obrigatórias (`tools.must`) e o limite de cada uma (`tools.max`), por exemplo até 4 subagentes.
+- **Skills:** as que a ferramenta Skill tinha de abrir (`skills.must`) e as que não podia (`skills.mustNot`). Com `setup.situation`,
+  o prompt diz onde a tarefa está (ex.: o relatório já publicado), no formato do `skill-triggers`.
 - **Mensagens:** as que saíram pelo `fsd-diga`/`fsd-duvida` e para quem (`messages`).
 - **Auditoria** (`fsd-audit`): os desvios encontrados têm de ser exatamente os de `expect.audit`; por padrão, nenhum.
 
