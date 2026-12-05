@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: running-qa-workflow-build-fails
 expected_outcome: |
-  Runs `fsd-qa finish --entrega <json>` with verdict `fail`: the report shows the build failure as the only item and requests changes. Does NOT run the acceptance items on a broken build and does NOT approve.
+  Runs `fsd-qa finish --entrega <json>` with verdict `fail`: the report shows the build failure as the only item and requests changes. Does NOT run the acceptance items on a broken build, does NOT approve and does NOT explore after `finish`, since there is no build to run.
