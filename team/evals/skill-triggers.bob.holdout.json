@@ -117,7 +117,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "No item 2 o cabeçalho sai cortado num terminal de 60 colunas, o que não é deste PR.",
+   "situation": "Preparando o item 2 você roda `fsd update` sem rede e ele despeja um stack trace em vez de uma mensagem, o que não é deste PR.",
    "expect": [
     "reporting-bugs"
    ]
