@@ -40,7 +40,7 @@ Run the same command three ways, repeating `fsd-qa run` with the same k: on the 
 
 ## Evidence
 
-The keys as sent, the settled final screen, `EXIT=n` and the file tree after (`find .fsd nook .claude -maxdepth 3 | sort` in `/tmp/item<k>.sh`, then `fsd-qa run <k> --file /tmp/item<k>.sh`). `fsd-qa` keeps the screen and the exit of each item for the report; `fsd-qa finish` closes the terminal.
+The keys as sent, the settled final screen, `EXIT=n` and the file tree after (`find .fsd nook .claude -maxdepth 3 | sort` in `/tmp/item<k>.sh`, then `fsd-qa run <k> --file /tmp/item<k>.sh`). `fsd-qa` keeps the screen and the exit of each item for the report; after `fsd-qa finish` the terminal stays open for the exploration (`fsd-qa run x`) until `fsd-qa clean`.
 
 <!-- skill-files -->
 ## Files of this skill
