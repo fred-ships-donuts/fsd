@@ -16,6 +16,7 @@ test('wrap-up set: git add/commit/push/status/diff, fsd-pr open, fsd-restart pas
     'fsd-pr open "t" -C /w --verified -',
     'fsd-notify kevin "x"',
     'fsd-qa finish',
+    'fsd-qa clean',
     'fsd-review post 3 approve -',
     'fsd-entrega e.json --aceite 2',
     'fsd-arq publish 3 f',
@@ -41,6 +42,7 @@ test('wrap-up set: anything else is denied, including chains with an outside com
     'sed -n 1,5p f',
     'fsd-entregax',
     'fsd-arq start 3',
+    'fsd-qa run x "fsd init"',
     'fsd-issue new x',
     '',
   ]) {

@@ -46,7 +46,7 @@ const WRAP_BASH = [
   /^git(\s+-C\s+\S+)?\s+(add|commit|push|status|diff)(\s|$)/,
   /^fsd-pr\s+open(\s|$)/,
   /^fsd-review\s+post(\s|$)/,
-  /^fsd-qa\s+finish(\s|$)/,
+  /^fsd-qa\s+(finish|clean)(\s|$)/, // clean fecha o terminal que o finish deixa aberto para a exploração
   /^fsd-restart(\s|$)/,
   /^fsd-notify(\s|$)/,
   // Sessão nativa: sem a entrega do card o turno não acaba; a entrega e o recado fazem parte do fechamento.

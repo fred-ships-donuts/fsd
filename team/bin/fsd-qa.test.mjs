@@ -82,6 +82,7 @@ test(
         assert.equal(m.q(...a).status, 2, a.join());
       }
       is(m.q('wait'), 1, /nenhum item rodado/);
+      is(m.q('run', 'x', 'echo cedo'), 1, /só depois do fsd-qa finish/);
       is(m.q('run', '1', 'echo um'), 0, /\[item 1\] um\nEXIT=0/);
       is(m.q('wait'), 0, /o item 1 já terminou: EXIT=0/);
       is(m.q('verdict', '1', 'FAIL', 'dois'), 0, /1ª falha guardada, ainda não vale/);
@@ -118,6 +119,26 @@ test(
       assert.equal(r.state, 'APPROVED');
       assert.match(r.body, /## Repeated items\n- Item 1: the 1st attempt failed \(exit 0[\s\S]*The result oscillated/);
       assert.equal(m.x.deliveries('qa').length, 1);
+      // Depois do finish o terminal fica para a exploração (run x), fora do relatório, até o clean.
+      assert.equal(m.state().published.verdict, 'pass');
+      assert.doesNotMatch(m.log(), /^clean qa-bob-20$/m);
+      is(m.q('finish', '--entrega', e), 1, /já publicado no aaaaaaa/);
+      is(m.q('run', '1', 'echo de novo'), 1, /já publicado/);
+      is(m.q('verdict', '1', 'FAIL', 'x'), 1, /já publicado/);
+      is(m.q('wait', '1'), 1, /já publicado/);
+      is(m.q('key', 'Enter'), 1, /já publicado/);
+      is(m.q('run', 'x', 'echo explorando; exit 3'), 0, /\[exploração\] explorando\nEXIT=3/);
+      is(m.q('bug', 'sai com 3', 'sai com 0', 'x'), 0, /bug https.*#101/);
+      assert.match(
+        m.x.gh().issues[101].body,
+        /Found while exploring PR #20[\s\S]*## Steps\n1\. `echo explorando; exit 3`/,
+      );
+      assert.deepEqual(
+        m.state().rows.map((r) => r.verdict),
+        ['PASS', 'PASS'],
+      );
+      assert.equal(m.x.gh().prs[20].reviews.length, 1);
+      is(m.q('clean'), 0, /limpo/);
       assert.equal(existsSync(join(m.x.st, 'qa', 'state.json')), false);
       assert.match(m.log(), /^clean qa-bob-20$/m);
       is(m.q('prep', '20'), 0, /JÁ VERIFICADO no aaaaaaa/);
@@ -184,6 +205,9 @@ test(
       });
       is(b.run(['finish', '--entrega', e], { FSD_DRY: '1' }), 0, /\[dry\]/);
       is(b.q('finish', '--entrega', e), 0, /mudanças pedidas \(itens 1\)/);
+      // build quebrado: não há o que explorar; o finish limpa
+      assert.equal(existsSync(join(b.x.st, 'qa', 'state.json')), false);
+      assert.match(b.log(), /^clean qa-bob-20$/m);
     } finally {
       b.end();
     }
@@ -255,7 +279,10 @@ test(
       is(m.q('run', '1', 'sleep 16; echo fim'), 0, /TELA/);
       is(m.q('wait', '30'), 0, /fim\nEXIT=0/);
       is(m.q('verdict', '--all-pass'), 0, /1:PASS 2:PASS/);
-      is(m.q('finish'), 0, /#20 aprovado/);
+      is(m.q('finish'), 0, /#20 aprovado[\s\S]*→ exploração: fsd-qa run x/);
+      assert.ok(existsSync(join(Q, 'pr-20')));
+      is(m.q('run', 'x', 'echo $HOME'), 0, new RegExp(`\\[exploração\\] ${Q}/home\\nEXIT=0`));
+      is(m.q('clean'), 0, /limpo/);
       assert.equal(existsSync(join(Q, 'pr-20')), false);
     } finally {
       m.end();
