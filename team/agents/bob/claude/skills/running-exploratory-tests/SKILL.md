@@ -1,6 +1,6 @@
 ---
 name: running-exploratory-tests
-description: Covers time-boxed exploratory testing after the acceptance items pass. Includes writing a one-line charter, generating ideas with heuristics (interrupt, repeat, undo, wrong order, two processes, odd inputs and environments), recognizing a bug without a written expectation, and taking notes. Findings are filed as separate bugs and never change the acceptance verdict. Use after a PR's acceptance run is complete and time is left. Writing the bug report itself is reporting-bugs.
+description: Covers time-boxed exploratory testing after a PR's acceptance run. Includes writing a one-line charter, generating ideas with heuristics (interrupt, repeat, undo, wrong order, two processes, odd inputs and environments), recognizing a bug without a written expectation, and taking notes. Findings are filed as separate bugs and never change the acceptance verdict. Use once a PR's verdict is published, to look for the bugs its acceptance does not cover. Writing the bug report itself is reporting-bugs.
 ---
 
 # Running exploratory tests

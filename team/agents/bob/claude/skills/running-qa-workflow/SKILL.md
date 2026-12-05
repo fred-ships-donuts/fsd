@@ -30,7 +30,7 @@ These skills are not loaded with this one. When the situation comes up, open the
 | An item is too vague to run as written, or you plan cases beyond the items (boundaries, transitions, combinations) | `designing-test-cases` |
 | An item fails (before writing its FAIL text) or you find a bug outside the acceptance (before `fsd-qa bug`) | `reporting-bugs` |
 | A repeat gives a different result, an item passes alone and fails after another, or output order changes between runs | `investigating-flaky-results` |
-| After `finish`, with time left | `running-exploratory-tests` |
+| `finish` published the report: the verdict is out, the PR is not explored yet | `running-exploratory-tests` |
 
 ## Steps
 
@@ -54,7 +54,7 @@ These skills are not loaded with this one. When the situation comes up, open the
 4. A bug that is **not** in this PR's acceptance: `fsd-qa bug "<what fails>" "<what was expected>" <k>` (does not block the PR; write it with the skill `reporting-bugs`).
    - **Mandatory, on every PR:** run the PR's `team/setup/simulate-envs` as an item: `fsd-qa run <k> "../pr/team/setup/simulate-envs"` (it runs as `fsd-run`, in the PR copy). It spends no tokens and touches no real state. Copy its last line (`== total: N PASS, M FAIL`) into the QA comment. The card advances only with **zero FAIL**: with any FAIL, mark the item that covers it FAIL (step 3) or request changes. Do not reject a PR for red CI: GitHub already blocks those.
 5. Write the delivery: `fsd-entrega modelo qa > /tmp/q.json`, then fill it (each acceptance item with its command, exit and result; the evidence; the Definition of Done all `true`). `fsd-qa finish --entrega /tmp/q.json` → publishes the report (approve if everything is PASS, otherwise request-changes), moves the card, notifies and cleans up. If it says `itens sem veredito`, run those items (step 2) or mark FAIL with the reason (step 3) and repeat.
-6. Optional, after `finish`: a time-boxed exploratory session (skill `running-exploratory-tests`). What it finds becomes bugs and never changes the verdict.
+6. After `finish`: a time-boxed exploratory session (skill `running-exploratory-tests`) before ending the turn, unless the card or the author limits the work to the acceptance. This holds whatever the verdict. The acceptance covers only what someone wrote down; the bugs nobody thought of are found here, while the PR is still fresh. A rejected PR comes back with most of its code unchanged, so what you find now gets fixed in the same round instead of the next one. What it finds becomes bugs and never changes the verdict.
 7. End the turn. The next PR to verify comes as a new turn.
 
 <!-- skill-files -->
