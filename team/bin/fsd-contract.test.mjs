@@ -57,6 +57,21 @@ test('Definition of Done: every task kind has its own fixed list, and a missing 
   assert.equal(new Set(lists).size, lists.length); // cada tipo tem a sua lista
 });
 
+test('Stuart says what changed in the wizard when the delivery or the branch touches src/cli/wizard/ or src/cli/ui/', () => {
+  const v = ex('entrega-codigo').find((x) => x.f === 'valid.json').j;
+  assert.deepEqual(checkDelivery(v).errors, []);
+  for (const f of ['src/cli/ui/screens/Done.tsx', './src/cli/wizard/steps.ts']) {
+    assert.match(
+      checkDelivery({ ...v, files: [f] }).errors.join(),
+      /\$\.wizard: obrigatório porque a entrega muda src\/cli/,
+    );
+    assert.match(checkDelivery(v, { changed: [f] }).errors.join(), /\$\.wizard: obrigatório/); // o diff do branch conta
+    assert.deepEqual(checkDelivery({ ...v, files: [f], wizard: 'Esc no passo 2 volta ao passo 1.' }).errors, []);
+  }
+  assert.deepEqual(checkDelivery(v, { changed: ['src/cli/core/fs.ts', 'src/cli/wizardy.ts'] }).errors, []);
+  assert.match(checkDelivery({ ...v, wizard: 'curto' }).errors.join(), /wizard/); // minLength
+});
+
 test('traceability: Stuart and Bob cite every numbered item of the card acceptance', () => {
   for (const k of ['entrega-codigo', 'qa']) {
     const v = ex(k).find((x) => x.f === 'valid.json').j; // cita os itens 1 e 2

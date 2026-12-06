@@ -37,6 +37,7 @@ These skills are not loaded with this one. When the situation comes up, open the
 1. `fsd-qa prep <N>` → shows the numbered acceptance items (1, 2, 3…) and opens the test terminal.
    - `JÁ VERIFICADO` → this commit's report is already out: go to step 6, which checks whether its exploration is still to do. Do not look for another way to verify again. The only exception is `FSD_QA_REDO=<N> fsd-qa prep <N>`, and only when the author writes `FSD_QA_REDO` on the PR (team.md, `FSD_QA_REDO`).
    - `BUILD FALHOU` → `fsd-qa finish --entrega <file.json>` (the `qa` contract with verdict `fail`) and end the turn: exploring means running the PR, and a PR that does not build cannot run (`finish` already closes its terminal).
+   - `assistente (do PR):` → what Stuart says changed in the wizard. It is not acceptance and adds no item: it tells you which steps of the wizard the items touch, and where the exploration of step 6 starts.
    - Any other message → do what it says.
 2. For **each** item k, in this order:
    - Before its first `run`, decide what to run. If the item is too vague to run as written, or has more combinations (inputs, scopes, states, flags) than you can run, open `designing-test-cases`: choosing the cases comes before reaching their states. A vague item then goes to step 3 as FAIL with the question.

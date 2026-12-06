@@ -1,7 +1,8 @@
 // fsd-contract.mjs — contratos de entrega em JSON (F3.7). Sem E/S ao importar (os schemas são lidos sob demanda).
 //   validate(schema, data)                  erros de JSON Schema (subconjunto: type, required, properties, additionalProperties,
 //                                           enum, const, minLength, maxLength, minimum, pattern, items, minItems, uniqueItems)
-//   checkDelivery(data, { acceptance })     schema do tipo + Definition of Done (x-dod) + rastreabilidade do aceite (x-trace)
+//   checkDelivery(data, { acceptance, changed })  schema do tipo + Definition of Done (x-dod) + rastreabilidade do aceite
+//                                           (x-trace) + campo obrigatório por arquivo mudado (x-when-files)
 //   loadSchema(kind) · KINDS
 // x-dod: lista fixa do que é "pronto" para o tipo; a entrega traz dod: { <item>: true } para cada um (T3.7.4).
 // x-trace: a entrega cita cada item numerado do aceite do card, de 1 a N, sem faltar nenhum (T3.7.5). N vem do card
@@ -73,7 +74,17 @@ export function validate(schema, data, path = '$') {
   }
   return e;
 }
-export function checkDelivery(data, { acceptance } = {}) {
+// x-when-files: { campo: [prefixos] } torna o campo obrigatório quando a entrega muda um arquivo sob um dos prefixos.
+// Os arquivos são os de $.files mais os que o comando sabe que mudaram (changed, ex.: o diff do branch no fsd-pr).
+/**
+ * Confere uma entrega contra o contrato do tipo dela: schema, Definition of Done, rastreabilidade do aceite e campos
+ * obrigatórios por arquivo mudado.
+ * @param {any} data A entrega lida do JSON; `data.kind` escolhe o contrato.
+ * @param {{ acceptance?: number, changed?: string[] }} [opts] `acceptance`: número de itens do aceite do card;
+ *   `changed`: arquivos que o comando sabe que mudaram, somados a `data.files`.
+ * @returns {{ kind: any, errors: string[] }} O tipo e a lista de erros (vazia quando a entrega vale).
+ */
+export function checkDelivery(data, { acceptance, changed = [] } = {}) {
   const kind = data?.kind;
   let schema;
   try {
@@ -85,6 +96,15 @@ export function checkDelivery(data, { acceptance } = {}) {
   for (const item of schema['x-dod'] || []) {
     if (data?.dod?.[item] !== true) {
       errors.push(`$.dod.${item}: falta na Definition of Done de ${kind}`);
+    }
+  }
+  const files = [...(Array.isArray(data?.files) ? data.files : []), ...changed]
+    .filter((f) => typeof f === 'string')
+    .map((f) => f.replace(/^\.\//, ''));
+  for (const [field, prefixes] of Object.entries(schema['x-when-files'] || {})) {
+    const hit = files.find((f) => prefixes.some((p) => f.startsWith(p)));
+    if (hit && !data?.[field]) {
+      errors.push(`$.${field}: obrigatório porque a entrega muda ${hit} (${prefixes.join(', ')})`);
     }
   }
   if (schema['x-trace'] && Array.isArray(data?.acceptance)) {
@@ -109,7 +129,14 @@ export function checkDelivery(data, { acceptance } = {}) {
 // saveDelivery grava como o fsd-entrega ($FSD_STATE/entregas/<kind>/<card>-<hora>.json, 0600, atômico).
 import { writeFileSync as _w, mkdirSync as _m, renameSync as _r, readFileSync as _rd } from 'node:fs';
 export const sessionRunner = () => process.env.FSD_RUNNER === 'session';
-export function requireDelivery({ kind, file, acceptance, expect = {}, fill = {} }) {
+/**
+ * Lê e confere a entrega que um comando do time recebeu em `--entrega`, e compara com o que o comando sabe.
+ * @param {{ kind: string, file?: string, acceptance?: number, changed?: string[], expect?: Record<string, any>,
+ *   fill?: Record<string, any> }} opts `kind`: contrato exigido; `file`: o JSON; `acceptance` e `changed`: como em
+ *   `checkDelivery`; `expect`: campos que têm de bater (`head` aceita prefixo); `fill`: o que o comando preenche depois.
+ * @returns {{ ok: boolean, errors: string[], data?: any }} `ok` sem erros; `data` é a entrega lida (com `fill`).
+ */
+export function requireDelivery({ kind, file, acceptance, changed, expect = {}, fill = {} }) {
   if (!file) {
     return {
       ok: false,
@@ -133,7 +160,7 @@ export function requireDelivery({ kind, file, acceptance, expect = {}, fill = {}
   if (data.kind !== kind) {
     errors.push(`$.kind: este comando entrega ${kind} (veio ${JSON.stringify(data.kind)})`);
   } else {
-    errors.push(...checkDelivery(data, { acceptance }).errors);
+    errors.push(...checkDelivery(data, { acceptance, changed }).errors);
   }
   for (const [k, v] of Object.entries(expect)) {
     if (v == null) {

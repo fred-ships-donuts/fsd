@@ -108,6 +108,10 @@
     "minLength": 1
    }
   },
+  "wizard": {
+   "type": "string",
+   "minLength": 10
+  },
   "dod": {
    "type": "object",
    "additionalProperties": false,
@@ -144,5 +148,11 @@
   "sem-segredos",
   "verificado-apos-editar"
  ],
- "x-trace": true
+ "x-trace": true,
+ "x-when-files": {
+  "wizard": [
+   "src/cli/wizard/",
+   "src/cli/ui/"
+  ]
+ }
 }

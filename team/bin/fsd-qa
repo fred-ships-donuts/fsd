@@ -194,6 +194,13 @@ if (cmd === 'prep') {
     `PR #${n} | issue #${i} | ${sha.slice(0, 7)} | build ok | ${ac.items.length} itens${bd ? ' | ' + bd : ''}`,
   );
   console.log(ac.items.map((x, k) => `${k + 1}. ${x.slice(0, 200)}`).join('\n'));
+  // O que o Stuart disse que mudou no assistente (seção "## Wizard" do PR, escrita pelo fsd-pr a partir da entrega).
+  const wz = String(p.body || '')
+    .match(/\n## Wizard\n([\s\S]*?)(?=\n## |$)/)?.[1]
+    .trim();
+  if (wz) {
+    console.log(`assistente (do PR):\n${wz.slice(0, 1500)}`);
+  }
 } else if (cmd === 'run') {
   const s = need();
   const isX = a[0] === X;

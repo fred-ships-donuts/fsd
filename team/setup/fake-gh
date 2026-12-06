@@ -173,6 +173,9 @@ if (g === 'pr') {
     for (const r of opts('--add-reviewer')) {
       (p.reviewRequests ||= []).push({ login: r });
     }
+    if (opt('--body') != null || opt('--body-file') != null) {
+      p.body = bodyArg();
+    }
     out(url('pull', p.number));
   }
   if (c === 'diff') {

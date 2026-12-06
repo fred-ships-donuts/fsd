@@ -206,6 +206,39 @@ test('open in the session: the delivery is required and checked for a task; a do
   const k = dev({ agent: 'kevin', runner: 'session' });
   assert.equal(k.open(['docs: x', '--docs']).status, 0);
 });
+test('open in the session: a branch that changes the wizard needs entrega.wizard, which goes to the "## Wizard" of the PR', () => {
+  const d = dev({ issueN: 9, runner: 'session' });
+  d.x.put('.fsd/marks.json', { 'fix/9-x': { issue: '9' } });
+  mkdirSync(join(d.dir, 'src', 'cli', 'wizard'), { recursive: true });
+  writeFileSync(join(d.dir, 'src', 'cli', 'wizard', 'steps.ts'), 'x');
+  d.g(d.dir, 'add', '-A');
+  d.g(d.dir, 'commit', '-q', '-m', 'fix: y (#9)');
+  const e = (o = {}) =>
+    d.x.put('e.json', {
+      ...ex,
+      card: 9,
+      head: d.g(d.dir, 'rev-parse', 'HEAD'),
+      branch: 'fix/9-x',
+      acceptance: [1, 2].map((item) => ({ ...ex.acceptance[0], item })),
+      ...o,
+    });
+  const open = (o) => d.open(['fix: x', '--verified', '-', '--entrega', e(o)], { FSD_AGENT: 'stuart' }, 'x');
+  let r = open(); // files não cita o assistente, mas o diff do branch muda
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /\$\.wizard: obrigatório porque a entrega muda src\/cli\/wizard\/steps\.ts/);
+  assert.equal(d.remote('fix/9-x'), '');
+  r = open({ wizard: 'Esc no passo 2 volta ao passo 1.' });
+  assert.equal(r.status, 0, r.stdout);
+  assert.match(
+    d.x.gh().prs[100].body,
+    /## Deviations from the SPEC\nNone\.\n\n## Wizard\nEsc no passo 2 volta ao passo 1\.\n$/,
+  );
+  r = open({ wizard: 'Agora Esc no passo 2 sai do assistente.' }); // PR que já existe: a seção é trocada, não repetida
+  assert.equal(r.status, 0, r.stdout);
+  const b = d.x.gh().prs[100].body;
+  assert.equal(b.match(/## Wizard/g).length, 1);
+  assert.match(b, /^Closes #9\n[\s\S]*## Wizard\nAgora Esc no passo 2 sai do assistente\.\n$/);
+});
 test('open: right after the push, a stale head of GitHub does not send the card back', () => {
   const d = dev({ issueN: 9 });
   d.open(['fix: x', '--docs']);

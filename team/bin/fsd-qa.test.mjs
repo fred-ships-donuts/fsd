@@ -290,3 +290,18 @@ test(
     }
   },
 );
+test('prep shows Bob what Stuart said changed in the wizard (the "## Wizard" of the PR)', { skip }, () => {
+  const body = 'Closes #9\n\n## How I verified it\nnpm test\n\n## Wizard\nEsc no passo 2 volta ao passo 1.\n';
+  const m = qa({ prs: { 20: PR(20, 'stuart', { body }) } });
+  try {
+    is(m.q('prep', '20'), 0, /\n2\. b\nassistente \(do PR\):\nEsc no passo 2 volta ao passo 1\.\n$/);
+  } finally {
+    m.end();
+  }
+  const n = qa();
+  try {
+    assert.doesNotMatch(is(n.q('prep', '20'), 0).stdout, /assistente/);
+  } finally {
+    n.end();
+  }
+});

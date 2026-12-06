@@ -96,6 +96,14 @@ function commitlint() {
   }
   return bin;
 }
+// O que mudou no assistente (entrega.wizard) vai na seção "## Wizard" do PR, que o fsd-qa prep mostra ao Bob.
+// Em PR que já existe, a seção é trocada (uma só, sempre no fim).
+function withWizard(body, text) {
+  const rest = String(body || '')
+    .replace(/\n*## Wizard\n[\s\S]*?(?=\n## |$)/, '')
+    .trimEnd();
+  return `${rest}\n\n## Wizard\n${text.trim()}\n`;
+}
 const a = process.argv.slice(2);
 const opt = (k) => {
   const i = a.indexOf(k);
@@ -262,6 +270,7 @@ if (!a.length) {
       kind: 'entrega-codigo',
       file: ENTREGA,
       acceptance: n,
+      changed: git('diff', '--name-only', 'origin/develop...HEAD').split('\n').filter(Boolean), // o que o branch muda de fato
       expect: { card: issue || null, role: L.ME || null, branch, head: git('rev-parse', 'HEAD') },
       fill: { pr: 1 },
     });
@@ -283,6 +292,9 @@ if (!a.length) {
     if (!docs && verified) {
       L.ghw(['pr', 'comment', String(num), '--body-file', '-'], { input: `Re-verified on ${sha}:\n\n${verified}` });
     }
+    if (delivery?.wizard) {
+      L.ghw(['pr', 'edit', String(num), '--body-file', '-'], { input: withWizard(L.pr(num).body, delivery.wizard) });
+    }
   } else {
     if (!title) {
       L.die('PR novo precisa de título: fsd-pr open "<título>" …', 2);
@@ -290,7 +302,10 @@ if (!a.length) {
     if (!verified) {
       L.die('PR novo precisa de --verified <arquivo|-> (ou --docs)', 2);
     }
-    const body = `${issue ? `Closes #${issue}\n\n` : ''}## What changed\n${log}\n\n## How I verified it\n${verified}\n\n## Deviations from the SPEC\n${opt('--dev') || 'None.'}\n`;
+    let body = `${issue ? `Closes #${issue}\n\n` : ''}## What changed\n${log}\n\n## How I verified it\n${verified}\n\n## Deviations from the SPEC\n${opt('--dev') || 'None.'}\n`;
+    if (delivery?.wizard) {
+      body = withWizard(body, delivery.wizard);
+    }
     const url = L.ghw(['pr', 'create', '--base', 'develop', '--head', branch, '--title', title, '--body-file', '-'], {
       input: body,
     });
