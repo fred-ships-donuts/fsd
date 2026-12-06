@@ -21,15 +21,15 @@ An item that contradicts a decision or the spec: FAIL with the reason and `fsd-d
 
 ## Which skill, when
 
-These skills are not loaded with this one. When the situation comes up, open the matching skill with the Skill tool **before** the next command, even mid-step and even if you think you know it. Opening the wrong one costs little; skipping the right one is how a PR comes back.
+These skills are not loaded with this one. When the situation comes up, open the matching skill with the Skill tool **before** the next command, even mid-step and even if you think you know it. Opening the wrong one costs little; skipping the right one is how a PR comes back. When the first two rows both match, open `designing-test-cases` first: choosing the cases comes before reaching their states (step 2).
 
 | When | Open first |
 |---|---|
-| An item needs a state (installed, outdated, missing, both scopes, a clean environment at the commit, a forced failure or interruption) or you do not know what evidence to keep | `testing-cli` |
-| An item needs a screen: the wizard, keys like Esc or Ctrl+C, waiting for a screen, TTY versus pipe | `driving-terminal-apps` |
 | An item is too vague to run as written, an item has more combinations (inputs, scopes, states, flags) than you can run, or you plan cases beyond the items (boundaries, transitions) | `designing-test-cases` |
-| An item fails (before writing its FAIL text) or you find a bug outside the acceptance (before `fsd-qa bug`) | `reporting-bugs` |
+| An item or a chosen case needs a state (installed, outdated, missing, both scopes, a clean environment at the commit, a forced failure or interruption) or you do not know what evidence to keep | `testing-cli` |
+| An item needs a screen: the wizard, keys like Esc or Ctrl+C, waiting for a screen, TTY versus pipe | `driving-terminal-apps` |
 | A repeat gives a different result, an item passes alone and fails after another, or output order changes between runs | `investigating-flaky-results` |
+| An item fails (before writing its FAIL text) or you find a bug outside the acceptance (before `fsd-qa bug`) | `reporting-bugs` |
 | `finish` published the report: the verdict is out, the PR is not explored yet | `running-exploratory-tests` |
 
 ## Steps
@@ -38,7 +38,10 @@ These skills are not loaded with this one. When the situation comes up, open the
    - `JÁ VERIFICADO` → this commit's report is already out: go to step 6, which checks whether its exploration is still to do. Do not look for another way to verify again. The only exception is `FSD_QA_REDO=<N> fsd-qa prep <N>`, and only when the author writes `FSD_QA_REDO` on the PR (team.md, `FSD_QA_REDO`).
    - `BUILD FALHOU` → `fsd-qa finish --entrega <file.json>` (the `qa` contract with verdict `fail`) and end the turn: exploring means running the PR, and a PR that does not build cannot run (`finish` already closes its terminal).
    - Any other message → do what it says.
-2. For **each** item k: `fsd-qa run <k> "<command of item k>"` → shows the output and `EXIT=n`. To reach the state an item needs (installed, outdated, missing, a forced failure), use the skill `testing-cli`; to drive a screen, `driving-terminal-apps`.
+2. For **each** item k, in this order:
+   - Before its first `run`, decide what to run. If the item is too vague to run as written, or has more combinations (inputs, scopes, states, flags) than you can run, open `designing-test-cases`: choosing the cases comes before reaching their states. A vague item then goes to step 3 as FAIL with the question.
+   - To reach the state the item or each chosen case needs (installed, outdated, missing, both scopes, a forced failure), open `testing-cli`; to drive a screen, `driving-terminal-apps`.
+   - `fsd-qa run <k> "<command of item k>"` → shows the output and `EXIT=n`.
    - Never write `echo $?`, even when the acceptance asks for it: `EXIT=n` already is the `$?` of the command. On an interactive screen it appears in the `fsd-qa key` that closes it. `fsd-qa` refuses a command with `$?`.
    - A command with quotes, `$`, `&&`, `|`, a redirect or several lines: write it to a file with Write (e.g. `/tmp/item<k>.sh`), then `fsd-qa run <k> --file /tmp/item<k>.sh`. No heredoc: `fsd-qa` runs outside the Bash sandbox, so the guard accepts it only alone on the line: never chain it with another command.
    - An item with more than one command: repeat `fsd-qa run <k> …` with the same k.
