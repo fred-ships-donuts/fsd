@@ -57,13 +57,32 @@ ARG MAP_VERSION=0.29.0
 ARG RTK_VERSION=1.1.0
 ARG AIMEM_VERSION=3.4.3
 ARG AGE_VERSION=1.3.2
+# Sistema: a imagem base por digest (o índice multiarquitetura de ubuntu:24.04, amd64 e arm64) e o apt lido do
+# snapshot.ubuntu.com numa data fixa, então todo pacote do apt sai na versão daquela data em qualquer build. O arquivo
+# comum do Ubuntu apaga versões antigas quando sai uma atualização; o snapshot guarda todas. Para atualizar o sistema,
+# troque a data (e o digest, com `docker buildx imagetools inspect ubuntu:24.04`) e reconstrua. O Tailscale vem do
+# repositório dele, fora do snapshot, e fica preso pela versão.
+ARG UBUNTU_IMAGE=ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+ARG UBUNTU_SNAPSHOT=20261201T000000Z
+ARG TAILSCALE_VERSION=1.106.4
+
+# ══ estágio 0: o Ubuntu com o apt preso na data do snapshot ════════════════════════════════════════════
+FROM ${UBUNTU_IMAGE} AS base
+ARG UBUNTU_SNAPSHOT
+ENV DEBIAN_FRONTEND=noninteractive
+# A imagem base não traz certificados, e o snapshot só responde em https. O ca-certificates entra com a
+# verificação TLS desligada só para o snapshot.ubuntu.com: a integridade vem da assinatura GPG dos índices (a chave
+# do Ubuntu já está na imagem) e dos hashes dos pacotes, como no apt por http. Daí em diante o TLS é conferido.
+RUN echo "APT::Snapshot \"$UBUNTU_SNAPSHOT\";" > /etc/apt/apt.conf.d/50fsd-snapshot \
+ && apt-get -o Acquire::https::snapshot.ubuntu.com::Verify-Peer=false update \
+ && apt-get -o Acquire::https::snapshot.ubuntu.com::Verify-Peer=false install -y --no-install-recommends ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
 
 # ══ estágio 1: baixa e instala as ferramentas em /opt/fsd ══════════════════════════════════════════════
-FROM ubuntu:24.04 AS tools
+FROM base AS tools
 ARG TARGETARCH
-ARG NVM_VERSION NODE_VERSION CLAUDE_VERSION MAP_VERSION RTK_VERSION AIMEM_VERSION AGE_VERSION
-ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl xz-utils libatomic1 git \
+ARG NVM_VERSION NODE_VERSION CLAUDE_VERSION MAP_VERSION RTK_VERSION AIMEM_VERSION AGE_VERSION UBUNTU_SNAPSHOT TAILSCALE_VERSION
+RUN apt-get update && apt-get install -y --no-install-recommends curl xz-utils libatomic1 git \
  && rm -rf /var/lib/apt/lists/*
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN set -eux; O=/opt/fsd; ARCH="${TARGETARCH:-$(dpkg --print-architecture)}"; \
@@ -90,13 +109,13 @@ RUN set -eux; export NVM_DIR=/opt/fsd/nvm; mkdir -p $NVM_DIR; \
 RUN set -eux; export HOME=/tmp/h; mkdir -p $HOME; \
     curl -fsSL https://claude.ai/install.sh | bash -s "$CLAUDE_VERSION"; \
     mv $HOME/.local/share/claude /opt/fsd/claude; rm -rf $HOME; \
-    echo "node=$NODE_VERSION claude=$CLAUDE_VERSION map=$MAP_VERSION rtk=$RTK_VERSION ai-memory=$AIMEM_VERSION age=$AGE_VERSION" > /opt/fsd/VERSIONS; \
+    echo "node=$NODE_VERSION claude=$CLAUDE_VERSION map=$MAP_VERSION rtk=$RTK_VERSION ai-memory=$AIMEM_VERSION age=$AGE_VERSION apt=$UBUNTU_SNAPSHOT tailscale=$TAILSCALE_VERSION" > /opt/fsd/VERSIONS; \
     echo "$NODE_VERSION" > /opt/fsd/NODE_VERSION; echo "$CLAUDE_VERSION" > /opt/fsd/CLAUDE_VERSION
 
 # ══ estágio 2: a imagem final ══════════════════════════════════════════════════════════════════════════
-FROM ubuntu:24.04
-ARG NODE_VERSION
-ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+FROM base
+ARG NODE_VERSION TAILSCALE_VERSION
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 \
     TERM=xterm-256color COLORTERM=truecolor \
     PATH=/home/fsd/.nvm/versions/node/v${NODE_VERSION}/bin:/home/fsd/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     FSD_REPO=/media/fsd/Projects/projetos/fred-ships-donuts \
@@ -104,13 +123,14 @@ ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8 \
 # Valores da SUA instalação (IP da matriz, ID do Syncthing, usuário na matriz, URL do cofre privado) NÃO
 # ficam na imagem: vêm do team.env, passado no `docker run --env-file team.env`. Modelo: setup/team.env.example
 
-# Pacotes do sistema (gh 2.45.0, syncthing 1.27.2, tmux 3.4: apt do Ubuntu 24.04, iguais à matriz) + Tailscale.
+# Pacotes do sistema (gh 2.45.0, syncthing 1.27.2, tmux 3.4: apt do Ubuntu 24.04 na data do snapshot, iguais à matriz)
+# + Tailscale na versão do TAILSCALE_VERSION.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl gnupg git gh tmux jq python3 openssh-client syncthing supervisor \
+      curl gnupg git gh tmux jq python3 openssh-client syncthing supervisor \
       netcat-openbsd iptables iproute2 procps less sudo util-linux libatomic1 bubblewrap socat acl \
  && curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg -o /usr/share/keyrings/tailscale-archive-keyring.gpg \
  && curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.tailscale-keyring.list -o /etc/apt/sources.list.d/tailscale.list \
- && apt-get update && apt-get install -y --no-install-recommends tailscale \
+ && apt-get update && apt-get install -y --no-install-recommends "tailscale=$TAILSCALE_VERSION" \
  && apt-get purge -y gnupg && apt-get autoremove -y \
  && rm -rf /var/lib/apt/lists/* /var/cache/apt/* /var/log/apt /var/log/dpkg.log
 
