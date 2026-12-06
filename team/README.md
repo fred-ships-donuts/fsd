@@ -124,7 +124,7 @@ O nome de cada coluna do Status leva o responsável entre parênteses (`Ready fo
 
 O time roda no container, com um usuário Linux por papel (`fsd-kevin`, `fsd-mel`, `fsd-stuart`, `fsd-bob`), o supervisor `fsd-dispatch` (0 token) e o broker de tokens `fsd-broker`. Cada sessão é um `claude --bg` do papel, no sandbox do claude, num cwd do root (`/srv/fsd/cwd/<papel>`), com o clone do papel na home dele (`~/repo`) e o estado em `/var/lib/fsd-state/<papel>`.
 
-1. **`team.env`** (modelo em `setup/team.env.example`): `FSD_NATIVE=1`, `FSD_TEAM_REF=origin/develop` e `FSD_TEAM_SHA=<sha de 40 caracteres>`. Com o `FSD_TEAM_SHA`, o time só sobe se a ref apontar para esse commit.
+1. **`team.env`** (modelo em `setup/team.env.example`): `FSD_NATIVE=1`. A versão do time não fica aqui: é o pin do `fsd-team` (passo 8).
 2. **Cofre** (na home do `fsd`, no volume `fsd-home-team`): um token do ai-memory por papel em `~/.config/fsd-agents/ai-memory-tokens/<papel>`, as chaves dos Apps em `~/.config/fsd-agents/keys/*.pem` e o `~/.config/fsd-agents/claude-oauth-token` (login do Claude dos papéis).
 3. **Criar o container** com as três `--security-opt` do sandbox (sem elas, a sessão falha fechado) e quatro volumes nomeados (sem eles, um `docker rm` perde os logins, os clones e o estado). As homes ficam todas no `fsd-home-team`; cada papel tem o próprio clone na home dele, que só ele lê:
 
@@ -135,11 +135,11 @@ O time roda no container, com um usuário Linux por papel (`fsd-kevin`, `fsd-mel
      -v fsd-srv:/srv/fsd -v fsd-state:/var/lib/fsd-state fsd
    ```
 
-4. **Primeira vez:** `docker exec -it fsd entrar` e `fsd-setup` (clone do fsd e cofre). Depois rode `docker restart fsd`, porque o entrypoint só prepara o time nativo quando o container sobe, a partir do clone que o `fsd-setup` criou.
+4. **Primeira vez:** `docker exec -it fsd entrar` e `fsd-setup` (clone do fsd e cofre). Depois rode `docker restart fsd`, porque o entrypoint só prepara o time nativo quando o container sobe. Sem pin, esse primeiro boot fixa a ponta da `develop` do GitHub.
 5. **Login de cada papel:** sozinho. O `fsd-users` grava o `~/.claude/.credentials.json` de cada papel com o `claude-oauth-token` do cofre (o do `claude setup-token`); um token novo no cofre chega a todos no próximo `docker restart fsd`. A confiança da pasta da sessão também é gravada sozinha.
-6. **Conferir:** `docker logs fsd` mostra a ref e o commit em uso (`fsd: time nativo na ref …`) ou o motivo da falha. Depois rode `docker exec fsd supervisorctl status fsd-broker fsd-dispatch`. Com `FSD_NATIVE=1` e o time não preparado, o `fsd-dispatch` fica em FATAL. O log das rodadas fica em `docker exec fsd tail -f /var/log/fsd/dispatch.log`.
+6. **Conferir:** `docker logs fsd` mostra o commit em uso (`fsd: time nativo em …`) ou o motivo da falha, e `docker exec fsd fsd-team status` mostra o pin e o que está rodando. Depois rode `docker exec fsd supervisorctl status fsd-broker fsd-dispatch`. Com `FSD_NATIVE=1` e o time não preparado, o `fsd-dispatch` fica em FATAL. O log das rodadas fica em `docker exec fsd tail -f /var/log/fsd/dispatch.log`.
 7. **Pausar:** `docker exec fsd touch /var/lib/fsd-state/PAUSE` (nenhum turno novo; quem trabalha termina). Para voltar, `docker exec fsd rm /var/lib/fsd-state/PAUSE`. Um rate limit numa sessão também liga esse PAUSE, e ele cai quando a janela de uso reseta.
-8. **Atualizar o time:** troque o `FSD_TEAM_SHA` no `team.env` e recrie o container com os mesmos volumes (`docker rm -f fsd` e o `docker run` acima). Os dados ficam nos volumes.
+8. **Atualizar o time:** `docker exec fsd fsd-team pin` e depois `docker restart fsd`. O pin busca a `develop` do GitHub e fixa a ponta dela; se for o commit que já está fixado, nada muda. `fsd-team pin --host` fixa o HEAD do seu clone (`$FSD_REPO`), para rodar o que ainda não foi para a `develop` (só o que tem commit). Só o root muda o pin (validação R19): o time roda de uma cópia do root (`/srv/fsd/team.git`, com `transfer.fsckObjects`), e mexer no clone do host não troca o código dele. O pin fica em `/srv/fsd/team-pin.json` (`sha`, `source`, `at`), no volume `fsd-srv`; o que está rodando, em `/srv/fsd/TEAM_SHA`. Uma mudança no Dockerfile pede rebuild da imagem e recriar o container (`docker rm -f fsd` e o `docker run` acima); os dados ficam nos volumes.
 
 ## Segredos
 

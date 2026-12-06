@@ -38,7 +38,7 @@ description: Explains how the agent team's tooling under team/ is built and chan
 
 ## Rollout
 
-The agents run a fixed copy of `team/`, owned by root (`/srv/fsd/team-<sha>`, from `FSD_TEAM_SHA` in `team.env`). A merged change reaches them only when the author moves `FSD_TEAM_SHA` and recreates the container (`team/README.md`, "Atualizar o time"); hooks and settings apply to the sessions opened after that. Say in the PR what changes for a running agent.
+The agents run a fixed copy of `team/`, owned by root (`/srv/fsd/team-<sha>`, the commit pinned by `fsd-team pin`). A merged change reaches them only when the author runs `fsd-team pin` and restarts the container (`team/README.md`, "Atualizar o time"); hooks and settings apply to the sessions opened after that. Say in the PR what changes for a running agent.
 
 <!-- skill-files -->
 ## Files of this skill

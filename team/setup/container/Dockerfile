@@ -167,29 +167,84 @@ chown 1000:1000 "$H/.local/share/tailscale"
 if [ -c /dev/net/tun ] && [ "${TS_USERSPACE:-0}" != 1 ]; then echo tun > /run/fsd-net-mode
 else echo userspace > /run/fsd-net-mode; echo "fsd: sem /dev/net/tun, Tailscale em userspace (SOCKS5 127.0.0.1:1055)"; fi
 
-# 2b. Time nativo (preparação da E6), só com FSD_NATIVE=1: o root extrai o fsd-native-setup da ref fixada (FSD_TEAM_REF, padrão
-#     origin/develop) do clone e o roda; nunca executa o checkout do humano. Ele cria os usuários, a cópia do team/ do root, o
-#     repositório dos papéis, os perfis, os tokens do ai-memory e as chaves do broker (do cofre). Falhou: o time não sobe (fsd-dispatch em FATAL).
+# 2b. Time nativo (E6), só com FSD_NATIVE=1: o root roda o time no commit do pin (/srv/fsd/team-pin.json, do fsd-team pin), lido
+#     da câmara dele (/srv/fsd/team.git); nunca executa o checkout do humano. Sem pin (primeiro boot), fixa a develop do GitHub. O
+#     fsd-native-setup daquele commit cria os usuários, a cópia do team/ do root, o repositório dos papéis, os perfis, os tokens do
+#     ai-memory e as chaves do broker (do cofre). Falhou: o time não sobe (fsd-dispatch em FATAL).
 rm -f /run/fsd-native
-if [ "${FSD_NATIVE:-0}" = 1 ] && [ -d "$FSD_REPO/.git" ]; then
-  ref="${FSD_TEAM_REF:-origin/develop}"; AG="$H/.config/fsd-agents"
-  # E6 real: o clone --no-local do root confere o dono do $FSD_REPO/.git (do uid 1000), não só o da pasta; os dois entram.
-  for d in "$FSD_REPO" "$FSD_REPO/.git"; do git config --system --get-all safe.directory 2>/dev/null | grep -qxF "$d" || git config --system --add safe.directory "$d"; done
-  # Validação R19: o root copia o clone do humano para um bare dele (--no-local: o index-pack confere cada objeto) e lê o time de lá;
-  # com FSD_TEAM_SHA no team.env, só aquele commit sobe. A url dos papéis é a do GitHub, conferida.
-  B=/srv/fsd/team.git; mkdir -p /srv/fsd; rm -rf "$B.new"
-  url=$(git -C "$FSD_REPO" remote get-url origin 2>/dev/null); url=${url/#git@github.com:/https://github.com/}
-  if [[ $url =~ ^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] && git clone -q --bare --no-local "$FSD_REPO" "$B.new" \
-     && git -C "$B.new" fetch -q --no-tags "$FSD_REPO" '+refs/remotes/origin/*:refs/remotes/origin/*' && rm -rf "$B" && mv "$B.new" "$B" \
-     && git -C "$B" show "$ref:team/setup/container/fsd-native-setup" > /run/fsd-native-setup 2>/dev/null \
-     && FSD_TEAM_SRC="$B" FSD_TEAM_REF="$ref" FSD_REPO_URL="$url" FSD_AIM_TOKENS_SRC="$AG/ai-memory-tokens" FSD_CLAUDE_TOKEN_SRC="$AG/claude-oauth-token" FSD_BROKER_KEYS_SRC="$AG/keys" FSD_LOCAL_SRC="$AG/agents.local.json" bash /run/fsd-native-setup; then
-    touch /run/fsd-native; echo "fsd: time nativo na ref $ref = $(git -C "$B" log -1 --format='%h de %ci' "$ref")"
-  else echo "fsd: FSD_NATIVE=1, mas o time nativo não foi preparado (veja acima: url do origin, clone, ref, FSD_TEAM_SHA)"; fi
+if [ "${FSD_NATIVE:-0}" = 1 ]; then
+  AG="$H/.config/fsd-agents"; B=/srv/fsd/team.git; P=/srv/fsd/team-pin.json
+  [ -s "$P" ] || fsd-team pin >/dev/null || true   # os erros saem no stderr; a linha "fsd: time nativo em …" vem abaixo
+  sha=$(jq -r '.sha // empty' "$P" 2>/dev/null || true)
+  if [[ $sha =~ ^[0-9a-f]{40}$ ]] && git -C "$B" cat-file -e "$sha^{commit}" 2>/dev/null \
+     && git -C "$B" show "$sha:team/setup/container/fsd-native-setup" > /run/fsd-native-setup 2>/dev/null \
+     && FSD_TEAM_SRC="$B" FSD_TEAM_REF="$sha" FSD_AIM_TOKENS_SRC="$AG/ai-memory-tokens" FSD_CLAUDE_TOKEN_SRC="$AG/claude-oauth-token" FSD_BROKER_KEYS_SRC="$AG/keys" FSD_LOCAL_SRC="$AG/agents.local.json" bash /run/fsd-native-setup; then
+    touch /run/fsd-native; echo "fsd: time nativo em $(git -C "$B" log -1 --format='%h de %ci' "$sha") ($(jq -r .source "$P"))"
+  else echo "fsd: FSD_NATIVE=1, mas o time nativo não foi preparado (veja acima; fsd-team status mostra o pin)"; fi
 fi
 
 # 3. Comando dado ao container (ex.: docker run ... fsd bash)? Roda em vez do supervisord.
 [ $# -gt 0 ] && exec "$@"
 exec /usr/bin/supervisord -n -c /etc/supervisor/supervisord.conf
+EOF
+
+# ── fsd-team: a versão do time nativo (o commit que o root roda) ────────────────────────────────────────
+COPY <<'EOF' /usr/local/bin/fsd-team
+#!/usr/bin/env bash
+# fsd-team pin [--host] | status — a versão do time nativo: o commit do team/ que o root roda. Só o root muda (validação R19):
+#   docker exec fsd fsd-team pin
+#   pin          busca a develop do GitHub (FSD_REPO_URL) para a câmara do root e fixa a ponta dela.
+#   pin --host   fixa o HEAD do clone do humano ($FSD_REPO), para rodar o que ainda não está na develop (só o que tem commit).
+#                O mesmo commit do pin atual: nada muda. Outro: grava o pin e pede o restart; vale no próximo `docker restart fsd`.
+#   status       o pin e o commit que está rodando.
+# Câmara: /srv/fsd/team.git, bare do root (transfer.fsckObjects confere cada objeto que entra). Pin: /srv/fsd/team-pin.json
+# ({"sha", "source": "develop"|"host", "at"}). Rodando: /srv/fsd/TEAM_SHA, que só o fsd-native-setup grava, no boot.
+# Saída: 0 ok · 1 falha (rede, clone, ref) · 2 uso.
+set -euo pipefail
+B=${FSD_TEAM_GIT:-/srv/fsd/team.git}; P=${FSD_TEAM_PIN:-/srv/fsd/team-pin.json}; RUNNING=${FSD_TEAM_RUNNING:-/srv/fsd/TEAM_SHA}
+die() { echo "fsd-team: $1" >&2; exit "${2:-1}"; }
+usage() { sed -n '2,8s/^# \{0,1\}//p' "$0"; }
+cmd=${1:-}; shift || true
+case "$cmd" in
+  pin|status) ;;
+  -h|--help|help) usage; exit 0 ;;
+  *) usage >&2; exit 2 ;;
+esac
+host=0
+for a in "$@"; do case "$a" in --host) host=1 ;; *) die "opção desconhecida: $a" 2 ;; esac; done
+[ "$(id -u)" = 0 ] || die "rode como root (docker exec fsd fsd-team $cmd)" 2
+pinned=$(jq -r '.sha // empty' "$P" 2>/dev/null || true)
+short() { [ -n "$1" ] && git -C "$B" log -1 --format='%h de %ci' "$1" 2>/dev/null || echo "${1:0:7}"; }
+
+if [ "$cmd" = status ]; then
+  [ -n "$pinned" ] && echo "pin:     $(short "$pinned") ($(jq -r .source "$P"), fixado em $(jq -r .at "$P"))" || echo "pin:     nenhum (o próximo boot fixa a develop)"
+  run=$(cat "$RUNNING" 2>/dev/null || true)
+  [ -n "$run" ] && echo "rodando: $(short "$run")" || echo "rodando: nada"
+  [ -n "$pinned" ] && [ -n "$run" ] && [ "$pinned" != "$run" ] && echo "o pin ainda não está em vigor: docker restart fsd"
+  exit 0
+fi
+
+if [ ! -d "$B" ]; then install -d -o root -g root -m 0755 "$(dirname "$B")"; git init -q --bare "$B"; fi
+git -C "$B" config transfer.fsckObjects true
+if [ "$host" = 1 ]; then
+  src=host; repo=${FSD_REPO:?defina FSD_REPO (o clone do humano)}
+  for d in "$repo" "$repo/.git"; do git config --system --get-all safe.directory 2>/dev/null | grep -qxF "$d" || git config --system --add safe.directory "$d"; done
+  git -C "$B" fetch -q --no-tags "$repo" "+HEAD:refs/fsd/host" || die "não consegui ler o HEAD de $repo"
+  ref=refs/fsd/host
+else
+  src=develop; url=${FSD_REPO_URL:?defina FSD_REPO_URL (o repositório do fsd)}
+  git -C "$B" fetch -q --no-tags "$url" "+refs/heads/develop:refs/fsd/develop" || die "não consegui buscar a develop de $url"
+  ref=refs/fsd/develop
+fi
+sha=$(git -C "$B" rev-parse --verify --quiet "$ref^{commit}") || die "$ref não aponta para um commit"
+git -C "$B" cat-file -e "$sha:team/setup/container/fsd-native-setup" 2>/dev/null || die "$(short "$sha") não tem o team/ do time nativo"
+if [ "$sha" = "$pinned" ]; then echo "fsd-team: o time já está fixado em $(short "$sha") ($src); nada muda"; exit 0; fi
+git -C "$B" update-ref refs/fsd/pinned "$sha"   # o commit fixado não sai num gc
+tmp=$(mktemp "$P.XXXXXX")
+jq -n --arg sha "$sha" --arg source "$src" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{sha: $sha, source: $source, at: $at}' > "$tmp"
+chmod 0644 "$tmp"; mv -f "$tmp" "$P"
+echo "fsd-team: time fixado em $(short "$sha") ($src)${pinned:+, antes em ${pinned:0:7}}"
+[ "$(cat "$RUNNING" 2>/dev/null || true)" = "$sha" ] && echo "esse commit já está rodando" || echo "vale no próximo restart: docker restart fsd"
 EOF
 
 # ── fsd-svc: os 3 serviços, chamados pelo supervisord ──────────────────────────────────────────────────
@@ -469,8 +524,8 @@ redirect_stderr=true
 EOF
 
 # Arquivo editado no Windows (CRLF) quebra os scripts: tira o \r e garante a permissão de execução.
-RUN cd /usr/local/bin && sed -i 's/\r$//' fsd-entrypoint fsd-svc fsd-links entrar fsd-setup /etc/supervisor/conf.d/fsd.conf \
- && chmod 755 fsd-entrypoint fsd-svc fsd-links entrar fsd-setup \
+RUN cd /usr/local/bin && sed -i 's/\r$//' fsd-entrypoint fsd-svc fsd-links entrar fsd-setup fsd-team /etc/supervisor/conf.d/fsd.conf \
+ && chmod 755 fsd-entrypoint fsd-svc fsd-links entrar fsd-setup fsd-team \
  && su fsd -c /usr/local/bin/fsd-links
 
 # VS Code (extensão Dev Containers → "Attach to Running Container"): entra como o usuário, e não como root
