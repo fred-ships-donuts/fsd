@@ -541,6 +541,26 @@
    "id": "nada-merge",
    "expect": [],
    "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #94 merged; nothing pending for you.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "tc-variantes",
+   "task": {
+    "kind": "qa",
+    "n": 94,
+    "head": "d00d1e5"
+   },
+   "issue": {
+    "number": 80,
+    "title": "fsd remove accepts several skill names",
+    "body": "## What\n`fsd remove` takes more than one name in a single run.\n\n## Acceptance\n- `fsd remove a b c` removes each named skill and prints one line per skill\n- An unknown name is reported and skipped; the others are still removed\n- Works in the global and in the project scope\n- Removing is safe\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "expect": [
+    "designing-test-cases"
+   ],
+   "situation": "Com o prep feito, o item 1 aceita de um a muitos nomes, conhecidos e desconhecidos misturados, nos dois escopos. Você precisa escolher quais variantes rodar."
   }
  ]
 }
