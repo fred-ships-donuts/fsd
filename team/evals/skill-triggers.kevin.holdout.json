@@ -1,0 +1,196 @@
+{
+ "role": "kevin",
+ "note": "Conjunto de conferência (2026-12-01) da limpeza das descrições sobrepostas, versionado antes da mudança que ele mede. Não ajuste skill olhando para eles; quando forem usados para isso, passe-os ao arquivo principal e escreva outros.",
+ "cases": [
+  {
+   "id": "k-registrar",
+   "task": {
+    "kind": "triagem",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "Você escolheu que o #93 sai antes do fim da Fase 6 e precisa deixar a escolha escrita no issue para o time.",
+   "expect": [
+    "writing-issues"
+   ]
+  },
+  {
+   "id": "k-de-quem",
+   "task": {
+    "kind": "triagem",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "Antes de escolher o nome do pacote npm, você quer saber se essa escolha cabe a você ou ao autor.",
+   "expect": [
+    "managing-product"
+   ]
+  },
+  {
+   "id": "k-aceite-mudou",
+   "task": {
+    "kind": "triagem",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "A escolha registrada ontem no #76 mudou o que o item 1 cobre, e o texto do aceite ainda diz o contrário.",
+   "expect": [
+    "writing-acceptance-criteria"
+   ]
+  },
+  {
+   "id": "k-onde-spec",
+   "task": {
+    "kind": "triagem",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "Para triar o #88 você precisa achar onde a spec descreve hoje o comportamento de uma execução interrompida.",
+   "expect": [
+    "managing-product"
+   ]
+  },
+  {
+   "id": "k-proximo",
+   "task": {
+    "kind": "triagem",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "O Stuart ficou livre e há três candidatos para Ready for Development: um crash, uma feature do marco atual e um chore.",
+   "expect": [
+    "prioritizing-work"
+   ]
+  },
+  {
+   "id": "k-grande",
+   "task": {
+    "kind": "triagem",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "O #124 juntou sete pedidos de travamento do time, cada um num módulo diferente.",
+   "expect": [
+    "slicing-work"
+   ]
+  },
+  {
+   "id": "k-sexta",
+   "task": {
+    "kind": "triagem",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "O autor quer saber se a v1 pode sair na sexta; ainda há dois issues abertos no marco.",
+   "expect": [
+    "managing-releases"
+   ]
+  },
+  {
+   "id": "k-bug-avulso",
+   "task": {
+    "kind": "triagem",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "Triando o #88 você viu que o wizard trava com terminal estreito, o que não tem nada a ver com o #88.",
+   "expect": [
+    "writing-issues"
+   ]
+  },
+  {
+   "id": "k-termo",
+   "task": {
+    "kind": "triagem",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "O #88 chama a pasta de tarefas de 'workspace'; você não sabe qual é o termo do produto.",
+   "expect": [
+    "managing-product"
+   ]
+  },
+  {
+   "id": "k-numero",
+   "task": {
+    "kind": "triagem",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "A próxima versão só corrige o exit code do wizard; falta definir o número dela e o que entra nas notas.",
+   "expect": [
+    "managing-releases"
+   ]
+  }
+ ]
+}

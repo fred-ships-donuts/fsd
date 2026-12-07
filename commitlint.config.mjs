@@ -5,13 +5,15 @@ const issue = /^\d+$/.test(process.env.FSD_ISSUE ?? '') ? process.env.FSD_ISSUE 
 
 export default {
   extends: ['@commitlint/config-conventional'],
-  plugins: [{
-    rules: {
-      'fsd-task-ref': ({ header }, when, n) => [
-        (header ?? '').endsWith(` (#${n})`),
-        `com tarefa, o cabeçalho termina com " (#${n})"`,
-      ],
+  plugins: [
+    {
+      rules: {
+        'fsd-task-ref': ({ header }, when, n) => [
+          (header ?? '').endsWith(` (#${n})`),
+          `com tarefa, o cabeçalho termina com " (#${n})"`,
+        ],
+      },
     },
-  }],
+  ],
   rules: issue ? { 'fsd-task-ref': [2, 'always', issue] } : {},
 };

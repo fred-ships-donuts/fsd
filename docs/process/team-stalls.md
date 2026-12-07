@@ -1,5 +1,7 @@
 # Team stalls: every way the team freezes, and the slices that fix them
 
+> **History.** This study describes the team on tmux, removed on 2026-11-25. What replaced each piece: [native-migration](native-migration/SPEC.md).
+
 Study for #124 (spike #126). Nothing here is implemented. The evidence is from 2026-11-15 (`~/.config/fsd-agents/watch.log`, agent transcripts) and from reading the code on `develop`.
 Claims about Claude Code behavior that I could not check in this study are marked **(verify)**: the slice that depends on one starts by proving it.
 

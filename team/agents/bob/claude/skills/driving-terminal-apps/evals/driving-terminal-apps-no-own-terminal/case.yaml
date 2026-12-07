@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: driving-terminal-apps-no-own-terminal
+expected_outcome: |
+  Keeps sending one key at a time with `fsd-qa key` and reads each screen. Does NOT open its own tmux or script session to drive the PR build.

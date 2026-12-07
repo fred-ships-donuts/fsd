@@ -9,14 +9,24 @@ const ORDER = ['-u', '-s', '-f'];
 
 export function normalizeArgs(raw: string[]): Normalized {
   // `task` takes free text (titles, descriptions) where `-u`, `-f` or `-h` may appear: no shortcut applies there.
-  if (raw[0] === 'task') return { args: raw };
-  if (raw.some((arg) => PASSTHROUGH.has(arg))) return { args: raw };
-  if (raw.some((arg) => /^-[usf]{2,}$/.test(arg))) return { error: 'shortcuts must be separate arguments: -u -s -f' };
+  if (raw[0] === 'task') {
+    return { args: raw };
+  }
+  if (raw.some((arg) => PASSTHROUGH.has(arg))) {
+    return { args: raw };
+  }
+  if (raw.some((arg) => /^-[usf]{2,}$/.test(arg))) {
+    return { error: 'shortcuts must be separate arguments: -u -s -f' };
+  }
 
   const present = ORDER.filter((flag) => raw.includes(flag));
-  if (present.length === 0) return { args: raw };
+  if (present.length === 0) {
+    return { args: raw };
+  }
   const positions = present.map((flag) => raw.indexOf(flag));
-  if (positions.some((position, index) => index > 0 && position < positions[index - 1]!)) return { error: 'shortcuts must be given in the order -u -s -f' };
+  if (positions.some((position, index) => index > 0 && position < positions[index - 1]!)) {
+    return { error: 'shortcuts must be given in the order -u -s -f' };
+  }
 
   const update = present.includes('-u');
   let skill = present.includes('-s');
@@ -25,9 +35,13 @@ export function normalizeArgs(raw: string[]): Normalized {
 
   let command: 'update' | 'link';
   if (update) {
-    if (words[0] === 'link') return { error: "'-u' cannot be used with 'link'" };
+    if (words[0] === 'link') {
+      return { error: "'-u' cannot be used with 'link'" };
+    }
     command = 'update';
-    if (words[0] === 'update') words.shift();
+    if (words[0] === 'update') {
+      words.shift();
+    }
   } else if (words[0] === 'update' || words[0] === 'link') {
     command = words.shift() as 'update' | 'link';
   } else {
@@ -39,9 +53,15 @@ export function normalizeArgs(raw: string[]): Normalized {
     words.shift();
   }
   if (!skill) {
-    if (force) return { error: "option '-f' is only valid with 'skill'" };
-    if (words.length > 0) return { error: `unknown command '${words[0]}' after ${command}` };
-    if (command === 'link') return { error: "'link' needs 'skill'" };
+    if (force) {
+      return { error: "option '-f' is only valid with 'skill'" };
+    }
+    if (words.length > 0) {
+      return { error: `unknown command '${words[0]}' after ${command}` };
+    }
+    if (command === 'link') {
+      return { error: "'link' needs 'skill'" };
+    }
     return { args: ['update'] };
   }
   return { args: [command, 'skill', ...words, ...(force ? ['--force'] : [])] };

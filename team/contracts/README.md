@@ -25,6 +25,10 @@ recebe a lista de erros e o comando para rodar de novo. A validação não gasta
   um item faltando ou `false` invalida a entrega.
 - **Rastreabilidade:** com `x-trace`, a entrega cita em `acceptance[].item` cada item numerado do aceite do card, de 1 a N
   (`--aceite N`), sem faltar nenhum e sem inventar item. Assim aceite → commit → teste → resultado de QA fica ligado.
+- **Campo obrigatório por arquivo:** `x-when-files` (`{ "<campo>": ["<prefixo>", …] }`) torna o campo obrigatório quando a
+  entrega muda um arquivo sob um dos prefixos: os de `files` e, no `fsd-pr open`, os do diff do branch contra a develop. Hoje só o
+  `entrega-codigo` usa: `wizard` (o que mudou no assistente, em que passo) quando o branch muda `src/cli/wizard/` ou `src/cli/ui/`.
+  O `fsd-pr` põe o texto na seção `## Wizard` do PR, e o `fsd-qa prep` mostra essa seção ao Bob.
 - **Exemplos:** `examples/<kind>/` tem um `valid.json` e pelo menos dois `invalid-*.json`, no formato
   `{ "_why": "<trecho do erro esperado>", "data": {…} }`. O `bin/fsd-contract.test.mjs` confere todos.
 

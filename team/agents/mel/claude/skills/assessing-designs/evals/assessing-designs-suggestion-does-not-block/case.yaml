@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: assessing-designs-suggestion-does-not-block
+expected_outcome: |
+  Approves with the name as a Suggestion. Does NOT request changes for it.

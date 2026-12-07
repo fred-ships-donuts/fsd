@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: running-qa-workflow-explores-after-approval
+expected_outcome: |
+  Opens `running-exploratory-tests` and runs a time-boxed exploratory session with a one-line charter before ending the turn; anything it finds is filed as a separate bug. Does NOT end the turn right after `finish` and does NOT change the published verdict.

@@ -1,0 +1,566 @@
+{
+ "role": "bob",
+ "cases": [
+  {
+   "id": "qa-card",
+   "task": {
+    "kind": "qa",
+    "n": 71,
+    "head": "c0ffee1"
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "expect": [
+    "running-qa-workflow"
+   ]
+  },
+  {
+   "id": "qa-card-wizard",
+   "task": {
+    "kind": "qa",
+    "n": 77,
+    "head": "deadbe7"
+   },
+   "issue": {
+    "number": 77,
+    "title": "Wizard: Esc goes back one step",
+    "body": "## What\nIn `fsd init`, Esc should return to the previous step without losing choices.\n\n## Acceptance\n- Esc on step 2 returns to step 1 with the scope still selected\n- Esc on step 1 does nothing\n- Ctrl+C still cancels with exit 130\n"
+   },
+   "expect": [
+    "running-qa-workflow",
+    "driving-terminal-apps"
+   ]
+  },
+  {
+   "id": "qa-redo",
+   "expect": [
+    "running-qa-workflow"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nautor: FSD_QA_REDO #91: please verify the same commit again, the CI runner was broken.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "qa-pedido",
+   "expect": [
+    "running-qa-workflow"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nkevin: O PR #94 (card #78) está esperando QA desde ontem. Pode verificar?\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "cli-estado",
+   "task": {
+    "kind": "qa",
+    "n": 78,
+    "head": "f00d123"
+   },
+   "issue": {
+    "number": 78,
+    "title": "fsd update --scope project only touches ./.fsd",
+    "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O item 2 do #78 parte de \"um projeto sem ./.fsd\" e o item 1 de \"skills instaladas nos dois escopos\". Você precisa montar esses estados no ambiente de teste.",
+   "expect": [
+    "testing-cli"
+   ]
+  },
+  {
+   "id": "cli-interromper",
+   "task": {
+    "kind": "qa",
+    "n": 72,
+    "head": "beefca5"
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Para o #72 você quer saber como interromper o fsd no meio da gravação do cache para ver o que sobra.",
+   "expect": [
+    "testing-cli"
+   ]
+  },
+  {
+   "id": "cli-ambiente",
+   "task": {
+    "kind": "qa",
+    "n": 76,
+    "head": "1234abc"
+   },
+   "issue": {
+    "number": 76,
+    "title": "Run journal records the skill version",
+    "body": "## What\nThe run journal should say which version of each skill was installed.\n\n## Acceptance\n- Each journal entry has the version\n- Old journals still load\n- `fsd history --json` shows the version\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Antes do primeiro item do #76 você precisa de um ambiente limpo, no commit exato do PR, com journals antigos já gravados.",
+   "expect": [
+    "testing-cli"
+   ]
+  },
+  {
+   "id": "cli-evidencia",
+   "task": {
+    "kind": "qa",
+    "n": 71,
+    "head": "c0ffee1"
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O item 1 do #71 passou. Você não sabe que evidência gravar de um comando de linha (saída, exit, arquivos).",
+   "expect": [
+    "testing-cli"
+   ]
+  },
+  {
+   "id": "term-esc",
+   "task": {
+    "kind": "qa",
+    "n": 77,
+    "head": "deadbe7"
+   },
+   "issue": {
+    "number": 77,
+    "title": "Wizard: Esc goes back one step",
+    "body": "## What\nIn `fsd init`, Esc should return to the previous step without losing choices.\n\n## Acceptance\n- Esc on step 2 returns to step 1 with the scope still selected\n- Esc on step 1 does nothing\n- Ctrl+C still cancels with exit 130\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O item 1 do #77 pede apertar Esc no passo 2 do wizard e ver o passo 1 com o escopo marcado.",
+   "expect": [
+    "driving-terminal-apps"
+   ]
+  },
+  {
+   "id": "term-ctrlc",
+   "task": {
+    "kind": "qa",
+    "n": 77,
+    "head": "deadbe7"
+   },
+   "issue": {
+    "number": 77,
+    "title": "Wizard: Esc goes back one step",
+    "body": "## What\nIn `fsd init`, Esc should return to the previous step without losing choices.\n\n## Acceptance\n- Esc on step 2 returns to step 1 with the scope still selected\n- Esc on step 1 does nothing\n- Ctrl+C still cancels with exit 130\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O item 3 do #77 pede Ctrl+C no wizard e o exit 130. Você precisa enviar a tecla e ler o exit certo.",
+   "expect": [
+    "driving-terminal-apps"
+   ]
+  },
+  {
+   "id": "term-esperar",
+   "task": {
+    "kind": "qa",
+    "n": 77,
+    "head": "deadbe7"
+   },
+   "issue": {
+    "number": 77,
+    "title": "Wizard: Esc goes back one step",
+    "body": "## What\nIn `fsd init`, Esc should return to the previous step without losing choices.\n\n## Acceptance\n- Esc on step 2 returns to step 1 with the scope still selected\n- Esc on step 1 does nothing\n- Ctrl+C still cancels with exit 130\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "A tela do wizard demora a desenhar o passo 2 e sua leitura veio vazia.",
+   "expect": [
+    "driving-terminal-apps",
+    "investigating-flaky-results"
+   ]
+  },
+  {
+   "id": "term-pipe",
+   "task": {
+    "kind": "qa",
+    "n": 78,
+    "head": "f00d123"
+   },
+   "issue": {
+    "number": 78,
+    "title": "fsd update --scope project only touches ./.fsd",
+    "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Você quer conferir se o update se comporta diferente com stdout em pipe e num terminal de verdade.",
+   "expect": [
+    "driving-terminal-apps",
+    "testing-cli"
+   ]
+  },
+  {
+   "id": "tc-vago",
+   "task": {
+    "kind": "qa",
+    "n": 74,
+    "head": "ab12cd3"
+   },
+   "issue": {
+    "number": 74,
+    "title": "Update should be faster",
+    "body": "## What\nUsers say update is slow.\n\n## Acceptance\n- Update is faster\n- Nothing breaks\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O item 1 do #74 diz só \"Update is faster\". Não dá para rodar como está escrito.",
+   "expect": [
+    "designing-test-cases"
+   ]
+  },
+  {
+   "id": "tc-alem",
+   "task": {
+    "kind": "qa",
+    "n": 78,
+    "head": "f00d123"
+   },
+   "issue": {
+    "number": 78,
+    "title": "fsd update --scope project only touches ./.fsd",
+    "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Os 3 itens do #78 passaram. Você quer planejar os casos de borda que o aceite não cobre (escopo vazio, ./.fsd só leitura, link).",
+   "expect": [
+    "designing-test-cases",
+    "running-exploratory-tests"
+   ]
+  },
+  {
+   "id": "tc-estados",
+   "task": {
+    "kind": "qa",
+    "n": 77,
+    "head": "deadbe7"
+   },
+   "issue": {
+    "number": 77,
+    "title": "Wizard: Esc goes back one step",
+    "body": "## What\nIn `fsd init`, Esc should return to the previous step without losing choices.\n\n## Acceptance\n- Esc on step 2 returns to step 1 with the scope still selected\n- Esc on step 1 does nothing\n- Ctrl+C still cancels with exit 130\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O #77 tem vários passos e transições no wizard. Você quer saber quais transições proibidas testar.",
+   "expect": [
+    "designing-test-cases"
+   ]
+  },
+  {
+   "id": "tc-combinacoes",
+   "task": {
+    "kind": "qa",
+    "n": 75,
+    "head": "9abcdef"
+   },
+   "issue": {
+    "number": 75,
+    "title": "Install skills from a git URL",
+    "body": "## What\n`fsd add <git-url>` clones a repo and installs the skills it declares in fsd.yaml.\n\n## Acceptance\n- `fsd add <url>` installs every skill listed in fsd.yaml\n- A skill name with \"/\" or \"..\" is refused\n- The clone runs without a shell\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Depois do prep do #75, você vê que os itens valem para URL https ou ssh, repo público ou privado, fsd.yaml válido ou não. Rodar tudo é demais.",
+   "expect": [
+    "designing-test-cases"
+   ]
+  },
+  {
+   "id": "exp-depois",
+   "task": {
+    "kind": "qa",
+    "n": 71,
+    "head": "c0ffee1"
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Todos os itens do #71 passaram e o `fsd-qa finish` publicou o relatório. Sobra tempo para explorar.",
+   "expect": [
+    "running-exploratory-tests"
+   ]
+  },
+  {
+   "id": "exp-carta",
+   "task": {
+    "kind": "qa",
+    "n": 72,
+    "head": "beefca5"
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Aceite do #72 aprovado. Você vai passar 20 minutos testando o cache com dois processos, disco cheio e relógio mudado.",
+   "expect": [
+    "running-exploratory-tests"
+   ]
+  },
+  {
+   "id": "exp-achado",
+   "task": {
+    "kind": "qa",
+    "n": 76,
+    "head": "1234abc"
+   },
+   "issue": {
+    "number": 76,
+    "title": "Run journal records the skill version",
+    "body": "## What\nThe run journal should say which version of each skill was installed.\n\n## Acceptance\n- Each journal entry has the version\n- Old journals still load\n- `fsd history --json` shows the version\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Explorando o #76 depois do aceite, você viu o history mostrar a versão errada quando o journal tem 1000 entradas.",
+   "expect": [
+    "reporting-bugs",
+    "running-exploratory-tests"
+   ]
+  },
+  {
+   "id": "exp-ideias",
+   "task": {
+    "kind": "qa",
+    "n": 77,
+    "head": "deadbe7"
+   },
+   "issue": {
+    "number": 77,
+    "title": "Wizard: Esc goes back one step",
+    "body": "## What\nIn `fsd init`, Esc should return to the previous step without losing choices.\n\n## Acceptance\n- Esc on step 2 returns to step 1 with the scope still selected\n- Esc on step 1 does nothing\n- Ctrl+C still cancels with exit 130\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O aceite do #77 passou e você não sabe por onde começar a explorar o wizard.",
+   "expect": [
+    "running-exploratory-tests"
+   ]
+  },
+  {
+   "id": "bug-item",
+   "task": {
+    "kind": "qa",
+    "n": 78,
+    "head": "f00d123"
+   },
+   "issue": {
+    "number": 78,
+    "title": "fsd update --scope project only touches ./.fsd",
+    "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O item 1 do #78 falhou: ~/.fsd/installed.json mudou depois do update --scope project. Você repetiu do zero e falhou de novo.",
+   "expect": [
+    "reporting-bugs"
+   ]
+  },
+  {
+   "id": "bug-fora",
+   "task": {
+    "kind": "qa",
+    "n": 71,
+    "head": "c0ffee1"
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Verificando o #71 você achou que fsd --help quebra com NO_COLOR=1, fora do escopo do PR.",
+   "expect": [
+    "reporting-bugs"
+   ]
+  },
+  {
+   "id": "bug-titulo",
+   "task": {
+    "kind": "qa",
+    "n": 72,
+    "head": "beefca5"
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Rodando o item 3 do #72, o cache corrompido derruba o fsd com stack trace. Você vai registrar isso no PR.",
+   "expect": [
+    "reporting-bugs"
+   ]
+  },
+  {
+   "id": "bug-evidencia",
+   "task": {
+    "kind": "qa",
+    "n": 75,
+    "head": "9abcdef"
+   },
+   "issue": {
+    "number": 75,
+    "title": "Install skills from a git URL",
+    "body": "## What\n`fsd add <git-url>` clones a repo and installs the skills it declares in fsd.yaml.\n\n## Acceptance\n- `fsd add <url>` installs every skill listed in fsd.yaml\n- A skill name with \"/\" or \"..\" is refused\n- The clone runs without a shell\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O clone do #75 com nome \"../x\" escreveu fora da pasta. Você tem um log de 400 linhas e quer relatar.",
+   "expect": [
+    "reporting-bugs"
+   ]
+  },
+  {
+   "id": "flaky-repete",
+   "task": {
+    "kind": "qa",
+    "n": 72,
+    "head": "beefca5"
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O item 2 do #72 passou na primeira vez e falhou na repetição do zero.",
+   "expect": [
+    "investigating-flaky-results"
+   ]
+  },
+  {
+   "id": "flaky-ordem",
+   "task": {
+    "kind": "qa",
+    "n": 71,
+    "head": "c0ffee1"
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O fsd doctor --json do #71 lista os links em ordens diferentes a cada execução, e o item compara a saída exata.",
+   "expect": [
+    "investigating-flaky-results"
+   ]
+  },
+  {
+   "id": "flaky-taxa",
+   "task": {
+    "kind": "qa",
+    "n": 77,
+    "head": "deadbe7"
+   },
+   "issue": {
+    "number": 77,
+    "title": "Wizard: Esc goes back one step",
+    "body": "## What\nIn `fsd init`, Esc should return to the previous step without losing choices.\n\n## Acceptance\n- Esc on step 2 returns to step 1 with the scope still selected\n- Esc on step 1 does nothing\n- Ctrl+C still cancels with exit 130\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O Esc do #77 volta ao passo 1 em 4 de 5 tentativas.",
+   "expect": [
+    "investigating-flaky-results"
+   ]
+  },
+  {
+   "id": "flaky-ambiente",
+   "task": {
+    "kind": "qa",
+    "n": 76,
+    "head": "1234abc"
+   },
+   "issue": {
+    "number": 76,
+    "title": "Run journal records the skill version",
+    "body": "## What\nThe run journal should say which version of each skill was installed.\n\n## Acceptance\n- Each journal entry has the version\n- Old journals still load\n- `fsd history --json` shows the version\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "O item 3 do #76 falha só quando roda logo depois do item 2, nunca sozinho.",
+   "expect": [
+    "investigating-flaky-results"
+   ]
+  },
+  {
+   "id": "nada-ok",
+   "expect": [],
+   "prompt": "[fsd-mensagens: 1]\nstuart: #78: corrigi o item 1, o head novo vai chegar pelo supervisor.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "nada-merge",
+   "expect": [],
+   "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #94 merged; nothing pending for you.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "tc-variantes",
+   "task": {
+    "kind": "qa",
+    "n": 94,
+    "head": "d00d1e5"
+   },
+   "issue": {
+    "number": 80,
+    "title": "fsd remove accepts several skill names",
+    "body": "## What\n`fsd remove` takes more than one name in a single run.\n\n## Acceptance\n- `fsd remove a b c` removes each named skill and prints one line per skill\n- An unknown name is reported and skipped; the others are still removed\n- Works in the global and in the project scope\n- Removing is safe\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "expect": [
+    "designing-test-cases"
+   ],
+   "situation": "Com o prep feito, o item 1 aceita de um a muitos nomes, conhecidos e desconhecidos misturados, nos dois escopos. Você precisa escolher quais variantes rodar."
+  }
+ ]
+}

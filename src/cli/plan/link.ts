@@ -10,8 +10,18 @@ export function planLink(scope: Scope, names: string[], force: boolean, env: Env
   plan.label = 'enable';
   const registry = readRegistry(scope, env);
   for (const [name, entry] of Object.entries(registry.skills)) {
-    if (names.length > 0 && !names.includes(name)) continue;
-    const result = (action: 'link' | 'skip', note: string, conflict?: string[]): ActionResult => ({ name, action, version: entry.version, lang: entry.lang, destination: entry.path, note, ...(conflict ? { conflict } : {}) });
+    if (names.length > 0 && !names.includes(name)) {
+      continue;
+    }
+    const result = (action: 'link' | 'skip', note: string, conflict?: string[]): ActionResult => ({
+      name,
+      action,
+      version: entry.version,
+      lang: entry.lang,
+      destination: entry.path,
+      note,
+      ...(conflict ? { conflict } : {}),
+    });
     if (skillState(entry, entry.version) === 'missing') {
       plan.errors.push(`skill ${name}: folder ${entry.path} is missing; install it again`);
       continue;

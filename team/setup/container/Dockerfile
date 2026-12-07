@@ -38,8 +38,8 @@
 #     -e FSD_GIT_NAME=… -e FSD_GIT_EMAIL=… (senão vêm da conta do GitHub), -e FSD_MATRIZ=<ip>.
 #
 # ── O que o fsd-setup faz sozinho, e o que só você pode fazer ────────────────────────────────────────
-#   Sozinho: Tailscale; git config; clone do fsd e do fsd-agents; atalhos (fsd-agent, fsd-stats,
-#   fsd-watch, fsd-sync-pair, fsd-map); chave do túnel; pareamento do Syncthing (começa em "receive only");
+#   Sozinho: Tailscale; git config; clone do fsd e do fsd-agents; atalhos (fsd-sync-pair,
+#   fsd-map); chave do túnel; pareamento do Syncthing (começa em "receive only");
 #   registro do MCP do ai-memory; npm ci, build e fsd-map build; conferência.
 #   Você: (1) o login do GitHub (`gh auth login`, que o setup abre); (2) o login do Claude (`/login`);
 #   (3) a senha do secrets.tar.age; (4) aprovar a máquina na Tailscale (um link, ou o TS_AUTHKEY);
@@ -57,13 +57,32 @@ ARG MAP_VERSION=0.29.0
 ARG RTK_VERSION=1.1.0
 ARG AIMEM_VERSION=3.4.3
 ARG AGE_VERSION=1.3.2
+# Sistema: a imagem base por digest (o índice multiarquitetura de ubuntu:24.04, amd64 e arm64) e o apt lido do
+# snapshot.ubuntu.com numa data fixa, então todo pacote do apt sai na versão daquela data em qualquer build. O arquivo
+# comum do Ubuntu apaga versões antigas quando sai uma atualização; o snapshot guarda todas. Para atualizar o sistema,
+# troque a data (e o digest, com `docker buildx imagetools inspect ubuntu:24.04`) e reconstrua. O Tailscale vem do
+# repositório dele, fora do snapshot, e fica preso pela versão.
+ARG UBUNTU_IMAGE=ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+ARG UBUNTU_SNAPSHOT=20261201T000000Z
+ARG TAILSCALE_VERSION=1.106.4
+
+# ══ estágio 0: o Ubuntu com o apt preso na data do snapshot ════════════════════════════════════════════
+FROM ${UBUNTU_IMAGE} AS base
+ARG UBUNTU_SNAPSHOT
+ENV DEBIAN_FRONTEND=noninteractive
+# A imagem base não traz certificados, e o snapshot só responde em https. O ca-certificates entra com a
+# verificação TLS desligada só para o snapshot.ubuntu.com: a integridade vem da assinatura GPG dos índices (a chave
+# do Ubuntu já está na imagem) e dos hashes dos pacotes, como no apt por http. Daí em diante o TLS é conferido.
+RUN echo "APT::Snapshot \"$UBUNTU_SNAPSHOT\";" > /etc/apt/apt.conf.d/50fsd-snapshot \
+ && apt-get -o Acquire::https::snapshot.ubuntu.com::Verify-Peer=false update \
+ && apt-get -o Acquire::https::snapshot.ubuntu.com::Verify-Peer=false install -y --no-install-recommends ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
 
 # ══ estágio 1: baixa e instala as ferramentas em /opt/fsd ══════════════════════════════════════════════
-FROM ubuntu:24.04 AS tools
+FROM base AS tools
 ARG TARGETARCH
-ARG NVM_VERSION NODE_VERSION CLAUDE_VERSION MAP_VERSION RTK_VERSION AIMEM_VERSION AGE_VERSION
-ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl xz-utils libatomic1 git \
+ARG NVM_VERSION NODE_VERSION CLAUDE_VERSION MAP_VERSION RTK_VERSION AIMEM_VERSION AGE_VERSION UBUNTU_SNAPSHOT TAILSCALE_VERSION
+RUN apt-get update && apt-get install -y --no-install-recommends curl xz-utils libatomic1 git \
  && rm -rf /var/lib/apt/lists/*
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN set -eux; O=/opt/fsd; ARCH="${TARGETARCH:-$(dpkg --print-architecture)}"; \
@@ -90,13 +109,13 @@ RUN set -eux; export NVM_DIR=/opt/fsd/nvm; mkdir -p $NVM_DIR; \
 RUN set -eux; export HOME=/tmp/h; mkdir -p $HOME; \
     curl -fsSL https://claude.ai/install.sh | bash -s "$CLAUDE_VERSION"; \
     mv $HOME/.local/share/claude /opt/fsd/claude; rm -rf $HOME; \
-    echo "node=$NODE_VERSION claude=$CLAUDE_VERSION map=$MAP_VERSION rtk=$RTK_VERSION ai-memory=$AIMEM_VERSION age=$AGE_VERSION" > /opt/fsd/VERSIONS; \
+    echo "node=$NODE_VERSION claude=$CLAUDE_VERSION map=$MAP_VERSION rtk=$RTK_VERSION ai-memory=$AIMEM_VERSION age=$AGE_VERSION apt=$UBUNTU_SNAPSHOT tailscale=$TAILSCALE_VERSION" > /opt/fsd/VERSIONS; \
     echo "$NODE_VERSION" > /opt/fsd/NODE_VERSION; echo "$CLAUDE_VERSION" > /opt/fsd/CLAUDE_VERSION
 
 # ══ estágio 2: a imagem final ══════════════════════════════════════════════════════════════════════════
-FROM ubuntu:24.04
-ARG NODE_VERSION
-ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+FROM base
+ARG NODE_VERSION TAILSCALE_VERSION
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 \
     TERM=xterm-256color COLORTERM=truecolor \
     PATH=/home/fsd/.nvm/versions/node/v${NODE_VERSION}/bin:/home/fsd/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     FSD_REPO=/media/fsd/Projects/projetos/fred-ships-donuts \
@@ -104,13 +123,14 @@ ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8 \
 # Valores da SUA instalação (IP da matriz, ID do Syncthing, usuário na matriz, URL do cofre privado) NÃO
 # ficam na imagem: vêm do team.env, passado no `docker run --env-file team.env`. Modelo: setup/team.env.example
 
-# Pacotes do sistema (gh 2.45.0, syncthing 1.27.2, tmux 3.4: apt do Ubuntu 24.04, iguais à matriz) + Tailscale.
+# Pacotes do sistema (gh 2.45.0, syncthing 1.27.2, tmux 3.4: apt do Ubuntu 24.04 na data do snapshot, iguais à matriz)
+# + Tailscale na versão do TAILSCALE_VERSION.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl gnupg git gh tmux jq python3 openssh-client syncthing supervisor \
+      curl gnupg git gh tmux jq python3 openssh-client syncthing supervisor \
       netcat-openbsd iptables iproute2 procps less sudo util-linux libatomic1 bubblewrap socat acl \
  && curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg -o /usr/share/keyrings/tailscale-archive-keyring.gpg \
  && curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.tailscale-keyring.list -o /etc/apt/sources.list.d/tailscale.list \
- && apt-get update && apt-get install -y --no-install-recommends tailscale \
+ && apt-get update && apt-get install -y --no-install-recommends "tailscale=$TAILSCALE_VERSION" \
  && apt-get purge -y gnupg && apt-get autoremove -y \
  && rm -rf /var/lib/apt/lists/* /var/cache/apt/* /var/log/apt /var/log/dpkg.log
 
@@ -147,24 +167,20 @@ chown 1000:1000 "$H/.local/share/tailscale"
 if [ -c /dev/net/tun ] && [ "${TS_USERSPACE:-0}" != 1 ]; then echo tun > /run/fsd-net-mode
 else echo userspace > /run/fsd-net-mode; echo "fsd: sem /dev/net/tun, Tailscale em userspace (SOCKS5 127.0.0.1:1055)"; fi
 
-# 2b. Time nativo (preparação da E6), só com FSD_NATIVE=1: o root extrai o fsd-native-setup da ref fixada (FSD_TEAM_REF, padrão
-#     origin/develop) do clone e o roda; nunca executa o checkout do humano. Ele cria os usuários, a cópia do team/ do root, o
-#     repositório dos papéis, os perfis, os tokens do ai-memory e as chaves do broker (do cofre). Falhou: o time no tmux segue.
+# 2b. Time nativo (E6), só com FSD_NATIVE=1: o root roda o time no commit do pin (/srv/fsd/team-pin.json, do fsd-team pin), lido
+#     da câmara dele (/srv/fsd/team.git); nunca executa o checkout do humano. Sem pin (primeiro boot), fixa a develop do GitHub. O
+#     fsd-native-setup daquele commit cria os usuários, a cópia do team/ do root, o repositório dos papéis, os perfis, os tokens do
+#     ai-memory e as chaves do broker (do cofre). Falhou: o time não sobe (fsd-dispatch em FATAL).
 rm -f /run/fsd-native
-if [ "${FSD_NATIVE:-0}" = 1 ] && [ -d "$FSD_REPO/.git" ]; then
-  ref="${FSD_TEAM_REF:-origin/develop}"; AG="$H/.config/fsd-agents"
-  # E6 real: o clone --no-local do root confere o dono do $FSD_REPO/.git (do uid 1000), não só o da pasta; os dois entram.
-  for d in "$FSD_REPO" "$FSD_REPO/.git"; do git config --system --get-all safe.directory 2>/dev/null | grep -qxF "$d" || git config --system --add safe.directory "$d"; done
-  # Validação R19: o root copia o clone do humano para um bare dele (--no-local: o index-pack confere cada objeto) e lê o time de lá;
-  # com FSD_TEAM_SHA no team.env, só aquele commit sobe. A url dos papéis é a do GitHub, conferida.
-  B=/srv/fsd/team.git; mkdir -p /srv/fsd; rm -rf "$B.new"
-  url=$(git -C "$FSD_REPO" remote get-url origin 2>/dev/null); url=${url/#git@github.com:/https://github.com/}
-  if [[ $url =~ ^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] && git clone -q --bare --no-local "$FSD_REPO" "$B.new" \
-     && git -C "$B.new" fetch -q --no-tags "$FSD_REPO" '+refs/remotes/origin/*:refs/remotes/origin/*' && rm -rf "$B" && mv "$B.new" "$B" \
-     && git -C "$B" show "$ref:team/setup/container/fsd-native-setup" > /run/fsd-native-setup 2>/dev/null \
-     && FSD_TEAM_SRC="$B" FSD_TEAM_REF="$ref" FSD_REPO_URL="$url" FSD_AIM_TOKENS_SRC="$AG/ai-memory-tokens" FSD_CLAUDE_TOKEN_SRC="$AG/claude-oauth-token" FSD_BROKER_KEYS_SRC="$AG/keys" bash /run/fsd-native-setup; then
-    touch /run/fsd-native; echo "fsd: time nativo na ref $ref = $(git -C "$B" log -1 --format='%h de %ci' "$ref")"
-  else echo "fsd: FSD_NATIVE=1, mas o time nativo não foi preparado (veja acima: url do origin, clone, ref, FSD_TEAM_SHA); o time no tmux segue"; fi
+if [ "${FSD_NATIVE:-0}" = 1 ]; then
+  AG="$H/.config/fsd-agents"; B=/srv/fsd/team.git; P=/srv/fsd/team-pin.json
+  [ -s "$P" ] || fsd-team pin >/dev/null || true   # os erros saem no stderr; a linha "fsd: time nativo em …" vem abaixo
+  sha=$(jq -r '.sha // empty' "$P" 2>/dev/null || true)
+  if [[ $sha =~ ^[0-9a-f]{40}$ ]] && git -C "$B" cat-file -e "$sha^{commit}" 2>/dev/null \
+     && git -C "$B" show "$sha:team/setup/container/fsd-native-setup" > /run/fsd-native-setup 2>/dev/null \
+     && FSD_TEAM_SRC="$B" FSD_TEAM_REF="$sha" FSD_AIM_TOKENS_SRC="$AG/ai-memory-tokens" FSD_CLAUDE_TOKEN_SRC="$AG/claude-oauth-token" FSD_BROKER_KEYS_SRC="$AG/keys" FSD_LOCAL_SRC="$AG/agents.local.json" bash /run/fsd-native-setup; then
+    touch /run/fsd-native; echo "fsd: time nativo em $(git -C "$B" log -1 --format='%h de %ci' "$sha") ($(jq -r .source "$P"))"
+  else echo "fsd: FSD_NATIVE=1, mas o time nativo não foi preparado (veja acima; fsd-team status mostra o pin)"; fi
 fi
 
 # 3. Comando dado ao container (ex.: docker run ... fsd bash)? Roda em vez do supervisord.
@@ -172,10 +188,69 @@ fi
 exec /usr/bin/supervisord -n -c /etc/supervisor/supervisord.conf
 EOF
 
+# ── fsd-team: a versão do time nativo (o commit que o root roda) ────────────────────────────────────────
+COPY <<'EOF' /usr/local/bin/fsd-team
+#!/usr/bin/env bash
+# fsd-team pin [--host] | status — a versão do time nativo: o commit do team/ que o root roda. Só o root muda (validação R19):
+#   docker exec fsd fsd-team pin
+#   pin          busca a develop do GitHub (FSD_REPO_URL) para a câmara do root e fixa a ponta dela.
+#   pin --host   fixa o HEAD do clone do humano ($FSD_REPO), para rodar o que ainda não está na develop (só o que tem commit).
+#                O mesmo commit do pin atual: nada muda. Outro: grava o pin e pede o restart; vale no próximo `docker restart fsd`.
+#   status       o pin e o commit que está rodando.
+# Câmara: /srv/fsd/team.git, bare do root (transfer.fsckObjects confere cada objeto que entra). Pin: /srv/fsd/team-pin.json
+# ({"sha", "source": "develop"|"host", "at"}). Rodando: /srv/fsd/TEAM_SHA, que só o fsd-native-setup grava, no boot.
+# Saída: 0 ok · 1 falha (rede, clone, ref) · 2 uso.
+set -euo pipefail
+B=${FSD_TEAM_GIT:-/srv/fsd/team.git}; P=${FSD_TEAM_PIN:-/srv/fsd/team-pin.json}; RUNNING=${FSD_TEAM_RUNNING:-/srv/fsd/TEAM_SHA}
+die() { echo "fsd-team: $1" >&2; exit "${2:-1}"; }
+usage() { sed -n '2,8s/^# \{0,1\}//p' "$0"; }
+cmd=${1:-}; shift || true
+case "$cmd" in
+  pin|status) ;;
+  -h|--help|help) usage; exit 0 ;;
+  *) usage >&2; exit 2 ;;
+esac
+host=0
+for a in "$@"; do case "$a" in --host) host=1 ;; *) die "opção desconhecida: $a" 2 ;; esac; done
+[ "$(id -u)" = 0 ] || die "rode como root (docker exec fsd fsd-team $cmd)" 2
+pinned=$(jq -r '.sha // empty' "$P" 2>/dev/null || true)
+short() { [ -n "$1" ] && git -C "$B" log -1 --format='%h de %ci' "$1" 2>/dev/null || echo "${1:0:7}"; }
+
+if [ "$cmd" = status ]; then
+  [ -n "$pinned" ] && echo "pin:     $(short "$pinned") ($(jq -r .source "$P"), fixado em $(jq -r .at "$P"))" || echo "pin:     nenhum (o próximo boot fixa a develop)"
+  run=$(cat "$RUNNING" 2>/dev/null || true)
+  [ -n "$run" ] && echo "rodando: $(short "$run")" || echo "rodando: nada"
+  [ -n "$pinned" ] && [ -n "$run" ] && [ "$pinned" != "$run" ] && echo "o pin ainda não está em vigor: docker restart fsd"
+  exit 0
+fi
+
+if [ ! -d "$B" ]; then install -d -o root -g root -m 0755 "$(dirname "$B")"; git init -q --bare "$B"; fi
+git -C "$B" config transfer.fsckObjects true
+if [ "$host" = 1 ]; then
+  src=host; repo=${FSD_REPO:?defina FSD_REPO (o clone do humano)}
+  for d in "$repo" "$repo/.git"; do git config --system --get-all safe.directory 2>/dev/null | grep -qxF "$d" || git config --system --add safe.directory "$d"; done
+  git -C "$B" fetch -q --no-tags "$repo" "+HEAD:refs/fsd/host" || die "não consegui ler o HEAD de $repo"
+  ref=refs/fsd/host
+else
+  src=develop; url=${FSD_REPO_URL:?defina FSD_REPO_URL (o repositório do fsd)}
+  git -C "$B" fetch -q --no-tags "$url" "+refs/heads/develop:refs/fsd/develop" || die "não consegui buscar a develop de $url"
+  ref=refs/fsd/develop
+fi
+sha=$(git -C "$B" rev-parse --verify --quiet "$ref^{commit}") || die "$ref não aponta para um commit"
+git -C "$B" cat-file -e "$sha:team/setup/container/fsd-native-setup" 2>/dev/null || die "$(short "$sha") não tem o team/ do time nativo"
+if [ "$sha" = "$pinned" ]; then echo "fsd-team: o time já está fixado em $(short "$sha") ($src); nada muda"; exit 0; fi
+git -C "$B" update-ref refs/fsd/pinned "$sha"   # o commit fixado não sai num gc
+tmp=$(mktemp "$P.XXXXXX")
+jq -n --arg sha "$sha" --arg source "$src" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '{sha: $sha, source: $source, at: $at}' > "$tmp"
+chmod 0644 "$tmp"; mv -f "$tmp" "$P"
+echo "fsd-team: time fixado em $(short "$sha") ($src)${pinned:+, antes em ${pinned:0:7}}"
+[ "$(cat "$RUNNING" 2>/dev/null || true)" = "$sha" ] && echo "esse commit já está rodando" || echo "vale no próximo restart: docker restart fsd"
+EOF
+
 # ── fsd-svc: os 3 serviços, chamados pelo supervisord ──────────────────────────────────────────────────
 COPY <<'EOF' /usr/local/bin/fsd-svc
 #!/usr/bin/env bash
-# fsd-svc tailscaled|syncthing|tunnel|watch|cleanup|broker|dispatch — serviços do container fsd, chamados pelo supervisord.
+# fsd-svc tailscaled|syncthing|tunnel|broker|dispatch — serviços do container fsd, chamados pelo supervisord.
 set -uo pipefail
 H=/home/fsd; MODE="$(cat /run/fsd-net-mode 2>/dev/null || echo tun)"
 STATE=(--state="$H/.local/share/tailscale/tailscaled.state" --socket=/run/tailscale/tailscaled.sock)
@@ -199,12 +274,6 @@ case "${1:-}" in
       fi
       sleep 5
     done ;;
-  watch|cleanup)
-    # Laço do time (fsd-watch --loop --fix | fsd-cleanup --loop). O pid file recusa um segundo laço (sai 0); o laço que se reexecuta
-    # (código novo) também sai 0 e o filho segue. Por isso: roda, espera 5 s e confere de novo; laço morto volta em até 5 s.
-    # PAUSE nunca é apagado aqui: o próprio fsd-watch respeita.
-    B="$H/.local/bin/fsd-$1"; A=(--loop); [ "$1" = watch ] && A+=(--fix)
-    while true; do "$B" "${A[@]}"; sleep 5; done ;;
   broker|dispatch)
     # Time nativo (E6): o broker de tokens (fsd-broker) e o supervisor de sessões (fsd-dispatch, da cópia fixada). Sem FSD_NATIVE=1
     # (sem /run/fsd-native, que o entrypoint cria depois do fsd-native-setup), o programa fica parado e nada muda.
@@ -216,7 +285,7 @@ case "${1:-}" in
     pinned=$(sed -n 's/^rode: \(.*\) loop$/\1/p' <<<"$out")
     # Validação R1/R12: o supervisor lê e grava o estado de cada papel em /var/lib/fsd-state/<papel>, e o PAUSE do time fica na raiz.
     exec runuser -u fsd-dispatch -- env HOME=/home/fsd-dispatch FSD_REPO=/srv/fsd/repo FSD_RUNNER=session FSD_SESSION_VIA=sudo FSD_STATE_ROOT=/var/lib/fsd-state node "$pinned" loop ;;
-  *) echo "uso: fsd-svc tailscaled|syncthing|tunnel|watch|cleanup|broker|dispatch"; exit 2 ;;
+  *) echo "uso: fsd-svc tailscaled|syncthing|tunnel|broker|dispatch"; exit 2 ;;
 esac
 EOF
 
@@ -340,9 +409,9 @@ else
   "$TEAM/bin/fsd-secrets" unpack || falha "a senha não abriu os segredos"
 fi
 mkdir -p "$H/.local/bin"
-printf '#!/bin/sh\nexec "%s/bin/fsd-agent" "$@"\n' "$TEAM" > "$H/.local/bin/fsd-agent" && chmod +x "$H/.local/bin/fsd-agent"
-for b in fsd-stats fsd-watch fsd-cleanup fsd-sync-pair fsd-map; do ln -sfn "$TEAM/bin/$b" "$H/.local/bin/$b"; done
-ok "atalhos: fsd-agent, fsd-stats, fsd-watch, fsd-cleanup, fsd-sync-pair, fsd-map"
+for b in fsd-agent fsd-stats fsd-watch fsd-cleanup; do rm -f "$H/.local/bin/$b"; done   # da máquina do autor agora (fsd-host)
+for b in fsd-sync-pair fsd-map; do ln -sfn "$TEAM/bin/$b" "$H/.local/bin/$b"; done
+ok "atalhos: fsd-sync-pair, fsd-map"
 
 passo "5/9  A matriz aceita esta máquina (túnel do ai-memory e Syncthing)"
 mkdir -p "$H/.ssh" && chmod 700 "$H/.ssh"
@@ -406,7 +475,7 @@ printf '\n\033[1;32m🎉 Pronto! A máquina %s está configurada.\033[0m\n' "$NO
 cat <<'FIM'
    As pastas do Syncthing estão em "receive only": a matriz manda e nada daqui volta para ela.
    Quando esta for a máquina de trabalho (e a matriz estiver parada), rode:  fsd-sync-pair promote
-   Para usar: claude  ·  fsd-agent <nome> claude (dentro do tmux)  ·  git e npm como sempre
+   Para usar: claude  ·  git e npm como sempre. O time se vê e se comanda da sua máquina: fsd-watch, fsd-stats, fsd-agent <papel> claude
 FIM
 EOF
 
@@ -437,24 +506,6 @@ autorestart=true
 stdout_logfile=/var/log/fsd/tunnel.log
 redirect_stderr=true
 
-[program:fsd-watch]
-command=/usr/local/bin/fsd-svc watch
-user=fsd
-environment=HOME="/home/fsd",USER="fsd"
-priority=40
-autorestart=true
-stdout_logfile=/var/log/fsd/watch.log
-redirect_stderr=true
-
-[program:fsd-cleanup]
-command=/usr/local/bin/fsd-svc cleanup
-user=fsd
-environment=HOME="/home/fsd",USER="fsd"
-priority=50
-autorestart=true
-stdout_logfile=/var/log/fsd/cleanup.log
-redirect_stderr=true
-
 ; Time nativo (E6): só age com FSD_NATIVE=1 (senão o programa dorme). Root aqui; o fsd-svc troca para fsd-broker / fsd-dispatch.
 [program:fsd-broker]
 command=/usr/local/bin/fsd-svc broker
@@ -473,8 +524,8 @@ redirect_stderr=true
 EOF
 
 # Arquivo editado no Windows (CRLF) quebra os scripts: tira o \r e garante a permissão de execução.
-RUN cd /usr/local/bin && sed -i 's/\r$//' fsd-entrypoint fsd-svc fsd-links entrar fsd-setup /etc/supervisor/conf.d/fsd.conf \
- && chmod 755 fsd-entrypoint fsd-svc fsd-links entrar fsd-setup \
+RUN cd /usr/local/bin && sed -i 's/\r$//' fsd-entrypoint fsd-svc fsd-links entrar fsd-setup fsd-team /etc/supervisor/conf.d/fsd.conf \
+ && chmod 755 fsd-entrypoint fsd-svc fsd-links entrar fsd-setup fsd-team \
  && su fsd -c /usr/local/bin/fsd-links
 
 # VS Code (extensão Dev Containers → "Attach to Running Container"): entra como o usuário, e não como root

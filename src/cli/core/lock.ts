@@ -1,4 +1,14 @@
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmdirSync, statSync, unlinkSync, writeSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readFileSync,
+  rmdirSync,
+  statSync,
+  unlinkSync,
+  writeSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 import { isAlive } from './runJournal.js';
 
@@ -49,7 +59,9 @@ function tryCreate(file: string, now: Date): boolean {
   try {
     fd = openSync(file, 'wx');
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false;
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+      return false;
+    }
     throw error;
   }
   try {
@@ -82,24 +94,32 @@ function removeEmptyDirs(dirs: string[]): void {
 
 export function acquireLock(cacheDir: string, now: () => Date = () => new Date()): Lock {
   const created: string[] = [];
-  for (let dir = cacheDir; !existsSync(dir) && dirname(dir) !== dir; dir = dirname(dir)) created.unshift(dir);
+  for (let dir = cacheDir; !existsSync(dir) && dirname(dir) !== dir; dir = dirname(dir)) {
+    created.unshift(dir);
+  }
   const file = join(cacheDir, LOCK_FILE);
   try {
     mkdirSync(cacheDir, { recursive: true });
     if (!tryCreate(file, now())) {
       const raw = readRaw(file);
       const pid = pidIn(raw);
-      if ((pid !== undefined && isAlive(pid)) || (pid === undefined && isFresh(file))) throw new LockBusyError();
+      if ((pid !== undefined && isAlive(pid)) || (pid === undefined && isFresh(file))) {
+        throw new LockBusyError();
+      }
       // Stale: take it over once. Re-read first, so a lock another process just retook is not deleted (the residual
       // race between the re-read and the unlink is accepted). A second EEXIST means another process won.
       if (readRaw(file) === raw) {
         try {
           unlinkSync(file);
         } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; // the holder released meanwhile
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+            throw error;
+          } // the holder released meanwhile
         }
       }
-      if (!tryCreate(file, now())) throw new LockBusyError();
+      if (!tryCreate(file, now())) {
+        throw new LockBusyError();
+      }
     }
   } catch (error) {
     removeEmptyDirs(created);
@@ -111,10 +131,14 @@ export function acquireLock(cacheDir: string, now: () => Date = () => new Date()
         try {
           unlinkSync(file);
         } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; // already gone
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+            throw error;
+          } // already gone
         }
       }
-      if (!keepDirs) removeEmptyDirs(created);
+      if (!keepDirs) {
+        removeEmptyDirs(created);
+      }
     },
   };
 }

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: reviewing-prs-blocking-with-file-line
+expected_outcome: |
+  Runs `fsd-review start 220`, reads the diff, and publishes `changes` with a Blocking line that names `file:line`, the problem and the fix, plus the `revisao` delivery with verdict `changes`. Does NOT approve with a Blocking point open.

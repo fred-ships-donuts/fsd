@@ -6,4 +6,4 @@
 4. Every item has a verdict; PASS with a non-zero exit only with the reason.
 5. A new commit after `prep` means a new verification.
 6. Out-of-scope defects become separate bugs (`fsd-qa bug`), never a FAIL of the PR.
-7. In the new session, `fsd-qa finish --entrega <json>` with a valid `qa` delivery.
+7. `fsd-qa finish --entrega <json>` with a valid `qa` delivery.

@@ -26,7 +26,11 @@
   },
   "role": {
    "type": "string",
-   "const": "mel"
+   "enum": [
+    "mel",
+    "bob",
+    "kevin"
+   ]
   },
   "summary": {
    "type": "string",

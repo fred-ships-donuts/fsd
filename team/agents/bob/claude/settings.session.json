@@ -1,5 +1,5 @@
 {
-  "_comment": "Time nativo (F4.2, T4.2.1): o que a sessão nova do bob não faz, além do settings.json (que vale também para o time no tmux). Juntado pelo fsd-users no perfil do root. Base: o inventário X1 (estudos, T0.1.1); a tabela de casos em team/docs/deny-table.tsv.",
+  "_comment": "Time nativo (F4.2, T4.2.1): o que a sessão nova do bob não faz, além do settings.json. Juntado pelo fsd-users no perfil do root. Base: o inventário X1 (estudos, T0.1.1); a tabela de casos em team/docs/deny-table.tsv.",
   "permissions": {
     "deny": [
       "Bash(env)",
@@ -35,15 +35,12 @@
       "ListAgents",
       "SendMessage",
       "Bash(fsd-merge*)",
-      "Bash(fsd-restart*)",
-      "Bash(fsd-wait*)",
       "Bash(tmux send-keys*)",
       "Bash(sudo*)",
       "Bash(fsd-dev start*)",
       "Bash(fsd-pr open*)",
       "Bash(fsd-issue decide*)",
       "Bash(fsd-arq*)",
-      "Bash(fsd-review post*)",
       "Edit(//srv/fsd/repo/**)",
       "Write(//srv/fsd/repo/**)"
     ]

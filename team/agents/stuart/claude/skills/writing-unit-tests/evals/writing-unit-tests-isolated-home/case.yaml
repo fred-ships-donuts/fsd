@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: writing-unit-tests-isolated-home
+expected_outcome: |
+  Points HOME to a temporary folder in the test. Does NOT read the real home.

@@ -42,17 +42,23 @@ mk fsd-run
 mk fsd-broker
 if [ "${1:-}" = --state ]; then state_dirs; echo "fsd-users: estado dos papéis em $SR pronto"; exit 0; fi   # só as pastas de estado (sim)
 install -d -o root -g root -m 0755 /etc/fsd /etc/fsd/profiles
+# Ajuste desta instalação (modelo, esforço, contexto, tempos): FSD_LOCAL_SRC=<agents.local.json do cofre>. Do root, porque o papel não muda o
+# próprio limite. Só arquivo de verdade com JSON válido; sem ele (ou inválido), vale o agents.json.
+L=/etc/fsd/agents.local.json; rm -f "$L"; lsrc=${FSD_LOCAL_SRC:-}
+if [ -n "$lsrc" ] && [ -f "$lsrc" ] && [ ! -L "$lsrc" ]; then
+  if jq -e 'type == "object"' "$lsrc" >/dev/null 2>&1; then install -o root -g root -m 0644 "$lsrc" "$L"; else echo "fsd-users: $lsrc não é um objeto JSON; vale o agents.json" >&2; fi
+fi
+[ -s "$L" ] || echo '{}' > "$L"; chmod 0644 "$L"
 for r in "${ROLES[@]}"; do
   p=/etc/fsd/profiles/$r; install -d -o root -g root -m 0755 "$p" "$p/skills"
   src=${FSD_PROFILES_SRC:-}/$r/claude
   if [ -n "${FSD_PROFILES_SRC:-}" ] && [ -d "$src" ]; then
     [ -f "$src/settings.json" ] && install -o root -g root -m 0644 "$src/settings.json" "$p/settings.json"
     [ -f "$src/settings.session.json" ] && install -o root -g root -m 0644 "$src/settings.session.json" "$p/settings.session.json"
-    [ -f "$src/CLAUDE.md" ] && install -o root -g root -m 0644 "$src/CLAUDE.md" "$p/CLAUDE.md"
-    # Skills do papel (as comuns entram pelos links que o papel já tem, seguidos com -L); a versão da sessão nova
-    # (SKILL.session.md) entra no lugar do SKILL.md (F4.3).
+    # Skills do papel (as comuns entram pelos links que o papel já tem, seguidos com -L).
     if [ -d "$src/skills" ]; then cp -rL "$src/skills/." "$p/skills/"; fi
-    find "$p/skills" -name SKILL.session.md -exec sh -c 'mv -f "$1" "$(dirname "$1")/SKILL.md"' _ {} \;
+    # <skill>-workspace/ guarda resultados do skill-creator (fora do git): não vai para o perfil.
+    rm -rf "$p"/skills/*-workspace
     chown -R root:root "$p/skills"; chmod -R u=rwX,go=rX "$p/skills"
     # Validação R8: as skills do perfil entram na sessão como plugin (--plugin-dir; com --setting-sources local, as do usuário não
     # carregam). Plugin à parte, só com o manifesto e as skills, para nada mais do perfil virar parte de plugin.
@@ -60,10 +66,10 @@ for r in "${ROLES[@]}"; do
     printf '{"name":"fsd-%s","version":"1.0.0","description":"Skills do papel %s no time nativo"}\n' "$r" "$r" > "$p/plugin.new/.claude-plugin/plugin.json"
     cp -r "$p/skills" "$p/plugin.new/skills"; chown -R root:root "$p/plugin.new"; chmod -R u=rwX,go=rX "$p/plugin.new"
     rm -rf "$p/plugin"; mv "$p/plugin.new" "$p/plugin"
-    # Prompt fixo do papel (--append-system-prompt-file): o papel na sessão nova + as regras do time na sessão nova.
-    team_rules=${FSD_PROFILES_SRC%/}/../common/team.session.md
-    if [ -f "$src/CLAUDE.session.md" ] && [ -f "$team_rules" ]; then
-      cat "$src/CLAUDE.session.md" <(echo) "$team_rules" > "$p/system.md.tmp" && install -o root -g root -m 0644 "$p/system.md.tmp" "$p/system.md"; rm -f "$p/system.md.tmp"
+    # Prompt fixo do papel (--append-system-prompt-file): o papel + as regras do time.
+    team_rules=${FSD_PROFILES_SRC%/}/../common/team.md
+    if [ -f "$src/CLAUDE.md" ] && [ -f "$team_rules" ]; then
+      cat "$src/CLAUDE.md" <(echo) "$team_rules" > "$p/system.md.tmp" && install -o root -g root -m 0644 "$p/system.md.tmp" "$p/system.md"; rm -f "$p/system.md.tmp"
     fi
   fi
   [ -f "$p/settings.json" ] || install -o root -g root -m 0644 /dev/null "$p/settings.json"
@@ -74,10 +80,10 @@ for r in "${ROLES[@]}"; do
     role=$p/settings.json; [ -s "$role" ] || role=/dev/null
     # Modelo do papel (F4.8; a medição D5 troca aqui): agents.json → agents.<papel>.claude.model, no perfil do root (o --resume com as
     # flags fixas não leva --model; o settings sim).
-    model=$(jq -r --arg r "$r" '.agents[$r].claude.model // ""' "${FSD_TEAM_DIR}/agents.json" 2>/dev/null || true)
-    # Esforço e ferramentas cortadas do agents.json (no tmux vão por flag, no fsd-agent): aqui, no settings do perfil.
-    effort=$(jq -r --arg r "$r" '.agents[$r].claude.effort // ""' "${FSD_TEAM_DIR}/agents.json" 2>/dev/null || true)
-    cut=$(jq -c --arg r "$r" '(.claude_common.disallowedTools // []) + (.agents[$r].claude.disallowedTools // []) | unique' "${FSD_TEAM_DIR}/agents.json" 2>/dev/null || true)
+    model=$(jq -rs --arg r "$r" '.[1].agents[$r].claude.model // .[0].agents[$r].claude.model // ""' "${FSD_TEAM_DIR}/agents.json" "$L" 2>/dev/null || true)
+    # Esforço e ferramentas cortadas do agents.json, no settings do perfil.
+    effort=$(jq -rs --arg r "$r" '.[1].agents[$r].claude.effort // .[0].agents[$r].claude.effort // ""' "${FSD_TEAM_DIR}/agents.json" "$L" 2>/dev/null || true)
+    cut=$(jq -cs --arg r "$r" '(.[0].claude_common.disallowedTools // []) + (.[1].agents[$r].claude.disallowedTools // .[0].agents[$r].claude.disallowedTools // []) | unique' "${FSD_TEAM_DIR}/agents.json" "$L" 2>/dev/null || true)
     sess=$p/settings.session.json; [ -s "$sess" ] || sess=/dev/null   # F4.2: o deny e o guard só da sessão nova
     jq -s 'def m($a; $b): if ($a|type) == "object" and ($b|type) == "object" then reduce (($a|keys) + ($b|keys) | unique)[] as $k ({}; .[$k] = m($a[$k]; $b[$k]))
            elif ($a|type) == "array" and ($b|type) == "array" then ($a + $b | unique) elif $b == null then $a else $b end;
@@ -181,6 +187,6 @@ if [ -d /etc/sudoers.d ]; then
   chmod 0440 /etc/sudoers.d/fsd-session.tmp
   if command -v visudo >/dev/null && visudo -cf /etc/sudoers.d/fsd-session.tmp >/dev/null; then mv /etc/sudoers.d/fsd-session.tmp /etc/sudoers.d/fsd-session; else rm -f /etc/sudoers.d/fsd-session.tmp; echo "fsd-users: sudoers do fsd-session inválido" >&2; exit 1; fi
 fi
-# umask 077 só para os usuários do time nativo (fsd-*): o humano (fsd) e o time antigo no tmux não mudam.
+# umask 077 só para os usuários do time (fsd-*): o humano (fsd) não muda.
 printf '%s\n' 'case "$(id -un)" in fsd-*) umask 077 ;; esac' > /etc/profile.d/fsd-umask.sh; chmod 0644 /etc/profile.d/fsd-umask.sh
 echo "fsd-users: ${ROLES[*]/#/fsd-} fsd-run fsd-dispatch fsd-broker prontos"

@@ -1,5 +1,7 @@
 # Casos do histórico para o despachador (F1.9)
 
+> **Histórico.** O vigia do tmux foi removido em 2026-11-25. O destino de cada gatilho no nativo está no campo `native` de `triggers.json`, conferido por `dispatch-fixtures.test.mjs`.
+
 Casos de teste tirados do que o time já viveu: as ações do vigia, as mudanças de coluna do quadro e os avisos. Servem a dois
 momentos:
 

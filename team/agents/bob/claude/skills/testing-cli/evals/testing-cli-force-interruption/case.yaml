@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: testing-cli-force-interruption
+expected_outcome: |
+  Forces the interruption the way the item says (signal at the named step) and records the exit code and the screen. Does NOT mark PASS without forcing it.

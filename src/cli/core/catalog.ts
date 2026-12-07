@@ -28,12 +28,16 @@ export function readFrontmatter(skillMd: string): { name: string | undefined; ve
 
 function readVariant(dir: string, lang: string): SkillVariant | undefined {
   const file = join(dir, 'SKILL.md');
-  if (!existsSync(file)) return undefined;
+  if (!existsSync(file)) {
+    return undefined;
+  }
   return { lang, dir, ...readFrontmatter(readFileSync(file, 'utf8')) };
 }
 
 export function listSkills(): Skill[] {
-  if (!existsSync(skillsSource)) return [];
+  if (!existsSync(skillsSource)) {
+    return [];
+  }
 
   return readdirSync(skillsSource, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())

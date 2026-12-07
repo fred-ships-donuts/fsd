@@ -2,7 +2,7 @@
 
 A clean environment for the exact commit, skill states and scopes, the wizard flows step by step, how to force each failure and interruption, and what evidence to capture.
 
-> The source of truth for behavior is [`SKILL.md`](SKILL.md); the scenarios that check it are in [`evals/evals.json`](evals/evals.json).
+> The source of truth for behavior is [`SKILL.md`](SKILL.md); the test cases that check it are in [`evals/`](evals/), one folder per case.
 
 ## What characterizes this skill
 
@@ -16,4 +16,4 @@ A clean environment for the exact commit, skill states and scopes, the wizard fl
 
 - [`SKILL.md`](SKILL.md) — the behavior
 - [`references/evidence.md`](references/evidence.md) — read when needed
-- [`evals/evals.json`](evals/evals.json) — 2 scenarios, including what it must NOT do
+- [`evals/`](evals/) — 2 test cases (`prompt.md`, `case.yaml`, `graders/`), including what it must NOT do

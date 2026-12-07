@@ -9,4 +9,4 @@ A handoff is done when every line below is true. `fsd-arq publish` checks the se
 5. **Risks** names the edge cases the developer must handle (paths, symlinks, races, Windows).
 6. **Verification** ties each numbered acceptance item to how Bob runs it, and names the tests the change needs.
 7. **Out of scope** says what not to do now, so the PR stays one issue.
-8. In the new session, the `arquitetura` delivery is valid (`fsd-entrega modelo arquitetura`) and its `plan` is on the card before the move.
+8. The `arquitetura` delivery is valid (`fsd-entrega modelo arquitetura`) and its `plan` is on the card before the move.

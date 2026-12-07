@@ -118,7 +118,7 @@ if [ -x /usr/local/sbin/fsd-session-exec ] && command -v jq >/dev/null; then
   check K11 "o perfil do Stuart tem os hooks do time e o deny dele" bash -c "jq -e '.hooks.PostToolUse | map(.hooks[].command) | any(test(\"fsd-session-hook\"))' /etc/fsd/profiles/stuart/settings.json >/dev/null && jq -e '.permissions.deny | any(test(\"git push\"))' /etc/fsd/profiles/stuart/settings.json >/dev/null"
   check K11 "o perfil do Kevin junta o deny da sessão nova (sem fsd-merge, sem Monitor) e o guard" bash -c "jq -e '(.permissions.deny | index(\"Bash(fsd-merge*)\")) and (.permissions.deny | index(\"Monitor\")) and (.hooks.PreToolUse | map(.hooks[].command) | any(test(\"fsd-native-guard\")))' /etc/fsd/profiles/kevin/settings.json >/dev/null"
   for r in kevin mel stuart bob; do
-    check K11 "o prompt e as skills do perfil do $r não têm os termos do time no tmux (F4.3)" bash -c "[ -s /etc/fsd/profiles/$r/system.md ] && ! grep -rqE 'fsd-restart|fsd-wait|fsd-notify|\\bMonitor\\b|\\[fsd-aviso|fsd-merge' /etc/fsd/profiles/$r/system.md /etc/fsd/profiles/$r/skills"
+    check K11 "o prompt e as skills do perfil do $r não mandam usar o que é do time antigo ou do supervisor (F4.3)" bash -c "[ -s /etc/fsd/profiles/$r/system.md ] && ! grep -rqE 'fsd-restart|fsd-wait|fsd-notify|\\bMonitor\\b|\\[fsd-aviso|fsd-merge' /etc/fsd/profiles/$r/system.md /etc/fsd/profiles/$r/skills"
   done
   k11_plugin_ro() { local pl=/etc/fsd/profiles/$1/plugin; cannot "fsd-$1" "echo x >> $pl/.claude-plugin/plugin.json" && cannot "fsd-$1" "touch $pl/skills/novo"; }
   for r in kevin mel stuart bob; do
@@ -253,7 +253,8 @@ if [ -x /usr/local/sbin/fsd-session-exec ] && [ -n "${FSD_SIM_TEAM:-}" ] && comm
   printf '{"#77":{"at":%s,"state":"running"}}' "$(date +%s%3N)" > "$KD/st/dispatch/judging.json"; echo 0 > "$JD/77.done"
   printf 'fsd-judge: author decision needed (low confidence)\n**Deadlock: author decision needed**\nk18-comentario\n' > "$JD/77.out"; chown -R fsd-dispatch: "$KD/st/dispatch"
   disp >/dev/null
-  judge_reported() { grep -q 'k18-comentario' "$SR/kevin/inbox/kevin" && jq -e 'index("#77")' "$KD/st/dispatch/judged.json" >/dev/null && [ ! -e "$JD/77.done" ]; }
+  # O aviso ao Kevin é um aviso que acorda (T1.1): fica em dispatch/notices até a entrega, ou já está na caixa dele.
+  judge_reported() { grep -qs 'k18-comentario' "$KD"/st/dispatch/notices/*.json "$SR/kevin/inbox/kevin" && jq -e 'index("#77")' "$KD/st/dispatch/judged.json" >/dev/null && [ ! -e "$JD/77.done" ]; }
   check K18 "R28: a resposta do juiz chega ao Kevin (comentário do autor) e o ref fica julgado só depois dela" judge_reported
   # R31: o fsd-eval --real como o supervisor: a situação vai para a pasta da Mel, a sessão sobe pelo wrapper, o eval espera o Stop da
   # conversa nova, lê a transcrição pelo verbo transcript e as mensagens pela pasta dela (o stub faz o papel do claude).
@@ -284,7 +285,7 @@ if [ -x /usr/local/sbin/fsd-session-exec ] && command -v jq >/dev/null; then
   for r in "${ROLES[@]}"; do check K19 "o perfil do $r dá escrita ao clone do papel no sandbox (R18) e nega Write/Edit no checkout" jq -e '(.sandbox.filesystem.allowWrite | index("~/repo")) and (.permissions.deny | index("Write(//srv/fsd/repo/**)")) and (.permissions.deny | index("Edit(//srv/fsd/repo/**)"))' "/etc/fsd/profiles/$r/settings.json"; done
 fi
 # K20 (validação R20, R37, R39, R19): o fsd-run sem processo de um PR para o seguinte; as ferramentas dos papéis são cópias do root; o
-# prompt da sessão não aparece no argv; o time só sobe no FSD_TEAM_SHA.
+# prompt da sessão não aparece no argv; a versão do time é o pin do fsd-team, que só o root muda.
 if [ -x /usr/local/sbin/fsd-run-exec ]; then
   RX="sudo -n -u fsd-run /usr/local/sbin/fsd-run-exec"
   install -d -o fsd-run -g fsd-run -m 0700 /var/lib/fsd-run/qa/k20a /var/lib/fsd-run/qa/k20a/work /var/lib/fsd-run/qa/k20a/home
@@ -298,8 +299,31 @@ fi
 if [ -d /srv/native ]; then
   for t in node claude; do check K20 "R37: o $t dos papéis é uma cópia do root, sem escrita de outro" bash -c "f=\$(readlink -f /usr/local/bin/$t); [ \"\${f#/opt/fsd-native/}\" != \"\$f\" ] && [ \"\$(stat -c %U \$f)\" = root ] && [ -z \"\$(find \$f -perm /022)\" ]"; done
   check K20 "R37: o ai-memory dos papéis aponta para a cópia do root" bash -c "[ \"\$(readlink /home/fsd-mel/.local/lib/ai-memory)\" = /opt/fsd-native/ai-memory ] && [ \"\$(stat -c %U /opt/fsd-native/ai-memory/ai-memory)\" = root ]"
-  pin_refused() { local o; o=$(FSD_TEAM_SRC=/tmp/src FSD_TEAM_REF=HEAD FSD_TEAM_SHA=0000000000000000000000000000000000000000 FSD_NATIVE_ROOT=/tmp/k20-native bash /tmp/src/team/setup/container/fsd-native-setup 2>&1); grep -q 'não no FSD_TEAM_SHA' <<<"$o" && [ ! -d /tmp/k20-native/repo ]; }
-  check K20 "R19: com FSD_TEAM_SHA diferente da ref, o setup recusa antes de tudo" pin_refused
+  # R19: o fsd-team (embutido no Dockerfile, extraído daqui) contra uma origem e um clone do humano locais, sem rede.
+  FT=/tmp/k20-fsd-team; K=/tmp/k20t; rm -rf "$K"; mkdir -p "$K"
+  sed -n "/^COPY <<'EOF' \/usr\/local\/bin\/fsd-team\$/,/^EOF\$/{//!p}" /tmp/src/team/setup/container/Dockerfile > "$FT"; chmod 755 "$FT"
+  git init -q --bare "$K/origin.git" && git -C /tmp/src push -q "$K/origin.git" HEAD:refs/heads/develop
+  ft() { FSD_TEAM_GIT=$K/team.git FSD_TEAM_PIN=$K/pin.json FSD_TEAM_RUNNING=$K/TEAM_SHA FSD_REPO_URL=$K/origin.git FSD_REPO=$K/host "$FT" "$@"; }
+  pinj() { jq -r ".$1" "$K/pin.json"; }
+  dev() { git -C "$K/origin.git" rev-parse develop; }
+  first_pin() { ft pin >/dev/null && [ "$(pinj sha)" = "$(dev)" ] && [ "$(pinj source)" = develop ] && [ "$(stat -c %U:%a "$K/pin.json")" = root:644 ]; }
+  check K20 "R19: fsd-team pin fixa a ponta da develop da origem, num pin do root" first_pin
+  same_pin() { local at o; at=$(pinj at); o=$(ft pin) && grep -q 'nada muda' <<<"$o" && [ "$(pinj at)" = "$at" ]; }
+  check K20 "R19: a mesma develop de novo não muda o pin" same_pin
+  git clone -q "$K/origin.git" "$K/w" 2>/dev/null && git -C "$K/w" checkout -q develop && git -C "$K/w" commit -q --allow-empty -m k20 && git -C "$K/w" push -q origin develop
+  new_pin() { local o; o=$(ft pin) && [ "$(pinj sha)" = "$(dev)" ] && grep -q 'docker restart fsd' <<<"$o"; }
+  check K20 "R19: develop nova muda o pin e pede o restart" new_pin
+  pending() { echo 0000000000000000000000000000000000000000 > "$K/TEAM_SHA"; ft status | grep -q 'ainda não está em vigor'; }
+  check K20 "R19: fsd-team status avisa quando o pin ainda não está rodando" pending
+  git clone -q -b develop "$K/origin.git" "$K/host" 2>/dev/null && git -C "$K/host" commit -q --allow-empty -m k20-host
+  host_pin() { ft pin --host >/dev/null && [ "$(pinj sha)" = "$(git -C "$K/host" rev-parse HEAD)" ] && [ "$(pinj source)" = host ]; }
+  check K20 "R19: fsd-team pin --host fixa o HEAD do clone do humano" host_pin
+  role_refused() { local before; before=$(pinj sha); ! su -s /bin/bash fsd-mel -c "FSD_TEAM_PIN=$K/pin.json $FT pin" >/dev/null 2>&1 && [ "$(pinj sha)" = "$before" ]; }
+  check K20 "R19: um papel não muda o pin" role_refused
+  no_team() { local before; before=$(pinj sha); ! FSD_REPO_URL=/srv/origin.git FSD_TEAM_GIT=$K/team.git FSD_TEAM_PIN=$K/pin.json "$FT" pin >/dev/null 2>&1 && [ "$(pinj sha)" = "$before" ]; }
+  check K20 "R19: uma develop sem o team/ do time nativo não vira pin" no_team
+  bad_opt() { ft pin -h >/dev/null 2>&1; [ $? = 2 ]; }
+  check K20 "R19: fsd-team pin só aceita --host (-h não é atalho)" bad_opt
 fi
 if [ -x /usr/local/sbin/fsd-session-exec ]; then
   printf '%s\n' 'segredo-do-cartao-k20' > /tmp/k20-prompt; chmod 644 /tmp/k20-prompt

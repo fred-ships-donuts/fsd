@@ -25,10 +25,17 @@ export interface SkillsCommandContext {
 
 export function skillsContext(options: SkillsCommandOptions): SkillsCommandContext {
   const env = options.env ?? realEnv();
-  return { force: options.force ?? false, io: options.io ?? consoleIo, env, run: options.run, scopes: installedScopes(env) };
+  return {
+    force: options.force ?? false,
+    io: options.io ?? consoleIo,
+    env,
+    run: options.run,
+    scopes: installedScopes(env),
+  };
 }
 
-export const isInstalledSomewhere = (context: SkillsCommandContext, name: string): boolean => context.scopes.some((scope) => readRegistry(scope, context.env).skills[name] !== undefined);
+export const isInstalledSomewhere = (context: SkillsCommandContext, name: string): boolean =>
+  context.scopes.some((scope) => readRegistry(scope, context.env).skills[name] !== undefined);
 
 /** Plans each scope with `planFor`, runs it and prints the results. Exit code: 0, 1 when anything failed, 130 when cancelled. */
 export async function runSkillPlans(context: SkillsCommandContext, planFor: (scope: Scope) => Plan): Promise<number> {
@@ -43,11 +50,15 @@ export async function runSkillPlans(context: SkillsCommandContext, planFor: (sco
     const outcome = await runPlan(plan, context.run);
     if (outcome.status !== 'done') {
       io.err(outcome.message);
-      if (outcome.status === 'cancelled') return EXIT_CANCELLED;
+      if (outcome.status === 'cancelled') {
+        return EXIT_CANCELLED;
+      }
       failed = true;
       continue;
     }
-    for (const warning of outcome.warnings) io.out(warning);
+    for (const warning of outcome.warnings) {
+      io.out(warning);
+    }
     for (const result of outcome.results) {
       if (result.conflict && !force) {
         io.err(`skill ${result.name}: ${result.conflict[0]} exists and is not managed by fsd (use --force to replace)`);

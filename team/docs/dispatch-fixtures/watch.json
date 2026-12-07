@@ -1,5 +1,5 @@
 {
- "_comment": "Casos de watch (F1.9): input → expect. replay = a função pura que já reproduz o caso hoje (null: só o decide() da F3.6 vai reproduzir).",
+ "_comment": "Casos de watch (F1.9): input → expect. O registro do vigia do time no tmux (removido). O destino de cada gatilho no nativo está em triggers.json.",
  "cases": [
   {
    "id": "w-start-1",
@@ -84,7 +84,7 @@
      "key": "1"
     }
    },
-   "replay": "uiDialog"
+   "replay": null
   },
   {
    "id": "w-dialog-auto",
@@ -107,7 +107,7 @@
      "key": "3"
     }
    },
-   "replay": "uiDialog"
+   "replay": null
   },
   {
    "id": "w-dialog-variant",
@@ -126,7 +126,7 @@
     "act": "alert",
     "dialog": null
    },
-   "replay": "uiDialog"
+   "replay": null
   },
   {
    "id": "w-permission-1",
@@ -174,7 +174,7 @@
     "act": "alert",
     "reset": "5pm (America/Sao_Paulo)"
    },
-   "replay": "resetTime"
+   "replay": null
   },
   {
    "id": "w-usage-2",
@@ -191,7 +191,7 @@
     "act": "alert",
     "reset": "desconhecido"
    },
-   "replay": "resetTime"
+   "replay": null
   },
   {
    "id": "w-alert-once",
@@ -207,7 +207,7 @@
    "expect": {
     "alert": false
    },
-   "replay": "shouldAlert"
+   "replay": null
   },
   {
    "id": "w-alert-new",
@@ -223,7 +223,7 @@
    "expect": {
     "alert": true
    },
-   "replay": "shouldAlert"
+   "replay": null
   },
   {
    "id": "w-ctx-working",
@@ -248,7 +248,7 @@
    "expect": {
     "act": "restart"
    },
-   "replay": "contextAction"
+   "replay": null
   },
   {
    "id": "w-ctx-tool-alive",
@@ -271,7 +271,7 @@
    "expect": {
     "act": null
    },
-   "replay": "contextAction"
+   "replay": null
   },
   {
    "id": "w-ctx-monitor",
@@ -290,7 +290,7 @@
    "expect": {
     "act": "restart"
    },
-   "replay": "contextAction"
+   "replay": null
   },
   {
    "id": "w-stuck-1",

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: designing-test-cases-boundary
+expected_outcome: |
+  Includes 0, 1, 100 and 101, each traced to the item or the risk. Does NOT test only a middle value.

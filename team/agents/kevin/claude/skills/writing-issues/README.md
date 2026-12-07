@@ -2,7 +2,7 @@
 
 Writes issues whose documentation scales with the size, with acceptance anyone can run, the right labels and milestone, and no duplicate.
 
-> The source of truth for behavior is [`SKILL.md`](SKILL.md); the scenarios that check it are in [`evals/evals.json`](evals/evals.json).
+> The source of truth for behavior is [`SKILL.md`](SKILL.md); the test cases that check it are in [`evals/`](evals/), one folder per case.
 
 ## What characterizes this skill
 
@@ -16,5 +16,5 @@ Writes issues whose documentation scales with the size, with acceptance anyone c
 
 - [`SKILL.md`](SKILL.md) — the behavior
 - [`references/definition-of-done.md`](references/definition-of-done.md) — read when needed
-- [`templates/issue.md`](templates/issue.md) — the shape of what this skill produces
-- [`evals/evals.json`](evals/evals.json) — 2 scenarios, including what it must NOT do
+- [`assets/issue.md`](assets/issue.md) — the shape of what this skill produces
+- [`evals/`](evals/) — 2 test cases (`prompt.md`, `case.yaml`, `graders/`), including what it must NOT do

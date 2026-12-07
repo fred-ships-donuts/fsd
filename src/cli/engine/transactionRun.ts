@@ -67,7 +67,10 @@ export type TransactionOutcome<P extends string, R> =
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-export async function runTransaction<P extends string, R>(spec: TransactionSpec<P, R>, options: TransactionOptions<P> = {}): Promise<TransactionOutcome<P, R>> {
+export async function runTransaction<P extends string, R>(
+  spec: TransactionSpec<P, R>,
+  options: TransactionOptions<P> = {},
+): Promise<TransactionOutcome<P, R>> {
   const ops = options.ops ?? realOps;
   const control = options.control ?? { cancelled: false };
   const emit = options.onEvent ?? (() => {});
@@ -89,10 +92,14 @@ export async function runTransaction<P extends string, R>(spec: TransactionSpec<
 
   const step = async () => {
     await tick();
-    if (control.cancelled && !tx?.committed) throw new Stop('cancelled', 'cancelled (changes undone)');
+    if (control.cancelled && !tx?.committed) {
+      throw new Stop('cancelled', 'cancelled (changes undone)');
+    }
   };
   const leave = () => {
-    if (running) emit({ phase, state: 'done' });
+    if (running) {
+      emit({ phase, state: 'done' });
+    }
     running = false;
   };
   const enter = (next: RunPhase<P>) => {
@@ -101,12 +108,21 @@ export async function runTransaction<P extends string, R>(spec: TransactionSpec<
     running = true;
     emit({ phase, state: 'running' });
   };
-  const ctx: WorkContext<P> = { id, paths, ops, enter, item: (name) => emit({ phase, state: 'running', item: name }), step };
+  const ctx: WorkContext<P> = {
+    id,
+    paths,
+    ops,
+    enter,
+    item: (name) => emit({ phase, state: 'running', item: name }),
+    step,
+  };
 
   try {
     // The project lock (SPEC 6.9), before anything is read or recovered. It serializes this run against `task step`
     // and the other runs; the user scope has no task writers, so it keeps only the journal's own check.
-    if (spec.scope === 'project') lock = acquireLock(paths.cache, now);
+    if (spec.scope === 'project') {
+      lock = acquireLock(paths.cache, now);
+    }
 
     // Verify: reads, and recovers dead runs.
     enter('verify');
@@ -117,8 +133,14 @@ export async function runTransaction<P extends string, R>(spec: TransactionSpec<
     // The journal, before the first change.
     enter(spec.firstPhase);
     const runAncestors = missingAncestors(runDir);
-    for (const dir of runAncestors) ops.mkdir(dir);
-    tx = new Transaction(ops, runDir, newJournal(id, spec.scope, now(), runAncestors, runAncestors.includes(paths.cache) && !spec.keepAncestors));
+    for (const dir of runAncestors) {
+      ops.mkdir(dir);
+    }
+    tx = new Transaction(
+      ops,
+      runDir,
+      newJournal(id, spec.scope, now(), runAncestors, runAncestors.includes(paths.cache) && !spec.keepAncestors),
+    );
     tx.save();
     recoverRuns(paths.cache, warnings, runDir);
     await step();
@@ -141,10 +163,15 @@ export async function runTransaction<P extends string, R>(spec: TransactionSpec<
   } catch (error) {
     emit({ phase, state: 'failed' });
     // A file that changed under the run is a stop, not a failure: one place for every client (#8, #7).
-    if (error instanceof LockBusyError) error = new Stop('busy', error.message);
-    if (error instanceof FileChangedError) error = new Stop('changed', `${error.file} changed while writing, try again`);
+    if (error instanceof LockBusyError) {
+      error = new Stop('busy', error.message);
+    }
+    if (error instanceof FileChangedError) {
+      error = new Stop('changed', `${error.file} changed while writing, try again`);
+    }
     const kind = error instanceof Stop ? error.kind : 'failed';
-    let message = error instanceof Stop ? error.message : `${spec.label} failed and was undone (${phase}: ${errorText(error)})`;
+    let message =
+      error instanceof Stop ? error.message : `${spec.label} failed and was undone (${phase}: ${errorText(error)})`;
     if (tx && !tx.committed) {
       try {
         undo(tx.journal, runDir);
@@ -166,5 +193,15 @@ export async function runTransaction<P extends string, R>(spec: TransactionSpec<
 }
 
 function newJournal(id: string, scope: Scope, startedAt: Date, runAncestors: string[], cacheCreated: boolean): Journal {
-  return { schema: JOURNAL_SCHEMA, id, pid: process.pid, startedAt: startedAt.toISOString(), scope, runAncestors, cacheCreated, actions: [], committed: false };
+  return {
+    schema: JOURNAL_SCHEMA,
+    id,
+    pid: process.pid,
+    startedAt: startedAt.toISOString(),
+    scope,
+    runAncestors,
+    cacheCreated,
+    actions: [],
+    committed: false,
+  };
 }

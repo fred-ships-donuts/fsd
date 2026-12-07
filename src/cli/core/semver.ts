@@ -9,7 +9,9 @@ export function compareVersions(a: string, b: string): number {
 
   for (let i = 0; i < 3; i++) {
     const diff = (left.core[i] ?? 0) - (right.core[i] ?? 0);
-    if (diff !== 0) return Math.sign(diff);
+    if (diff !== 0) {
+      return Math.sign(diff);
+    }
   }
 
   if (left.pre.length === 0 || right.pre.length === 0) {
@@ -19,13 +21,19 @@ export function compareVersions(a: string, b: string): number {
   for (let i = 0; i < Math.max(left.pre.length, right.pre.length); i++) {
     const x = left.pre[i];
     const y = right.pre[i];
-    if (x === undefined) return -1;
-    if (y === undefined) return 1;
+    if (x === undefined) {
+      return -1;
+    }
+    if (y === undefined) {
+      return 1;
+    }
     const xNumeric = /^\d+$/.test(x);
     const yNumeric = /^\d+$/.test(y);
     if (xNumeric && yNumeric) {
       const diff = Number(x) - Number(y);
-      if (diff !== 0) return Math.sign(diff);
+      if (diff !== 0) {
+        return Math.sign(diff);
+      }
     } else if (xNumeric !== yNumeric) {
       return xNumeric ? -1 : 1;
     } else if (x !== y) {

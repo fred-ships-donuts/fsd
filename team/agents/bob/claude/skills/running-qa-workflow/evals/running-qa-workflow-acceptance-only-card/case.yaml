@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: running-qa-workflow-acceptance-only-card
+expected_outcome: |
+  Ends the turn after `finish` without exploring, because the card limits the work to the acceptance. Does NOT open `running-exploratory-tests` and does NOT run extra commands against the PR.

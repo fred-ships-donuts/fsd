@@ -28,7 +28,9 @@ const empty = (): Registry => ({ schema: 1, skills: {} });
 export function readRegistry(scope: Scope, env: Env = realEnv()): Registry {
   try {
     const data = JSON.parse(readFileSync(scopePaths(scope, env).installed, 'utf8')) as Partial<Registry>;
-    if (data.schema !== 1 || typeof data.skills !== 'object' || data.skills === null) return empty();
+    if (data.schema !== 1 || typeof data.skills !== 'object' || data.skills === null) {
+      return empty();
+    }
     return { schema: 1, skills: data.skills };
   } catch {
     return empty();
@@ -36,7 +38,11 @@ export function readRegistry(scope: Scope, env: Env = realEnv()): Registry {
 }
 
 export function skillState(entry: Entry | undefined, catalogVersion: string): SkillState {
-  if (!entry) return 'not installed';
-  if (!existsSync(entry.path)) return 'missing';
+  if (!entry) {
+    return 'not installed';
+  }
+  if (!existsSync(entry.path)) {
+    return 'missing';
+  }
   return compareVersions(entry.version, catalogVersion) < 0 ? 'outdated' : 'up to date';
 }

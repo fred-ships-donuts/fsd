@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: writing-issues-no-duplicate
+expected_outcome: |
+  Sees the probable duplicate that `fsd-issue new` reports and links #12 instead. Does NOT force a duplicate.

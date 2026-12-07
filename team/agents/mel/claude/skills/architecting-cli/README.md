@@ -2,7 +2,7 @@
 
 Where each decision and spec lives, which files and outputs are contracts, the known risks per layer, and how much a handoff must say.
 
-> The source of truth for behavior is [`SKILL.md`](SKILL.md); the scenarios that check it are in [`evals/evals.json`](evals/evals.json).
+> The source of truth for behavior is [`SKILL.md`](SKILL.md); the test cases that check it are in [`evals/`](evals/), one folder per case.
 
 ## What characterizes this skill
 
@@ -16,4 +16,4 @@ Where each decision and spec lives, which files and outputs are contracts, the k
 
 - [`SKILL.md`](SKILL.md) — the behavior
 - [`references/contracts.md`](references/contracts.md) — read when needed
-- [`evals/evals.json`](evals/evals.json) — 2 scenarios, including what it must NOT do
+- [`evals/`](evals/) — 2 test cases (`prompt.md`, `case.yaml`, `graders/`), including what it must NOT do

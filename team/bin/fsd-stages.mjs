@@ -19,20 +19,24 @@ export const COLUMNS = {
 // 'manual' (Kevin, fsd-board move, a interface do GitHub). Dados puros: o fsd-flow desenha o fluxo daqui e o fsd-flow.test.mjs confere
 // com o código dos comandos (coluna escrita por um comando sem aresta aqui, ou aresta cujo comando não escreve o destino, falha o npm test).
 export const TRANSITIONS = [
-  { from: 'backlog', to: 'archReady', by: 'manual' },
+  { from: 'backlog', to: 'archReady', by: 'fsd-dispatch' },
+  { from: 'backlog', to: 'devReady', by: 'fsd-dispatch' },
   { from: 'archReady', to: 'arch', by: 'fsd-arq' },
   { from: 'arch', to: 'devReady', by: 'fsd-arq' },
   { from: 'devReady', to: 'dev', by: 'fsd-dev' },
   { from: 'dev', to: 'review', by: 'fsd-pr' },
   { from: 'changes', to: 'review', by: 'fsd-pr' },
+  { from: 'changes', to: 'review', by: 'fsd-dispatch' },
   { from: 'review', to: 'changes', by: 'fsd-review' },
   { from: 'review', to: 'changes', by: 'fsd-qa' },
   { from: 'review', to: 'mergeReady', by: 'fsd-review' },
   { from: 'review', to: 'mergeReady', by: 'fsd-qa' },
   { from: 'review', to: 'mergeReady', by: 'fsd-dispatch' },
+  { from: 'review', to: 'changes', by: 'fsd-dispatch' }, // conflito com a develop
+  { from: 'mergeReady', to: 'changes', by: 'fsd-dispatch' },
   { from: 'mergeReady', to: 'done', by: 'fsd-merge' },
   { from: 'any', to: 'backlog', by: 'fsd-qa' },
-  { from: 'any', to: 'backlog', by: 'fsd-issue' },   // fsd-issue new cria em Backlog (ou na coluna de --to)
+  { from: 'any', to: 'backlog', by: 'fsd-issue' }, // fsd-issue new cria em Backlog (ou na coluna de --to)
   { from: 'dev', to: 'devReady', by: 'manual' },
 ];
 
@@ -41,7 +45,11 @@ const full = (c) => (c.who.length ? `${c.base} (${c.who.map(cap).join(', ')})` :
 export const STAGE = Object.fromEntries(Object.entries(COLUMNS).map(([k, c]) => [k, full(c)]));
 
 // Dono de cada fila: quem é avisado quando um card chega nela (fora os avisos próprios de cada comando).
-export const OWNERS = Object.fromEntries(Object.entries(COLUMNS).filter(([, c]) => c.queue).map(([k, c]) => [STAGE[k], c.who]));
+export const OWNERS = Object.fromEntries(
+  Object.entries(COLUMNS)
+    .filter(([, c]) => c.queue)
+    .map(([k, c]) => [STAGE[k], c.who]),
+);
 
 // Responsáveis de cada etapa (inclusive as que não são fila): quem trabalha nela. O fsd-dev start usa para a regra de um card por vez.
 export const WHO = Object.fromEntries(Object.entries(COLUMNS).map(([k, c]) => [STAGE[k], c.who]));
@@ -59,8 +67,11 @@ const LEGACY = {
 
 // Chave (devReady), nome atual com ou sem o responsável (qualquer caixa) ou nome antigo → nome atual; desconhecido volta como veio.
 export function stageName(x) {
-  const s = String(x || '').trim(); const k = s.toLowerCase();
-  if (STAGE[s]) return STAGE[s];
+  const s = String(x || '').trim();
+  const k = s.toLowerCase();
+  if (STAGE[s]) {
+    return STAGE[s];
+  }
   const bare = k.replace(/\s*\([^)]*\)\s*$/, '');
   return Object.values(STAGE).find((n) => n.toLowerCase() === k) || LEGACY[bare] || s;
 }

@@ -10,73 +10,218 @@ import { spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const R = await import('./fsd-release.mjs');
-const BIN = dirname(fileURLToPath(import.meta.url)), REPO = process.env.FSD_REPO || join(BIN, '..', '..');
+const BIN = dirname(fileURLToPath(import.meta.url)),
+  REPO = process.env.FSD_REPO || join(BIN, '..', '..');
+const GH = process.env.FSD_GH || join(BIN, 'gh');
 const CFG = JSON.parse(readFileSync(join(BIN, '..', 'agents.json'), 'utf8'));
-const git = (...a) => { const r = spawnSync('git', ['-C', REPO, ...a], { encoding: 'utf8' }); if (r.status !== 0) throw new Error(`git ${a[0]}: ${(r.stderr || '').trim().split('\n')[0]}`); return r.stdout.trim(); };
-const [cmd, ...rest] = process.argv.slice(2); const DRY = rest.includes('--dry') || !!process.env.FSD_DRY;
+const git = (...a) => {
+  const r = spawnSync('git', ['-C', REPO, ...a], { encoding: 'utf8' });
+  if (r.status !== 0) {
+    throw new Error(`git ${a[0]}: ${(r.stderr || '').trim().split('\n')[0]}`);
+  }
+  return r.stdout.trim();
+};
+const [cmd, ...rest] = process.argv.slice(2);
+const DRY = rest.includes('--dry') || !!process.env.FSD_DRY;
 const ref = process.env.FSD_RELEASE_REF || 'origin/develop';
 function plan() {
-  let lastTag = null; try { lastTag = git('describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', ref); } catch {}
+  let lastTag = null;
+  try {
+    lastTag = git('describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', ref);
+  } catch {}
   const range = lastTag ? `${lastTag}..${ref}` : ref;
   const raw = git('log', '--no-merges', '--format=%x1e%H%x1f%s%x1f%b', '--name-only', range);
-  const commits = raw.split('\x1e').filter(Boolean).map((b) => { const [h, subject, rest2 = ''] = b.split('\x1f'); const [body, ...files] = rest2.split('\n\n'); return { h, subject, body, files: files.join('\n').split('\n').filter(Boolean) }; });
+  const commits = raw
+    .split('\x1e')
+    .filter(Boolean)
+    .map((b) => {
+      const [h, subject, rest2 = ''] = b.split('\x1f');
+      const [body, ...files] = rest2.split('\n\n');
+      return { h, subject, body, files: files.join('\n').split('\n').filter(Boolean) };
+    });
   const base = JSON.parse(git('show', `${ref}:package.json`)).version;
   return { lastTag, ...R.nextVersion({ lastTag, base, commits }), commits: commits.length };
 }
 if (cmd === 'plan') {
-  const p = plan(); if (rest.includes('--json')) console.log(JSON.stringify(p));
-  else console.log(p.version ? `próxima versão: v${p.version} (${p.bump}; ${p.counted} commit(s) do produto${p.lastTag ? ` desde ${p.lastTag}` : ', primeira release'})` : `nada a lançar desde ${p.lastTag} (nenhum feat/fix/breaking no produto)`);
+  const p = plan();
+  if (rest.includes('--json')) {
+    console.log(JSON.stringify(p));
+  } else {
+    console.log(
+      p.version
+        ? `próxima versão: v${p.version} (${p.bump}; ${p.counted} commit(s) do produto${p.lastTag ? ` desde ${p.lastTag}` : ', primeira release'})`
+        : `nada a lançar desde ${p.lastTag} (nenhum feat/fix/breaking no produto)`,
+    );
+  }
 } else if (cmd === 'prepare') {
-  const p = plan(); if (!p.version) { console.log(`fsd-release: nada a lançar desde ${p.lastTag}`); process.exit(1); }
+  const p = plan();
+  if (!p.version) {
+    console.log(`fsd-release: nada a lançar desde ${p.lastTag}`);
+    process.exit(1);
+  }
   const date = new Date(Number(process.env.FSD_NOW) || Date.now()).toISOString().slice(0, 10);
   const { text, notes } = R.promoteUnreleased(git('show', `${ref}:CHANGELOG.md`), p.version, date, CFG.repo);
   const pkg = R.setPackageVersion(git('show', `${ref}:package.json`), p.version);
   const body = R.releaseBody({ version: p.version, notes, author: CFG.author });
   const branch = `release/v${p.version}`;
-  if (DRY) { console.log(`[dry] branch ${branch} de ${ref}; CHANGELOG [${p.version}] - ${date}; package.json ${p.version}\n[dry] gh pr create --base main --head ${branch} --title "release: v${p.version}" --reviewer ${CFG.author}\n--- corpo ---\n${body}`); process.exit(0); }
-  git('switch', '-c', branch, ref); writeFileSync(join(REPO, 'CHANGELOG.md'), text); writeFileSync(join(REPO, 'package.json'), pkg);
-  git('add', 'CHANGELOG.md', 'package.json'); git('commit', '-qm', `release: v${p.version}`); git('push', '-q', 'origin', branch);
-  const r = spawnSync(join(BIN, 'gh'), ['pr', 'create', '--base', 'main', '--head', branch, '--title', `release: v${p.version}`, '--reviewer', CFG.author, '--body-file', '-'], { input: body, encoding: 'utf8' });
-  console.log(r.status === 0 ? r.stdout.trim() : `fsd-release: PR falhou: ${r.stderr.trim()}`); process.exit(r.status === 0 ? 0 : 4);
+  if (DRY) {
+    console.log(
+      `[dry] branch ${branch} de ${ref}; CHANGELOG [${p.version}] - ${date}; package.json ${p.version}\n[dry] gh pr create --base main --head ${branch} --title "release: v${p.version}" --reviewer ${CFG.author}\n--- corpo ---\n${body}`,
+    );
+    process.exit(0);
+  }
+  git('switch', '-c', branch, ref);
+  writeFileSync(join(REPO, 'CHANGELOG.md'), text);
+  writeFileSync(join(REPO, 'package.json'), pkg);
+  git('add', 'CHANGELOG.md', 'package.json');
+  git('commit', '-qm', `release: v${p.version}`);
+  git('push', '-q', 'origin', branch);
+  const r = spawnSync(
+    GH,
+    [
+      'pr',
+      'create',
+      '--base',
+      'main',
+      '--head',
+      branch,
+      '--title',
+      `release: v${p.version}`,
+      '--reviewer',
+      CFG.author,
+      '--body-file',
+      '-',
+    ],
+    { input: body, encoding: 'utf8' },
+  );
+  console.log(r.status === 0 ? r.stdout.trim() : `fsd-release: PR falhou: ${r.stderr.trim()}`);
+  process.exit(r.status === 0 ? 0 : 4);
 } else if (cmd === 'publish') {
   // F5.3: portão (autor aprovou o head, CI verde) → merge na main → tag assinada → push da tag → assets (de um worktree limpo da
   // tag) → GitHub Release (sem npm) → auditoria. FSD_RELEASE_FIXTURE=<json do PR> troca o gh (testes, com --dry).
-  const n = rest.find((x) => /^\d+$/.test(x)); if (!n) { console.log('uso: fsd-release publish <pr> [--dry]'); process.exit(2); }
+  const n = rest.find((x) => /^\d+$/.test(x));
+  if (!n) {
+    console.log('uso: fsd-release publish <pr> [--dry]');
+    process.exit(2);
+  }
   const L = await import('./fsd-lib.mjs');
-  const pr = process.env.FSD_RELEASE_FIXTURE ? JSON.parse(readFileSync(process.env.FSD_RELEASE_FIXTURE, 'utf8')) : L.pr(n);
-  const fail = R.releaseGate(pr, { author: CFG.author, ciState: L.ciState }); if (fail.length) { console.log(`fsd-release: PR #${n} não pode ser publicado: ${fail.join('; ')}`); process.exit(1); }
-  const version = pr.headRefName.replace('release/v', ''), tag = `v${version}`;
+  const pr = process.env.FSD_RELEASE_FIXTURE
+    ? JSON.parse(readFileSync(process.env.FSD_RELEASE_FIXTURE, 'utf8'))
+    : L.pr(n);
+  const fail = R.releaseGate(pr, { author: CFG.author, ciState: L.ciState });
+  if (fail.length) {
+    console.log(`fsd-release: PR #${n} não pode ser publicado: ${fail.join('; ')}`);
+    process.exit(1);
+  }
+  const version = pr.headRefName.replace('release/v', ''),
+    tag = `v${version}`;
   const key = process.env.FSD_RELEASE_SIGNING_KEY;
-  if (!key && !DRY) { console.log('fsd-release: sem FSD_RELEASE_SIGNING_KEY (a chave SSH do autor que assina a tag)'); process.exit(2); }
-  const steps = [`gh pr merge ${n} --merge --match-head-commit ${pr.headRefOid}`, `git tag -s ${tag} (ssh, ${key || '<chave do autor>'}) no merge commit`, `git push origin ${tag}`,
-    `assets de ${tag}: npm pack, npm sbom (CycloneDX), SHA256SUMS`, `gh release create ${tag} --verify-tag --title ${tag} --notes-file <seção ${version} do CHANGELOG> <assets>`, `auditoria: ${tag}`];
-  if (DRY) { console.log(steps.map((x) => `[dry] ${x}`).join('\n')); process.exit(0); }
-  const gh = (...a) => { const r = spawnSync(join(BIN, 'gh'), a, { encoding: 'utf8' }); if (r.status !== 0) throw new Error(`gh ${a[0]} ${a[1]}: ${r.stderr.trim()}`); return r.stdout.trim(); };
+  if (!key && !DRY) {
+    console.log('fsd-release: sem FSD_RELEASE_SIGNING_KEY (a chave SSH do autor que assina a tag)');
+    process.exit(2);
+  }
+  const steps = [
+    `gh pr merge ${n} --merge --match-head-commit ${pr.headRefOid}`,
+    `git tag -s ${tag} (ssh, ${key || '<chave do autor>'}) no merge commit`,
+    `git push origin ${tag}`,
+    `assets de ${tag}: npm pack, npm sbom (CycloneDX), SHA256SUMS`,
+    `gh release create ${tag} --verify-tag --title ${tag} --notes-file <seção ${version} do CHANGELOG> <assets>`,
+    `auditoria: ${tag}`,
+  ];
+  if (DRY) {
+    console.log(steps.map((x) => `[dry] ${x}`).join('\n'));
+    process.exit(0);
+  }
+  const gh = (...a) => {
+    const r = spawnSync(GH, a, { encoding: 'utf8' });
+    if (r.status !== 0) {
+      throw new Error(`gh ${a[0]} ${a[1]}: ${r.stderr.trim()}`);
+    }
+    return r.stdout.trim();
+  };
   gh('pr', 'merge', n, '--merge', '--match-head-commit', pr.headRefOid);
   const sha = JSON.parse(gh('pr', 'view', n, '--json', 'mergeCommit')).mergeCommit.oid;
-  git('fetch', '-q', 'origin', 'main'); R.signTag({ repo: REPO, tag, sha, key, message: `fsd ${tag}` }); git('push', '-q', 'origin', tag);
-  const { mkdtempSync } = await import('node:fs'); const { tmpdir } = await import('node:os');
-  const wt = mkdtempSync(join(tmpdir(), 'fsd-rel-')); git('worktree', 'add', '-q', '--detach', join(wt, 'src'), tag);
+  git('fetch', '-q', 'origin', 'main');
+  R.signTag({ repo: REPO, tag, sha, key, message: `fsd ${tag}` });
+  git('push', '-q', 'origin', tag);
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const wt = mkdtempSync(join(tmpdir(), 'fsd-rel-'));
+  git('worktree', 'add', '-q', '--detach', join(wt, 'src'), tag);
   try {
     spawnSync('npm', ['ci', '--silent', '--no-audit', '--no-fund'], { cwd: join(wt, 'src') });
     const a = R.buildAssets({ repo: join(wt, 'src'), out: join(wt, 'assets') });
     const notes = R.sectionOf(readFileSync(join(wt, 'src', 'CHANGELOG.md'), 'utf8'), version);
     writeFileSync(join(wt, 'notes.md'), notes);
-    gh('release', 'create', tag, '--verify-tag', '--title', tag, '--notes-file', join(wt, 'notes.md'), a.tgz, a.sbom, a.sums);
+    gh(
+      'release',
+      'create',
+      tag,
+      '--verify-tag',
+      '--title',
+      tag,
+      '--notes-file',
+      join(wt, 'notes.md'),
+      a.tgz,
+      a.sbom,
+      a.sums,
+    );
     const state = process.env.FSD_STATE || join(process.env.HOME, '.config', 'fsd-agents');
-    R.auditAppend(join(state, 'releases.jsonl'), { t: new Date().toISOString(), event: 'release', tag, sha, pr: Number(n), preparedBy: process.env.FSD_AGENT ? `fsd-${process.env.FSD_AGENT}` : CFG.author, runBy: CFG.author, approvedBy: CFG.author, ci: 'green', assets: Object.fromEntries([a.tgz, a.sbom].map((f) => [f.split('/').pop(), R.sha256File(f)])) });
+    R.auditAppend(join(state, 'releases.jsonl'), {
+      t: new Date().toISOString(),
+      event: 'release',
+      tag,
+      sha,
+      pr: Number(n),
+      preparedBy: process.env.FSD_AGENT ? `fsd-${process.env.FSD_AGENT}` : CFG.author,
+      runBy: CFG.author,
+      approvedBy: CFG.author,
+      ci: 'green',
+      assets: Object.fromEntries([a.tgz, a.sbom].map((f) => [f.split('/').pop(), R.sha256File(f)])),
+    });
     console.log(`fsd-release: ${tag} publicado`);
-  } finally { git('worktree', 'remove', '--force', join(wt, 'src')); }
+  } finally {
+    git('worktree', 'remove', '--force', join(wt, 'src'));
+  }
 } else if (cmd === 'rollback') {
-  const [bad, fix] = rest.filter((x) => /^v\d+\.\d+\.\d+$/.test(x)); if (!bad || !fix) { console.log('uso: fsd-release rollback <vRuim> <vCorreção> [--dry]'); process.exit(2); }
+  const [bad, fix] = rest.filter((x) => /^v\d+\.\d+\.\d+$/.test(x));
+  if (!bad || !fix) {
+    console.log('uso: fsd-release rollback <vRuim> <vCorreção> [--dry]');
+    process.exit(2);
+  }
   const note = `**Superseded by ${fix}.** This release has a known problem; use ${fix}.`;
-  const steps = [`gh release edit ${bad} --prerelease (nota no topo: ${note})`, `auditoria: rollback ${bad} → ${fix}`, 'a tag não é movida nem apagada'];
-  if (DRY) { console.log(steps.map((x) => `[dry] ${x}`).join('\n')); process.exit(0); }
-  const cur = spawnSync(join(BIN, 'gh'), ['release', 'view', bad, '--json', 'body', '--jq', '.body'], { encoding: 'utf8' }).stdout;
-  const r = spawnSync(join(BIN, 'gh'), ['release', 'edit', bad, '--prerelease', '--notes', `${note}\n\n${cur}`], { encoding: 'utf8' }); if (r.status !== 0) { console.log(r.stderr.trim()); process.exit(4); }
+  const steps = [
+    `gh release edit ${bad} --prerelease (nota no topo: ${note})`,
+    `auditoria: rollback ${bad} → ${fix}`,
+    'a tag não é movida nem apagada',
+  ];
+  if (DRY) {
+    console.log(steps.map((x) => `[dry] ${x}`).join('\n'));
+    process.exit(0);
+  }
+  const cur = spawnSync(GH, ['release', 'view', bad, '--json', 'body', '--jq', '.body'], { encoding: 'utf8' }).stdout;
+  const r = spawnSync(GH, ['release', 'edit', bad, '--prerelease', '--notes', `${note}\n\n${cur}`], {
+    encoding: 'utf8',
+  });
+  if (r.status !== 0) {
+    console.log(r.stderr.trim());
+    process.exit(4);
+  }
   const state = process.env.FSD_STATE || join(process.env.HOME, '.config', 'fsd-agents');
-  R.auditAppend(join(state, 'releases.jsonl'), { t: new Date().toISOString(), event: 'rollback', tag: bad, fix }); console.log(`fsd-release: ${bad} marcado como substituído por ${fix}`);
+  R.auditAppend(join(state, 'releases.jsonl'), { t: new Date().toISOString(), event: 'rollback', tag: bad, fix });
+  console.log(`fsd-release: ${bad} marcado como substituído por ${fix}`);
 } else if (cmd === 'audit' && rest[0] === 'verify') {
-  const state = process.env.FSD_STATE || join(process.env.HOME, '.config', 'fsd-agents'); const v = R.auditVerify(join(state, 'releases.jsonl'));
-  console.log(v.ok ? `auditoria íntegra (${v.entries} entrada(s))` : `auditoria ADULTERADA na linha ${v.at + 1}`); process.exit(v.ok ? 0 : 1);
-} else { console.log('uso: fsd-release plan [--json] | prepare [--dry] | publish <pr> [--dry] | rollback <ruim> <correção> [--dry] | audit verify'); process.exit(2); }
+  const state = process.env.FSD_STATE || join(process.env.HOME, '.config', 'fsd-agents');
+  const v = R.auditVerify(join(state, 'releases.jsonl'));
+  console.log(
+    v.ok
+      ? `auditoria íntegra (${v.entries} entrada(s))`
+      : `auditoria ADULTERADA na linha ${v.at + 1}${v.why ? `: ${v.why}` : ''}`,
+  );
+  process.exit(v.ok ? 0 : 1);
+} else {
+  console.log(
+    'uso: fsd-release plan [--json] | prepare [--dry] | publish <pr> [--dry] | rollback <ruim> <correção> [--dry] | audit verify',
+  );
+  process.exit(2);
+}

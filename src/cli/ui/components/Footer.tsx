@@ -3,12 +3,26 @@ import { compactFooter } from '../layout.js';
 import { tint, useTheme } from '../theme.js';
 
 // The progress bar with its label, and the key hint under it (SPEC 6.4). On a low window only the hint is left.
-export function Footer({ fraction, label, hint, rows = 24, columns = 80 }: { fraction: number; label: string; hint: string; rows?: number; columns?: number }) {
+export function Footer({
+  fraction,
+  label,
+  hint,
+  rows = 24,
+  columns = 80,
+}: {
+  fraction: number;
+  label: string;
+  hint: string;
+  rows?: number;
+  columns?: number;
+}) {
   const { palette, symbols, color } = useTheme();
   if (compactFooter(rows)) {
     return (
       <Box flexShrink={0}>
-        <Text wrap="truncate-end" {...tint(palette.hint, color)}>{hint}</Text>
+        <Text wrap="truncate-end" {...tint(palette.hint, color)}>
+          {hint}
+        </Text>
       </Box>
     );
   }
@@ -22,7 +36,9 @@ export function Footer({ fraction, label, hint, rows = 24, columns = 80 }: { fra
         {'  '}
         {label}
       </Text>
-      <Text wrap="truncate-end" {...tint(palette.hint, color)}>{hint}</Text>
+      <Text wrap="truncate-end" {...tint(palette.hint, color)}>
+        {hint}
+      </Text>
     </Box>
   );
 }

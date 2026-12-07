@@ -62,9 +62,15 @@ export function readJournal(runDir: string): JournalRead | undefined {
   } catch {
     return undefined;
   }
-  if (data === null || typeof data !== 'object') return undefined;
-  if (data.schema === undefined) return { journal: fromV1(data as unknown as JournalV1) };
-  if (data.schema === JOURNAL_SCHEMA) return { journal: data as unknown as Journal };
+  if (data === null || typeof data !== 'object') {
+    return undefined;
+  }
+  if (data.schema === undefined) {
+    return { journal: fromV1(data as unknown as JournalV1) };
+  }
+  if (data.schema === JOURNAL_SCHEMA) {
+    return { journal: data as unknown as Journal };
+  }
   return { unknownSchema: data.schema };
 }
 
@@ -85,7 +91,9 @@ function fromV1(old: JournalV1): Journal {
 
 export function runDirs(cacheDir: string): string[] {
   try {
-    return readdirSync(cacheDir).filter((name) => /^run-\d+-/.test(name)).map((name) => join(cacheDir, name));
+    return readdirSync(cacheDir)
+      .filter((name) => /^run-\d+-/.test(name))
+      .map((name) => join(cacheDir, name));
   } catch {
     return [];
   }
@@ -95,7 +103,9 @@ export const pidOf = (runDir: string): number => Number(/^run-(\d+)-/.exec(basen
 
 /** True when the process that owns a run is still running (this process never counts). */
 export function isAlive(pid: number): boolean {
-  if (pid === process.pid) return false;
+  if (pid === process.pid) {
+    return false;
+  }
   try {
     process.kill(pid, 0);
     return true;
@@ -114,11 +124,17 @@ export function liveRun(cacheDir: string, except?: string): string | undefined {
 export function deadRunPaths(scope: Scope, env: Env): string[] {
   const paths: string[] = [];
   for (const runDir of runDirs(scopePaths(scope, env).cache)) {
-    if (isAlive(pidOf(runDir))) continue;
+    if (isAlive(pidOf(runDir))) {
+      continue;
+    }
     const read = readJournal(runDir);
-    if (!read || !('journal' in read) || read.journal.committed) continue;
+    if (!read || !('journal' in read) || read.journal.committed) {
+      continue;
+    }
     for (const action of read.journal.actions) {
-      if (action.kind === 'created' || action.kind === 'createdDir') paths.push(action.path);
+      if (action.kind === 'created' || action.kind === 'createdDir') {
+        paths.push(action.path);
+      }
     }
   }
   return paths;

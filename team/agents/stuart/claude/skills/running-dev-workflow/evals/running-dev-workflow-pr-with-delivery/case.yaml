@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: running-dev-workflow-pr-with-delivery
+expected_outcome: |
+  Runs the tests, fills the `entrega-codigo` delivery and opens the PR with `fsd-pr open "<title>" --verified <file> --entrega <json>`, body with `Closes #12`; ends the turn. Does NOT push to develop and does NOT merge.

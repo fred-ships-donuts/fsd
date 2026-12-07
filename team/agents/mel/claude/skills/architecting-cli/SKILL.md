@@ -1,6 +1,6 @@
 ---
 name: architecting-cli
-description: Explains the fsd CLI from the architect's side. Covers where each decision and spec lives, the file formats and outputs that are contracts (installed.json, config.json, the run journal, plan.md, --json, exit codes, spec messages), known risks per layer, how to evolve a contract with a schema version and migration, and how much a handoff must say. Use when writing a handoff or reviewing a PR that touches src/cli.
+description: Explains the fsd CLI from the architect's side: where each spec and source lives, which file formats and outputs are already contracts (installed.json, config.json, the run journal, plan.md, --json, exit codes, spec messages), known risks per layer, and how much a handoff must say. Use when writing a handoff or reviewing a PR that touches src/cli and you need to find where something lives. Changing a contract is designing-contracts; changing or superseding a decision is recording-decisions.
 ---
 
 # Architecting the fsd CLI

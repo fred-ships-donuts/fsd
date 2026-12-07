@@ -55,7 +55,9 @@ export class Transaction {
   displace(path: string): void {
     const displaced = join(this.runDir, 'displaced');
     const backup = join(displaced, String(this.journal.actions.length));
-    if (!exists(displaced)) this.ops.mkdir(displaced);
+    if (!exists(displaced)) {
+      this.ops.mkdir(displaced);
+    }
     this.record({ kind: 'displaced', path, backup });
     this.ops.move(path, backup);
   }
@@ -66,13 +68,17 @@ export class Transaction {
    */
   writeJsonFiles(files: Array<[string, unknown]>): void {
     this.backUp(files.map(([path]) => path));
-    for (const [path, data] of files) this.ops.writeJson(path, data);
+    for (const [path, data] of files) {
+      this.ops.writeJson(path, data);
+    }
   }
 
   /** The same for text files; `expected` (the text the file held when planned) makes a change in between a FileChangedError. */
   writeTextFiles(files: Array<{ path: string; content: string; expected?: string | null }>): void {
     this.backUp(files.map((file) => file.path));
-    for (const { path, content, expected } of files) this.ops.writeText(path, content, expected);
+    for (const { path, content, expected } of files) {
+      this.ops.writeText(path, content, expected);
+    }
   }
 
   // Copy the original to `backup-<n>` first, then record the restore; the writes come after every file is recorded.

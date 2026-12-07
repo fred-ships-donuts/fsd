@@ -27,14 +27,22 @@ export async function runWizard(options: WizardOptions = {}): Promise<number> {
     process.exitCode = value;
   };
   const terminal = () => sizeOf(process.stdout);
-  const tree = () => createElement(App, { version, onExit, terminal: terminal(), ...(options.lastUpdateCheck ? { lastUpdateCheck: options.lastUpdateCheck } : {}) });
+  const tree = () =>
+    createElement(App, {
+      version,
+      onExit,
+      terminal: terminal(),
+      ...(options.lastUpdateCheck ? { lastUpdateCheck: options.lastUpdateCheck } : {}),
+    });
   const app = render(tree(), { exitOnCtrlC: false, alternateScreen: true });
   const restoreWrite = installFrameWriter(process.stdout as unknown as FrameStream);
   let last = terminal();
   const onResize = () => {
     const now = terminal();
     // Terminals often send two or more resize events for one drag step; the same size again is nothing to redraw.
-    if (now.columns === last.columns && now.rows === last.rows) return;
+    if (now.columns === last.columns && now.rows === last.rows) {
+      return;
+    }
     last = now;
     app.rerender(tree());
   };
@@ -45,6 +53,8 @@ export async function runWizard(options: WizardOptions = {}): Promise<number> {
     process.stdout.off('resize', onResize);
     restoreWrite();
   }
-  if (code === EXIT_CANCELLED) console.error('cancelled');
+  if (code === EXIT_CANCELLED) {
+    console.error('cancelled');
+  }
   return code;
 }

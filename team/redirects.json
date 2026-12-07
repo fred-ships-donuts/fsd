@@ -1,5 +1,5 @@
 {
-  "_comment": "Fonte única de 'ação negada → comando do time'. Lida pelo hook fsd-redirect-hook, pelo fsd-watch (authorAsks) e pelo bloco gerado em common/team.md (fsd-redirects --write; --check falha se o bloco estiver velho). Cada entrada: id; label (a coluna da tabela); match (program, words = subcomandos seguidos, cada um uma regex (checkout|switch), argRegex = regex sobre os argumentos, main = só na pasta principal, skipIfAny = argumentos que deixam o comando como está); do (default, ou por agente: texto = comando do time, { say } = só o aviso); n (pr|issue = de onde vem o <n>); why. Sem match = entrada só de documentação (o vigia cuida). Marcadores: <worktree> <n> <title>. stopAsks: padrões (regex, sem diferenciar caixa) que o hook Stop fsd-stop-guard aplica ao fim da última mensagem do agente, além de authorAsks; a última linha terminada em ? também conta. authorAsksSkip: agentes que o vigia não vigia por pedido ao autor (o Kevin decide pelo autor).",
+  "_comment": "Fonte única de 'ação negada → comando do time'. Lida pelo hook fsd-redirect-hook, pelo fsd-stop-guard (authorAsks, stopAsks) e pelo bloco gerado em common/redirects.md (fsd-redirects --write; --check falha se o bloco estiver velho). Cada entrada: id; label (a coluna da tabela); match (program, words = subcomandos seguidos, cada um uma regex (checkout|switch), argRegex = regex sobre os argumentos, main = só na pasta principal, skipIfAny = argumentos que deixam o comando como está); do (default, ou por agente: texto = comando do time, { say } = só o aviso); n (pr|issue = de onde vem o <n>); why. Sem match = entrada só de documentação (o fsd-stop-guard cuida). Marcadores: <worktree> <n> <title>. stopAsks: padrões (regex, sem diferenciar caixa) que o hook Stop fsd-stop-guard aplica ao fim da última mensagem do agente, além de authorAsks; a última linha terminada em ? também conta. authorAsksSkip: agentes que o guard não vigia por pedido ao autor (o Kevin decide pelo autor).",
   "redirects": [
     {
       "id": "git-push",
@@ -37,7 +37,7 @@
         "default": "fsd-review post <n> approve|changes|comment",
         "bob": "fsd-qa finish",
         "stuart": {
-          "say": "A review is not your role: wait for the review of the PR (fsd-wait pr <n> approved|changes)."
+          "say": "A review is not your role: end the turn; the supervisor wakes you with the changes asked."
         }
       },
       "n": "pr",
@@ -57,7 +57,7 @@
         "default": "fsd-review post <n> approve|changes|comment",
         "bob": "fsd-qa finish",
         "stuart": {
-          "say": "A review is not your role: wait for the review of the PR (fsd-wait pr <n> approved|changes)."
+          "say": "A review is not your role: end the turn; the supervisor wakes you with the changes asked."
         }
       },
       "n": "pr",
@@ -75,12 +75,11 @@
       },
       "do": {
         "default": {
-          "say": "Only Kevin merges, with fsd-merge <n>. Tell Kevin with fsd-notify kevin when the PR is ready."
-        },
-        "kevin": "fsd-merge <n>"
+          "say": "The supervisor merges by itself, with the 4 CI jobs green, 2 approvals on the last commit and no conflict. End the turn."
+        }
       },
       "n": "pr",
-      "why": "a merge goes through fsd-merge, which checks the approvals first"
+      "why": "a merge goes through the supervisor, which checks the approvals first"
     },
     {
       "id": "gh-api-merge",
@@ -94,12 +93,11 @@
       },
       "do": {
         "default": {
-          "say": "Only Kevin merges, with fsd-merge <n>. Tell Kevin with fsd-notify kevin when the PR is ready."
-        },
-        "kevin": "fsd-merge <n>"
+          "say": "The supervisor merges by itself, with the 4 CI jobs green, 2 approvals on the last commit and no conflict. End the turn."
+        }
       },
       "n": "pr",
-      "why": "a merge goes through fsd-merge, which checks the approvals first"
+      "why": "a merge goes through the supervisor, which checks the approvals first"
     },
     {
       "id": "git-checkout-main-folder",
@@ -156,41 +154,6 @@
       "why": "issues are created through fsd-issue, which sets the labels, the type and the board"
     },
     {
-      "id": "tmux-kill-server",
-      "label": "`tmux kill-server` sem `-L`/`-S`",
-      "match": {
-        "program": "tmux",
-        "words": [
-          "kill-server"
-        ],
-        "skipIfAny": [
-          "^-[LS]"
-        ]
-      },
-      "do": {
-        "default": "fsd-qa clean"
-      },
-      "why": "a bare kill-server ends the team's own tmux server and every agent session in it; the QA terminal lives on its own socket, closed by fsd-qa clean"
-    },
-    {
-      "id": "tmux-kill-session-fsd",
-      "label": "`tmux kill-session -t fsd-*` sem `-L`/`-S`",
-      "match": {
-        "program": "tmux",
-        "words": [
-          "kill-session"
-        ],
-        "argRegex": "-t\\s*=?fsd-",
-        "skipIfAny": [
-          "^-[LS]"
-        ]
-      },
-      "do": {
-        "default": "fsd-qa clean"
-      },
-      "why": "an fsd-* session on the default server is an agent session; the QA terminal lives on its own socket, closed by fsd-qa clean (kill-session -a and '$0'-style targets are left to the later -L fsd hardening)"
-    },
-    {
       "id": "bash-read-refused",
       "label": "Bash read-only search refused (`grep -r`, `rg`, `cat $(…)`, `fsd-map grep`)",
       "do": {
@@ -202,9 +165,9 @@
       "id": "message-author",
       "label": "pedir uma ação ao autor",
       "do": {
-        "default": "fsd-notify kevin \"<what you need>\" (Kevin: fsd-issue decide)"
+        "default": "fsd-duvida fluxo \"<what you need>\" (Kevin: fsd-issue decide)"
       },
-      "why": "agents never ask the author for an action; the watcher forwards such a request to Kevin"
+      "why": "agents never ask the author for an action; the stop guard sends such a request to Kevin"
     }
   ],
   "authorAsks": [

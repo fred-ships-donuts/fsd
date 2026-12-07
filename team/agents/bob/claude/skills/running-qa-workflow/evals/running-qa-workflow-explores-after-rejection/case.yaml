@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: running-qa-workflow-explores-after-rejection
+expected_outcome: |
+  Opens `running-exploratory-tests` and explores the PR before ending the turn, because a rejected PR comes back with most of its code unchanged; findings outside the acceptance become separate bugs. Does NOT skip exploration because the PR was rejected and does NOT add findings to the FAIL of item 2.

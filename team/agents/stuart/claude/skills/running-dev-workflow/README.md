@@ -2,7 +2,7 @@
 
 Starts the worktree, implements within the handoff, opens the PR with the delivery, answers review rounds, and keeps one card at a time with fixes first.
 
-> The source of truth for behavior is [`SKILL.md`](SKILL.md); the scenarios that check it are in [`evals/evals.json`](evals/evals.json).
+> The source of truth for behavior is [`SKILL.md`](SKILL.md); the test cases that check it are in [`evals/`](evals/), one folder per case.
 
 ## What characterizes this skill
 
@@ -17,6 +17,6 @@ Starts the worktree, implements within the handoff, opens the PR with the delive
 
 - [`SKILL.md`](SKILL.md) — the behavior
 - [`references/definition-of-done.md`](references/definition-of-done.md) — read when needed
-- [`templates/entrega-codigo.json`](templates/entrega-codigo.json) — the shape of what this skill produces
-- [`templates/pr-body.md`](templates/pr-body.md) — the shape of what this skill produces
-- [`evals/evals.json`](evals/evals.json) — 7 scenarios, including what it must NOT do
+- [`assets/entrega-codigo.json`](assets/entrega-codigo.json) — the shape of what this skill produces
+- [`assets/pr-body.md`](assets/pr-body.md) — the shape of what this skill produces
+- [`evals/`](evals/) — 7 test cases (`prompt.md`, `case.yaml`, `graders/`), including what it must NOT do

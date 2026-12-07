@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: writing-handoffs-explore-claims-checked
+expected_outcome: |
+  May delegate the reading to an `Explore` subagent with a narrow brief, but opens every `file:line` it reports before using it, and lists every new file in **Files** and every test in **Verification**. Never copies an unchecked claim into the handoff.

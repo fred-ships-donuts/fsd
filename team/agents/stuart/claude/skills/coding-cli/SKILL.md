@@ -1,6 +1,6 @@
 ---
 name: coding-cli
-description: Explains how the fsd CLI code under src/cli is organized and how to change it. Covers which layer a change belongs to, which existing helpers to reuse, how disk changes go through Transaction and Ops, the command contract (Io, exit codes, --json, spec messages), and which tests are relevant. Use when implementing or changing anything under src/cli.
+description: Explains how the fsd CLI code under src/cli is organized and how to change it: which layer a change belongs to, which existing helpers to reuse, how disk changes go through Transaction and Ops, how a command receives its Io, and how to check a change by running the real fsd. Use when the open question is where code goes under src/cli or how it fits the code already there. When the question is about what the user sees, about the files on disk or about tests, the skill for that subject answers it first.
 ---
 
 # Coding the fsd CLI (src/cli)
@@ -47,11 +47,11 @@ Search first: `fsd-map ask "<what you need>" --source`, `fsd-map grep "<name>"`.
 
 ## Tests
 
-Tests sit next to the module (`*.test.ts`, `node:test`), run with `npm test`. Use `engine/testkit.ts`: `tempEnv()` for HOME and project, `failingOps(n)` and `opsFailing(name)` to force a failure at a given operation, `journalOf` and `writeRun` to build a dead run. What is relevant to test: `writing-unit-tests`.
+Tests sit next to the module (`*.test.ts`, `node:test`), run with `npm test`. The wizard rules in `wizard/` have no React: test them like `plan/` (which step comes next, which choices a state offers, what `execute` plans). The screens in `ui/` are art and layout: no unit test; Bob checks them on a real screen. Use `engine/testkit.ts`: `tempEnv()` for HOME and project, `failingOps(n)` and `opsFailing(name)` to force a failure at a given operation, `journalOf` and `writeRun` to build a dead run. What is relevant to test: `writing-unit-tests`.
 
 ## Check it for real
 
-`npm run build`, then run `node dist/cli/fsd.js` (or the linked `fsd`) with a temporary HOME and project. The wizard: in tmux at 80x24.
+`npm run build`, then run `node dist/cli/fsd.js` (or the linked `fsd`) with a temporary HOME and project, only the paths without interaction (commands, flags, `--json`, exit codes, no TTY). Do not open the wizard: it needs a terminal, and checking it in a real terminal is Bob's job in QA, with `fsd-qa`. When the branch changes `src/cli/wizard/` or `src/cli/ui/`, the delivery needs `wizard`: what the user now sees or does differently, and on which step (`fsd-pr open` refuses the delivery without it). It goes to the PR as `## Wizard`, and `fsd-qa prep` shows it to Bob.
 
 <!-- skill-files -->
 ## Files of this skill

@@ -1,113 +1,191 @@
 #!/usr/bin/env node
-// Para o Monitor: fica quieto até algo NOVO acontecer, imprime uma linha e sai 0 (--now: dispara também com o que já existe).
-// Falha de rede: tenta de novo (agents.json → timing.wait.retries vezes seguidas).
-// fsd-wait any [--now]              o que importa para o seu papel (kevin: PR pronto parado, card novo no Backlog (Kevin) ou label decision nova; mel: PR para revisar ou card em
-//                                   Ready for Architecture (Mel); stuart: revisão nos seus PRs ou card em Ready for Development (Stuart); bob: PR para verificar)
-// fsd-wait pr <n> merged|closed|approved|changes|new-head
-// fsd-wait todo | mine | ready | column "<coluna>"  [--now]
-// fsd-wait blocked [--now]          card com a label blocked cujo "Blocked by #<m>" já fechou (desbloqueado: #n (#m fechado)), uma vez por card (kevin: faz parte do any)
-// fsd-wait deadlock [--now]          impasse nas esperas (DEADLOCK #n: a→b→a · STALLED #n: …); só lê, vale para qualquer agente; --now repete o que já foi avisado
-// Esperando um colega: acrescente --waiting-for <agente> "<o quê>" [--pr <n> | --issue <n>] (registro em $FSD_STATE/waits/, apagado ao sair).
-// Intervalo de cada caso (ready, todo, mine, column, pr): agents.json → timing.wait (FSD_WAIT_SECONDS passa por cima de todos).
-// No "any", cada caso do papel confere no seu próprio ritmo.
-// Toda rodada começa esvaziando a caixa de avisos não entregues (fsd-notify): N avisos → uma linha "avisos (N): …", exit 0.
-// Kevin, no "any": agente sem sessão com avisos na caixa → "<agente> offline, N pending".
+// fsd-wait — o que importa agora, ou a espera por um colega. No time nativo ninguém espera dormindo: mostra o que há, registra a espera (se
+// for o caso) e sai na hora; quem acorda é o supervisor. Termine o turno.
+// fsd-wait any                      o que importa para o seu papel agora (kevin: PR pronto parado, revisar, impasse, bloqueio resolvido, Backlog,
+//                                   decision; mel: revisar, Ready for Architecture; stuart: seus PRs, Ready for Development; bob: verificar)
+// fsd-wait todo | mine | ready | deadlock | blocked | backlog | decision | column "<coluna>"     um caso só
+// fsd-wait pr <n> merged|closed|approved|changes|new-head   já aconteceu: diz. Senão registra a espera com a condição: o supervisor confere a
+//                                   cada rodada e acorda você quando acontecer ou quando não puder mais acontecer
+// Esperando um colega: --waiting-for <agente> "<o quê>" [--pr <n> | --issue <n>]  registra a espera (o mesmo que fsd-espera). --now não muda nada.
+// Saída: 0 · 1 espera não registrada · 2 uso · 4 GitHub.
 const L = await import('./fsd-lib.mjs');
+const Le = await import('./fsd-lease.mjs');
+const Tr = await import('./fsd-triggers.mjs');
 import { spawnSync } from 'node:child_process';
 import { RESERVED } from './fsd-backlog.mjs';
-import { makeFresh } from './fsd-fresh.mjs';
-import { writeFileSync, renameSync, unlinkSync, readFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
-// Flags: --now, --waiting-for <agente> "<o quê>" [--pr <n> | --issue <n>] (registra a espera em $FSD_STATE/waits/<eu>.json).
-const usage = (m) => { console.log(`fsd-wait: ${m}`); process.exit(2); };
-const args = []; const WF = {}; const raw = process.argv.slice(2); const NOW = raw.includes('--now');
+const usage = (m) => L.die(`fsd-wait: ${m}`, 2);
+const args = [],
+  WF = {},
+  raw = process.argv.slice(2);
 for (let i = 0; i < raw.length; i++) {
   const a = raw[i];
-  if (a === '--now') continue;
-  if (a === '--waiting-for') { const ag = raw[i + 1]; const what = raw[i + 2]; if (!ag || what === undefined || ag.startsWith('--') || what.startsWith('--')) usage('--waiting-for needs <agent> "<what>"'); WF.for = ag; WF.what = what; i += 2; }
-  else if (a === '--pr' || a === '--issue') { const v = raw[++i]; if (!/^\d+$/.test(v || '')) usage('--pr/--issue needs a number'); if (WF.ref) usage('use --pr or --issue, not both'); WF.ref = '#' + v; }
-  else args.push(a);
+  if (a === '--now') {
+    continue;
+  }
+  if (a === '--waiting-for') {
+    const ag = raw[i + 1],
+      what = raw[i + 2];
+    if (!ag || what === undefined || ag.startsWith('--') || what.startsWith('--')) {
+      usage('--waiting-for needs <agent> "<what>"');
+    }
+    WF.for = ag;
+    WF.what = what;
+    i += 2;
+  } else if (a === '--pr' || a === '--issue') {
+    const v = raw[++i];
+    if (!/^\d+$/.test(v || '')) {
+      usage('--pr/--issue needs a number');
+    }
+    if (WF.ref) {
+      usage('use --pr or --issue, not both');
+    }
+    WF.ref = '#' + v;
+  } else {
+    args.push(a);
+  }
 }
-if (WF.ref && !WF.for) usage('--pr/--issue only with --waiting-for');
-if (WF.for && /^(author|autor)$/i.test(WF.for)) usage('do not wait for the author. Decide with Kevin (fsd-issue decide) or take the team command (team.md, "Ação negada → comando do time")');
-if (WF.for) { if (!L.AGENTS.includes(WF.for)) usage(`unknown agent: ${WF.for}`); if (WF.for === L.ME) usage('cannot wait for yourself'); }
-const { timing, waitSeconds } = await import('./fsd-timing.mjs');
-const [kind, x, y] = args; const RETRIES = Number(timing().wait.retries);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-// Registro da espera: grava por rename (ninguém lê meio arquivo) e apaga em qualquer saída (só se o pid for o nosso).
-if (WF.for) {
-  if (!L.AGENTS.includes(L.ME)) usage('--waiting-for: run inside an agent session (FSD_AGENT)');
-  const dir = L.waitsDir(); const file = join(dir, `${L.ME}.json`);
-  mkdirSync(dir, { recursive: true });
-  const tmp = `${file}.${process.pid}.tmp`;
-  writeFileSync(tmp, JSON.stringify({ for: WF.for, what: WF.what, ref: WF.ref ?? null, since: new Date().toISOString(), pid: process.pid }));
-  renameSync(tmp, file);
-  process.on('exit', () => { try { if (JSON.parse(readFileSync(file, 'utf8')).pid === process.pid) unlinkSync(file); } catch {} });
-  for (const [sig, n] of [['SIGTERM', 15], ['SIGINT', 2], ['SIGHUP', 1]]) process.on(sig, () => process.exit(128 + n));
+if (WF.ref && !WF.for) {
+  usage('--pr/--issue only with --waiting-for');
 }
+if (WF.for && /^(author|autor)$/i.test(WF.for)) {
+  usage(
+    'do not wait for the author. Decide with Kevin (fsd-issue decide) or take the team command (team.md, "Ação negada")',
+  );
+}
+if (WF.for && !L.AGENTS.includes(WF.for)) {
+  usage(`unknown agent: ${WF.for}`);
+}
+if (WF.for && WF.for === L.ME) {
+  usage('cannot wait for yourself');
+}
+if (WF.for && !L.AGENTS.includes(L.ME)) {
+  usage('--waiting-for: run inside an agent session (FSD_AGENT)');
+}
+const [kind, x, y] = args;
 const me = L.meLogin();
-// Detector de novidade (fsd-fresh.mjs): na primeira leitura guarda a linha de base (a não ser --now) e só dispara com itens novos.
-const fresh = makeFresh({ now: NOW }); const base = fresh.base;
-const colItems = (c) => { const r = spawnSync(L.BIN + '/fsd-board', ['list', c], { encoding: 'utf8' }); if (r.status === 2 && /não configurado/.test(r.stderr)) return []; if (r.status !== 0) throw Object.assign(new Error(String(r.stderr || r.stdout).trim().split('\n')[0]), { code: r.status === 2 ? 2 : 4 }); const m = r.stdout.match(/\((\d+)\):\s*(.*)/); return m ? m[2].trim().split(/\s+/).filter(Boolean) : []; };
+const colItems = (c) => {
+  const r = spawnSync(L.BIN + '/fsd-board', ['list', c], { encoding: 'utf8' });
+  if (r.status !== 0) {
+    L.die(`fsd-wait: ${L.firstLine(r.stderr || r.stdout)}`, r.status === 2 ? 2 : 4);
+  }
+  const m = r.stdout.match(/\((\d+)\):\s*(.*)/);
+  return m ? m[2].trim().split(/\s+/).filter(Boolean) : [];
+};
+const has = (l, f) => (l.length ? f(l) : '');
 const W = {
-  todo: () => fresh('todo', L.todo(me).map((p) => `#${p.number}@${p.headRefOid.slice(0, 7)}`), (n) => `revisar ${n.join(' ')}`),
-  mine: () => { const items = L.openPrs().filter((p) => L.norm(p.author?.login) === me).map((p) => `#${p.number}:${(p.reviews || []).length}`); const nums = (l) => l.map((i) => i.split(':')[0]); const prev = base.has('mine') ? nums([...base.get('mine')]) : null; const f = fresh('mine', items, () => 'revisão nova: fsd-pr --mine'); if (f) return f; const gone = prev ? prev.filter((n) => !nums(items).includes(n)) : []; if (gone.length) { base.set('mine', new Set(items)); return `PR ${gone.join(' ')} mesclado/fechado: fsd-queue`; } return ''; },
-  ready: () => { const prs = L.openPrs(); if (!L.DRY) L.promoteGreen(prs); return fresh('ready', prs.filter((p) => L.readyIdle(p, false)).map((p) => '#' + p.number), (n) => `pronto parado: ${n.join(' ')} (fsd-merge --ready)`); },
-  deadlock: () => { const t = timing().deadlock; const f = L.findDeadlocks(L.waitsList(), { now: L.clock(), activityOf: L.activityOf, cycleMin: Number(t.cycleMin), stallMin: Number(t.stallMin) }); return L.deadlocksNew(f, NOW).map((x) => x.line).join(' | '); },
-  // Kevin: card novo no Backlog ou label decision nova acorda o Monitor, para ele não dormir sobre um Backlog cheio (#159).
-  backlog: () => fresh('col:backlog', colItems(L.STAGE.backlog).filter((i) => !RESERVED.includes(Number(i.replace(/\D/g, '')))), (n) => `Backlog (Kevin): ${n.join(' ')} (fsd-queue)`),
-  // "Novo" = fora da linha de base da primeira leitura: uma label posta depois dela acorda; uma que já estava lá, não.
-  decision: () => fresh('decision', (L.ghJson(['issue', 'list', '--label', 'decision', '--state', 'open', '--json', 'number', '--limit', '100']) || []).filter((x) => !RESERVED.includes(x.number)).map((x) => '#' + x.number), (n) => `decision: ${n.join(' ')} (fsd-issue decide)`),
-  blocked: () => L.unblockedNew(L.unblocked(), NOW).map((x) => x.line).join(' | '),
-  column: (c) => (c = L.stageName(c), fresh('col:' + c, colItems(c), (n) => `${c}: ${n.join(' ')}`)),
+  todo: () =>
+    has(
+      L.todo(me).map((p) => `#${p.number}@${p.headRefOid.slice(0, 7)}`),
+      (n) => `revisar ${n.join(' ')}`,
+    ),
+  mine: () =>
+    has(
+      L.openPrs().filter((p) => L.norm(p.author?.login) === me),
+      (l) =>
+        `seus PRs: ${l
+          .map((p) => {
+            const s = L.reviewState(p);
+            return `#${p.number} ${s.changes.length ? `mudanças pedidas (fsd-review read ${p.number})` : `aprov ${s.approvers.length}/2`}`;
+          })
+          .join(' · ')}`,
+    ),
+  ready: () =>
+    has(
+      L.openPrs()
+        .filter((p) => L.ready(p))
+        .map((p) => '#' + p.number),
+      (n) => `pronto, o supervisor mescla: ${n.join(' ')}`,
+    ),
+  deadlock: () => {
+    const f = Le.impasses(Le.list(L.clock()), { now: L.clock(), activityOf: L.activityOf });
+    return [...f.deadlocks, ...f.stalled].map((d) => d.line).join(' | ');
+  },
+  backlog: () =>
+    has(
+      colItems(L.STAGE.backlog).filter((i) => !RESERVED.includes(Number(i.replace(/\D/g, '')))),
+      (n) => `Backlog (Kevin): ${n.join(' ')} (fsd-queue)`,
+    ),
+  decision: () =>
+    has(
+      (
+        L.ghJson(['issue', 'list', '--label', 'decision', '--state', 'open', '--json', 'number', '--limit', '100']) ||
+        []
+      )
+        .filter((i) => !RESERVED.includes(i.number))
+        .map((i) => '#' + i.number),
+      (n) => `decision: ${n.join(' ')} (fsd-issue decide)`,
+    ),
+  blocked: () =>
+    L.unblocked()
+      .map((u) => u.line)
+      .join(' | '),
+  column: (c) => has(colItems(L.stageName(c)), (n) => `${L.stageName(c)}: ${n.join(' ')}`),
 };
-// Kevin: agente sem sessão com avisos na caixa. Vale já na primeira leitura; depois só avisa de contagem maior que a última vista.
-const lastOffline = new Map();
-const offline = () => {
-  const out = [];
-  for (const a of L.AGENTS.filter((x) => x !== 'kevin' && L.CFG.agents[x]?.runner !== 'session')) {   // papel em session: o supervisor cuida (T4.1.5)
-    const n = spawnSync('tmux', ['has-session', '-t', 'fsd-' + a]).status !== 0 ? L.inboxCount(a) : 0;
-    if (n > (lastOffline.get(a) || 0)) out.push(`${a} offline, ${n} pending`);
-    if (n > 0) lastOffline.set(a, n); else lastOffline.delete(a);
-  }
-  return out.join(' | ');
+const ANY = {
+  kevin: ['ready', 'todo', 'deadlock', 'blocked', 'backlog', 'decision'],
+  mel: ['todo', 'archReady'],
+  stuart: ['mine', 'devReady'],
+  bob: ['todo'],
 };
-function inbox() {
-  if (!L.inboxValid(L.ME)) return '';
-  const n = L.inboxDrain(L.ME); if (!n.length) return '';
-  return `avisos (${n.length}): ${n.map((i) => L.noticeLine(i).replace(/\s*\n\s*/g, ' ')).join(' | ')}`;
-}
-// Casos de cada papel: [nome do caso em timing.wait, verificação].
-const ANY = { kevin: [['ready', () => W.ready()], ['todo', () => W.todo()], ['offline', offline], ['deadlock', () => W.deadlock()], ['blocked', () => W.blocked()], ['backlog', () => W.backlog()], ['decision', () => W.decision()]], mel: [['todo', () => W.todo()], ['column', () => W.column(L.STAGE.archReady)]], stuart: [['mine', () => W.mine()], ['column', () => W.column(L.STAGE.devReady)]], bob: [['todo', () => W.todo()]] };
-let first;
-// Lista de [caso, verificação] do pedido: no "any", os casos do papel; senão, um só.
-function checks() {
-  if (kind === 'any') { const fs = ANY[L.ME]; if (!fs) L.die('fsd-wait any: rode dentro da sessão de um agente', 2); return fs; }
-  if (kind === 'pr') return [['pr', prCheck]];
-  if (kind === 'column') { if (!x) L.die('uso: fsd-wait column "<coluna>"', 2); return [['column', () => W.column(x)]]; }
-  if (W[kind]) return [[kind, () => W[kind]()]];
-  L.die('uso: fsd-wait any | pr <n> <condição> | todo | mine | ready | deadlock | blocked | backlog | decision | column "<coluna>"  [--now]', 2);
-}
-function prCheck() {
-  if (!['merged', 'closed', 'approved', 'changes', 'new-head'].includes(y)) L.die('uso: fsd-wait pr <n> merged|closed|approved|changes|new-head', 2);
-  const p = L.pr(x); const s = L.reviewState(p); if (first === undefined) first = p.headRefOid;
-  if (y === 'merged' && p.state === 'MERGED') return `#${x} mesclado`;
-  if (y === 'closed' && p.state !== 'OPEN') return `#${x} ${p.state}`;
-  if (y === 'approved' && s.approvers.length >= 2 && !s.changes.length) return `#${x} com 2 aprovações: fsd-merge ${x}`;
-  if (y === 'changes' && s.changes.length) return `#${x} mudanças pedidas por ${s.changes.join(',')}: fsd-review read ${x}`;
-  if (y === 'new-head' && p.headRefOid !== first) return `#${x} commit novo ${p.headRefOid.slice(0, 7)}`;
-  return '';
-}
-// Falhas contadas por caso: uma passada de outro caso não zera a contagem de quem falha sempre (nem o de intervalo mais lento).
-const list = checks(); const due = list.map(() => 0); const bad = list.map(() => 0);
-for (;;) {
-  const now = Date.now();
-  const ib = inbox(); if (ib) { console.log(ib); process.exit(0); }
-  for (let i = 0; i < list.length; i++) {
-    if (due[i] > now) continue;
-    const [kase, f] = list[i]; due[i] = now + waitSeconds(kase) * 1000;
-    try { const r = f(); bad[i] = 0; if (r) { console.log(r); process.exit(0); } }
-    catch (e) { if (e.code === 2 || ++bad[i] >= RETRIES) { console.log(String(e.message)); process.exit(Number.isInteger(e.code) ? e.code : 4); } }
+const run = (k) => (W[k] ? W[k]() : W.column(L.STAGE[k])); // "backlog" é caso e coluna: vale o caso (sem as reservadas)
+const END = 'Nada mais a fazer aqui: termine o turno; o supervisor acorda você.';
+// A espera: um lease (fsd-lease). Sem o colega dito, é por quem tem o PR na mão.
+function lease({ who, what, ref, cond }) {
+  if (!L.AGENTS.includes(L.ME)) {
+    usage('rode dentro da sessão de um agente');
   }
-  await sleep(Math.max(1000, Math.min(...due) - Date.now()));
+  if (L.DRY) {
+    console.log(`[dry] espera ${L.ME}→${who} ${ref ?? ''}${cond ? ` (${cond.on})` : ''}`);
+    return;
+  }
+  try {
+    const l = Le.take(L.ME, { for: who, what, ref, cond });
+    console.log(
+      `espera registrada: ${L.ME} espera ${l.for}${l.ref ? ` em ${l.ref}` : ''}${cond ? ` (${cond.on})` : ''} até ${l.until}. ${END}`,
+    );
+  } catch (e) {
+    L.die(`fsd-wait: ${e.message}`, 1);
+  }
+}
+// Avisos na caixa primeiro, como sempre. Com FSD_DRY a caixa fica.
+if (L.inboxValid(L.ME) && !L.DRY) {
+  const n = L.inboxDrain(L.ME);
+  if (n.length) {
+    console.log(`avisos (${n.length}): ${n.map((i) => L.noticeLine(i).replace(/\s*\n\s*/g, ' ')).join(' | ')}`);
+  }
+}
+if (kind === 'pr') {
+  if (!/^\d+$/.test(x || '') || !Tr.CONDITIONS.includes(y)) {
+    L.die(`uso: fsd-wait pr <n> ${Tr.CONDITIONS.join('|')}`, 2);
+  }
+  const p = L.pr(x),
+    cond = { pr: Number(x), on: y, ...(y === 'new-head' ? { head: p.headRefOid } : {}) },
+    end = Tr.condState({ cond }, p, L.reviewState(p));
+  if (end) {
+    console.log(end.text);
+    process.exit(0);
+  }
+  const owner = L.agentOf(p.author?.login),
+    other = [owner, ...Tr.reviewersOf(owner)].find((a) => L.AGENTS.includes(a) && a !== L.ME);
+  lease({ who: WF.for || other, what: WF.what || `PR #${x} ${y}`, ref: `#${x}`, cond });
+} else {
+  if (!(kind === 'any' || kind === 'column' || W[kind])) {
+    L.die(
+      'uso: fsd-wait any | pr <n> <condição> | todo | mine | ready | deadlock | blocked | backlog | decision | column "<coluna>" [--waiting-for <agente> "<o quê>" [--pr <n> | --issue <n>]]',
+      2,
+    );
+  }
+  if (kind === 'column' && !x) {
+    L.die('uso: fsd-wait column "<coluna>"', 2);
+  }
+  if (kind === 'any' && !ANY[L.ME]) {
+    L.die('fsd-wait any: rode dentro da sessão de um agente', 2);
+  }
+  const out = (kind === 'any' ? ANY[L.ME].map(run) : [kind === 'column' ? W.column(x) : W[kind]()]).filter(Boolean);
+  console.log(out.join('\n') || 'nada agora');
+  if (WF.for) {
+    lease({ who: WF.for, what: WF.what, ref: WF.ref });
+  } else if (kind === 'any') {
+    console.log(END);
+  }
 }

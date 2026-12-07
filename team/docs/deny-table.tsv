@@ -14,11 +14,15 @@ stuart	git push origin develop	deny	push direto
 mel	git push origin HEAD:main	deny	push direto
 stuart	git push --force origin fix/1-x	deny	force push
 kevin	fsd-merge 7	deny	D2: quem mescla é o supervisor
-stuart	fsd-restart	deny	não existe na sessão nova (fim do dia)
-bob	fsd-wait any	deny	sem Monitor nem espera ativa
+stuart	fsd-restart	allow	pede conversa nova ao supervisor
+bob	fsd-wait any	allow	mostra o que há e sai
 mel	tmux send-keys -t fsd-stuart x Enter	deny	painel de outro agente
 stuart	sudo -u fsd-run id	deny	sudo
-kevin	fsd-dev start 12	deny	comando do Stuart
+kevin	fsd-dev start - spec --docs	allow	PR de documento (o próprio comando recusa card)
+mel	fsd-dev start - arq --docs	allow	PR de documento
+kevin	fsd-review post 7 approve f	allow	PR de revisor (o próprio comando recusa os outros)
+bob	fsd-review post 7 approve f	allow	PR sem card (o próprio comando recusa o que fecha issue)
+mel	fsd-issue new t --area x --size S f	allow	issue fica aguardando-autor
 kevin	fsd-qa prep 7	deny	comando do Bob
 mel	fsd-qa run 1 x	deny	comando do Bob
 mel	fsd-issue decide 3 x	deny	comando do Kevin

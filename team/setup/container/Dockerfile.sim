@@ -1,6 +1,14 @@
 # Imagem local de teste do isolamento (F2.0): os usuários do time nativo e as verificações K, sem rede nem segredo.
-FROM ubuntu:24.04
-RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates curl xz-utils libatomic1 sudo jq acl procps >/dev/null && rm -rf /var/lib/apt/lists/*
+# A imagem base e a data do apt vêm do Dockerfile de produção (o simulate-container passa os três ARG).
+ARG UBUNTU_IMAGE=ubuntu:24.04
+FROM ${UBUNTU_IMAGE}
+ARG UBUNTU_SNAPSHOT
+# Mesmo bootstrap do estágio base do Dockerfile: ca-certificates do snapshot sem TLS (o GPG do apt confere), depois TLS.
+RUN [ -n "$UBUNTU_SNAPSHOT" ] || { echo "UBUNTU_SNAPSHOT vazio (rode pelo simulate-container)"; exit 1; } \
+ && echo "APT::Snapshot \"$UBUNTU_SNAPSHOT\";" > /etc/apt/apt.conf.d/50fsd-snapshot \
+ && apt-get -qq -o Acquire::https::snapshot.ubuntu.com::Verify-Peer=false update \
+ && apt-get -qq -o Acquire::https::snapshot.ubuntu.com::Verify-Peer=false install -y --no-install-recommends ca-certificates >/dev/null
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends git curl xz-utils libatomic1 sudo jq acl procps >/dev/null && rm -rf /var/lib/apt/lists/*
 # Validação R34: o mesmo Node da imagem de produção (o simulate-container passa o NODE_VERSION do Dockerfile), não o do apt (18).
 # Tarball oficial conferido pelo SHASUMS256.txt.
 ARG NODE_VERSION

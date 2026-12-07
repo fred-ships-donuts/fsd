@@ -2,7 +2,7 @@
   "repo": "fred-ships-donuts/fsd",
   "author": "fredericojacobi",
   "_author": "Login do autor no GitHub: só a decisão dele libera um issue com aguardando-autor (fsd-admit, D8).",
-  "dispatch": { "_comment": "fsd-dispatch (time nativo, F3.2): maxConcurrent = agentes trabalhando ao mesmo tempo (D4: 1 até o freio de cota, depois 2); offline = mensagem para agente desligado (D11: byUrgency | wait | wake); loopSeconds = uma rodada a cada; taskLeaseMin = tarefa atribuída sem entrega e com o papel parado volta a ser enviada depois disso.", "maxConcurrent": 1, "offline": "wake", "_offline": "Decisão do autor (D11): mensagem comum a papel desligado também religa (wake); esperar deixava a mensagem sem despertar.", "loopSeconds": 60, "taskLeaseMin": 120, "_admitEveryMin": "fsd-admit (decisão do autor nos issues com aguardando-autor) a cada admitEveryMin minutos (validação R30).", "admitEveryMin": 5, "_endOfDayAt": "Fim do dia (D12): sessão ociosa com contexto ≥ endOfDayAt tokens fecha o dia. Sem o campo vale claude_common.context.restartAbove." },
+  "dispatch": { "_comment": "fsd-dispatch (time nativo, F3.2): maxConcurrent = agentes trabalhando ao mesmo tempo (D4: 1 até o freio de cota, depois 2); offline = mensagem para agente desligado (D11: byUrgency | wait | wake); loopSeconds = uma rodada a cada; taskLeaseMin = tarefa atribuída sem entrega e com o papel parado volta a ser enviada depois disso.", "maxConcurrent": 1, "offline": "wake", "_offline": "Decisão do autor (D11): mensagem comum a papel desligado também religa (wake); esperar deixava a mensagem sem despertar.", "loopSeconds": 60, "taskLeaseMin": 120, "readyMin": 2, "_readyMin": "Cards que o supervisor mantém em cada fila Ready, puxando do Backlog pela posição no quadro (decisão do autor, 2026-11-25; 0 = não puxa): size:S vai para Ready for Development, M e L para Ready for Architecture.", "_admitEveryMin": "fsd-admit (decisão do autor nos issues com aguardando-autor) a cada admitEveryMin minutos (validação R30).", "admitEveryMin": 5, "triggersEveryMin": 5, "_triggersEveryMin": "blocked resolvido e label decision nova: conferidos a cada triggersEveryMin minutos (fsd-triggers).", "_endOfDayAt": "Fim do dia (D12): sessão ociosa com contexto ≥ endOfDayAt tokens fecha o dia. Abaixo do restartAbove por mediumFree: ociosa a 149 mil ela não fechava, e o turno seguinte já nascia bloqueado pelo guard. Sem o campo vale claude_common.context.restartAbove.", "endOfDayAt": 120000 },
   "tokens": {
     "_comment": "fsd-token (F1.6): o body do POST access_tokens. Cada token vale só para o repositório de \"repo\" e só com estas permissões; nenhum papel tem workflows (o CI não muda por agente). repo = o token do gh e do git; org = o do fsd-board (quadro da organização). Uma permissão fora da instalação do App faz o GitHub recusar (422).",
     "repo": {
@@ -15,7 +15,7 @@
   },
   "alert": { "_comment": "fsd-alert (#143): issue fixa onde o Kevin comenta o alerta quando nenhum canal de desktop entrega. Nunca é fechada.", "issue": 147 },
   "claude_common": {
-    "_comment": "Ferramentas que nenhum agente usa; o launcher corta com --disallowedTools. AskUserQuestion: agente autônomo não para à espera de humano.",
+    "_comment": "Ferramentas que nenhum agente usa; o fsd-users as nega no perfil. AskUserQuestion: agente autônomo não para à espera de humano.",
     "disallowedTools": [
       "NotebookEdit",
       "Artifact",
@@ -35,9 +35,9 @@
     ],
     "settingSources": "user,local",
     "_settingSources": "user,local pula o .claude/settings.json do projeto: só valem as configurações do fsd (claude-settings.json e o settings.json do agente).",
-    "usage": { "_comment": "Uso da conta do time (#193): fsd-usage busca a cada refreshSeconds; a partir de stopPct (%) em qualquer janela (5h ou semanal) o guard manda terminar e parar, e o PAUSE é criado.", "refreshSeconds": 300, "stopPct": 90, "reactiveHoldMin": 60, "_reactiveHoldMin": "Minutos que a pausa reativa (hook StopFailure rate_limit, sem resets_at) dura; depois o PAUSE criado por ela sai." },
+    "usage": { "_comment": "Uso da conta do time (#193), lido da statusline das sessões; a partir de stopPct (%) em qualquer janela (5h ou semanal) o guard manda terminar e parar, e o PAUSE é criado.", "stopPct": 90, "reactiveHoldMin": 60, "_reactiveHoldMin": "Minutos que a pausa reativa (hook StopFailure rate_limit, sem resets_at) dura; depois o PAUSE criado por ela sai." },
     "context": {
-      "_comment": "Contexto por sessão: teto em limit (tokens, sem compactação automática; até 200k o fsd-agent desliga a janela de 1M do modelo; acima, ela fica ligada e o teto é o limit). O fsd-context-guard julga sozinho: livre = limit − atual − marginTokens (tokens); custo = crescimento médio por chamada (últimas 20); restam = livre ÷ custo. Sessão pesada = alguma das 3 últimas chamadas custou ≥ heavyFactor × a média; aí valem as faixas heavy. Restam ≤ urgentAt → urgente (🔴, em negrito); < mediumAt → médio (🟡); senão nada. Mensagens no topo de bin/fsd-context-guard.",
+      "_comment": "Contexto por sessão: teto em limit (tokens, sem compactação automática; o teto é o limit, com a janela de 1M ligada). O fsd-context-guard julga sozinho: livre = limit − atual − marginTokens (tokens); custo = crescimento médio por chamada (últimas 20); restam = livre ÷ custo. Sessão pesada = alguma das 3 últimas chamadas custou ≥ heavyFactor × a média; aí valem as faixas heavy. Restam ≤ urgentAt → urgente (🔴, em negrito); < mediumAt → médio (🟡); senão nada. Mensagens no topo de bin/fsd-context-guard.",
       "limit": 250000,
       "outputReserve": 32000,
       "_outputReserve": "A API recusa o prompt antes do limit (o Stuart estourou com 177k de 200k em 2026-11-09): o guard conta como útil limit − outputReserve.",
@@ -45,9 +45,7 @@
       "mediumFree": 30000,
       "_free": "Piso de espaço livre (tokens): a média por chamada (~1k) não prevê uma leitura grande, como um diff de revisão. Livre ≤ urgentFree → urgente; < mediumFree → médio.",
       "restartAbove": 150000,
-      "_restartAbove": "Acima disto (tokens) o guard nega toda ferramenta fora do conjunto de fechamento (commit, push, fsd-pr open, fsd-restart…) e o fsd-restart reinicia; abaixo, a sessão segue. Por agente: agents.<nome>.context.restartAbove.",
-      "hardMarginTokens": 10000,
-      "_hardMarginTokens": "Teto duro do vigia: restartAbove + isto (tokens). Acima dele o vigia reinicia o agente mesmo trabalhando, entre duas ferramentas (#193).",
+      "_restartAbove": "Acima disto (tokens) o guard nega toda ferramenta fora do conjunto de fechamento (commit, push, fsd-pr open, fsd-entrega…) e o fsd-restart pede conversa nova; abaixo, a sessão segue. Por agente: agents.<nome>.context.restartAbove.",
       "marginTokens": 5000,
       "heavyFactor": 1.5,
       "bands": {
@@ -126,25 +124,13 @@
     }
   },
   "timing": {
-    "_comment": "Tempos do time, lidos pelo fsd-timing.mjs (a unidade está no nome). Ping = de quanto em quanto tempo algo confere; prazo = depois de quanto tempo algo age. FSD_WAIT_SECONDS, FSD_READY_GRACE e FSD_STOP_WAIT passam por cima numa sessão só.",
-    "wait": {
-      "_comment": "fsd-wait (ping, s): de quanto em quanto tempo cada espera confere o GitHub. ready: PR pronto parado (Kevin) · backlog: card novo no Backlog (Kevin) · decision: label decision nova (Kevin) · todo: PR para revisar/verificar (Kevin, Mel, Bob) · mine: revisão ou merge nos PRs do Stuart · column: card na coluna (Mel, Stuart) · pr: um PR específico (fsd-wait pr). Sem valor, vale default. retries: falhas de rede seguidas antes de desistir.",
-      "default": 10,
-      "ready": 60,
-      "backlog": 60,
-      "decision": 60,
-      "todo": 10,
-      "mine": 10,
-      "column": 30,
-      "pr": 8,
-      "retries": 10
-    },
+    "_comment": "Tempos do time, lidos pelo fsd-timing.mjs (a unidade está no nome). Ping = de quanto em quanto tempo algo confere; prazo = depois de quanto tempo algo age. FSD_READY_GRACE e FSD_STOP_WAIT passam por cima numa sessão só.",
     "waits": {
-      "_comment": "Registro de esperas ($FSD_STATE/waits/, fsd-wait --waiting-for). expireMin (prazo, min): uma espera mais velha que isso é apagada pelo waitsList().",
+      "_comment": "Esperas (leases, fsd-espera e fsd-wait). expireMin (prazo, min): validade de uma espera sem --min.",
       "expireMin": 120
     },
     "deadlock": {
-      "_comment": "Detector de impasse (fsd-wait deadlock, e no any do Kevin). Prazos (min): cycleMin, ciclo de esperas no mesmo PR/issue sem atividade → DEADLOCK · stallMin, todos esperando, sem ciclo e sem atividade → STALLED.",
+      "_comment": "Detector de impasse (o supervisor, sobre os leases). Prazos (min): cycleMin, ciclo de esperas no mesmo PR/issue sem atividade → DEADLOCK · stallMin, todos esperando, sem ciclo e sem atividade → STALLED.",
       "cycleMin": 10,
       "stallMin": 30
     },
@@ -153,30 +139,33 @@
       "timeoutMin": 10
     },
     "readyGraceMin": 10,
-    "_readyGraceMin": "Prazo: minutos depois da 2ª aprovação antes de o Kevin mesclar um PR de agente no lugar do autor.",
-    "watch": {
-      "_comment": "fsd-watch. loopSeconds (ping): intervalo entre rodadas com --loop sem número. Prazos (min): idleMin, parado sem Monitor → empurrão · silentMin, trabalhando sem ferramenta rodando e sem sinal (transcript, subagente ou tokens na tela) → reinicia · ferramenta rodando: Bash vale o próprio timeout + toolGraceMin; as outras (Agent, WebFetch…) toolDefaultMin sem sinal · cooldownMin: intervalo mínimo entre duas ações no mesmo agente.",
-      "loopSeconds": 15,
-      "idleMin": 5,
-      "silentMin": 10,
-      "toolGraceMin": 2,
-      "toolDefaultMin": 20,
-      "cooldownMin": 10
-    },
+    "_readyGraceMin": "Prazo: minutos depois da 2ª aprovação para fsd-pr --ready e fsd-merge --ready mostrarem o PR como parado.",
     "cleanup": {
-      "_comment": "fsd-cleanup (tira worktree, branch local e branch remoto de PR já mesclado). loopSeconds (ping): intervalo entre rodadas do --loop. mergedMin (prazo, min): idade mínima do merge antes de um branch ser removido.",
+      "_comment": "fsd-cleanup (tira worktree, branch local e branch remoto de PR já mesclado). loopSeconds (ping): de quanto em quanto tempo o supervisor o chama. mergedMin (prazo, min): idade mínima do merge antes de um branch ser removido.",
       "loopSeconds": 600,
       "mergedMin": 60
     },
     "progress": {
-      "_comment": "fsd-progress (o vigia roda a cada rodada, sem token): avisa o Kevin do que parou. everyMin (ping): no máximo uma conferência por esse tempo. stallMin (prazo): card aberto sem movimento (coluna, comentário, commit, PR) há tanto tempo. pauseMin (prazo): PAUSE ligado há tanto tempo. inboxMin (prazo): aviso parado na caixa de um agente há tanto tempo.",
+      "_comment": "O que parou (o supervisor confere a cada rodada, sem token; fsd-progress mostra na hora). everyMin (ping): no máximo uma conferência por esse tempo. stallMin (prazo): ninguém trabalha, há card aberto e o supervisor não tem o que fazer. cardMin (prazo): card aberto sem movimento (coluna, comentário, commit, PR) há tanto tempo. repeatMin (prazo): o mesmo quadro parado volta a ser avisado. pauseMin (prazo): PAUSE ligado há tanto tempo. inboxMin (prazo): aviso parado na caixa de um agente há tanto tempo.",
       "everyMin": 5,
       "stallMin": 20,
+      "cardMin": 240,
+      "repeatMin": 240,
       "pauseMin": 120,
       "inboxMin": 15
     },
+    "turn": {
+      "_comment": "Turno travado no time nativo (fsd-vigil). Prazos (min): silentMin, trabalhando sem ferramenta e sem sinal · Bash em andamento: o próprio timeout + toolGraceMin · toolDefaultMin, outra ferramenta (Agent, WebFetch…) sem sinal. maxUnstick: a mesma tarefa travada tantas vezes fica retida e o autor é avisado. watchSeconds: de quanto em quanto tempo o fsd-watch --loop repete a tabela (s). idleMin: papel ocioso há tanto tempo (min) com a tarefa sem entrega e sem espera recebe a tarefa de novo, até maxNudges vezes.",
+      "silentMin": 30,
+      "toolGraceMin": 2,
+      "toolDefaultMin": 30,
+      "maxUnstick": 3,
+      "watchSeconds": 15,
+      "idleMin": 5,
+      "maxNudges": 3
+    },
     "stop": {
-      "_comment": "fsd-stop: pollSeconds (ping) confere o HANDOFF-OK; waitSeconds é o prazo antes de desistir (a sessão fica aberta).",
+      "_comment": "fsd-stop: pollSeconds (ping) confere se o papel respondeu HANDOFF-OK; waitSeconds é o prazo antes de desistir (a sessão fica aberta).",
       "pollSeconds": 5,
       "waitSeconds": 300
     }

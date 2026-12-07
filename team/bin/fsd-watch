@@ -1,321 +1,77 @@
 #!/usr/bin/env node
-// fsd-watch [--fix] [--loop [segundos]] — vigia dos agentes, sem gastar token. Sem --fix só mostra o estado e o que faria.
-// Respeita o PAUSE e não repete a mesma ação no mesmo agente dentro de cooldownMin. Log das ações:
-// ~/.config/fsd-agents/watch.log (fora do git). Tempos: agents.json → timing.watch (fsd-timing.mjs).
-//   sem sessão  → sobe o agente          estourou  → reinicia limpo        travado → reinicia
-//   ocioso sem Monitor → empurrão curto (acima de restartAbove, reinicia)  permissão / limite de uso → só avisa o autor
-//   diálogo da interface que não é permissão (fsd-dialogs.mjs, ex.: onboarding do auto mode) → manda a tecla "nunca mais" só àquele painel, uma vez por cooldownMin
-//   fsd-progress (progressCheck, a cada timing.progress.everyMin): card aberto parado, PAUSE velho, aviso velho → fsd-notify kevin (de "vigia")
-//   uso da conta (usageCheck, com --fix): fsd-usage refresh a cada rodada, também sob PAUSE; PAUSE por uso (#193) cai quando a janela reseta
-//   alerta (permissão, limite de uso): fsd-alert, uma vez por estado até ele sair da tela; o limite de uso nunca reinicia (act 'alert').
-//   pediu ao autor (parado, e o fim do painel pede uma ação a ele: redirects.json → authorAsks) → fsd-notify kevin + empurrão
-//   "não espere o autor"; o mesmo pedido na tela não repete (nem dentro do cooldownMin, nem sob PAUSE).
-//   configuração antiga (a sessão subiu com outro claude-settings.json/redirects.json, hash em settingsHashFile) → reinicia, só no ponto
-//   seguro (parada no prompt, sem ferramenta, sem diálogo nem limite: fsd-reload.mjs). Sem hash gravado, nada.
-//   código velho: com --loop, mudou algum arquivo de fsd-reload.mjs/SRC e todos compilam → o laço se reexecuta (exit 0); não compila → avisa uma vez.
-//   limpeza (fsd-cleanup --loop): sem cleanup.pid ou com o pid morto, e sem PAUSE → sobe o laço destacado (com --fix; sem ele, "faria").
-// Sinal de vida de quem está trabalhando (o mais recente vale):
-//   1. gravação no transcript da sessão ou de um subagente;
-//   2. contador de tokens do rodapé do painel ("↓ 4.1k tokens") diferente do da rodada anterior: o modelo está gerando;
-//   3. ferramenta em andamento, registrada pelo hook fsd-context-guard em liveDir(agente).
-// Travado = trabalhando e:
-//   sem ferramenta em andamento, sem sinal há mais de silentMin;
-//   Bash em andamento: só depois do timeout do próprio comando + toolGraceMin, e sem sinal há mais de silentMin;
-//   outra ferramenta em andamento (Agent, WebFetch…): sem sinal há mais de toolDefaultMin.
-import { readFileSync, readdirSync, statSync, existsSync, appendFileSync, writeFileSync, rmSync, mkdirSync, openSync, writeSync, closeSync, unlinkSync, renameSync } from 'node:fs';
+// fsd-watch [--fix] [--loop [segundos]] — o estado do time, sem gastar token, da sua máquina ou do container. Quem vigia é o supervisor
+// (fsd-dispatch): turno travado, falha repetida, card parado, uso da conta e limpeza. Aqui se vê o que ele vê.
+//   --fix     sem o laço do supervisor no ar, roda uma rodada dele (fsd-dispatch round); com o laço no ar, diz que ele já cuida
+//   --loop    repete a tabela (padrão timing.turn.watchSeconds)
+// Saída: 0 · 2 uso · 4 container fora do ar.
+import { spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
-import { tmpdir } from 'node:os';
-import { takePidFile, freePidFile, readPidFile, pidFileAlive } from './fsd-pid.mjs';
 import { fileURLToPath } from 'node:url';
-import { spawnSync, spawn } from 'node:child_process';
-import { context, contextAction } from './fsd-context.mjs';
-import { timing, timingLocalError, liveDir, settingsHashFile } from './fsd-timing.mjs';
-import { paneState, SHELLS } from './fsd-pane.mjs';
-import { uiDialog } from './fsd-dialogs.mjs';
-import { resetTime, shouldAlert, clearAlert } from './fsd-alert.mjs';
-import { fingerprint, reexecIfChanged, settingsHash, safeToRestart } from './fsd-reload.mjs';
-import { checkoutState } from './fsd-follow.mjs';
-import { load as loadRedirects } from './fsd-redirects.mjs';
-import { refuseIfQa } from './fsd-qa-guard.mjs';
-import { reviveRefused } from './fsd-revive.mjs';
-
-const BIN = dirname(fileURLToPath(import.meta.url)); const ROOT = dirname(BIN);
-const REPO = process.env.FSD_REPO || dirname(ROOT); // o clone em que team/ mora
-const LAUNCH = process.env.FSD_AGENT_BIN || join(process.env.HOME, '.local/bin/fsd-agent');
-const cfg = JSON.parse(readFileSync(join(ROOT, 'agents.json'), 'utf8'));
-const RESTART_ABOVE = (a) => context(a).restartAbove;
-const T = timing().watch; const MIN = 60000;
-const RD = loadRedirects(); const ASKS = (RD.authorAsks || []).map((p) => new RegExp(p, 'i')); const NO_ASK = RD.authorAsksSkip || [];
-// runner "session" (time nativo, T4.1.5): o papel migrado é do fsd-dispatch; o vigia antigo não o sobe nem o reinicia.
-const AGENTS = ['kevin', 'mel', 'stuart', 'bob'].filter((a) => cfg.agents[a] && cfg.agents[a].runner !== 'session');
-// Estado das rodadas (cooldowns, pedidos já vistos) no $FSD_STATE (#212): um vigia de teste, com outro FSD_STATE, nunca mexe no do real.
-const STATE = join((process.env.FSD_STATE || join(process.env.HOME, '.config', 'fsd-agents')), 'watch-state.json');
-const a = process.argv.slice(2); const FIX = a.includes('--fix');
-// Validação R12: o vigia do tmux não roda numa sessão nativa (lá, rodando como o papel, subiria o time inteiro).
-if (process.env.FSD_RUNNER === 'session') { console.error('fsd-watch: sessão nativa (FSD_RUNNER=session): o vigia do tmux não roda aqui; o supervisor acorda os papéis'); process.exit(2); }
-if (FIX) refuseIfQa({ repoDir: REPO });   // #169: de um worktree de QA, só com estado e tmux privados
-const LOOP = a.includes('--loop') ? Number(a[a.indexOf('--loop') + 1]) || Number(T.loopSeconds) : 0;
-
-// FSD_TMUX_SOCKET (teste num servidor tmux isolado): todo tmux daqui ganha -L <socket>; sem ele, o comportamento de sempre.
-const sh = (cmd, args, o = {}) => spawnSync(cmd, cmd === 'tmux' && process.env.FSD_TMUX_SOCKET ? ['-L', process.env.FSD_TMUX_SOCKET, ...args] : args, { encoding: 'utf8', timeout: 60000, ...o });
-const log = (m) => { const l = `${new Date().toISOString()} ${m}`; try { appendFileSync(join((process.env.FSD_STATE || join(process.env.HOME, '.config', 'fsd-agents')), 'watch.log'), l + '\n'); } catch {} if (LOOP) console.log(l); };
-const min = (ms) => Math.round(ms / 60000);
-const k = (n) => `${Math.round(n / 1000)}k`;
-
-function transcript(agent) {
-  const base = join((process.env.FSD_STATE || join(process.env.HOME, '.config', 'fsd-agents')), 'agents', agent, 'claude', 'projects'); let best = null;
-  if (!existsSync(base)) return null;
-  for (const p of readdirSync(base)) {
-    const d = join(base, p); if (!statSync(d).isDirectory()) continue;
-    for (const f of readdirSync(d)) if (f.endsWith('.jsonl')) { const m = statSync(join(d, f)).mtimeMs; if (!best || m > best.m) best = { f: join(d, f), m }; }
-  }
-  if (!best) return null;
-  // Subagentes gravam em <sessão>/subagents/*.jsonl: também é sinal de vida da sessão.
-  let last = best.m; const sub = join(best.f.replace(/\.jsonl$/, ''), 'subagents');
-  if (existsSync(sub)) for (const f of readdirSync(sub)) if (f.endsWith('.jsonl')) last = Math.max(last, statSync(join(sub, f)).mtimeMs);
-  let ctx = 0;
-  for (const line of readFileSync(best.f, 'utf8').split('\n')) {
-    if (!line.includes('"assistant"')) continue;
-    let e; try { e = JSON.parse(line); } catch { continue; }
-    const u = e.message?.usage; if (e.type !== 'assistant' || e.isSidechain || !u || e.message.model === '<synthetic>') continue;
-    ctx = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.output_tokens || 0);
-  }
-  return { idle: Date.now() - last, ctx };
+const args = process.argv.slice(2),
+  li = args.indexOf('--loop');
+if (args.some((x, i) => !['--fix', '--loop'].includes(x) && !(li >= 0 && i === li + 1 && Number(x) > 0))) {
+  console.log('uso: fsd-watch [--fix] [--loop [segundos]]');
+  process.exit(2);
 }
-
-// Ferramentas em andamento (hook fsd-context-guard): [{ tool, started, timeoutMs }].
-function liveTools(agent) {
-  const d = liveDir(agent), out = [];
-  if (!existsSync(d)) return out;
-  for (const f of readdirSync(d)) { try { out.push(JSON.parse(readFileSync(join(d, f), 'utf8'))); } catch {} }
-  return out;
+(await import('./fsd-host.mjs')).relay('fsd-watch');
+const T = await import('./fsd-team.mjs');
+const { clock } = await import('./fsd-lib.mjs');
+const { timing, timingLocalError } = await import('./fsd-timing.mjs');
+const BIN = dirname(fileURLToPath(import.meta.url)),
+  FIX = args.includes('--fix');
+const min = (t, now) =>
+  Number.isFinite(Date.parse(t ?? '')) ? `${Math.max(0, Math.round((now - Date.parse(t)) / 60000))} min` : '-';
+function show() {
+  const now = clock(),
+    s = T.snapshot({ now });
+  const rows = Object.entries(s.roles).map(([r, x]) => [
+    T.cap(r),
+    T.STATE_PT[x.state],
+    min(x.hook?.at, now),
+    x.hook?.ctx ? `${Math.round(x.hook.ctx / 1000)}k` : '-',
+    x.task ? `${x.task.kind} #${x.task.n}` : '-',
+    [
+      x.stopped ? 'parado pelo autor' : '',
+      x.cooling ? `falhando: tenta de novo em ${Math.max(1, Math.ceil((x.cooling - now) / 60000))} min` : '',
+      x.stuckTimes ? `travou ${x.stuckTimes}x` : '',
+      x.inbox ? `${x.inbox} na caixa` : '',
+    ]
+      .filter(Boolean)
+      .join('; ') || '-',
+  ]);
+  console.log(T.box(['Agente', 'Estado', 'Último sinal', 'Contexto', 'Tarefa', 'Observação'], rows));
+  console.log(
+    [
+      s.loop ? `supervisor: no ar (pid ${s.loop})` : 'supervisor: PARADO',
+      s.paused ? `PAUSE ligado${s.usagePause ? ' (uso da conta)' : ''}` : '',
+      s.notices ? `${s.notices} aviso(s) na fila` : '',
+      s.failures ? `${s.failures} falha(s) em aberto` : '',
+      s.held.length ? `retidas: ${s.held.join(', ')}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  );
+  if (s.error) {
+    console.log(`sessões não lidas: ${s.error}`);
+  }
+  if (timingLocalError()) {
+    console.log(`agents.local.json (timing) ignorado: ${timingLocalError()}`);
+  }
+  return s;
 }
-// Contador de tokens do rodapé: mudou desde a última rodada → o modelo está gerando. Devolve há quanto tempo está igual
-// (Infinity sem contador na tela). mem = estado guardado entre rodadas.
-function tokenIdle(agent, pane, mem) {
-  const m = pane.match(/[↓↑]\s*([\d.,]+\s*[kKmM]?)\s*tokens/g); const tok = m ? m.join('|') : '';
-  const key = `sig:${agent}`, prev = mem[key];
-  if (!tok) { delete mem[key]; return Infinity; }
-  if (!prev || prev.tok !== tok) mem[key] = { tok, at: Date.now() };
-  return Date.now() - mem[key].at;
-}
-
-// O fim do painel pede uma ação ao autor? Devolve a linha (≤120 caracteres) ou ''. Entra o painel com as linhas quebradas pelo
-// terminal juntas (capture-pane -J), sem cor. Avisos do time ("[fsd-aviso …]", inclusive o que o próprio vigia entrega) não são
-// pedido do agente: ficam de fora, senão o aviso ao Kevin dispara o vigia no painel do Kevin.
-function authorAsk(paneJ) {
-  const lines = paneJ.replace(/\x1b\[[0-9;?]*[ -\/]*[@-~]/g, '').split('\n').map((l) => l.trim()).filter((l) => l && !l.includes('[fsd-aviso')).slice(-6);
-  const joined = lines.join(' ');
-  for (const re of ASKS) {
-    const one = lines.find((l) => re.test(l)); if (one) return one.slice(0, 120);
-    const m = joined.match(re); if (m) return joined.slice(Math.max(0, m.index - 40), m.index + 80).trim().slice(0, 120);
-  }
-  return '';
-}
-
-function classify(agent, mem = {}) {
-  const s = `fsd-${agent}`;
-  if (sh('tmux', ['has-session', '-t', s]).status !== 0) return { state: 'sem sessão', act: 'start' };
-  const pane = (sh('tmux', ['capture-pane', '-p', '-t', s]).stdout || '').split('\n').filter((l) => l.trim()).slice(-14).join('\n');
-  const t = transcript(agent) || { idle: 0, ctx: 0 };
-  const base = { idle: t.idle, ctx: t.ctx };
-  if (/Context limit reached|Prompt is too long/.test(pane)) return { ...base, state: 'estourou', act: 'restart' };
-  const ui = uiDialog(pane);   // diálogo da interface (não é permissão): dispensa sozinho, sem alertar o autor
-  if (ui) return { ...base, state: 'diálogo da interface', act: 'dismiss', dialog: ui };
-  if (/Do you want|❯ 1\. Yes/.test(pane)) return { ...base, state: 'permissão', act: 'alert' };
-  if (/usage limit|hit your limit|limit will reset|resets? at/i.test(pane)) return { ...base, state: 'limite de uso', act: 'alert', reset: resetTime(pane) };
-  const working = /esc to interrupt/.test(pane), monitor = /\d+ monitors?\b/.test(pane);
-  // Teto de contexto (#193): trabalhando acima de restartAbove + hardMarginTokens, reinicia entre duas ferramentas; no Monitor acima de restartAbove, na hora.
-  const cc = context(agent), paneCommand = (sh('tmux', ['display-message', '-p', '-t', s, '#{pane_current_command}']).stdout || '').trim();
-  if (contextAction({ ctx: t.ctx, above: cc.restartAbove, hardMargin: cc.hardMarginTokens, working, monitor, tools: working ? liveTools(agent) : [], pane, paneCommand }) === 'restart')
-    return { ...base, state: `contexto ${k(t.ctx)} acima do teto de ${k(cc.restartAbove + (working ? cc.hardMarginTokens : 0))}`, act: 'restart' };
-  if (working) {
-    const now = Date.now(), tools = liveTools(agent), quiet = Math.min(t.idle, tokenIdle(agent, pane, mem));
-    const bash = tools.filter((x) => x.tool === 'Bash'), other = tools.filter((x) => x.tool !== 'Bash');
-    const names = [...new Set(tools.map((x) => x.tool))].join(', '), w = { ...base, idle: quiet };
-    // Bash dentro do próprio prazo: vivo, mesmo em silêncio (npm ci, testes).
-    if (bash.some((x) => now < x.started + x.timeoutMs + T.toolGraceMin * MIN)) return { ...w, state: `trabalhando (${names})`, act: null };
-    const allowed = (other.length ? T.toolDefaultMin : T.silentMin) * MIN;
-    if (quiet > allowed) return { ...w, state: tools.length ? `travado (${names})` : 'travado', act: 'restart' };
-    return { ...w, state: tools.length ? `trabalhando (${names})` : 'trabalhando', act: null };
-  }
-  delete mem[`sig:${agent}`];
-  // Configuração velha: a sessão subiu com outro claude-settings.json/redirects.json. Reinicia só no ponto seguro; sem hash gravado (sessão
-  // anterior a esta função), nunca reinicia.
-  let stored = ''; try { stored = readFileSync(settingsHashFile(agent), 'utf8').trim(); } catch {}
-  if (stored && stored !== settingsHash(ROOT)) {
-    const paneCommand = (sh('tmux', ['display-message', '-p', '-t', s, '#{pane_current_command}']).stdout || '').trim();
-    if (safeToRestart({ pane, paneCommand, tools: liveTools(agent) })) return { ...base, state: 'configuração antiga', act: 'reload' };
-  }
-  const ask = NO_ASK.includes(agent) ? '' : authorAsk(sh('tmux', ['capture-pane', '-p', '-J', '-t', s]).stdout || '');
-  if (!ask) delete mem[`ask:${agent}`];   // o pedido saiu da tela: o mesmo texto, mais tarde, vale de novo
-  if (ask && mem[`ask:${agent}`] !== ask) return { ...base, state: 'pediu ao autor', act: 'redirect', ask };
-  if (monitor) return { ...base, state: 'esperando (Monitor)', act: null };
-  if (t.idle > T.idleMin * MIN) return { ...base, state: 'ocioso sem Monitor', act: t.ctx > RESTART_ABOVE(agent) ? 'restart' : 'nudge' };
-  return { ...base, state: 'acabou de responder', act: null };
-}
-
-function kick(agent, why) {
-  const q = (sh(join(BIN, 'fsd-queue'), [agent], { env: { ...process.env, FSD_AGENT: agent } }).stdout || '').trim().split('\n').join(';').slice(0, 600);
-  return `Sessão nova de ${agent} (contexto limpo; o vigia reiniciou: ${why}). Antes de tudo confira o seu worktree (git status, commits sem push) e retome de lá. A fila abaixo é o estado atual; não releia o GitHub. Siga o team.md; sem trabalho, avise o Kevin e arme o Monitor (fsd-wait). Fila: ${q}`;
-}
-
-// Única porta de teclas no painel de um agente (nudge e redirect). Olha o painel antes de digitar: shell → reinicia (nunca digita no
-// shell); diálogo na tela → não digita; linha de entrada com texto → C-u antes; senão cola e dá Enter. `ok` é o que o ato devolve.
-function safeSend(agent, msg, ok) {
-  const s = `fsd-${agent}`;
-  const cmd = (sh('tmux', ['display-message', '-p', '-t', s, '#{pane_current_command}']).stdout || '').trim();
-  const tail = (sh('tmux', ['capture-pane', '-p', '-t', s]).stdout || '').split('\n').filter((l) => l.trim()).slice(-14);
-  const state = paneState({ cmd, tail });
-  if (state === 'shell') {
-    try { rmSync(liveDir(agent), { recursive: true, force: true }); } catch {}   // registros da sessão morta, como em restart
-    const c = sh('tmux', ['respawn-pane', '-k', '-t', s, '-c', REPO, LAUNCH, agent, 'claude', kick(agent, `painel caiu no shell (${cmd})`)]);
-    return c.status === 0 ? 'painel no shell: reiniciou, sem digitar' : `falhou: ${c.stderr.trim()}`;
-  }
-  if (state === 'dialog') { log(`${agent}: dialog on screen, not typing`); return 'dialog on screen, not typing'; }
-  if (state === 'input') { sh('tmux', ['send-keys', '-t', s, 'C-u']); log(`${agent}: input line not empty, cleared with C-u before typing`); }
-  sh('tmux', ['load-buffer', '-b', `w-${agent}`, '-'], { input: msg }); sh('tmux', ['paste-buffer', '-p', '-d', '-b', `w-${agent}`, '-t', s]);
-  sh('sleep', ['0.4']); sh('tmux', ['send-keys', '-t', s, 'Enter']); return ok;
-}
-
-function act(agent, r, mem = {}) {
-  const paused = existsSync(join((process.env.FSD_STATE || join(process.env.HOME, '.config', 'fsd-agents')), 'PAUSE'));
-  if (r.act === 'alert') {   // fsd-alert: toast, notify-send, linha em ALERT, comentário do Kevin (#143). Um alerta por estado até o estado sair da tela.
-    if (!shouldAlert(mem, agent, r.state)) return `já avisado (${r.state})`;
-    const text = r.reset ? `reinicia ${r.reset}` : `precisa de você no tmux fsd-${agent}`;
-    const out = (sh(join(BIN, 'fsd-alert'), [agent, r.state, text]).stdout || '').trim().replace(/^fsd-alert:\s*/, '');
-    return `avisou o autor (${out && !/^nenhum/.test(out) ? out : 'nenhum canal'})`;
-  }
-  if (paused) return 'PAUSE: nada';
-  const s = `fsd-${agent}`;
-  if (r.act === 'start' || r.act === 'restart' || r.act === 'reload') { try { rmSync(liveDir(agent), { recursive: true, force: true }); } catch {} }   // registros da sessão morta
-  if (r.act === 'start') {
-    // Reconfere logo antes de criar: sessão viva → não sobe nada e não registra (#174).
-    if (sh('tmux', ['has-session', '-t', s]).status === 0) return 'já avisado: a sessão existe';
-    const c = sh('tmux', ['new-session', '-d', '-s', s, '-c', REPO, LAUNCH, agent, 'claude', kick(agent, 'sessão não existia')]); return c.status === 0 ? 'subiu' : `falhou: ${c.stderr.trim()}`;
-  }
-  if (r.act === 'restart' || r.act === 'reload') { const c = sh('tmux', ['respawn-pane', '-k', '-t', s, '-c', REPO, LAUNCH, agent, 'claude', kick(agent, `${r.state}, ${k(r.ctx)}`)]); return c.status === 0 ? 'reiniciou' : `falhou: ${c.stderr.trim()}`; }
-  if (r.act === 'dismiss') {   // a tecla do diálogo vai só a este painel, e nunca a um shell (#129)
-    const cmd = (sh('tmux', ['display-message', '-p', '-t', s, '#{pane_current_command}']).stdout || '').trim();
-    if (SHELLS.includes(cmd)) return `painel no shell (${cmd}): não digitou`;
-    sh('tmux', ['send-keys', '-t', s, r.dialog.key]);
-    return `dispensou o diálogo "${r.dialog.name}" (tecla ${r.dialog.key})`;
-  }
-  if (r.act === 'redirect') {
-    sh(join(BIN, 'fsd-notify'), ['kevin', `${agent} pediu ao autor: ${r.ask}`]);
-    const msg = '[fsd-aviso do vigia] Do not wait for the author. Take the team command for it (team.md, "Ação negada → comando do time") or move on and tell Kevin with fsd-notify.';
-    return safeSend(agent, msg, 'avisou o Kevin e empurrou');
-  }
-  if (r.act === 'nudge') {
-    const msg = `[fsd-aviso do vigia] Você está parado sem Monitor há ${min(r.idle)} min. Terminou uma entrega? fsd-restart. Sem trabalho: avise o Kevin e arme o Monitor (fsd-wait any).`;
-    return safeSend(agent, msg, 'empurrou');
-  }
-  return '';
-}
-
-function round() {
-  let st = {}; try { st = JSON.parse(readFileSync(STATE, 'utf8')); } catch {}
-  // timing do agents.local.json ignorado (inválido): vale o agents.json; uma linha no log por mudança.
-  const tl = timingLocalError();
-  if (tl && st.timingLocal !== tl) log(`agents.local.json (timing) ignorado: ${tl}`);
-  if (tl) st.timingLocal = tl; else delete st.timingLocal;
-  const rows = [];
-  for (const ag of AGENTS) {
-    // Erro numa rodada não derruba o vigia: o agente fica sem ação nesta rodada e o erro vai ao log uma vez por mudança.
-    // "configuração inválida" só quando vem da configuração (agents.json/agents.local.json, via fsd-context); o resto
-    // (tmux, transcript, bug) é "rodada falhou", para não mandar o autor procurar no arquivo errado.
-    let r; try { r = classify(ag, st); delete st[`cfgerr:${ag}`]; } catch (e) {
-      r = { state: /agents(\.local)?\.json/.test(e.message) ? 'configuração inválida' : 'rodada falhou', act: null };
-      if (st[`cfgerr:${ag}`] !== e.message) { st[`cfgerr:${ag}`] = e.message; log(`${ag}: ${r.state} (${e.message})`); }
+const loop = li >= 0 ? Number(args[li + 1]) || Number(timing().turn.watchSeconds) : 0,
+  rounds = Number(process.env.FSD_WATCH_ROUNDS) || Infinity; // testes: um número fixo
+for (let i = 0; i < (loop ? rounds : 1); i++) {
+  const s = show();
+  if (FIX) {
+    if (s.loop) {
+      console.log('o supervisor já cuida: nada a fazer');
+    } else {
+      const r = spawnSync(join(BIN, 'fsd-dispatch'), ['round'], { encoding: 'utf8', env: process.env });
+      console.log((r.stdout || r.stderr || '').trim());
     }
-    let done = '-';
-    if (r.state !== 'permissão' && r.state !== 'limite de uso') clearAlert(st, ag);   // o alerta saiu da tela: o próximo vale de novo
-    if (r.act) {
-      const key = `${ag}:${r.act}`, last = st[key] || 0;
-      if (!FIX) done = `faria: ${r.act}`;
-      else if (Date.now() - last < T.cooldownMin * MIN) done = `espera (${r.act} há ${min(Date.now() - last)} min)`;
-      else { done = act(ag, r, st); st[key] = Date.now(); if (r.act === 'redirect' && !done.startsWith('PAUSE')) st[`ask:${ag}`] = r.ask; if (!done.startsWith('já avisado')) log(`${ag}: ${r.state}${r.ask ? ` (${r.ask})` : ''} → ${done}`); }
-    }
-    rows.push([ag[0].toUpperCase() + ag.slice(1), r.state, r.idle != null ? `${min(r.idle)} min` : '-', r.ctx ? k(r.ctx) : '-', done]);
   }
-  try { const tmp = `${STATE}.${process.pid}.tmp`; writeFileSync(tmp, JSON.stringify(st)); renameSync(tmp, STATE); } catch {}   // atômico
-  return rows;
-}
-
-// fsd-progress: avisa o Kevin do que parou (card sem movimento, PAUSE velho, aviso velho). Sem --fix só mostra (--dry). O fsd-progress lê o
-// GitHub como Kevin (o vigia não tem FSD_AGENT) e se limita a timing.progress.everyMin. Erro nunca para a rodada.
-function progressCheck() {
-  try {
-    const r = spawnSync(join(BIN, 'fsd-progress'), FIX ? [] : ['--dry'], { env: { ...process.env, FSD_AGENT: 'kevin' }, encoding: 'utf8', timeout: 60000 });
-    const lines = String(r.stdout || '').split('\n').map((l) => l.trim()).filter(Boolean);
-    for (const l of lines) log(`progresso: ${l}`);
-    return lines.map((l) => `progresso: ${l}`).join('\n');
-  } catch { return ''; }
-}
-
-// Uso da conta (#193): fsd-usage refresh a cada rodada, também sob PAUSE (é ele que tira o PAUSE que criou). Sem --fix não roda (só lê).
-// Sem token do modelo; erro nunca para a rodada.
-function usageCheck() {
-  if (!FIX) return '';
-  try { spawnSync(process.execPath, [join(BIN, 'fsd-usage.mjs'), 'refresh'], { encoding: 'utf8', timeout: 30000 }); } catch {}
-  return '';
-}
-
-// fsd-cleanup --loop tem de estar sempre de pé: $FSD_STATE/cleanup.pid ausente ou com pid morto (e sem PAUSE) → sobe de novo (--fix).
-// Sem token: só confere o pid. O próprio fsd-cleanup recusa um segundo laço, então subir duas vezes não duplica.
-function cleanupCheck() {
-  const dir = process.env.FSD_STATE || join(process.env.HOME, '.config', 'fsd-agents');
-  const pid = readPidFile(join(dir, 'cleanup.pid'))?.pid || 0; const up = pidFileAlive(join(dir, 'cleanup.pid'));
-  if (up) return `fsd-cleanup: no ar (pid ${pid})`;
-  if (existsSync(join(dir, 'PAUSE'))) return 'fsd-cleanup: parado, PAUSE: nada';
-  if (!FIX) return 'fsd-cleanup: parado, faria: subir o laço';
-  // #212: a mesma regra do fsd-revive. Com FSD_DRY ou estado de teste (no tmpdir), nunca sobe um laço destacado: uma rodada única de
-  // teste (simulate-envs, QA) deixava um fsd-cleanup --loop vivo para sempre.
-  const refused = reviveRefused(dir); if (refused) return `fsd-cleanup: parado, ${refused}: não sobe o laço`;
-  const c = spawn(process.execPath, [join(BIN, 'fsd-cleanup'), '--loop'], { detached: true, stdio: 'ignore', env: process.env });
-  c.on('error', () => {}); c.unref();
-  log('fsd-cleanup: parado → subiu o laço (fsd-cleanup --loop)');
-  return 'fsd-cleanup: parado → subiu o laço';
-}
-
-// Checkout principal atrás da origin/develop ou fora dela: uma linha (#173). Só lê; quem avança é o fsd-cleanup. Em laço, vai ao log uma vez por mudança.
-let lastCheckout = '';
-function checkoutLine() {
-  const c = checkoutState(REPO); if (c.state === 'ok') { lastCheckout = ''; return ''; }
-  if (LOOP) { if (c.msg !== lastCheckout) { lastCheckout = c.msg; log(c.msg); } return ''; }
-  return c.msg;
-}
-
-function table(rows) {
-  const head = ['Agente', 'Estado', 'Sem sinal há', 'Contexto', 'Ação'];
-  const w = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
-  const line = (l, m, r) => l + w.map((n) => '─'.repeat(n + 2)).join(m) + r;
-  const center = (s, n) => { const p = n - s.length; return ' '.repeat(Math.floor(p / 2)) + s + ' '.repeat(Math.ceil(p / 2)); };
-  const out = [line('┌', '┬', '┐'), '│' + head.map((h, i) => ` ${center(h, w[i])} `).join('│') + '│'];
-  rows.forEach((r) => { out.push(line('├', '┼', '┤')); out.push('│' + r.map((c, i) => ` ${c.padEnd(w[i])} `).join('│') + '│'); });
-  out.push(line('└', '┴', '┘')); return out.join('\n');
-}
-
-if (!LOOP) { console.log(table(round())); console.log(cleanupCheck()); { const pg = progressCheck(); if (pg) console.log(pg); } { const cl = checkoutLine(); if (cl) console.log(cl); } if (timingLocalError()) console.log(`agents.local.json (timing) ignorado: ${timingLocalError()}`); }
-else {
-  // Um só vigia por vez ($FSD_STATE/watch.pid, criado com wx; pid morto é assumido), como o fsd-cleanup. Um segundo laço sai 0 sem fazer nada:
-  // é o que deixa o supervisor (systemd/supervisord) chamar sempre. Cada rodada grava $FSD_STATE/watch.beat (hora ISO) para quem confere se vive.
-  const DIR = process.env.FSD_STATE || join(process.env.HOME, '.config', 'fsd-agents'), PIDFILE = join(DIR, 'watch.pid'), BEAT = join(DIR, 'watch.beat');
-  // Pid file com identidade (fsd-pid.mjs: pid + starttime + boot_id): um pid reaproveitado não segura o lugar.
-  const freePid = () => freePidFile(PIDFILE);
-  mkdirSync(DIR, { recursive: true });
-  { const t = takePidFile(PIDFILE);
-    if (!t.ok && t.pid) { console.log(`fsd-watch: already running (pid ${t.pid})`); process.exit(0); }
-    if (!t.ok) { console.log('fsd-watch: could not take the pidfile; try again'); process.exit(3); } }
-  process.on('exit', freePid);
-  for (const [sig, n] of [['SIGTERM', 15], ['SIGINT', 2], ['SIGHUP', 1]]) process.on(sig, () => process.exit(128 + n));
-  const beat = () => { try { writeFileSync(`${BEAT}.${process.pid}`, new Date().toISOString() + '\n'); renameSync(`${BEAT}.${process.pid}`, BEAT); } catch {} };
-  log(`vigia ligado (a cada ${LOOP}s${FIX ? ', com --fix' : ''})`);
-  // Código velho: o que este laço carregou na partida. Mudou e compila → o processo sai e um filho assume. Sem --loop, nunca.
-  // O agents.local.json entra só quando existe (ausente contaria como "não compila" e travaria a reexecução): criar,
-  // mudar ou apagar o arquivo local também reexecuta, e os tempos (lidos uma vez na partida) passam a valer.
-  const LOCAL = join(process.env.FSD_STATE || join(process.env.HOME, '.config', 'fsd-agents'), 'agents.local.json');
-  const SRC = () => ['fsd-watch', 'fsd-cleanup', 'fsd-lib.mjs', 'fsd-redirects.mjs', 'fsd-timing.mjs', 'fsd-context.mjs', 'fsd-local.mjs', 'fsd-reload.mjs', 'fsd-follow.mjs', 'fsd-alert.mjs', 'fsd-alert', 'fsd-progress', 'fsd-progress.mjs', 'fsd-usage.mjs'].map((f) => join(BIN, f)).concat(join(ROOT, 'agents.json'), join(ROOT, 'redirects.json'), existsSync(LOCAL) ? [LOCAL] : []);
-  const startFp = fingerprint(SRC());
-  for (;;) { round(); usageCheck(); cleanupCheck(); progressCheck(); checkoutLine(); beat(); reexecIfChanged({ files: SRC(), startFp, script: join(BIN, 'fsd-watch'), args: process.argv.slice(2), log, beforeExit: freePid }); await new Promise((r) => setTimeout(r, LOOP * 1000)); }
+  if (loop && i + 1 < rounds) {
+    await new Promise((r) => setTimeout(r, loop * 1000));
+  }
 }

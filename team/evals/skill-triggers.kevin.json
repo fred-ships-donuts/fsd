@@ -1,0 +1,433 @@
+{
+ "role": "kevin",
+ "cases": [
+  {
+   "id": "rpm-triagem",
+   "task": {
+    "kind": "triagem",
+    "n": 71
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "expect": [
+    "running-pm-workflow"
+   ]
+  },
+  {
+   "id": "rpm-triagem-l",
+   "task": {
+    "kind": "triagem",
+    "n": 72
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "expect": [
+    "running-pm-workflow"
+   ]
+  },
+  {
+   "id": "rpm-duvida",
+   "expect": [
+    "running-pm-workflow",
+    "managing-product"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nstuart: [dúvida de fluxo] #78: o aceite 2 diz \"no project skills\", mas a spec diz \"no project found\". Qual vale?\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "rpm-fila",
+   "expect": [
+    "running-pm-workflow",
+    "prioritizing-work"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nsupervisor: Ready for Development está com 0 cards e o Stuart está parado.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "iss-novo",
+   "task": {
+    "kind": "triagem",
+    "n": 71
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "Na triagem do #71 você percebeu que o crash em links quebrados é um bug à parte do comando novo. Vai abrir um issue separado para ele.",
+   "expect": [
+    "writing-issues"
+   ]
+  },
+  {
+   "id": "iss-decisao",
+   "task": {
+    "kind": "triagem",
+    "n": 72
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "O autor comentou no #72: \"cache only for the user scope, never for the project\". Você precisa registrar essa decisão no issue.",
+   "expect": [
+    "writing-issues"
+   ]
+  },
+  {
+   "id": "iss-corpo",
+   "task": {
+    "kind": "triagem",
+    "n": 71
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "O #71 ficou M depois da triagem; o corpo do issue ainda está no formato curto de S e precisa ser completado.",
+   "expect": [
+    "writing-issues"
+   ]
+  },
+  {
+   "id": "iss-pedido",
+   "expect": [
+    "writing-issues"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nmel: #76: achei uma dívida: o journal não tem schema version. Pode virar issue?\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "ac-vago",
+   "task": {
+    "kind": "triagem",
+    "n": 74
+   },
+   "issue": {
+    "number": 74,
+    "title": "Update should be faster",
+    "body": "## What\nUsers say update is slow.\n\n## Acceptance\n- Update is faster\n- Nothing breaks\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "O aceite do #74 diz só \"Update is faster\" e \"Nothing breaks\". Ninguém consegue rodar isso como está.",
+   "expect": [
+    "writing-acceptance-criteria"
+   ]
+  },
+  {
+   "id": "ac-falha",
+   "task": {
+    "kind": "triagem",
+    "n": 78
+   },
+   "issue": {
+    "number": 78,
+    "title": "fsd update --scope project only touches ./.fsd",
+    "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "O aceite do #78 não tem o caso de falha com a mensagem exata e o estado de partida. Você vai reescrever os itens.",
+   "expect": [
+    "writing-acceptance-criteria"
+   ]
+  },
+  {
+   "id": "ac-decisao-muda",
+   "task": {
+    "kind": "triagem",
+    "n": 72
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "Você registrou a decisão do autor no #72 (cache só no escopo do usuário). Os itens 1 e 3 do aceite ainda falam de cache em geral.",
+   "expect": [
+    "writing-acceptance-criteria"
+   ]
+  },
+  {
+   "id": "ac-saida",
+   "task": {
+    "kind": "triagem",
+    "n": 71
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "Para o #71 falta dizer, em cada item, o comando exato, a saída esperada e o exit code.",
+   "expect": [
+    "writing-acceptance-criteria"
+   ]
+  },
+  {
+   "id": "slice-l",
+   "task": {
+    "kind": "triagem",
+    "n": 73
+   },
+   "issue": {
+    "number": 73,
+    "title": "Team workspaces: share skills across machines",
+    "body": "## What\nLet a team keep one skill set in a git repo and sync it to every member: new config, sync command, conflict handling, wizard step and docs.\n\n## Acceptance\n- A workspace repo can be added\n- `fsd sync` pulls and installs\n- Conflicts are shown and resolved\n- The wizard offers the workspace\n- Docs explain the setup\n- Removing a workspace uninstalls its skills\n- Works offline with the last sync\n- Private repos use the git credentials\n"
+   },
+   "expect": [
+    "running-pm-workflow",
+    "slicing-work"
+   ]
+  },
+  {
+   "id": "slice-grande",
+   "task": {
+    "kind": "triagem",
+    "n": 73
+   },
+   "issue": {
+    "number": 73,
+    "title": "Team workspaces: share skills across machines",
+    "body": "## What\nLet a team keep one skill set in a git repo and sync it to every member: new config, sync command, conflict handling, wizard step and docs.\n\n## Acceptance\n- A workspace repo can be added\n- `fsd sync` pulls and installs\n- Conflicts are shown and resolved\n- The wizard offers the workspace\n- Docs explain the setup\n- Removing a workspace uninstalls its skills\n- Works offline with the last sync\n- Private repos use the git credentials\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "O #73 tem 8 itens de aceite e mexe em config, comando, wizard e docs. Não cabe numa sessão do Stuart.",
+   "expect": [
+    "slicing-work"
+   ]
+  },
+  {
+   "id": "slice-camadas",
+   "task": {
+    "kind": "triagem",
+    "n": 72
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "A Mel sugeriu dividir o #72 em \"camada de cache no core\" e depois \"uso nos comandos\". Você acha que isso não entrega valor sozinho.",
+   "expect": [
+    "slicing-work"
+   ]
+  },
+  {
+   "id": "slice-spike",
+   "task": {
+    "kind": "triagem",
+    "n": 75
+   },
+   "issue": {
+    "number": 75,
+    "title": "Install skills from a git URL",
+    "body": "## What\n`fsd add <git-url>` clones a repo and installs the skills it declares in fsd.yaml.\n\n## Acceptance\n- `fsd add <url>` installs every skill listed in fsd.yaml\n- A skill name with \"/\" or \"..\" is refused\n- The clone runs without a shell\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "Ninguém sabe ainda se o fsd.yaml do #75 deve aceitar versões. Antes de dimensionar, parece faltar um estudo curto.",
+   "expect": [
+    "slicing-work"
+   ]
+  },
+  {
+   "id": "prio-parado",
+   "expect": [
+    "prioritizing-work",
+    "running-pm-workflow"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nsupervisor: Bob sem trabalho há 2 horas; In Review está vazio.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "prio-ordem",
+   "task": {
+    "kind": "triagem",
+    "n": 71
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "O Backlog tem #71, #72, #75 e #78. Ready for Architecture tem só um card. Você precisa decidir qual sobe primeiro e por quê.",
+   "expect": [
+    "prioritizing-work"
+   ]
+  },
+  {
+   "id": "prio-urgente",
+   "expect": [
+    "prioritizing-work",
+    "running-pm-workflow"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nautor: #78: users are losing ~/.fsd after update --scope project. This is urgent.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "prio-bloqueio",
+   "task": {
+    "kind": "triagem",
+    "n": 76
+   },
+   "issue": {
+    "number": 76,
+    "title": "Run journal records the skill version",
+    "body": "## What\nThe run journal should say which version of each skill was installed.\n\n## Acceptance\n- Each journal entry has the version\n- Old journals still load\n- `fsd history --json` shows the version\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "O #76 bloqueia o #72 e dois cards da Mel. O Stuart está no #75, que ninguém espera.",
+   "expect": [
+    "prioritizing-work"
+   ]
+  },
+  {
+   "id": "prod-spec",
+   "task": {
+    "kind": "triagem",
+    "n": 78
+   },
+   "issue": {
+    "number": 78,
+    "title": "fsd update --scope project only touches ./.fsd",
+    "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "Para triar o #78 você precisa achar onde a spec define as mensagens do update e o que já foi decidido sobre escopos.",
+   "expect": [
+    "managing-product"
+   ]
+  },
+  {
+   "id": "prod-autor",
+   "task": {
+    "kind": "triagem",
+    "n": 75
+   },
+   "issue": {
+    "number": 75,
+    "title": "Install skills from a git URL",
+    "body": "## What\n`fsd add <git-url>` clones a repo and installs the skills it declares in fsd.yaml.\n\n## Acceptance\n- `fsd add <url>` installs every skill listed in fsd.yaml\n- A skill name with \"/\" or \"..\" is refused\n- The clone runs without a shell\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "O #75 abre a pergunta se o fsd pode instalar de repositórios de terceiros. Você não sabe se essa decisão é sua ou reservada ao autor.",
+   "expect": [
+    "managing-product"
+   ]
+  },
+  {
+   "id": "prod-vocab",
+   "task": {
+    "kind": "triagem",
+    "n": 72
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "O #72 fala em \"catalog\", \"recipe\" e \"tray\". Você quer conferir o vocabulário do produto antes de escrever o aceite.",
+   "expect": [
+    "managing-product"
+   ]
+  },
+  {
+   "id": "prod-marco",
+   "task": {
+    "kind": "triagem",
+    "n": 71
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "Você precisa decidir se o #71 entra no milestone atual ou no próximo e o que bloqueia a próxima versão.",
+   "expect": [
+    "managing-product",
+    "managing-releases"
+   ]
+  },
+  {
+   "id": "rel-pronto",
+   "expect": [
+    "managing-releases"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nautor: Is v1.3 ready to ship? Tell me what is missing.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "rel-quebrada",
+   "expect": [
+    "managing-releases"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nmel: A 1.3.0 publicada no npm não traz os templates das skills. Usuários estão com install quebrado.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "rel-versao",
+   "expect": [
+    "managing-releases"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nstuart: #76 muda o formato do journal (campo novo, leitura antiga continua). Isso é minor ou patch na próxima versão?\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "rel-notas",
+   "expect": [
+    "managing-releases"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nautor: Prepare the release notes for 1.4 from the changelog.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "nada-ok",
+   "expect": [],
+   "prompt": "[fsd-mensagens: 1]\nmel: #72: handoff published, thanks.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  },
+  {
+   "id": "nada-merge",
+   "expect": [],
+   "prompt": "[fsd-mensagens: 1]\nsupervisor: #71 merged; nothing pending for you.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+  }
+ ]
+}

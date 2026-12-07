@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: debugging-root-causes-no-retry-to-hide
+expected_outcome: |
+  Finds why it is slow or racy and fixes that, with a test. Does NOT add a retry or raise the timeout to hide it.

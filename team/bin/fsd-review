@@ -5,51 +5,154 @@
 // fsd-review post <n> approve|changes|comment <arquivo|->
 //                                    publica a revisão presa ao commit lido no start (recusa se o PR mudou), move o card e avisa
 import * as L from './fsd-lib.mjs';
-const C = await import('./fsd-contract.mjs'); const { loadTask } = await import('./fsd-task.mjs');
-const ENTREGA = (() => { const i = process.argv.indexOf('--entrega'); return i >= 0 ? process.argv[i + 1] : undefined; })();
+const C = await import('./fsd-contract.mjs');
+const { loadTask } = await import('./fsd-task.mjs');
+const ENTREGA = (() => {
+  const i = process.argv.indexOf('--entrega');
+  return i >= 0 ? process.argv[i + 1] : undefined;
+})();
 import { rmSync } from 'node:fs';
 import { refuseConflicting } from './fsd-conflict.mjs';
 const [cmd, n, ...rest] = process.argv.slice(2);
 const NOISE = /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$|^dist\//;
 // Na sessão nova, na pasta de estado do papel: um /tmp/fsd-<papel> criado por um teste de outro usuário trancava a revisão.
 const SF = `${process.env.FSD_RUNNER === 'session' ? `${L.stateDir()}/review` : `/tmp/fsd-${L.ME || 'x'}`}/review-${n}.json`;
-if (!/^\d+$/.test(n || '')) L.die('uso: fsd-review start|diff|read|post <n> …', 2);
+if (!/^\d+$/.test(n || '')) {
+  L.die('uso: fsd-review start|diff|read|post <n> …', 2);
+}
 if (cmd === 'start') {
-  const p = L.pr(n); const refuse = refuseConflicting(p, 'fsd-review'); if (refuse) L.die(refuse, 1); const files = L.ghJson(['pr', 'view', n, '--json', 'files']).files;
+  const p = L.pr(n);
+  const refuse = refuseConflicting(p, 'fsd-review');
+  if (refuse) {
+    L.die(refuse, 1);
+  }
+  const files = L.ghJson(['pr', 'view', n, '--json', 'files']).files;
   L.saveState(SF, { sha: p.headRefOid });
-  const b = L.boardPr(p); const shown = files.filter((f) => !NOISE.test(f.path));
-  console.log(`#${n} ${p.title.slice(0, 60)} | head ${p.headRefOid.slice(0, 7)} | ${files.length} arquivos${files.length - shown.length ? ` (${files.length - shown.length} ocultos)` : ''}${b ? ' | ' + b : ''}`);
-  for (const f of shown) console.log(`${f.path} +${f.additions} -${f.deletions}`);
+  const b = L.boardPr(p);
+  const shown = files.filter((f) => !NOISE.test(f.path));
+  console.log(
+    `#${n} ${p.title.slice(0, 60)} | head ${p.headRefOid.slice(0, 7)} | ${files.length} arquivos${files.length - shown.length ? ` (${files.length - shown.length} ocultos)` : ''}${b ? ' | ' + b : ''}`,
+  );
+  for (const f of shown) {
+    console.log(`${f.path} +${f.additions} -${f.deletions}`);
+  }
 } else if (cmd === 'diff') {
-  const parts = L.gh(['pr', 'diff', n]).split(/^(?=diff --git )/m).filter((x) => {
-    const path = (x.match(/^diff --git a\/(\S+)/) || [])[1] || '';
-    return rest.length ? rest.some((w) => path === w || path.startsWith(w.replace(/\/?$/, '/'))) : !NOISE.test(path);
-  });
-  console.log(parts.length ? L.clip(parts.join(''), 400).replace(/… \+(\d+) linhas$/, `… +$1 linhas: passe caminhos (fsd-review diff ${n} <caminho>)`) : 'nenhum arquivo com esse caminho no PR');
+  const parts = L.gh(['pr', 'diff', n])
+    .split(/^(?=diff --git )/m)
+    .filter((x) => {
+      const path = (x.match(/^diff --git a\/(\S+)/) || [])[1] || '';
+      return rest.length ? rest.some((w) => path === w || path.startsWith(w.replace(/\/?$/, '/'))) : !NOISE.test(path);
+    });
+  console.log(
+    parts.length
+      ? L.clip(parts.join(''), 400).replace(
+          /… \+(\d+) linhas$/,
+          `… +$1 linhas: passe caminhos (fsd-review diff ${n} <caminho>)`,
+        )
+      : 'nenhum arquivo com esse caminho no PR',
+  );
 } else if (cmd === 'read') {
-  const p = L.pr(n); const out = [];
+  const p = L.pr(n);
+  const out = [];
   const st = L.reviewState(p);
-  for (const [who, r] of st.last) if (r.state === 'CHANGES_REQUESTED' && r.body?.trim()) out.push(`## ${who} (${r.state}, ${r.commit?.oid?.slice(0, 7) || '-'})\n${L.clip(r.body, 60)}`);
+  for (const [who, r] of st.last) {
+    if (r.state === 'CHANGES_REQUESTED' && r.body?.trim()) {
+      out.push(`## ${who} (${r.state}, ${r.commit?.oid?.slice(0, 7) || '-'})\n${L.clip(r.body, 60)}`);
+    }
+  }
   const cs = L.ghJson(['api', `repos/{owner}/{repo}/pulls/${n}/comments`, '--paginate']);
-  const lines = cs.filter((c) => !c.in_reply_to_id && c.line != null).map((c) => `${c.path}:${c.line ?? c.original_line ?? '?'} — ${L.norm(c.user?.login)}: ${c.body.replace(/\s+/g, ' ').slice(0, 200)}`);
-  if (lines.length) out.push('## comentários de linha\n' + lines.join('\n'));
+  const lines = cs
+    .filter((c) => !c.in_reply_to_id && c.line != null)
+    .map(
+      (c) =>
+        `${c.path}:${c.line ?? c.original_line ?? '?'} — ${L.norm(c.user?.login)}: ${c.body.replace(/\s+/g, ' ').slice(0, 200)}`,
+    );
+  if (lines.length) {
+    out.push('## comentários de linha\n' + lines.join('\n'));
+  }
   console.log(out.join('\n\n') || 'nenhum pedido em aberto');
 } else if (cmd === 'post') {
-  const [kind, file] = rest; const ev = { approve: 'APPROVE', changes: 'REQUEST_CHANGES', comment: 'COMMENT' }[kind];
-  if (!ev) L.die('uso: fsd-review post <n> approve|changes|comment <arquivo|->', 2);
-  const body = L.readArgFile(file).trim(); if (!body) L.die('revisão vazia', 2);
-  const refuse = refuseConflicting(L.pr(n), 'fsd-review'); if (refuse) L.die(refuse, 1);
-  if (L.ME === 'bob' && kind === 'approve' && L.closes(L.pr(n).body).length) L.die(`o Bob aprova PR que fecha issue só pelo fsd-qa, inclusive o de documentação: fsd-qa prep ${n}`, 1);
-  const st = L.state(SF); if (!st) L.die(`rode fsd-review start ${n} antes de publicar`, 1);
-  const cur = L.pr(n).headRefOid; if (st.sha !== cur) L.die(`#${n} tem commit novo (${cur.slice(0, 7)}): rode fsd-review start ${n} e revise de novo`, 1);
-  if (kind !== 'comment') {
-  // T3.7.3: na sessão nova a revisao sai com o JSON do contrato (--entrega), conferido com o que este comando entrega.
-  var delivery = null;
-  if (C.sessionRunner()) { const r = C.requireDelivery({ kind: 'revisao', file: ENTREGA, acceptance: loadTask(L.ME)?.acceptance ?? undefined, expect: { pr: Number(n), head: st.sha, verdict: kind === 'approve' ? 'approve' : 'changes' } });
-    if (!r.ok) L.die(`entrega inválida: nada foi publicado.\n${r.errors.map((e) => `- ${e}`).join('\n')}`, 1); delivery = r.data; }
+  const [kind, file] = rest;
+  const ev = { approve: 'APPROVE', changes: 'REQUEST_CHANGES', comment: 'COMMENT' }[kind];
+  if (!ev) {
+    L.die('uso: fsd-review post <n> approve|changes|comment <arquivo|->', 2);
   }
-  L.ghw(['api', '-X', 'POST', `repos/{owner}/{repo}/pulls/${n}/reviews`, '-f', `event=${ev}`, '-f', `commit_id=${st.sha}`, '-F', 'body=@-'], { input: body });
-  if (kind === 'changes' && !L.DRY) rmSync(SF, { force: true });
-  if (typeof delivery !== 'undefined' && delivery) C.saveDelivery(delivery);
-  console.log([`#${n} revisão ${kind} publicada (${st.sha.slice(0, 7)})`, kind === 'comment' ? '' : L.afterReview(n)].filter(Boolean).join(' | '));
-} else L.die('uso: fsd-review start|diff|read|post <n> …', 2);
+  const body = L.readArgFile(file).trim();
+  if (!body) {
+    L.die('revisão vazia', 2);
+  }
+  const refuse = refuseConflicting(L.pr(n), 'fsd-review');
+  if (refuse) {
+    L.die(refuse, 1);
+  }
+  {
+    const p = L.pr(n),
+      who = L.agentOf(p.author?.login);
+    if (L.ME === 'bob' && kind !== 'comment' && L.closes(p.body).length) {
+      L.die(`o Bob dá veredito de PR que fecha issue só pelo fsd-qa, inclusive o de documentação: fsd-qa prep ${n}`, 1);
+    }
+    if (L.ME === 'kevin' && !L.REVIEWERS.includes(who)) {
+      L.die(`o Kevin revisa só PR de ${L.REVIEWERS.join(' e ')} (o #${n} é de ${who})`, 1);
+    }
+    if (L.ME && who === L.ME) {
+      L.die(`ninguém revisa o próprio PR (#${n})`, 1);
+    }
+  }
+  const st = L.state(SF);
+  if (!st) {
+    L.die(`rode fsd-review start ${n} antes de publicar`, 1);
+  }
+  const cur = L.pr(n).headRefOid;
+  if (st.sha !== cur) {
+    L.die(`#${n} tem commit novo (${cur.slice(0, 7)}): rode fsd-review start ${n} e revise de novo`, 1);
+  }
+  if (kind !== 'comment') {
+    // T3.7.3: na sessão nova a revisao sai com o JSON do contrato (--entrega), conferido com o que este comando entrega.
+    var delivery = null;
+    if (C.sessionRunner()) {
+      const r = C.requireDelivery({
+        kind: 'revisao',
+        file: ENTREGA,
+        acceptance: loadTask(L.ME)?.acceptance ?? undefined,
+        expect: {
+          pr: Number(n),
+          head: st.sha,
+          verdict: kind === 'approve' ? 'approve' : 'changes',
+          role: L.ME || null,
+        },
+      });
+      if (!r.ok) {
+        L.die(`entrega inválida: nada foi publicado.\n${r.errors.map((e) => `- ${e}`).join('\n')}`, 1);
+      }
+      delivery = r.data;
+    }
+  }
+  L.ghw(
+    [
+      'api',
+      '-X',
+      'POST',
+      `repos/{owner}/{repo}/pulls/${n}/reviews`,
+      '-f',
+      `event=${ev}`,
+      '-f',
+      `commit_id=${st.sha}`,
+      '-F',
+      'body=@-',
+    ],
+    { input: body },
+  );
+  if (kind === 'changes' && !L.DRY) {
+    rmSync(SF, { force: true });
+  }
+  if (typeof delivery !== 'undefined' && delivery) {
+    C.saveDelivery(delivery);
+  }
+  console.log(
+    [`#${n} revisão ${kind} publicada (${st.sha.slice(0, 7)})`, kind === 'comment' ? '' : L.afterReview(n)]
+      .filter(Boolean)
+      .join(' | '),
+  );
+} else {
+  L.die('uso: fsd-review start|diff|read|post <n> …', 2);
+}

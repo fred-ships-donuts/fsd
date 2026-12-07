@@ -14,7 +14,11 @@ export type TaskPhase = 'apply';
 export type TaskMove = Extract<TaskMovePlan, { kind: 'move' }>;
 export type TaskOutcome = TransactionOutcome<TaskPhase, string>;
 
-export function runTaskMove(env: Env, move: TaskMove, options: TransactionOptions<TaskPhase> = {}): Promise<TaskOutcome> {
+export function runTaskMove(
+  env: Env,
+  move: TaskMove,
+  options: TransactionOptions<TaskPhase> = {},
+): Promise<TaskOutcome> {
   const dirs = nookPaths(env).dirs;
   const planRel = nookRel(move.from, move.slug, 'plan.md');
   return runTransaction<TaskPhase, string>(
@@ -27,13 +31,26 @@ export function runTaskMove(env: Env, move: TaskMove, options: TransactionOption
       verify: () => {
         // The task must be exactly as it was planned.
         const task = findTask(env, move.slug);
-        if (!task || task.invalid || task.dir !== move.from || task.planText !== move.snapshot) throw new Stop('changed', changedMessage(planRel));
-        if (move.command === 'done' && openSteps(task).length > 0) throw new Stop('changed', changedMessage(planRel));
+        if (!task || task.invalid || task.dir !== move.from || task.planText !== move.snapshot) {
+          throw new Stop('changed', changedMessage(planRel));
+        }
+        if (move.command === 'done' && openSteps(task).length > 0) {
+          throw new Stop('changed', changedMessage(planRel));
+        }
         // The destination must be free, and every folder involved writable.
-        if (exists(move.destination) !== undefined) throw new Stop('failed', `task ${move.slug} already exists in ${nookRel(move.to)} (run: fsd task list --all)`);
+        if (exists(move.destination) !== undefined) {
+          throw new Stop(
+            'failed',
+            `task ${move.slug} already exists in ${nookRel(move.to)} (run: fsd task list --all)`,
+          );
+        }
         const toDir = dirs[move.to];
-        if (exists(toDir)?.isSymbolicLink()) throw new Stop('failed', `${nookRel(move.to)} is a symbolic link`);
-        for (const path of [move.taskPath, dirs[move.from], nearestExisting(toDir)]) accessSync(path, constants.W_OK);
+        if (exists(toDir)?.isSymbolicLink()) {
+          throw new Stop('failed', `${nookRel(move.to)} is a symbolic link`);
+        }
+        for (const path of [move.taskPath, dirs[move.from], nearestExisting(toDir)]) {
+          accessSync(path, constants.W_OK);
+        }
       },
       work: async (tx, ctx) => {
         tx.writeTextFiles([{ path: move.planPath, content: move.newPlanText, expected: move.snapshot }]);
@@ -44,7 +61,9 @@ export function runTaskMove(env: Env, move: TaskMove, options: TransactionOption
           tx.relocate(move.taskPath, move.destination);
         } catch (error) {
           const code = (error as NodeJS.ErrnoException).code;
-          if (code === 'EPERM' || code === 'EBUSY') throw new Stop('failed', `task ${move.slug} is in use by another program, close it and try again`);
+          if (code === 'EPERM' || code === 'EBUSY') {
+            throw new Stop('failed', `task ${move.slug} is in use by another program, close it and try again`);
+          }
           throw error;
         }
         await ctx.step();

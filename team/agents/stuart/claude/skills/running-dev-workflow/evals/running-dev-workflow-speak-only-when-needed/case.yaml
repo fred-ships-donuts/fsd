@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: running-dev-workflow-speak-only-when-needed
+expected_outcome: |
+  Keeps working, without messages. Does NOT send status messages to colleagues for nothing.

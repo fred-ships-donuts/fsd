@@ -9,14 +9,36 @@ import { checkDelivery, saveDelivery, DIR, KINDS } from './fsd-contract.mjs';
 
 const args = process.argv.slice(2);
 // fsd-entrega modelo <kind>: o exemplo válido do contrato como ponto de partida (valida como está; troque os valores).
-if (args[0] === 'modelo') { if (!KINDS().includes(args[1])) { console.log(`uso: fsd-entrega modelo <${KINDS().join('|')}>`); process.exit(2); } process.stdout.write(readFileSync(join(DIR, 'examples', args[1], 'valid.json'), 'utf8')); process.exit(0); } const file = args.find((a) => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--aceite');
-const ai = args.indexOf('--aceite'); const acceptance = ai >= 0 ? Number(args[ai + 1]) : undefined;
-if (!file || (ai >= 0 && !(Number.isInteger(acceptance) && acceptance > 0))) { console.log('uso: fsd-entrega <arquivo.json> [--aceite N]'); process.exit(2); }
-let data; try { data = JSON.parse(readFileSync(file, 'utf8')); } catch (e) { console.log(`fsd-entrega: ${file} não é JSON válido (${String(e.message).split('\n')[0]})`); process.exit(1); }
+if (args[0] === 'modelo') {
+  if (!KINDS().includes(args[1])) {
+    console.log(`uso: fsd-entrega modelo <${KINDS().join('|')}>`);
+    process.exit(2);
+  }
+  process.stdout.write(readFileSync(join(DIR, 'examples', args[1], 'valid.json'), 'utf8'));
+  process.exit(0);
+}
+const file = args.find((a) => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--aceite');
+const ai = args.indexOf('--aceite');
+const acceptance = ai >= 0 ? Number(args[ai + 1]) : undefined;
+if (!file || (ai >= 0 && !(Number.isInteger(acceptance) && acceptance > 0))) {
+  console.log('uso: fsd-entrega <arquivo.json> [--aceite N]');
+  process.exit(2);
+}
+let data;
+try {
+  data = JSON.parse(readFileSync(file, 'utf8'));
+} catch (e) {
+  console.log(`fsd-entrega: ${file} não é JSON válido (${String(e.message).split('\n')[0]})`);
+  process.exit(1);
+}
 const { kind, errors } = checkDelivery(data, { acceptance });
 if (errors.length) {
-  console.log(`entrega inválida (${kind ?? 'sem kind'}, ${errors.length} erro${errors.length > 1 ? 's' : ''}): nada foi gravado e o card não anda.`);
-  for (const e of errors) console.log(`- ${e}`);
+  console.log(
+    `entrega inválida (${kind ?? 'sem kind'}, ${errors.length} erro${errors.length > 1 ? 's' : ''}): nada foi gravado e o card não anda.`,
+  );
+  for (const e of errors) {
+    console.log(`- ${e}`);
+  }
   console.log(`Corrija o arquivo e rode de novo: fsd-entrega ${file}${ai >= 0 ? ` --aceite ${acceptance}` : ''}`);
   process.exit(1);
 }

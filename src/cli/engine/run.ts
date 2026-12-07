@@ -33,7 +33,9 @@ export type RunOutcome =
 type SkillPhase = 'prepare' | 'apply' | 'register';
 
 export async function runPlan(plan: Plan, options: RunOptions = {}): Promise<RunOutcome> {
-  if (plan.items.length === 0 && !plan.ensureBase && plan.config === undefined && !plan.textFiles?.length) return { status: 'done', results: plan.results, warnings: [] };
+  if (plan.items.length === 0 && !plan.ensureBase && plan.config === undefined && !plan.textFiles?.length) {
+    return { status: 'done', results: plan.results, warnings: [] };
+  }
   const now = options.now ?? (() => new Date());
   const paths = scopePaths(plan.scope, plan.env);
   const outcome = await runTransaction<SkillPhase, ActionResult[]>(
@@ -53,7 +55,9 @@ export async function runPlan(plan: Plan, options: RunOptions = {}): Promise<Run
           }
         }
         for (const item of plan.items) {
-          if (item.kind !== 'install') continue;
+          if (item.kind !== 'install') {
+            continue;
+          }
           stage(tx, item, ctx.id);
           await ctx.step();
         }
@@ -66,7 +70,9 @@ export async function runPlan(plan: Plan, options: RunOptions = {}): Promise<Run
           await ctx.step();
         }
 
-        if (plan.textFiles?.length) tx.writeTextFiles(plan.textFiles);
+        if (plan.textFiles?.length) {
+          tx.writeTextFiles(plan.textFiles);
+        }
 
         // 4. Register: the point of no return comes right after it.
         ctx.enter('register');
@@ -90,9 +96,13 @@ function stage(tx: Transaction, item: InstallItem, id: string): void {
 
 function applyItem(tx: Transaction, plan: Plan, item: PlanItem, id: string): void {
   if (item.kind === 'install') {
-    if (exists(item.destination)) tx.displace(item.destination);
+    if (exists(item.destination)) {
+      tx.displace(item.destination);
+    }
     tx.moveIn(stagingPath(item, id), item.destination);
-    if (item.link) linkIn(tx, plan, item);
+    if (item.link) {
+      linkIn(tx, plan, item);
+    }
   } else if (item.kind === 'link') {
     linkIn(tx, plan, item);
   } else {
@@ -102,9 +112,13 @@ function applyItem(tx: Transaction, plan: Plan, item: PlanItem, id: string): voi
 
 function linkIn(tx: Transaction, plan: Plan, item: InstallItem | LinkItem): void {
   const link = claudeLinkPath(plan.scope, item.name, plan.env);
-  if (isLinkTo(link, item.destination)) return;
+  if (isLinkTo(link, item.destination)) {
+    return;
+  }
   if (exists(link)) {
-    if (!item.replaceLink) throw new Error(`${link} is in use`);
+    if (!item.replaceLink) {
+      throw new Error(`${link} is in use`);
+    }
     tx.displace(link);
   }
   tx.ensureDirs(dirname(link));
@@ -112,9 +126,13 @@ function linkIn(tx: Transaction, plan: Plan, item: InstallItem | LinkItem): void
 }
 
 function removeItem(tx: Transaction, plan: Plan, item: RemoveItem): void {
-  if (exists(item.entry.path)) tx.displace(item.entry.path);
+  if (exists(item.entry.path)) {
+    tx.displace(item.entry.path);
+  }
   const link = claudeLinkPath(plan.scope, item.name, plan.env);
-  if (isLinkTo(link, item.entry.path)) tx.displace(link);
+  if (isLinkTo(link, item.entry.path)) {
+    tx.displace(link);
+  }
 }
 
 function register(tx: Transaction, plan: Plan, now: Date): void {
@@ -126,15 +144,28 @@ function register(tx: Transaction, plan: Plan, now: Date): void {
       delete registry.skills[item.name];
     } else if (item.kind === 'link') {
       const entry = registry.skills[item.name];
-      if (entry) delete entry.linked;
+      if (entry) {
+        delete entry.linked;
+      }
     } else {
       const previous = registry.skills[item.name];
-      const entry: Entry = { scope: plan.scope, lang: item.lang, version: item.version, path: item.destination, installedAt: previous?.installedAt ?? stamp, updatedAt: stamp };
-      if (!item.link) entry.linked = false;
+      const entry: Entry = {
+        scope: plan.scope,
+        lang: item.lang,
+        version: item.version,
+        path: item.destination,
+        installedAt: previous?.installedAt ?? stamp,
+        updatedAt: stamp,
+      };
+      if (!item.link) {
+        entry.linked = false;
+      }
       registry.skills[item.name] = entry;
     }
   }
   const files: Array<[string, unknown]> = [[paths.installed, registry]];
-  if (plan.config) files.push([paths.config, plan.config]);
+  if (plan.config) {
+    files.push([paths.config, plan.config]);
+  }
   tx.writeJsonFiles(files);
 }

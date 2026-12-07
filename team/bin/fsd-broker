@@ -11,30 +11,79 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const cfg = JSON.parse(readFileSync(join(ROOT, 'agents.json'), 'utf8'));
 const { mint } = await import('./fsd-mint.mjs');
-const KEYS = process.env.FSD_BROKER_KEYS || '/var/lib/fsd-broker/keys', DIR = process.env.FSD_TOKEN_DIR || '/var/lib/fsd-tokens';
+const KEYS = process.env.FSD_BROKER_KEYS || '/var/lib/fsd-broker/keys',
+  DIR = process.env.FSD_TOKEN_DIR || '/var/lib/fsd-tokens';
 const REFRESH = Number(process.env.FSD_BROKER_REFRESH_MIN || 15) * 60000;
-const meta = (f) => { try { return JSON.parse(readFileSync(`${f}.json`, 'utf8')); } catch { return null; } };
+const meta = (f) => {
+  try {
+    return JSON.parse(readFileSync(`${f}.json`, 'utf8'));
+  } catch {
+    return null;
+  }
+};
 async function ensure(file, { name, scope }) {
-  const m = meta(file); if (m && Date.parse(m.expires_at) - Date.now() > REFRESH && existsSync(file)) return 'fresco';
-  const t = process.env.FSD_BROKER_FAKE ? { token: `fake-${name}-${scope}-${Date.now()}`, expires_at: new Date(Date.now() + 3600e3).toISOString() }
+  const m = meta(file);
+  if (m && Date.parse(m.expires_at) - Date.now() > REFRESH && existsSync(file)) {
+    return 'fresco';
+  }
+  const t = process.env.FSD_BROKER_FAKE
+    ? { token: `fake-${name}-${scope}-${Date.now()}`, expires_at: new Date(Date.now() + 3600e3).toISOString() }
     : await mint({ cfg, name, scope, keyFile: join(KEYS, `${cfg.agents[name].slug}.pem`) });
   const tmp = `${file}.${process.pid}.tmp`;
-  writeFileSync(tmp, t.token + '\n', { mode: 0o440 }); chmodSync(tmp, 0o440); renameSync(tmp, file);   // o grupo vem da pasta (setgid)
-  writeFileSync(`${tmp}.json`, JSON.stringify({ expires_at: t.expires_at, name, scope }) + '\n', { mode: 0o440 }); chmodSync(`${tmp}.json`, 0o440); renameSync(`${tmp}.json`, `${file}.json`);
+  writeFileSync(tmp, t.token + '\n', { mode: 0o440 });
+  chmodSync(tmp, 0o440);
+  renameSync(tmp, file); // o grupo vem da pasta (setgid)
+  writeFileSync(`${tmp}.json`, JSON.stringify({ expires_at: t.expires_at, name, scope }) + '\n', { mode: 0o440 });
+  chmodSync(`${tmp}.json`, 0o440);
+  renameSync(`${tmp}.json`, `${file}.json`);
   return 'novo';
 }
 export async function once() {
   const out = [];
   for (const role of Object.keys(cfg.agents)) {
-    const d = join(DIR, role); if (!existsSync(d) || !statSync(d).isDirectory()) { out.push(`${role}: sem ${d} (rode o fsd-users)`); continue; }
-    for (const scope of ['repo', 'org']) { try { out.push(`${role} ${scope}: ${await ensure(join(d, scope === 'org' ? 'token-org' : 'token'), { name: role, scope })}`); } catch (e) { out.push(`${role} ${scope}: falhou (${e.message})`); } }
+    const d = join(DIR, role);
+    if (!existsSync(d) || !statSync(d).isDirectory()) {
+      out.push(`${role}: sem ${d} (rode o fsd-users)`);
+      continue;
+    }
+    for (const scope of ['repo', 'org']) {
+      try {
+        out.push(
+          `${role} ${scope}: ${await ensure(join(d, scope === 'org' ? 'token-org' : 'token'), { name: role, scope })}`,
+        );
+      } catch (e) {
+        out.push(`${role} ${scope}: falhou (${e.message})`);
+      }
+    }
   }
   const dd = join(DIR, 'dispatch');
   // O supervisor também lê o quadro (fsd-board list, escopo org): sem o token-org, board = [] e nenhuma tarefa sai (validação R10).
-  if (existsSync(dd)) for (const scope of ['repo', 'org']) { try { out.push(`dispatch ${scope}: ${await ensure(join(dd, scope === 'org' ? 'token-org' : 'token'), { name: cfg.tokens?.dispatch || 'kevin', scope })}`); } catch (e) { out.push(`dispatch ${scope}: falhou (${e.message})`); } }
+  if (existsSync(dd)) {
+    for (const scope of ['repo', 'org']) {
+      try {
+        out.push(
+          `dispatch ${scope}: ${await ensure(join(dd, scope === 'org' ? 'token-org' : 'token'), { name: cfg.tokens?.dispatch || 'kevin', scope })}`,
+        );
+      } catch (e) {
+        out.push(`dispatch ${scope}: falhou (${e.message})`);
+      }
+    }
+  }
   return out;
 }
 const cmd = process.argv[2];
-if (cmd === 'once') console.log((await once()).join('\n'));
-else if (cmd === 'loop') { for (;;) { const o = await once(); const bad = o.filter((x) => /falhou|sem /.test(x)); if (bad.length) console.log(bad.join('\n')); await new Promise((r) => setTimeout(r, 60000)); } }
-else { console.log('uso: fsd-broker once | loop'); process.exit(2); }
+if (cmd === 'once') {
+  console.log((await once()).join('\n'));
+} else if (cmd === 'loop') {
+  for (;;) {
+    const o = await once();
+    const bad = o.filter((x) => /falhou|sem /.test(x));
+    if (bad.length) {
+      console.log(bad.join('\n'));
+    }
+    await new Promise((r) => setTimeout(r, 60000));
+  }
+} else {
+  console.log('uso: fsd-broker once | loop');
+  process.exit(2);
+}

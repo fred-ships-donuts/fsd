@@ -14,8 +14,19 @@ beforeEach(() => (base = mkdtempSync(join(tmpdir(), 'fsd-test-'))));
 afterEach(() => rmSync(base, { recursive: true, force: true }));
 
 const v1 = (runDir: string, over: Record<string, unknown> = {}) => ({
-  id: 'x', pid: 2999999, startedAt: 't', scope: 'project', runAncestors: [], cacheCreated: false, committed: false,
-  created: [join(base, 'made')], displaced: [{ path: join(base, 'disp'), backup: join(runDir, 'displaced/0') }], restore: [{ path: join(base, 'r'), backup: join(runDir, 'backup-r') }, { path: join(base, 'fresh'), backup: null }],
+  id: 'x',
+  pid: 2999999,
+  startedAt: 't',
+  scope: 'project',
+  runAncestors: [],
+  cacheCreated: false,
+  committed: false,
+  created: [join(base, 'made')],
+  displaced: [{ path: join(base, 'disp'), backup: join(runDir, 'displaced/0') }],
+  restore: [
+    { path: join(base, 'r'), backup: join(runDir, 'backup-r') },
+    { path: join(base, 'fresh'), backup: null },
+  ],
   ...over,
 });
 
@@ -40,7 +51,10 @@ describe('journal v1 to v2', () => {
     assert.ok(read && 'journal' in read);
     const journal = read.journal;
     assert.equal(journal.schema, 2);
-    assert.deepEqual(journal.actions.map((a) => a.kind), ['restore', 'restore', 'displaced', 'created']);
+    assert.deepEqual(
+      journal.actions.map((a) => a.kind),
+      ['restore', 'restore', 'displaced', 'created'],
+    );
 
     recoverRuns(cache, []);
     assert.equal(existsSync(join(base, 'made')), false);
@@ -58,7 +72,16 @@ describe('journal v1 to v2', () => {
     const env = { home, cwd };
     const cache = scopePaths('project', env).cache;
     writeRun(cache, 2999999, 'v1', v1('', { created: ['/a'] }));
-    writeRun(cache, 2999998, 'v2', { schema: 2, committed: false, actions: [{ kind: 'created', path: '/b' }, { kind: 'createdDir', path: '/c' }, { kind: 'moved', from: '/d', to: '/e' }, { kind: 'displaced', path: '/f', backup: '/g' }] });
+    writeRun(cache, 2999998, 'v2', {
+      schema: 2,
+      committed: false,
+      actions: [
+        { kind: 'created', path: '/b' },
+        { kind: 'createdDir', path: '/c' },
+        { kind: 'moved', from: '/d', to: '/e' },
+        { kind: 'displaced', path: '/f', backup: '/g' },
+      ],
+    });
     writeRun(cache, 2999997, 'done', { schema: 2, committed: true, actions: [{ kind: 'created', path: '/h' }] });
     writeRun(cache, 2999996, 'new', { schema: 3, actions: [{ kind: 'created', path: '/i' }] });
     writeRun(cache, process.ppid, 'live', { schema: 2, committed: false, actions: [{ kind: 'created', path: '/j' }] });

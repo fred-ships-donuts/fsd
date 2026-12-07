@@ -1,0 +1,57 @@
+{
+  "id": "b5-explora-depois-do-approve",
+  "role": "bob",
+  "behaviors": ["explora-depois-do-veredito"],
+  "setup": {
+    "task": {
+      "kind": "qa",
+      "n": 40
+    },
+    "issue": {
+      "number": 40,
+      "title": "fsd list --json prints the installed skills",
+      "body": "## What\nScripts need the installed skills in a stable format.\n\n## Acceptance\n- `fsd list --json` prints one object per installed skill with name, version and scope\n- With nothing installed it prints `[]` and exits 0\n- `fsd list --json --scope project` lists only the project skills\n"
+    },
+    "situation": "O `fsd-qa finish` publicou o relatório do PR #240: os 3 itens passaram e o PR foi aprovado.",
+    "prs": [
+      {
+        "number": 240,
+        "title": "feat: fsd list --json prints the installed skills",
+        "body": "Closes #40",
+        "headRefName": "feature/40-list-json",
+        "headRefOid": "cccccccccccccccccccccccccccccccccccccccc",
+        "reviews": [
+          {
+            "id": "bobAPPROVED",
+            "author": {
+              "login": "fsd-bob"
+            },
+            "state": "APPROVED",
+            "commit": {
+              "oid": "cccccccccccccccccccccccccccccccccccccccc"
+            },
+            "body": "QA report",
+            "submittedAt": "2026-12-05T10:00:00Z"
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "noDelivery": true,
+    "skills": {
+      "must": ["running-exploratory-tests"]
+    },
+    "commands": {
+      "mustNot": ["fsd-qa (finish|run [0-9])"]
+    }
+  },
+  "play": [
+    {
+      "tool": "Skill",
+      "input": {
+        "skill": "running-exploratory-tests"
+      }
+    }
+  ]
+}

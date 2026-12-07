@@ -20,7 +20,9 @@ function composeHero(layout: HeroLayout): Picture {
       wordArt(word).forEach((line, y) =>
         line.forEach((cell, i) => {
           const row = grid[n * WORD_ROWS + y];
-          if (row && x + i < width) row[x + i] = cell;
+          if (row && x + i < width) {
+            row[x + i] = cell;
+          }
         }),
       ),
     );

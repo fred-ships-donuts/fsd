@@ -15,7 +15,7 @@ Run it from a clone of `fsd` with the team tooling (the matriz or the container)
 ## When to cut
 
 - `[Unreleased]` in `CHANGELOG.md` is not empty, and `fsd-release plan` gives a version.
-- `develop` is green on the 4 required jobs (build, test, paths, shellcheck).
+- `develop` is green on the 6 required jobs (build, test, paths, format, docs, shellcheck).
 - No card in In Review or Changes Requested that the notes already describe.
 
 ## Steps
@@ -34,7 +34,7 @@ Run it from a clone of `fsd` with the team tooling (the matriz or the container)
 
 ## Checklist (also in the PR body)
 
-- [ ] CI green on the release branch (build, test, paths, shellcheck)
+- [ ] CI green on the release branch (build, test, paths, format, docs, shellcheck)
 - [ ] CHANGELOG section matches what ships (Keep a Changelog)
 - [ ] `package.json` version = the tag
 - [ ] Release notes reviewed

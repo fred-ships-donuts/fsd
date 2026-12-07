@@ -10,18 +10,30 @@ export interface ConflictRow {
   canUnlinked: boolean;
 }
 
-const choicesFor = (row: ConflictRow): ConflictChoice[] => (row.canUnlinked ? ['keep', 'unlinked', 'replace'] : ['keep', 'replace']);
+const choicesFor = (row: ConflictRow): ConflictChoice[] =>
+  row.canUnlinked ? ['keep', 'unlinked', 'replace'] : ['keep', 'replace'];
 
 // One row per conflict; space cycles the choice. Enter and ← belong to the App.
-export function Conflicts({ rows, choices, onChange }: { rows: ConflictRow[]; choices: Record<string, ConflictChoice>; onChange: (name: string, choice: ConflictChoice) => void }) {
+export function Conflicts({
+  rows,
+  choices,
+  onChange,
+}: {
+  rows: ConflictRow[];
+  choices: Record<string, ConflictChoice>;
+  onChange: (name: string, choice: ConflictChoice) => void;
+}) {
   const { palette, symbols, color } = useTheme();
   const [cursor, setCursor] = useState(0);
 
   useInput((input, key) => {
-    if (key.upArrow || key.downArrow) setCursor((current) => (current + (key.upArrow ? -1 : 1) + rows.length) % rows.length);
-    else if (input === ' ') {
+    if (key.upArrow || key.downArrow) {
+      setCursor((current) => (current + (key.upArrow ? -1 : 1) + rows.length) % rows.length);
+    } else if (input === ' ') {
       const row = rows[cursor];
-      if (!row) return;
+      if (!row) {
+        return;
+      }
       const options = choicesFor(row);
       const next = options[(options.indexOf(choices[row.name] ?? 'keep') + 1) % options.length]!;
       onChange(row.name, next);
@@ -30,14 +42,17 @@ export function Conflicts({ rows, choices, onChange }: { rows: ConflictRow[]; ch
 
   return (
     <Box flexDirection="column">
-      <Text {...tint(palette.warning, color)}>A skill with the same name already exists and was not installed by fsd.</Text>
+      <Text {...tint(palette.warning, color)}>
+        A skill with the same name already exists and was not installed by fsd.
+      </Text>
       <Text>Space changes the choice for each one. The default keeps the original.{'\n'}</Text>
       {rows.map((row, index) => (
         <Box key={row.name} flexDirection="column" marginBottom={1}>
           <Text {...tint(palette.focus, index === cursor && color)}>
-            {index === cursor ? symbols.marker : ' '} {row.name}: <Text bold>{CONFLICT_CHOICE_TEXT[choices[row.name] ?? 'keep']}</Text>
+            {index === cursor ? symbols.marker : ' '} {row.name}:{' '}
+            <Text bold>{CONFLICT_CHOICE_TEXT[choices[row.name] ?? 'keep']}</Text>
           </Text>
-          <Text {...tint(palette.hint, color)}>    {row.paths.join(', ')}</Text>
+          <Text {...tint(palette.hint, color)}> {row.paths.join(', ')}</Text>
         </Box>
       ))}
     </Box>

@@ -3,8 +3,15 @@
 import { reviewState } from './fsd-lib.mjs';
 
 export function replyPlan(p) {
-  if (!p || p.state !== 'OPEN') return { ok: false, error: `PR #${p?.number ?? '?'} não está aberto` };
+  if (!p || p.state !== 'OPEN') {
+    return { ok: false, error: `PR #${p?.number ?? '?'} não está aberto` };
+  }
   const who = reviewState(p).changes;
-  if (!who.length) return { ok: false, error: `PR #${p.number} não tem mudança pedida: não há o que responder (commit novo: fsd-pr open)` };
+  if (!who.length) {
+    return {
+      ok: false,
+      error: `PR #${p.number} não tem mudança pedida: não há o que responder (commit novo: fsd-pr open)`,
+    };
+  }
   return { ok: true, reviewers: who };
 }
