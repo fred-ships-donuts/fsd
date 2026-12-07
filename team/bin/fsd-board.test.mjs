@@ -2,8 +2,17 @@
 // quadro falso (FSD_BOARD_FAKE). Nada daqui toca a rede.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, cpSync, existsSync, readdirSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import {
+  mkdtempSync,
+  writeFileSync,
+  readFileSync,
+  mkdirSync,
+  cpSync,
+  existsSync,
+  readdirSync,
+  utimesSync,
+} from 'node:fs';
+import { spawnSync, spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -361,4 +370,31 @@ test('fake board: list, one column, json, move in both orders, errors; absent or
   const n = world({}, { cmds: { 'fsd-notify': 'echo "ninguém recebeu"' } });
   assert.doesNotMatch(ok(n.run(['move', 'devReady', '7'], { FSD_BOARD_FAKE: f })), /avisados/);
   assert.ok(existsSync(f));
+});
+test('fake board: moves at the same time keep every card; a dead lock expires', async () => {
+  // Sem trava, dois moves juntos liam o mesmo quadro e o segundo gravava por cima do primeiro (o card dele voltava atrás).
+  const w = world(),
+    f = join(w.w, 'b.json');
+  writeFileSync(f, '{}');
+  const env = {
+    ...process.env,
+    FSD_AGENT: 'kevin',
+    FSD_RUNNER: '',
+    FSD_DRY: '',
+    FSD_BOARD_FAKE: f,
+    FSD_STATE: join(w.w, 'st'),
+    HOME: join(w.w, 'home'),
+  };
+  const move = (n) =>
+    new Promise((done) =>
+      spawn(join(w.w, 'team', 'bin', 'fsd-board'), ['move', 'dev', String(n), '--quiet'], { env }).on('close', done),
+    );
+  const codes = await Promise.all(Array.from({ length: 30 }, (_, i) => move(i + 1)));
+  assert.ok(codes.every((c) => c === 0));
+  assert.equal(Object.keys(JSON.parse(readFileSync(f, 'utf8'))).length, 30);
+  mkdirSync(`${f}.lock`);
+  utimesSync(`${f}.lock`, new Date(Date.now() - 60000), new Date(Date.now() - 60000));
+  assert.equal(await move(31), 0);
+  assert.equal(existsSync(`${f}.lock`), false);
+  assert.equal(JSON.parse(readFileSync(f, 'utf8'))[31], STAGE.dev);
 });

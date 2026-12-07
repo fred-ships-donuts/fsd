@@ -11,7 +11,7 @@
 // Config em agents.json: "board": { "owner": "<org>", "number": <n>, "repo": "<dono>/<repo>" }
 // e "org_installation_id" em cada agente. Os tokens vêm do fsd-token; o agente nunca os vê.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, renameSync, rmdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -40,6 +40,39 @@ const fakeLoad = () => {
     return {};
   }
 };
+// O supervisor e os agentes movem e listam o quadro falso ao mesmo tempo (como no fake-gh): o move lê, muda e grava sob uma trava
+// (um diretório; a de um processo morto vence em 10 s), e a gravação é atômica, para um list nunca ler o arquivo pela metade.
+const fakeUpdate = (change) => {
+  const lock = `${FAKE}.lock`;
+  for (let t0 = Date.now(); ;) {
+    try {
+      mkdirSync(lock);
+      break;
+    } catch (e) {
+      if (e.code !== 'EEXIST') {
+        throw e;
+      }
+      try {
+        if (Date.now() - statSync(lock).mtimeMs > 10000) {
+          rmdirSync(lock);
+          continue;
+        }
+      } catch {}
+      if (Date.now() - t0 > 30000) {
+        die(`a trava ${lock} não saiu em 30 s`, 1);
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+    }
+  }
+  try {
+    const b = fakeLoad();
+    change(b);
+    writeFileSync(`${FAKE}.${process.pid}.tmp`, JSON.stringify(b, null, 1));
+    renameSync(`${FAKE}.${process.pid}.tmp`, FAKE);
+  } finally {
+    rmdirSync(lock);
+  }
+};
 if (FAKE) {
   const [c, ...r] = process.argv.slice(2);
   const quiet = r.includes('--quiet');
@@ -61,10 +94,11 @@ if (FAKE) {
     if (!COLS.includes(col)) {
       die(`coluna "${col}" não existe. Colunas: ${COLS.join(', ')}`, 2);
     }
-    for (const n of nums) {
-      b[n] = col;
-    }
-    writeFileSync(FAKE, JSON.stringify(b, null, 1));
+    fakeUpdate((now) => {
+      for (const n of nums) {
+        now[n] = col;
+      }
+    });
     const own = ownersOf(col);
     let told = '';
     if (own && !quiet) {
