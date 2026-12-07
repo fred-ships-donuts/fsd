@@ -7,7 +7,7 @@
 //                     diff, reviews: [{ id, author: {login}, state, body, commit: {oid} }], comments: [...], statusCheckRollup: [...] } },
 //     next: <próximo número>, calls: [argv…] }
 // Quem escreve: fsd-$FSD_AGENT (o App do papel; o GraphQL do markBots diz Bot). Só o que os comandos do time usam; o resto sai 2.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, renameSync, mkdirSync, rmdirSync, statSync } from 'node:fs';
 
 const F = process.env.FAKE_GH_STATE;
 if (!F) {
@@ -21,6 +21,37 @@ if (process.env.FAKE_GH_DOWN) {
     process.exit(1);
   } catch {}
 }
+// Toda chamada lê, muda e grava o estado (no mínimo o calls), e o supervisor, os agentes e o fsd-cleanup (que a rodada solta em
+// segundo plano) chamam ao mesmo tempo. Sem trava, uma chamada lia o arquivo no meio da gravação de outra, tomava o estado por
+// vazio e o gravava por cima: o S1 falhou no CI com uma issue list vazia que mandou a #5 para a triagem do Kevin. A trava (um
+// diretório) cobre a chamada inteira, e a gravação é atômica (temporário + rename). Trava de um processo morto vence em 10 s.
+const LOCK = `${F}.lock`;
+for (let t0 = Date.now(); ;) {
+  try {
+    mkdirSync(LOCK);
+    break;
+  } catch (e) {
+    if (e.code !== 'EEXIST') {
+      throw e;
+    }
+    try {
+      if (Date.now() - statSync(LOCK).mtimeMs > 10000) {
+        rmdirSync(LOCK);
+        continue;
+      }
+    } catch {}
+    if (Date.now() - t0 > 30000) {
+      console.error(`fake-gh: a trava ${LOCK} não saiu em 30 s`);
+      process.exit(1);
+    }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+  }
+}
+process.on('exit', () => {
+  try {
+    rmdirSync(LOCK);
+  } catch {}
+});
 const st = (() => {
   try {
     return JSON.parse(readFileSync(F, 'utf8'));
@@ -34,7 +65,10 @@ st.next ||= 100;
 st.calls ||= [];
 const a = process.argv.slice(2);
 st.calls.push(a);
-const save = () => writeFileSync(F, JSON.stringify(st, null, 1));
+const save = () => {
+  writeFileSync(`${F}.${process.pid}.tmp`, JSON.stringify(st, null, 1));
+  renameSync(`${F}.${process.pid}.tmp`, F);
+};
 const out = (x) => {
   save();
   process.stdout.write(typeof x === 'string' ? x + '\n' : JSON.stringify(x) + '\n');

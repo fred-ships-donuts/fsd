@@ -1,8 +1,8 @@
 // Os scripts das skills e os auxiliares do setup, por processo.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { spawnSync, spawn } from 'node:child_process';
+import { writeFileSync, mkdirSync, utimesSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { TEAM, SETUP, tmp, json } from '../setup/cmd-world.mjs';
 const node = (f, a = [], input, env = {}) =>
@@ -55,6 +55,37 @@ test('check-claude-account: right, wrong, missing and not asked', () => {
   is(node(f, w({ oauthAccount: { emailAddress: 'a@x' } }), '', env('')), 0, /Defina FSD_CLAUDE_ACCOUNT/);
   is(node(f, w({})), 2, /sem conta/);
   is(node(f, [], '', { HOME: tmp() }), 2);
+});
+test('fake-gh: calls at the same time neither see an empty state nor lose a write; a dead lock expires', async () => {
+  // O S1 e o S21 falhavam no CI: o fsd-cleanup em segundo plano e a rodada chamavam o fake-gh juntos, e um lia o gh.json no meio
+  // da gravação do outro (estado vazio, issue list sem a #5) ou gravava por cima (o PR sumia).
+  const d = tmp(),
+    F = join(d, 'gh.json'),
+    env = { ...process.env, FAKE_GH_STATE: F, FAKE_GH_DOWN: '' };
+  writeFileSync(
+    F,
+    JSON.stringify({ issues: { 5: { number: 5, title: 't', state: 'OPEN', labels: [], comments: [] } } }),
+  );
+  const call = (a) =>
+    new Promise((ok) => {
+      const c = spawn(join(SETUP, 'fake-gh'), a, { env });
+      let out = '';
+      c.stdout.on('data', (b) => (out += b));
+      c.on('close', (code) => ok({ code, out }));
+    });
+  const runs = await Promise.all(
+    Array.from({ length: 40 }, (_, i) =>
+      call(i % 2 ? ['pr', 'list', '--json', 'number'] : ['issue', 'list', '--json', 'number,labels']),
+    ),
+  );
+  assert.ok(runs.every((r) => r.code === 0));
+  assert.ok(runs.filter((_, i) => i % 2 === 0).every((r) => JSON.parse(r.out).some((x) => x.number === 5)));
+  assert.equal(json(F).calls.length, 40);
+  assert.ok(json(F).issues[5]);
+  mkdirSync(`${F}.lock`);
+  utimesSync(`${F}.lock`, new Date(Date.now() - 60000), new Date(Date.now() - 60000));
+  assert.equal((await call(['issue', 'list', '--json', 'number'])).code, 0);
+  assert.equal(existsSync(`${F}.lock`), false);
 });
 test('stub-claude and fake-gh refuse what they do not emulate, and the stub plays its part', () => {
   const d = tmp(),
