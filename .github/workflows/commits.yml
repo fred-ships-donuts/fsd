@@ -26,8 +26,10 @@ jobs:
           BODY: ${{ github.event.pull_request.body }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        # Um commit por vez, e só os reprovados aparecem: cada um vira uma anotação no PR (sha, resumo e o que quebrou) e o log
-        # termina com a lista deles, também no resumo do job. Os aprovados são só contados.
+          FORCE_COLOR: '0'
+        # Um commit por vez, e só os reprovados aparecem: cada um vira uma anotação no PR (sha, resumo e o que quebrou; o GitHub
+        # mostra só as 10 primeiras de um passo) e o log termina com a lista completa, também no resumo do job. Os aprovados são
+        # só contados.
         run: |
           FSD_ISSUE="$(printf '%s\n' "$BODY" | grep -oiE '^(closes|fixes|resolves) #[0-9]+' | head -1 | grep -oE '[0-9]+' || true)"
           export FSD_ISSUE
@@ -35,6 +37,7 @@ jobs:
           for sha in $(git rev-list --reverse "$BASE..$HEAD"); do
             total=$((total + 1))
             if out="$(git log -1 --format=%B "$sha" | npx --no-install commitlint 2>&1)"; then continue; fi
+            out="$(printf '%s\n' "$out" | sed -E 's/\x1b\[[0-9;]*m//g')"
             bad=$((bad + 1))
             short="${sha:0:7}"; subject="$(git log -1 --format=%s "$sha")"
             problems="$(printf '%s\n' "$out" | grep '✖' | grep -v 'found [0-9]* problems' | sed -E 's/^✖ +//' | paste -sd ';' - | sed 's/;/; /g' || true)"
