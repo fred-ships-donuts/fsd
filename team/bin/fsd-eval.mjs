@@ -57,6 +57,20 @@ export async function waitIdle({
     await sleep(pollMs);
   }
 }
+/**
+ * Roda um cenário de eval: monta o estado (GitHub falso, quadro, mensagens e cartão da tarefa), sobe a sessão do papel com
+ * o prompt do turno e confere a transcrição, as entregas e as mensagens contra o `expect` do cenário. Nenhum modo toca o
+ * GitHub (FSD_DRY). No `real`, usa a pasta de verdade do papel (rode com o time parado) e devolve o cartão e a tarefa de
+ * antes no fim.
+ *
+ * @param {{ id: string, role: string, setup?: Record<string, any>, expect?: Record<string, any>, play?: any[] }} sc O
+ *   cenário lido por `loadScenarios`: `setup` monta o estado, `expect` diz o que conferir, `play` roteiriza o claude falso.
+ * @param {{ mode?: 'stub' | 'real', claude?: string, play?: any[] }} [opts] `mode`: `stub` (claude falso, sem token,
+ *   padrão) ou `real` (o claude do papel no time nativo, só com FSD_STATE_ROOT); `claude`: o binário no `real` (padrão
+ *   `claude`); `play`: troca o roteiro do cenário no `stub`.
+ * @returns {Promise<{ id: string, role: string, pass: boolean, reasons: string[] }>} O veredito do cenário; `reasons`
+ *   lista cada falta (vazia quando passa), incluindo a sessão que não subiu ou não terminou o turno no prazo.
+ */
 export async function run(sc, { mode = 'stub', claude, play = sc.play } = {}) {
   // Validação R31: no --real (time nativo, FSD_STATE_ROOT) a situação vai para a pasta do papel, que a sessão dele lê; o cartão e a
   // tarefa de antes voltam no fim. Rode com o time parado: o eval usa a pasta de verdade do papel.
