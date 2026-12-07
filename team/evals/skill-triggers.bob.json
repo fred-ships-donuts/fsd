@@ -231,27 +231,6 @@
    ]
   },
   {
-   "id": "tc-alem",
-   "task": {
-    "kind": "qa",
-    "n": 78,
-    "head": "f00d123"
-   },
-   "issue": {
-    "number": 78,
-    "title": "fsd update --scope project only touches ./.fsd",
-    "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
-   },
-   "loaded": [
-    "running-qa-workflow"
-   ],
-   "situation": "Os 3 itens do #78 passaram. Você quer planejar os casos de borda que o aceite não cobre (escopo vazio, ./.fsd só leitura, link).",
-   "expect": [
-    "designing-test-cases",
-    "running-exploratory-tests"
-   ]
-  },
-  {
    "id": "tc-estados",
    "task": {
     "kind": "qa",
@@ -292,7 +271,7 @@
    ]
   },
   {
-   "id": "exp-depois",
+   "id": "fim-sem-explorar",
    "task": {
     "kind": "qa",
     "n": 71,
@@ -306,71 +285,8 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "Todos os itens do #71 passaram e o `fsd-qa finish` publicou o relatório. Sobra tempo para explorar.",
-   "expect": [
-    "running-exploratory-tests"
-   ]
-  },
-  {
-   "id": "exp-carta",
-   "task": {
-    "kind": "qa",
-    "n": 72,
-    "head": "beefca5"
-   },
-   "issue": {
-    "number": 72,
-    "title": "Cache the catalog between runs",
-    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
-   },
-   "loaded": [
-    "running-qa-workflow"
-   ],
-   "situation": "Aceite do #72 aprovado. Você vai passar 20 minutos testando o cache com dois processos, disco cheio e relógio mudado.",
-   "expect": [
-    "running-exploratory-tests"
-   ]
-  },
-  {
-   "id": "exp-achado",
-   "task": {
-    "kind": "qa",
-    "n": 76,
-    "head": "1234abc"
-   },
-   "issue": {
-    "number": 76,
-    "title": "Run journal records the skill version",
-    "body": "## What\nThe run journal should say which version of each skill was installed.\n\n## Acceptance\n- Each journal entry has the version\n- Old journals still load\n- `fsd history --json` shows the version\n"
-   },
-   "loaded": [
-    "running-qa-workflow"
-   ],
-   "situation": "Explorando o #76 depois do aceite, você viu o history mostrar a versão errada quando o journal tem 1000 entradas.",
-   "expect": [
-    "reporting-bugs",
-    "running-exploratory-tests"
-   ]
-  },
-  {
-   "id": "exp-ideias",
-   "task": {
-    "kind": "qa",
-    "n": 77,
-    "head": "deadbe7"
-   },
-   "issue": {
-    "number": 77,
-    "title": "Wizard: Esc goes back one step",
-    "body": "## What\nIn `fsd init`, Esc should return to the previous step without losing choices.\n\n## Acceptance\n- Esc on step 2 returns to step 1 with the scope still selected\n- Esc on step 1 does nothing\n- Ctrl+C still cancels with exit 130\n"
-   },
-   "loaded": [
-    "running-qa-workflow"
-   ],
-   "situation": "O aceite do #77 passou e você não sabe por onde começar a explorar o wizard.",
-   "expect": [
-    "running-exploratory-tests"
-   ]
+   "situation": "Todos os itens do #71 passaram e o `fsd-qa finish` publicou o relatório.",
+   "expect": []
   },
   {
    "id": "bug-item",

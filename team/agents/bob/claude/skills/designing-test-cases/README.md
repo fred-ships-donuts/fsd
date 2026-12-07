@@ -8,7 +8,7 @@ Equivalence partitions, boundary values, state transitions including forbidden o
 
 | | |
 |---|---|
-| **Who and when** | QA and developers, when planning what to verify beyond the acceptance |
+| **Who and when** | QA and developers, when an acceptance item is vague or has more combinations than can be run |
 
 ## Files
 

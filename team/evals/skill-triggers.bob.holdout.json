@@ -1,6 +1,6 @@
 {
  "role": "bob",
- "note": "Conjunto de conferência (2026-12-01) da limpeza das descrições sobrepostas, versionado antes da mudança que ele mede. Não ajuste skill olhando para eles; quando forem usados para isso, passe-os ao arquivo principal e escreva outros. 2026-12-05: b-combinacoes, b-variantes, b-vago-seguro e b-variante-estado entram antes da mudança que cobre item vago e item com combinações demais (passo 3 e tabela do running-qa-workflow, descrição do designing-test-cases). 2026-12-05 noite: b-variantes foi usado para diagnosticar a ordem do passo 2 e passou ao arquivo principal como tc-variantes; b-casos-demais, b-vago-confiavel e b-caso-escolhido entram antes da mudança do passo 2.",
+ "note": "Conjunto de conferência (2026-12-01) da limpeza das descrições sobrepostas, versionado antes da mudança que ele mede. Não ajuste skill olhando para eles; quando forem usados para isso, passe-os ao arquivo principal e escreva outros. 2026-12-05: b-combinacoes, b-variantes, b-vago-seguro e b-variante-estado entram antes da mudança que cobre item vago e item com combinações demais (passo 3 e tabela do running-qa-workflow, descrição do designing-test-cases). 2026-12-05 noite: b-variantes foi usado para diagnosticar a ordem do passo 2 e passou ao arquivo principal como tc-variantes; b-casos-demais, b-vago-confiavel e b-caso-escolhido entram antes da mudança do passo 2. 2026-12-07: a exploração saiu do fluxo do Bob; b-sobra passa a esperar nenhuma skill.",
  "cases": [
   {
    "id": "b-dois-escopos",
@@ -178,9 +178,7 @@
     "running-qa-workflow"
    ],
    "situation": "Todos os itens passaram, o relatório foi publicado e ainda sobrou tempo da sessão.",
-   "expect": [
-    "running-exploratory-tests"
-   ]
+   "expect": []
   },
   {
    "id": "b-prova",
