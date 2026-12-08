@@ -44,7 +44,7 @@ if (unknown) {
   L.die(`agente desconhecido: ${unknown}\n${USE}`, 2);
 }
 const MSG =
-  '[fsd] Encerramento pedido pelo autor. Não comece nada novo. Registre no GitHub só o que já estiver pronto; commit e push do que está no disco. Faça o handoff com memory_handoff_begin: o que você fez, o que falta, branch e worktree, próximo passo. No fim, responda numa linha só, trocando o que está entre <> pelo id do handoff: HANDOFF-OK <id>';
+  '[fsd] Encerramento pedido pelo autor. Não comece nada novo. Registre no GitHub só o que já estiver pronto; salve o que está no disco com fsd-handoff --commit "<tipo>: <resumo> (#n)" --push (sem abrir PR). Faça o handoff com memory_handoff_begin: o que você fez, o que falta, branch e worktree, próximo passo. No fim, responda numa linha só, trocando o que está entre <> pelo id do handoff: HANDOFF-OK <id>';
 const CLAUDE = process.env.FSD_CLAUDE || 'claude',
   wait = Number(timing().stop.waitSeconds) * 1000,
   poll = Number(timing().stop.pollSeconds) * 1000;

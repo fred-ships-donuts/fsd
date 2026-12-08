@@ -19,9 +19,9 @@
         ]
       },
       "do": {
-        "default": "fsd-pr open \"<title>\" -C <worktree>"
+        "default": "fsd-pr open \"<title>\" -C <worktree> to ship, or fsd-handoff --push -C <worktree> to only save the branch"
       },
-      "why": "git push is blocked for agents; fsd-pr open pushes the branch, opens or updates the PR, moves the card and notifies the reviewers"
+      "why": "git push is blocked for agents; to ship, fsd-pr open pushes the branch, opens or updates the PR, moves the card and notifies the reviewers; to only save the branch (no PR, e.g. over the context limit), fsd-handoff --push pushes it"
     },
     {
       "id": "gh-pr-review",

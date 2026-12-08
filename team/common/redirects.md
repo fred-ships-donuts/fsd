@@ -5,7 +5,7 @@ Gerado de `team/redirects.json` por `fsd-redirects --write`; não edite à mão.
 <!-- redirects:start -->
 | Ação negada | Comando do time | Por quê |
 | --- | --- | --- |
-| `git push` | `fsd-pr open "<title>" -C <worktree>` | git push is blocked for agents; fsd-pr open pushes the branch, opens or updates the PR, moves the card and notifies the reviewers |
+| `git push` | `fsd-pr open "<title>" -C <worktree> to ship, or fsd-handoff --push -C <worktree> to only save the branch` | git push is blocked for agents; to ship, fsd-pr open pushes the branch, opens or updates the PR, moves the card and notifies the reviewers; to only save the branch (no PR, e.g. over the context limit), fsd-handoff --push pushes it |
 | `gh pr review` | `fsd-review post <n> approve\|changes\|comment`<br>bob: `fsd-qa finish`<br>stuart: A review is not your role: end the turn; the supervisor wakes you with the changes asked. | a PR review is posted through the team command, not through gh |
 | `gh api …/pulls/<n>/reviews` | `fsd-review post <n> approve\|changes\|comment`<br>bob: `fsd-qa finish`<br>stuart: A review is not your role: end the turn; the supervisor wakes you with the changes asked. | a PR review is posted through the team command, not through gh api |
 | `gh pr merge` | The supervisor merges by itself, with the 4 CI jobs green, 2 approvals on the last commit and no conflict. End the turn. | a merge goes through the supervisor, which checks the approvals first |

@@ -58,10 +58,11 @@ test('decide: idle with context at the limit → endofday (and no task that roun
   assert.deepEqual(decide({ sessions: team({ mel: { state: 'idle', id: 'm', ctx: 900000 } }) }), []); // sem endOfDayAt, nada
 });
 
-test('the end-of-day prompt asks for the handoff, the GitHub note, commit and push; the new day reads the handoff', () => {
+test('the end-of-day prompt asks for the handoff, the GitHub note, fsd-handoff; the new day reads the handoff', () => {
   assert.match(EOD_PROMPT, /memory_handoff_begin/);
   assert.match(EOD_PROMPT, /comentário/);
-  assert.match(EOD_PROMPT, /Commit e push/);
+  assert.match(EOD_PROMPT, /fsd-handoff \(commit com --commit .*push sem abrir PR\)/);
+  assert.doesNotMatch(EOD_PROMPT, /git push/);
   assert.match(NEW_DAY_NOTE, /leia o handoff do ai-memory/);
 });
 

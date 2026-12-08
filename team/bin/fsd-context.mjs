@@ -42,8 +42,18 @@ export function context(agent = process.env.FSD_AGENT) {
 
 // ── Acima de restartAbove (#193): só o conjunto de fechamento passa. Uma lista, aqui. ──
 // Bash: cada comando do encadeamento (&&, ||, ;, |) tem de começar por uma destas entradas (cd e VAR=x antes são ignorados).
-const WRAP_BASH = [
-  /^git(\s+-C\s+\S+)?\s+(add|commit|push|status|diff)(\s|$)/,
+// O push não está aqui (#342): o fsd-handoff salva o branch (commit, push sem PR, passagem, fsd-restart); o fsd-pr open entrega.
+// Cada entrada tem uma amostra na tabela SAMPLES do fsd-wrapup.test.mjs, conferida contra as regras de deny e os redirects de cada papel.
+export const WRAP_BASH = Object.freeze([
+  /^git(\s+-C\s+\S+)?\s+(add|commit|status|diff)(\s|$)/,
+  /^fsd-handoff(\s|$)/,
+  // Conferências só de leitura, para saber o que falta salvar antes do fsd-handoff.
+  /^git(\s+-C\s+\S+)?\s+(log|show|rev-parse)(\s|$)/,
+  /^git(\s+-C\s+\S+)?\s+branch(\s+(-[avr]+|-vv|--show-current|--list))*$/,
+  /^git(\s+-C\s+\S+)?\s+remote(\s+-v|\s+get-url\s+\S+)?$/,
+  /^fsd-pr\s+(--mine|--todo|\d+)(\s|$)/,
+  /^fsd-review\s+read(\s|$)/,
+  /^fsd-queue(\s|$)/,
   /^fsd-pr\s+open(\s|$)/,
   /^fsd-review\s+post(\s|$)/,
   /^fsd-qa\s+(finish|clean)(\s|$)/, // clean fecha o terminal de uma verificação abandonada (o finish já fecha o dele)
@@ -55,7 +65,7 @@ const WRAP_BASH = [
   /^fsd-issue\s+triage(\s|$)/,
   /^fsd-diga(\s|$)/,
   /^fsd-espera(\s|$)/,
-];
+]);
 const WRAP_TOOLS = [/^mcp__ai-memory__memory_handoff_/];
 export function wrapUpAllowed(tool, input = {}) {
   if (WRAP_TOOLS.some((r) => r.test(tool))) {
@@ -84,7 +94,7 @@ export function wrapUpAllowed(tool, input = {}) {
 }
 export function wrapUpReason(used, above) {
   const k = (x) => `${Math.round(x / 1000)}k`;
-  return `Contexto ${k(used)} > ${k(above)}. Feche o dia agora: passagem de bastão no ai-memory (memory_handoff_begin), commit e push de tudo o que está no disco, e termine o turno. A próxima tarefa abre uma sessão nova, que lê a passagem.`;
+  return `Contexto ${k(used)} > ${k(above)}. Feche o dia agora: rode fsd-handoff (confere o que está só no disco, commit com --commit "<tipo>: <resumo> (#n)", push sem abrir PR, passagem, pedido de conversa nova), grave a passagem com memory_handoff_begin e termine o turno. A próxima tarefa abre uma sessão nova, que lê a passagem.`;
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

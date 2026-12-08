@@ -159,7 +159,7 @@ test('D6: fsd-session refuses to start a bypass session outside the isolated set
 test('T4.1.4: the context guard asks to close the day', () => {
   assert.match(
     wrapUpReason(250000, 200000),
-    /Feche o dia agora: passagem de bastão no ai-memory \(memory_handoff_begin\), commit e push/,
+    /Feche o dia agora: rode fsd-handoff \(.*push sem abrir PR.*\), grave a passagem com memory_handoff_begin/,
   );
   assert.doesNotMatch(wrapUpReason(250000, 200000), /fsd-restart/);
 });
