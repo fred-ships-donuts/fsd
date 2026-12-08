@@ -77,6 +77,7 @@ Estados: **F** funciona como era · **M** mudou de forma, mesmo propósito · **
 | `fsd-notify` | M | outbox (papel), avisos (autor); `sent: a,b`; `--quiet` vai no próximo turno |
 | `fsd-inbox drain, count, valid, append` | M | `append` para colega vai pelo outbox; o resto igual |
 | `fsd-restart [--dry-run]` | M | abaixo do `restartAbove`: segue; acima: pede conversa nova ao supervisor, que aposenta sem nada só no disco |
+| `fsd-handoff [--state] [--commit] [--push] [--comment -] [--note] [--restart]` | M | fecha a conversa acima do `restartAbove`: cada parte sozinha com o seu parâmetro; sem parâmetro, roda as que cabem e diz as puladas e por quê |
 | `fsd-stop <papéis>`, `--all`, `--sem-handoff`, `--force` | M | pede o fechamento, espera, para e marca parado; `--religar` desfaz |
 | `fsd-agent <papel>`, `<papel> <comando>` | M | shell ou comando como o usuário do papel, no container |
 | `fsd-agent <papel> claude ["texto"]` | M | abre a conversa (`claude attach`); com texto, manda como autor; papel parado é religado |
