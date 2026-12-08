@@ -35,7 +35,6 @@ const L = await import('./fsd-lib.mjs');
 const S = await import('./fsd-session.mjs');
 const D = await import('./fsd-dispatch-loop.mjs');
 const M = await import('./fsd-messenger.mjs');
-const T = await import('./fsd-team.mjs');
 const { timing } = await import('./fsd-timing.mjs');
 const BIN = dirname(fileURLToPath(import.meta.url));
 const who = [...new Set(on('--all') ? S.ROLES : names)];
@@ -43,8 +42,8 @@ const unknown = who.find((r) => !S.ROLES.includes(r));
 if (unknown) {
   L.die(`agente desconhecido: ${unknown}\n${USE}`, 2);
 }
-const MSG =
-  '[fsd] Encerramento pedido pelo autor. Não comece nada novo. Registre no GitHub só o que já estiver pronto; commit e push do que está no disco. Faça o handoff com memory_handoff_begin: o que você fez, o que falta, branch e worktree, próximo passo. No fim, responda numa linha só, trocando o que está entre <> pelo id do handoff: HANDOFF-OK <id>';
+const I = await import('./fsd-idle.mjs');
+const MSG = I.handoffPrompt('pelo autor');
 const CLAUDE = process.env.FSD_CLAUDE || 'claude',
   wait = Number(timing().stop.waitSeconds) * 1000,
   poll = Number(timing().stop.pollSeconds) * 1000;
@@ -96,16 +95,8 @@ function close(r, how) {
   } // volta inteira quando o papel for religado
   console.log(`${r}: ${how}${left(r)}`);
 }
-// O texto da última resposta da conversa, e só se for de depois do pedido (a cópia do turno leva o histórico junto).
-const said = (r, sid, mark) => {
-  const t = S.transcript(r, sid);
-  const at = t.lastIndexOf(mark);
-  return (
-    /HANDOFF-OK ([A-Za-z0-9][A-Za-z0-9_-]*)/.exec(
-      at < 0 ? '' : T.parseTranscript(t.slice(t.lastIndexOf('\n', at) + 1)).text,
-    )?.[1] || null
-  );
-};
+// O texto da última resposta da conversa, e só se for de depois do pedido (fsd-idle.mjs, junto com o supervisor).
+const said = (r, sid, mark) => I.handoffSaid(r, sid, mark);
 const pend = new Map();
 for (const r of who) {
   D.saveStopped({ ...D.loadStopped(), [r]: { at: L.clock() } }); // antes de tudo: o supervisor não abre turno novo no meio
