@@ -1,26 +1,76 @@
 // fsd-eod.mjs — fim do dia (F3.4, T3.4.2; D12). Perto do limite de contexto o supervisor pede o fechamento (passagem no ai-memory e no
-// GitHub, commit e push, #202); a sessão fecha só sem nada do papel só no disco; a próxima tarefa abre uma sessão nova, que lê a passagem.
+// GitHub, commit e push pelo fsd-handoff, #202, #342); a sessão fecha só sem nada do papel só no disco; a próxima tarefa abre uma sessão nova, que lê a passagem.
 //   EOD_PROMPT · NEW_DAY_NOTE
-//   unsaved(role, { repo })   worktrees do papel (na home dele, ou com a marca agent) com mudança sem commit ou commit sem push;
+//   worktrees(role, { repo }) todos os worktrees do papel (na home dele, ou com a marca agent), com dirty, ahead e head (#342)
+//   unsaved(role, { repo })   os worktrees do papel com mudança sem commit ou commit sem push;
 //                             worktree que não dá para ler entra como unreadable (não aposenta às cegas; o wrapper da F2.6 resolve)
+//   latestTranscript()        o transcript mais novo do papel (o desta conversa), ou null
 //   blownOf(transcript)       a conversa passou do limite da API
 //   ctxOf(transcript)         contexto da última resposta (entrada + cache lido + cache gravado + saída), como o fsd-stats
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { markGet } from './fsd-mark.mjs';
 
+/** O pedido de fechamento do dia: passagem no ai-memory, comentário no GitHub, fsd-handoff, fim do turno. */
 export const EOD_PROMPT = [
   '[fsd-fim-do-dia] Seu contexto está perto do limite: feche o dia agora, nesta ordem, e termine o turno.',
   '1. Grave a passagem de bastão no ai-memory (memory_handoff_begin): o que fez, o estado do card, o próximo passo.',
   '2. No GitHub, deixe no PR ou issue em andamento um comentário curto com o mesmo estado.',
-  '3. Commit e push de tudo o que estiver no disco (git add, git commit, git push ou fsd-pr open). Nada pode ficar só no disco.',
+  '3. Salve tudo o que estiver no disco: fsd-handoff (commit com --commit "<tipo>: <resumo> (#n)", push sem abrir PR) ou, para entregar, fsd-pr open. Nada pode ficar só no disco.',
   'Não comece trabalho novo. A próxima tarefa abre uma sessão nova, que lê a sua passagem.',
 ].join('\n');
 export const NEW_DAY_NOTE =
   '[fsd] Sessão nova (a conversa anterior fechou): leia o handoff do ai-memory, se houver, e o estado do PR e dos seus worktrees antes de seguir o cartão.';
 
 const git = (cwd, ...a) => spawnSync('git', ['-C', cwd, ...a], { encoding: 'utf8' });
-export function unsaved(role, { repo }) {
+/**
+ * Os worktrees do papel com algo só no disco: sujos, com commit não enviado ou ilegíveis.
+ * @param {string} role O papel.
+ * @param {{ repo: string }} o `repo`: o clone principal.
+ * @returns {Array<{ path: string, branch: string, dirty: number | null, ahead: number | null, unreadable?: boolean }>}
+ *   Os worktrees com algo a salvar, sem o HEAD.
+ */
+export const unsaved = (role, o) =>
+  worktrees(role, o)
+    .filter((w) => w.unreadable || w.dirty || w.ahead)
+    .map(({ head, ...w }) => w);
+/**
+ * O transcript mais novo do papel, que é o desta conversa.
+ * @param {string} [base] A pasta projects da configuração do Claude Code do papel.
+ * @returns {string | null} O caminho do .jsonl mais novo, ou null sem nenhum.
+ */
+export function latestTranscript(
+  base = join(process.env.CLAUDE_CONFIG_DIR || join(process.env.HOME || '', '.claude'), 'projects'),
+) {
+  let best = null;
+  try {
+    for (const d of readdirSync(base)) {
+      let fs = [];
+      try {
+        fs = readdirSync(join(base, d));
+      } catch {
+        continue;
+      }
+      for (const f of fs.filter((x) => x.endsWith('.jsonl'))) {
+        const p = join(base, d, f),
+          m = statSync(p).mtimeMs;
+        if (!best || m > best.m) {
+          best = { p, m };
+        }
+      }
+    }
+  } catch {}
+  return best?.p || null;
+}
+/**
+ * Os worktrees do papel com o estado de cada um: alterações no disco, commits à frente do remoto e HEAD.
+ * @param {string} role O papel dono (pela home na sessão nova, pela marca do branch fora dela).
+ * @param {{ repo: string }} opts `repo`: o clone principal.
+ * @returns {Array<{ path: string, branch: string, dirty: number | null, ahead: number | null, head?: string,
+ *   unreadable?: boolean }>} Um item por worktree; sem acesso, `unreadable` e contagens null.
+ */
+export function worktrees(role, { repo }) {
   const out = [];
   const wt = git(repo, 'worktree', 'list', '--porcelain')
     .stdout.split('\n\n')
@@ -44,9 +94,8 @@ export function unsaved(role, { repo }) {
       up.status === 0
         ? Number(git(w.path, 'rev-list', '--count', '@{u}..HEAD').stdout.trim() || 0)
         : Number(git(w.path, 'rev-list', '--count', 'HEAD', '--not', '--remotes').stdout.trim() || 0);
-    if (dirty || ahead) {
-      out.push({ path: w.path, branch: w.branch, dirty, ahead });
-    }
+    const head = git(w.path, 'rev-parse', '--short', 'HEAD').stdout.trim();
+    out.push({ path: w.path, branch: w.branch, dirty, ahead, head });
   }
   return out;
 }

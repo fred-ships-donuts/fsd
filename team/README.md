@@ -56,7 +56,7 @@ Roda de uma cópia fixada (`fsd-dispatch pin`): um PR mesclado não muda o super
     { "agents": { "mel": { "claude": { "model": "claude-sonnet-5-5", "effort": "medium" } } },
       "claude_common": { "context": { "restartAbove": 100000 } }, "timing": { "turn": { "silentMin": 45 } } }
 
-O teto de contexto é um só: `min(limit − outputReserve, restartAbove)`. As faixas 🟡/🔴 avisam antes; acima de `restartAbove` o guard nega tudo, menos o fechamento (commit, push, entrega, handoff). `fsd-restart` pede uma conversa nova.
+O teto de contexto é um só: `min(limit − outputReserve, restartAbove)`. As faixas 🟡/🔴 avisam antes; acima de `restartAbove` o guard nega tudo, menos o fechamento (`WRAP_BASH` em `bin/fsd-context.mjs`): `fsd-handoff` (commit, push do branch sem PR, passagem, conversa nova), commit, conferências só de leitura, `fsd-pr open`, entrega e `memory_handoff_begin`; o push à mão continua negado. `fsd-restart` pede uma conversa nova.
 
 ## Mapa dos arquivos
 

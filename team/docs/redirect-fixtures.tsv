@@ -1,13 +1,13 @@
 # agente	cwd-kind	comando	esperado   (colunas separadas por TAB; pass = passa; blocked = nega sem comando; senão o comando do time; worktree = /work/wt)
 # Contrato do fsd-redirect-hook: fsd-redirects --test confere cada linha. Force-push fica nas regras de deny (pass aqui).
-stuart	worktree	git push origin HEAD	fsd-pr open "<title>" -C /work/wt
-stuart	worktree	git push	fsd-pr open "<title>" -C /work/wt
-stuart	worktree	rtk git push origin HEAD	fsd-pr open "<title>" -C /work/wt
-stuart	worktree	cd /x && git push origin HEAD	fsd-pr open "<title>" -C /work/wt
-stuart	worktree	FOO=1 git push	fsd-pr open "<title>" -C /work/wt
-stuart	worktree	git -C /x push origin HEAD	fsd-pr open "<title>" -C /work/wt
-stuart	worktree	/usr/bin/git push origin HEAD	fsd-pr open "<title>" -C /work/wt
-stuart	worktree	git status | cat && git push	fsd-pr open "<title>" -C /work/wt
+stuart	worktree	git push origin HEAD	fsd-pr open "<title>" -C /work/wt to ship, or fsd-handoff --push -C /work/wt to only save the branch
+stuart	worktree	git push	fsd-pr open "<title>" -C /work/wt to ship, or fsd-handoff --push -C /work/wt to only save the branch
+stuart	worktree	rtk git push origin HEAD	fsd-pr open "<title>" -C /work/wt to ship, or fsd-handoff --push -C /work/wt to only save the branch
+stuart	worktree	cd /x && git push origin HEAD	fsd-pr open "<title>" -C /work/wt to ship, or fsd-handoff --push -C /work/wt to only save the branch
+stuart	worktree	FOO=1 git push	fsd-pr open "<title>" -C /work/wt to ship, or fsd-handoff --push -C /work/wt to only save the branch
+stuart	worktree	git -C /x push origin HEAD	fsd-pr open "<title>" -C /work/wt to ship, or fsd-handoff --push -C /work/wt to only save the branch
+stuart	worktree	/usr/bin/git push origin HEAD	fsd-pr open "<title>" -C /work/wt to ship, or fsd-handoff --push -C /work/wt to only save the branch
+stuart	worktree	git status | cat && git push	fsd-pr open "<title>" -C /work/wt to ship, or fsd-handoff --push -C /work/wt to only save the branch
 stuart	worktree	echo "git push"	pass
 stuart	worktree	echo 'gh pr merge 1'	pass
 stuart	worktree	git push --force origin HEAD	pass

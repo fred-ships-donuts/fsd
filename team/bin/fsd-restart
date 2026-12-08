@@ -3,12 +3,12 @@
 // do handoff e do push. Com contexto até restartAbove (agents.json) não há o que pedir: siga nesta conversa. Acima: grava o pedido na pasta do
 // papel; quando o turno acaba, o supervisor confere que nada ficou só no disco, aposenta a conversa, e a próxima tarefa abre outra.
 // Saída: 0 · 1 fora da sessão de um papel · 2 uso ou configuração.
-import { readdirSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync } from 'node:fs';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 const L = await import('./fsd-lib.mjs');
 const { context } = await import('./fsd-context.mjs');
-const { ctxOf } = await import('./fsd-eod.mjs');
+const { ctxOf, latestTranscript } = await import('./fsd-eod.mjs');
 const { restartFile } = await import('./fsd-messenger.mjs');
 const a = process.argv.slice(2);
 if (a.some((x) => x !== '--dry-run')) {
@@ -24,26 +24,8 @@ try {
   L.die(`fsd-restart: ${e.message}`, 2);
 }
 // O transcript mais novo do papel é o desta conversa.
-let best = null;
-const base = join(process.env.CLAUDE_CONFIG_DIR || join(process.env.HOME || '', '.claude'), 'projects');
-try {
-  for (const d of readdirSync(base)) {
-    let fs = [];
-    try {
-      fs = readdirSync(join(base, d));
-    } catch {
-      continue;
-    }
-    for (const f of fs.filter((x) => x.endsWith('.jsonl'))) {
-      const p = join(base, d, f),
-        m = statSync(p).mtimeMs;
-      if (!best || m > best.m) {
-        best = { p, m };
-      }
-    }
-  }
-} catch {}
-const ctx = best ? ctxOf(best.p) : 0,
+const tr = latestTranscript();
+const ctx = tr ? ctxOf(tr) : 0,
   k = (n) => `${Math.round(n / 1000)}k`,
   dry = a.includes('--dry-run') || L.DRY;
 if (existsSync(L.pausePath())) {
@@ -65,5 +47,5 @@ writeFileSync(restartFile(L.ME), JSON.stringify({ at: new Date(L.clock()).toISOS
   mode: L.shareMode(0o600),
 });
 console.log(
-  `fsd-restart: conversa nova pedida para ${L.ME}. Termine o turno agora: com tudo enviado (commit e push), o supervisor aposenta esta conversa e a próxima tarefa abre outra.`,
+  `fsd-restart: conversa nova pedida para ${L.ME}. Termine o turno agora: com tudo enviado (fsd-handoff), o supervisor aposenta esta conversa e a próxima tarefa abre outra.`,
 );
