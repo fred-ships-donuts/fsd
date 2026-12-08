@@ -76,7 +76,13 @@ export function tasksOf(col, c) {
   }));
 }
 
+/**
+ * Uma rodada do supervisor, pura: do estado (sessões, cards, mensagens) às ações a tomar.
+ * @param {Record<string, any>} state State read in this round.
+ * @returns {Record<string, any>[]} Actions, in order.
+ */
 export function decide(state) {
+  /** @type {Record<string, any>} */
   const s = {
     offline: 'byUrgency',
     maxConcurrent: 1,

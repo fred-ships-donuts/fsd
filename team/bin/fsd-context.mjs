@@ -42,11 +42,19 @@ export function context(agent = process.env.FSD_AGENT) {
   return c;
 }
 
-// O teto útil (#193): o menor entre a janela útil e o restartAbove. O guard mede o livre a partir dele.
+/**
+ * O teto útil (#193): o menor entre a janela útil e o restartAbove. O guard mede o livre a partir dele.
+ * @param {Record<string, any>} c Context config of the agent.
+ * @returns {number} Tokens.
+ */
 export function usable(c) {
   return Math.min(c.limit - c.outputReserve, c.restartAbove);
 }
-// Faixa urgente pelo piso de livre: livre = usable − atual − marginTokens ≤ urgentFree  ⇔  atual ≥ urgentAbove (#216).
+/**
+ * Faixa urgente pelo piso de livre: livre = usable − atual − marginTokens ≤ urgentFree  ⇔  atual ≥ urgentAbove (#216).
+ * @param {Record<string, any>} c Context config of the agent.
+ * @returns {number} Context tokens from which the conversation is in the urgent band.
+ */
 export function urgentAbove(c) {
   return usable(c) - c.marginTokens - c.urgentFree;
 }
