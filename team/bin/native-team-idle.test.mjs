@@ -7,9 +7,10 @@ import { join } from 'node:path';
 import { COL, MIN, issue, team } from './native-team-world.mjs';
 
 const of = (x, f) => x.journal().filter((j) => j.phase === 'done' && j.action.type === 'idleclose' && f(j.action));
-// A message turn for mel, from kevin (no card, so no task): the session is idle after it, and idleAt is the end of that turn.
+// A notice turn for mel (no card, so no task): the session is idle after it, and idleAt is the end of that turn. fsd-notify, as
+// in S17: a fsd-diga message takes its sender from the uid of who runs the test, unknown in QA.
 const talk = (x) => {
-  const r = x.cmd('fsd-diga', ['mel', 'oi', '--urgente'], { FSD_AGENT: 'kevin' });
+  const r = x.cmd('fsd-notify', ['mel', 'oi'], { FSD_RUNNER: '' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   x.round();
   assert.equal(x.hook('mel')?.state, 'idle', x.out.slice(-2000));
@@ -55,7 +56,7 @@ for (const above of [false, true]) {
 test('idleclose (#334): a session with a turn in progress at 50 min is not closed', () => {
   const x = team({ plan: { mel: ['hang'] } });
   writeFileSync(join(x.st, 'agents.local.json'), JSON.stringify({ timing: { turn: { silentMin: 600 } } }));
-  x.cmd('fsd-diga', ['mel', 'oi', '--urgente'], { FSD_AGENT: 'kevin' });
+  x.cmd('fsd-notify', ['mel', 'oi'], { FSD_RUNNER: '' });
   x.round();
   for (let i = 0; i < 6; i++) {
     x.round(10 * MIN);
