@@ -21,6 +21,7 @@ const F = await import('./fsd-failures.mjs');
 const L = await import('./fsd-lib.mjs');
 const Msg = await import('./fsd-messenger.mjs');
 const { CONTRACT_OF } = await import('./fsd-task.mjs');
+const { context, urgentAbove } = await import('./fsd-context.mjs');
 // Validação R44: a tarefa com entrega válida (gravada na pasta do papel depois do início) não vence nem volta.
 const cfg = {
   ...(L.CFG.dispatch || {}),
@@ -625,6 +626,10 @@ async function gather() {
     if (existsSync(M.restartFile(r))) {
       s.restart = true;
     }
+    // #216: a faixa 🔴 do guard (urgentAbove em fsd-context.mjs, o mesmo número): ociosa dali para cima, a conversa sai.
+    try {
+      s.urgentAt = urgentAbove(context(r));
+    } catch {} // configuração de contexto inválida: vale só o endOfDayAt
     const h0 = M.sessionState(r);
     if (h0 && h0.session_id === s.sessionId && s.state !== 'working') {
       if (h0.blown) {

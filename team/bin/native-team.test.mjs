@@ -522,7 +522,7 @@ test('S21: a full conversation closes the day and the next task opens another; a
   const x = team({
     issues: { 5: issue(5), 6: issue(6) },
     board: { 5: COL.devReady, 6: COL.backlog },
-    ctx: { stuart: 130000 },
+    ctx: { stuart: 125000 }, // acima do endOfDayAt, abaixo da faixa 🔴 (urgentAbove): o supervisor pede o fechamento (#216)
   });
   x.until(() => x.prompts('stuart').some((p) => /fsd-fim-do-dia/.test(p)), 10);
   writeFileSync(join(x.ag, 'ctx.json'), '{}');

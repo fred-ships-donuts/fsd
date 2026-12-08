@@ -56,7 +56,7 @@ Roda de uma cópia fixada (`fsd-dispatch pin`): um PR mesclado não muda o super
     { "agents": { "mel": { "claude": { "model": "claude-sonnet-5-5", "effort": "medium" } } },
       "claude_common": { "context": { "restartAbove": 100000 } }, "timing": { "turn": { "silentMin": 45 } } }
 
-O teto de contexto é um só: `min(limit − outputReserve, restartAbove)`. As faixas 🟡/🔴 avisam antes; acima de `restartAbove` o guard nega tudo, menos o fechamento (commit, push, entrega, handoff). `fsd-restart` pede uma conversa nova.
+O teto de contexto é um só: `min(limit − outputReserve, restartAbove)`. As faixas 🟡/🔴 avisam antes; acima de `restartAbove` o guard nega tudo, menos o fechamento (commit, push, entrega, handoff). `fsd-restart` pede uma conversa nova (runner antigo). Na sessão nativa (`FSD_RUNNER=session`) o aviso 🟡/🔴 pede passagem, comentário, commit e push e o fim do turno, sem `fsd-restart`: o supervisor aposenta a conversa ociosa a partir de `urgentAbove` (`fsd-context.mjs`, o mesmo piso 🔴 do guard) se nada ficou só no disco; senão pede o push (#216).
 
 ## Mapa dos arquivos
 
