@@ -27,6 +27,7 @@ const REQUIRED = [
   'turn.watchSeconds',
   'turn.idleMin',
   'turn.maxNudges',
+  'turn.idleCloseMin',
   'progress.everyMin',
   'progress.cardMin',
   'progress.repeatMin',

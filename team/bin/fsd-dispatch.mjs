@@ -18,6 +18,9 @@
 //   heldTasks: [key]                        tarefa que travou vezes demais: ninguém a recebe até o card mudar
 //   sessions[r].blown                       a conversa passou do limite da API: aposenta sem pedir nada nela
 //   sessions[r].stuck = { why, quietMin }   turno travado (fsd-vigil)
+//   sessions[r].idleAt                      fim do último turno (ms, do hook), só de quem não trabalha
+//   sessions[r].idleAsked                   o handoff da sessão ociosa já foi pedido (idleclose.json)
+//   idleCloseMin                            timing.turn.idleCloseMin: ociosa sem tarefa há tanto tempo é fechada (0 = nunca)
 //   judged: [ref]                                                          refs que já foram ao juiz
 // }
 // Ações (na ordem em que o laço executa):
@@ -32,6 +35,9 @@
 //   { type: 'endofday', to } · { type: 'retire', to } fim do dia: pede o fechamento; depois, aposenta a conversa (state.endOfDayAt,
 //                                                    sessions[r].ctx e sessions[r].eod)
 //   { type: 'unstick', to, id, why }                 turno travado: para a sessão e devolve a tarefa (vale sob PAUSE)
+//   { type: 'idleclose', to, id, idleMin } · { …, confirm: true }   sessão ociosa há idleCloseMin, sem tarefa: pede o handoff; ociosa
+//                                                    de novo, lê o HANDOFF-OK e desliga a sessão (a conversa fica; a próxima tarefa a
+//                                                    retoma ou, com ctx ≥ endOfDayAt, abre outra pelo fresh). O PAUSE não fecha (#334).
 // Regras: PAUSE ou orçamento estourado → nenhum turno novo (a caixa de quem trabalha ainda recebe; o merge espera também).
 // maxConcurrent conta quem já trabalha mais os turnos abertos nesta rodada. Prioridade dos turnos: correção primeiro
 // (Changes Requested do Stuart), depois revisão, depois Ready for Development, depois arquitetura, depois triagem do Backlog,
@@ -75,7 +81,15 @@ export function tasksOf(col, c) {
   }));
 }
 
+/**
+ * One round of the supervisor, without side effects: what to start, wake, close (eod, idleclose) or report, from the
+ * state read on GitHub and on disk.
+ *
+ * @param {Record<string, any>} state Sessions, cards, messages, timings and markers of the round; missing fields take defaults.
+ * @returns {object[]} The actions of the round and the lines for the round output and the journal.
+ */
 export function decide(state) {
+  /** @type {Record<string, any>} */
   const s = {
     offline: 'byUrgency',
     maxConcurrent: 1,
@@ -256,6 +270,39 @@ export function decide(state) {
     });
     turned.add(r);
     busy++;
+  }
+
+  // 3b. Sessão ociosa (#334): sem turno nem tarefa há idleCloseMin desde o fim do último turno, o handoff é pedido; com o pedido feito e
+  //     a sessão ociosa de novo, o supervisor confere o HANDOFF-OK e a desliga. Quem trabalha, ganhou turno nesta rodada, tem tarefa,
+  //     está no fim do dia ou parado nunca fecha; o PAUSE e o orçamento seguram o pedido (fechar por ociosidade não é freio).
+  for (const r of Object.keys(s.sessions).sort()) {
+    const se = s.sessions[r];
+    if (
+      se.state !== 'idle' ||
+      turned.has(r) ||
+      se.task ||
+      s.cooling[r] ||
+      s.stopped.includes(r) ||
+      se.eod ||
+      se.eodHold ||
+      se.restart ||
+      se.blown
+    ) {
+      continue;
+    }
+    if (se.idleAsked) {
+      out.push({ type: 'idleclose', to: r, ...(se.id ? { id: se.id } : {}), confirm: true });
+      turned.add(r);
+      continue;
+    }
+    if (frozen || !(s.idleCloseMin > 0) || !(Number(se.idleAt) > 0)) {
+      continue;
+    }
+    const idleMin = Math.floor((s.now - se.idleAt) / 60000);
+    if (s.now - se.idleAt >= s.idleCloseMin * 60000) {
+      out.push({ type: 'idleclose', to: r, ...(se.id ? { id: se.id } : {}), idleMin });
+      turned.add(r);
+    }
   }
 
   // 4. Merge (D2) e juiz: 0 token, fora do maxConcurrent; o PAUSE segura os dois.

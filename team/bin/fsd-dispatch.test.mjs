@@ -348,3 +348,45 @@ test('pull: the Backlog feeds each Ready queue from the top of the board; S → 
     assert.deepEqual(pulls({ cards, ...o }), []);
   }
 });
+
+// #334: a role session idle with no task since the end of its last turn is closed after idleCloseMin (timing.turn).
+const T0 = 1_000_000_000_000;
+const idleAt = (min, se = { state: 'idle', id: 'i', idleAt: T0 }, more = {}) =>
+  decide({ now: T0 + min * 60000, idleCloseMin: 50, sessions: team({ stuart: se }), ...more }).filter(
+    (x) => x.type === 'idleclose',
+  );
+test('idleclose (#334): idle below idleCloseMin → no close', () => {
+  assert.deepEqual(idleAt(49), []);
+  assert.deepEqual(idleAt(49.99), []);
+});
+test('idleclose (#334): idle at idleCloseMin → idleclose asks the handoff', () => {
+  assert.deepEqual(idleAt(50), [{ type: 'idleclose', to: 'stuart', id: 'i', idleMin: 50 }]);
+  assert.deepEqual(idleAt(80), [{ type: 'idleclose', to: 'stuart', id: 'i', idleMin: 80 }]);
+});
+test('idleclose (#334): working (turn in progress) at idleCloseMin → no close', () => {
+  assert.deepEqual(idleAt(50, { state: 'working', id: 'w', idleAt: T0 }), []);
+  assert.deepEqual(idleAt(50, { state: 'working', id: 'w', idleAt: T0, idleAsked: true }), []);
+});
+test('idleclose (#334): PAUSE on (or the budget over), idle at idleCloseMin → no close', () => {
+  assert.deepEqual(idleAt(50, undefined, { paused: true }), []);
+  assert.deepEqual(idleAt(50, undefined, { budgetOk: false }), []);
+});
+test('idleclose (#334): a task, no idleAt, end of day, stopped or no config → none; asked and idle again → confirm', () => {
+  assert.deepEqual(idleAt(50, { state: 'idle', id: 'i', idleAt: T0, task: { key: 'k' } }), []);
+  assert.deepEqual(idleAt(50, { state: 'idle', id: 'i' }), []);
+  assert.deepEqual(idleAt(50, { state: 'idle', id: 'i', idleAt: T0, eod: true }), []);
+  assert.deepEqual(idleAt(50, { state: 'off', id: 'i', idleAt: T0 }), []);
+  assert.deepEqual(idleAt(50, undefined, { stopped: ['stuart'] }), []);
+  assert.deepEqual(idleAt(50, undefined, { idleCloseMin: 0 }), []);
+  assert.deepEqual(idleAt(1, { state: 'idle', id: 'i', idleAt: T0, idleAsked: true }), [
+    { type: 'idleclose', to: 'stuart', id: 'i', confirm: true },
+  ]);
+  // A role that gets a task this round takes the turn, not the close.
+  const a = decide({
+    now: T0 + 50 * 60000,
+    idleCloseMin: 50,
+    sessions: team({ stuart: { state: 'idle', id: 'i', idleAt: T0 } }),
+    cards: [{ n: 5, column: 'devReady' }],
+  });
+  assert.deepEqual(types(a), ['turn']);
+});

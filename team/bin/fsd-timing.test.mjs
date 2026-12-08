@@ -68,3 +68,24 @@ test('local que zera um campo obrigatório: ignora o local com aviso nomeando o 
   assert.deepEqual(r.out, base.out);
   assert.match(r.err, /agents\.local\.json → timing deixa inválido: readyGraceMin; vale o agents\.json/);
 });
+
+// #334: idleCloseMin vem só do agents.json (sem 50 no código): sem ele, o timing falha nomeando o campo.
+test('turn.idleCloseMin: vale 50 no agents.json, e um agents.json sem ele é erro', async () => {
+  assert.equal(run(undefined, ['turn.idleCloseMin']).out[0], '50');
+  const { cpSync, readFileSync, mkdirSync } = await import('node:fs');
+  const d = mkdtempSync(join(tmpdir(), 'fsd-timing-cfg-'));
+  dirs.push(d);
+  mkdirSync(join(d, 'bin'));
+  for (const f of ['fsd-timing.mjs', 'fsd-local.mjs']) {
+    cpSync(join(dirname(BIN), f), join(d, 'bin', f));
+  }
+  const cfg = JSON.parse(readFileSync(join(dirname(BIN), '..', 'agents.json'), 'utf8'));
+  delete cfg.timing.turn.idleCloseMin;
+  writeFileSync(join(d, 'agents.json'), JSON.stringify(cfg));
+  const r = spawnSync(process.execPath, [join(d, 'bin', 'fsd-timing.mjs'), 'turn.idleMin'], {
+    encoding: 'utf8',
+    env: { ...process.env, FSD_STATE: d },
+  });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /timing sem turn\.idleCloseMin/);
+});

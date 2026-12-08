@@ -38,6 +38,7 @@ Rodam da sua máquina (pelo `docker exec` no container `fsd`, ou `FSD_CONTAINER`
 - **Esperas** (`fsd-espera`, `fsd-wait`): leases com prazo. Com `--quando`, acorda quem espera quando a condição acontece ou não pode mais acontecer. Ciclo no mesmo ref, quieto há `deadlock.cycleMin`, vai ao juiz; todos esperando há `deadlock.stallMin`, ao Kevin.
 - **Turno travado:** sem sinal (hook, ferramenta em andamento, statusline) além de `timing.turn`, a sessão é parada e a tarefa volta; a mesma tarefa travada `maxUnstick` vezes fica retida até o card mudar, e o autor é avisado.
 - **Ocioso com tarefa aberta** (um erro da API acabou o turno): recebe a tarefa de novo depois de `turn.idleMin`, até `turn.maxNudges` vezes.
+- **Ocioso sem tarefa:** depois de `turn.idleCloseMin` do fim do último turno, o supervisor pede o handoff e, com `HANDOFF-OK`, desliga a sessão (a conversa fica); a próxima tarefa a retoma abaixo de `dispatch.endOfDayAt`, ou abre outra acima. Sem `HANDOFF-OK`, a sessão fica aberta e o pedido volta depois de outro `turn.idleCloseMin`. O PAUSE não fecha; o diário diz `idleclose`.
 - **Conversa cheia:** acima de `dispatch.endOfDayAt`, pede o fechamento e abre outra; estourada, aposenta sem pedir nada.
 - **Falha repetida:** 3ª seguida avisa o Kevin, 10ª avisa o autor, com espera crescente entre tentativas; o papel em espera não ocupa a vez dos outros.
 - **Time ou card parado**, PAUSE velho, `blocked` resolvido e label `decision` nova: aviso a quem resolve.
@@ -97,6 +98,7 @@ Todos em `agents.json` → `timing`, lidos pelo `bin/fsd-timing.mjs`. Campo falt
 | `turn.silentMin` · `toolGraceMin` · `toolDefaultMin` | prazo (min) | turno travado: sem ferramenta · folga do Bash · outra ferramenta |
 | `turn.maxUnstick` | contagem | a mesma tarefa travada tantas vezes fica retida |
 | `turn.idleMin` · `maxNudges` | prazo (min), contagem | ocioso com tarefa aberta a recebe de novo |
+| `turn.idleCloseMin` | prazo (min) | sessão ociosa sem tarefa é fechada com handoff (`idleclose`) |
 | `turn.watchSeconds` | ping (s) | `fsd-watch --loop` |
 | `cleanup.loopSeconds` · `mergedMin` | ping (s), prazo (min) | limpeza · idade mínima do merge |
 | `progress.stallMin` · `cardMin` · `repeatMin` | prazo (min) | time parado · card parado · o mesmo quadro volta a ser avisado |
