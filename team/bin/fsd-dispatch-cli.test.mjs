@@ -2184,7 +2184,13 @@ test('over the context limit (#342): the guard lets fsd-handoff through, fsd-han
       const r = spawnSync(join(x.bin, 'fsd-context-guard'), [], {
         encoding: 'utf8',
         env,
-        input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name, tool_input, transcript_path: tr, session_id: `id-${role}` }),
+        input: JSON.stringify({
+          hook_event_name: 'PreToolUse',
+          tool_name,
+          tool_input,
+          transcript_path: tr,
+          session_id: `id-${role}`,
+        }),
       });
       return r.stdout ? JSON.parse(r.stdout).hookSpecificOutput?.permissionDecision : undefined;
     };
@@ -2195,7 +2201,9 @@ test('over the context limit (#342): the guard lets fsd-handoff through, fsd-han
     const h = spawnSync(join(x.bin, 'fsd-handoff'), [], { encoding: 'utf8', env, cwd: p });
     assert.equal(h.status, 0, `${role}: ${h.stdout}${h.stderr}`);
     const head = spawnSync('git', ['-C', p, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
-    const remote = spawnSync('git', ['-C', join(x.w, 'o.git'), 'rev-parse', 'refs/heads/fix/1-a'], { encoding: 'utf8' });
+    const remote = spawnSync('git', ['-C', join(x.w, 'o.git'), 'rev-parse', 'refs/heads/fix/1-a'], {
+      encoding: 'utf8',
+    });
     assert.equal(remote.stdout.trim(), head, `${role}: ${h.stdout}`);
     assert.ok(existsSync(join(x.st, 'session-state', `${role}.restart`)), `${role}: ${h.stdout}`);
     assert.deepEqual(json(join(x.st, 'gh.json')).prs, {}, role);

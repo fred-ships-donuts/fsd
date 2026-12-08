@@ -44,6 +44,10 @@ export function context(agent = process.env.FSD_AGENT) {
 // Bash: cada comando do encadeamento (&&, ||, ;, |) tem de começar por uma destas entradas (cd e VAR=x antes são ignorados).
 // O push não está aqui (#342): o fsd-handoff salva o branch (commit, push sem PR, passagem, fsd-restart); o fsd-pr open entrega.
 // Cada entrada tem uma amostra na tabela SAMPLES do fsd-wrapup.test.mjs, conferida contra as regras de deny e os redirects de cada papel.
+/**
+ * O conjunto de fechamento no Bash: o que um papel acima de restartAbove ainda pode rodar.
+ * @type {ReadonlyArray<RegExp>}
+ */
 export const WRAP_BASH = Object.freeze([
   /^git(\s+-C\s+\S+)?\s+(add|commit|status|diff)(\s|$)/,
   /^fsd-handoff(\s|$)/,
@@ -92,6 +96,12 @@ export function wrapUpAllowed(tool, input = {}) {
     .filter(Boolean);
   return parts.length > 0 && parts.every((p) => /^cd\s+\S+$/.test(p) || WRAP_BASH.some((r) => r.test(p)));
 }
+/**
+ * O motivo da recusa acima de restartAbove: o tamanho do contexto, o limite e o fsd-handoff como o caminho para fechar.
+ * @param {number} used Tokens de contexto em uso.
+ * @param {number} above O limite restartAbove do papel.
+ * @returns {string} O texto que o guard devolve ao papel.
+ */
 export function wrapUpReason(used, above) {
   const k = (x) => `${Math.round(x / 1000)}k`;
   return `Contexto ${k(used)} > ${k(above)}. Feche o dia agora: rode fsd-handoff (confere o que está só no disco, commit com --commit "<tipo>: <resumo> (#n)", push sem abrir PR, passagem, pedido de conversa nova), grave a passagem com memory_handoff_begin e termine o turno. A próxima tarefa abre uma sessão nova, que lê a passagem.`;

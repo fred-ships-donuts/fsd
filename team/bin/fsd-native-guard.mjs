@@ -72,13 +72,22 @@ const bashRules = (files) =>
       return [];
     }
   });
-// O perfil do root (no container), ou, fora dele, a soma do que o fsd-users junta (repoRulesFor: só os arquivos do repositório).
+/**
+ * As regras de Bash do papel só pelos arquivos do repositório (a soma que o fsd-users junta no perfil).
+ * @param {string} role O papel.
+ * @returns {ReturnType<typeof bashRules>} As regras allow e deny.
+ */
 export const repoRulesFor = (role) =>
   bashRules([
     join(TEAM, 'claude-settings.json'),
     join(TEAM, 'agents', role, 'claude', 'settings.json'),
     join(TEAM, 'agents', role, 'claude', 'settings.session.json'),
   ]);
+/**
+ * As regras de Bash do papel: o perfil do root (no container) ou, fora dele, as do repositório.
+ * @param {string} role O papel.
+ * @returns {ReturnType<typeof bashRules>} As regras allow e deny.
+ */
 export function rulesFor(role) {
   const prof = `/etc/fsd/profiles/${role}/settings.json`;
   return existsSync(prof) ? bashRules([prof]) : repoRulesFor(role);

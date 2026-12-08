@@ -12,6 +12,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { markGet } from './fsd-mark.mjs';
 
+/** O pedido de fechamento do dia: passagem no ai-memory, comentário no GitHub, fsd-handoff, fim do turno. */
 export const EOD_PROMPT = [
   '[fsd-fim-do-dia] Seu contexto está perto do limite: feche o dia agora, nesta ordem, e termine o turno.',
   '1. Grave a passagem de bastão no ai-memory (memory_handoff_begin): o que fez, o estado do card, o próximo passo.',
@@ -23,11 +24,22 @@ export const NEW_DAY_NOTE =
   '[fsd] Sessão nova (a conversa anterior fechou): leia o handoff do ai-memory, se houver, e o estado do PR e dos seus worktrees antes de seguir o cartão.';
 
 const git = (cwd, ...a) => spawnSync('git', ['-C', cwd, ...a], { encoding: 'utf8' });
+/**
+ * Os worktrees do papel com algo só no disco: sujos, com commit não enviado ou ilegíveis.
+ * @param {string} role O papel.
+ * @param {{ repo: string }} o `repo`: o clone principal.
+ * @returns {Array<{ path: string, branch: string, dirty: number | null, ahead: number | null, unreadable?: boolean }>}
+ *   Os worktrees com algo a salvar, sem o HEAD.
+ */
 export const unsaved = (role, o) =>
   worktrees(role, o)
     .filter((w) => w.unreadable || w.dirty || w.ahead)
     .map(({ head, ...w }) => w);
-// O transcript mais novo do papel é o desta conversa.
+/**
+ * O transcript mais novo do papel, que é o desta conversa.
+ * @param {string} [base] A pasta projects da configuração do Claude Code do papel.
+ * @returns {string | null} O caminho do .jsonl mais novo, ou null sem nenhum.
+ */
 export function latestTranscript(
   base = join(process.env.CLAUDE_CONFIG_DIR || join(process.env.HOME || '', '.claude'), 'projects'),
 ) {
@@ -51,6 +63,13 @@ export function latestTranscript(
   } catch {}
   return best?.p || null;
 }
+/**
+ * Os worktrees do papel com o estado de cada um: alterações no disco, commits à frente do remoto e HEAD.
+ * @param {string} role O papel dono (pela home na sessão nova, pela marca do branch fora dela).
+ * @param {{ repo: string }} opts `repo`: o clone principal.
+ * @returns {Array<{ path: string, branch: string, dirty: number | null, ahead: number | null, head?: string,
+ *   unreadable?: boolean }>} Um item por worktree; sem acesso, `unreadable` e contagens null.
+ */
 export function worktrees(role, { repo }) {
   const out = [];
   const wt = git(repo, 'worktree', 'list', '--porcelain')
