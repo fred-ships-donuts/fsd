@@ -12,6 +12,13 @@ const BIN = dirname(fileURLToPath(import.meta.url)),
   SETUP = join(BIN, '..', 'setup'),
   MIN = 60000;
 const { STAGE: COL } = await import('./fsd-stages.mjs');
+/**
+ * Reads a JSON file, or gives the default when it is missing or not valid JSON.
+ *
+ * @param {string} f Path of the file.
+ * @param {any} [d] Value returned when the file can't be read or parsed.
+ * @returns {any} The parsed content, or `d`.
+ */
 const json = (f, d) => {
   try {
     return JSON.parse(readFileSync(f, 'utf8'));
@@ -19,7 +26,20 @@ const json = (f, d) => {
     return d;
   }
 };
+/**
+ * Labels in the shape the fake GitHub returns.
+ *
+ * @param {...string} l Names of the labels.
+ * @returns {{ name: string }[]} One object per label.
+ */
 const L = (...l) => l.map((name) => ({ name }));
+/**
+ * An open issue of the fake GitHub, size S, with two acceptance items.
+ *
+ * @param {number} n Number of the issue.
+ * @param {Record<string, any>} [o] Fields that override the defaults.
+ * @returns {Record<string, any>} The issue.
+ */
 const issue = (n, o = {}) => ({
   number: n,
   title: `Tarefa ${n}`,
@@ -29,6 +49,14 @@ const issue = (n, o = {}) => ({
   comments: [],
   ...o,
 });
+/**
+ * An open, mergeable PR of the fake GitHub into `develop`, with every required CI job green.
+ *
+ * @param {number} number Number of the PR.
+ * @param {string} who Role that opened it, or `fred` for the author.
+ * @param {Record<string, any>} [o] Fields that override the defaults.
+ * @returns {Record<string, any>} The PR.
+ */
 const PR = (number, who, o = {}) => ({
   number,
   title: `pr ${number}`,
@@ -56,6 +84,16 @@ const PR = (number, who, o = {}) => ({
   ...o,
 });
 
+/**
+ * Builds the world of a scenario in a temporary dir: state, homes, a git repository with a bare remote, the fake GitHub,
+ * board and claude, and the simulated agents (`setup/fake-agent`). Each `round` runs the real supervisor once.
+ *
+ * @param {{ issues?: Record<string, any>, prs?: Record<string, any>, board?: Record<string, string>,
+ *   plan?: Record<string, any>, ctx?: any }} [opts] Issues and PRs of the fake GitHub, the board (number → column),
+ *   the plan the simulated agents follow, and the context the fake claude reports.
+ * @returns {Record<string, any>} The handle of the world: `round`, `until`, `gh`, `col`, `move`, `acts`, `turns` and the
+ *   other readers and writers of its state.
+ */
 function team({ issues = {}, prs = {}, board = {}, plan = {}, ctx } = {}) {
   const w = mkdtempSync(join(tmpdir(), 'team-')),
     st = join(w, 'st'),
@@ -194,6 +232,20 @@ function team({ issues = {}, prs = {}, board = {}, plan = {}, ctx } = {}) {
   };
   return x;
 }
+/**
+ * Condition for `until`: the card is in Done.
+ *
+ * @param {Record<string, any>} x The world built by `team`.
+ * @param {number} n Number of the card.
+ * @returns {() => boolean} True once the card is in Done.
+ */
 const done = (x, n) => () => x.col(n) === COL.done;
+/**
+ * The PR of the fake GitHub that closes an issue.
+ *
+ * @param {Record<string, any>} x The world built by `team`.
+ * @param {number} n Number of the issue.
+ * @returns {Record<string, any> | undefined} The PR whose body has `Closes #n`, if any.
+ */
 const pr = (x, n) => Object.values(x.gh().prs).find((p) => new RegExp(`Closes #${n}\\b`).test(p.body));
 export { BIN, COL, L, MIN, PR, SETUP, done, issue, json, pr, team };
