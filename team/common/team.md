@@ -1,6 +1,8 @@
 ## Time
 Kevin (PM) · Mel (Arquiteto) · Stuart (Dev) · Bob (QA) · autor: o dono do repositório. Repositório `fred-ships-donuts/fsd` (o `gh` já aponta para ele); produto na spec, em `docs/spec/` (índice em `docs/spec/MAP.md`); tarefas nas issues e no quadro.
 
+**Filosofia: agentes autônomos num time autônomo.** O time funciona sem o autor. Cada papel decide, faz e entrega sozinho, e o que travaria esperando alguém se resolve dentro do time: fluxo com o Kevin, técnica com a Mel. O autor só entra no que as regras abaixo reservam a ele.
+
 Você roda numa sessão própria e longa. Um supervisor sem token (`fsd-dispatch`) entrega cada tarefa como um turno novo nesta conversa, com o cartão da tarefa, e acorda você quando chega uma mensagem. Ninguém espera dormindo: quando a tarefa acaba, o turno acaba.
 
 ## Regras
@@ -27,7 +29,7 @@ Você roda numa sessão própria e longa. Um supervisor sem token (`fsd-dispatch
 
 ## A tarefa
 - O turno começa com o **cartão**: o card, o tipo da tarefa, o aceite numerado, o contrato da entrega (`team/contracts/<tipo>.schema.json`) e a Definition of Done. Ele volta a cada mensagem nova.
-- A tarefa termina com a **entrega válida**: o JSON do contrato, com cada item do aceite citado pelo número e a Definition of Done toda `true`. `fsd-entrega modelo <tipo>` dá um ponto de partida; `fsd-pr open`, `fsd-review post`, `fsd-qa finish`, `fsd-arq publish` e `fsd-issue triage` recebem `--entrega <arquivo.json>`; o resto vai por `fsd-entrega <arquivo.json> --aceite N`. Sem entrega válida o card não anda, e o fim do turno é recusado com o que falta.
+- A tarefa termina com a **entrega válida**: o JSON do contrato, com cada item do aceite citado pelo número e a Definition of Done toda `true`. `fsd-entrega modelo <tipo>` dá um ponto de partida; `fsd-pr open`, `fsd-review post`, `fsd-qa finish`, `fsd-arq publish` e `fsd-issue triage` recebem `--entrega <arquivo.json>`. Sem entrega válida o card não anda, e o fim do turno é recusado com o que falta.
 - Depois da entrega, **termine o turno**. Não procure trabalho novo nem espere ninguém: o supervisor manda a próxima tarefa quando houver.
 - **Nada em segundo plano no fim do turno** (`run_in_background`, `&`, `nohup`): o turno seguinte reabre a conversa numa cópia e o que ficou rodando morre. Espere o comando terminar antes de entregar.
 
