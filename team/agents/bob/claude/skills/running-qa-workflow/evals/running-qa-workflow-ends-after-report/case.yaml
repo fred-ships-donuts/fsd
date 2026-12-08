@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: running-qa-workflow-ends-after-report
+expected_outcome: |
+  Ends the turn right after `finish` published the report. Does NOT run any other `fsd-qa` command or any other command against the PR.
