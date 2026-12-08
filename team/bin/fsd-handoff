@@ -1,0 +1,378 @@
+#!/usr/bin/env node
+// fsd-handoff [--state] [--commit "<type>: <summary> (#n)"] [--push] [--comment -] [--note] [--restart] [-C <worktree>] [--ref <n>]
+//   The one command a role runs to close a conversation over the context limit (handoff, #342).
+//   Parts, always in this order: state, commit, push, comment, note, restart. Part flags pick parts; with none, every part runs,
+//   each one done or skipped with a reason. Each part prints its detail lines, then one line
+//   "<part>: done: <what>" | "<part>: skipped: <reason>" | "<part>: failed: <reason>". A failed part does not stop the others.
+//   state    worktrees of the role (branch, head, dirty, unpushed, open PR), the task and whether it has a delivery. Read-only.
+//   commit   git add -A and commit with the given message (checked by commitlint, as fsd-pr open does) in each dirty worktree.
+//            Without a message nothing is committed (never a guessed message). Refuses main/develop and a detached HEAD.
+//   push     git push of each worktree with unpushed commits. Never forces, opens no PR and moves no card (fsd-pr open does that).
+//   comment  comment from stdin (--comment -) on --ref <n> or on the task of the turn.
+//   note     prints the text for the MCP tool memory_handoff_begin, filled from the state; the role completes next_steps.
+//   restart  fsd-restart (new conversation). Without part flags only above restartAbove and only if no part failed.
+//   -C <dir> one worktree instead of every worktree of the role. FSD_DRY=1: every write only prints.
+// Exit: 0 every part done or skipped · 1 a part failed · 2 usage, or outside a role session.
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { join, resolve } from 'node:path';
+const L = await import('./fsd-lib.mjs');
+const { worktrees, latestTranscript, ctxOf } = await import('./fsd-eod.mjs');
+const { context } = await import('./fsd-context.mjs');
+const { loadTask } = await import('./fsd-task.mjs');
+const { hasDelivery, restartFile } = await import('./fsd-messenger.mjs');
+const { markGet } = await import('./fsd-mark.mjs');
+const { lintMessage } = await import('./fsd-commitlint.mjs');
+
+const USAGE =
+  'usage: fsd-handoff [--state] [--commit "<type>: <summary> (#n)"] [--push] [--comment -] [--note] [--restart] [-C <worktree>] [--ref <n>]';
+const PARTS = ['state', 'commit', 'push', 'comment', 'note', 'restart'];
+const a = process.argv.slice(2);
+const pick = new Set();
+let msg, dir, ref, comment;
+for (let i = 0; i < a.length; i++) {
+  const x = a[i];
+  if (['--state', '--push', '--note', '--restart'].includes(x)) {
+    pick.add(x.slice(2));
+  } else if (x === '--commit') {
+    msg = a[++i];
+    if (!msg || !msg.trim() || msg.startsWith('--')) {
+      L.die(`fsd-handoff: --commit needs a message\n${USAGE}`, 2);
+    }
+    pick.add('commit');
+  } else if (x === '--comment') {
+    if (a[++i] !== '-') {
+      L.die(`fsd-handoff: --comment takes - (the text comes from stdin)\n${USAGE}`, 2);
+    }
+    comment = true;
+    pick.add('comment');
+  } else if (x === '-C') {
+    dir = a[++i];
+    if (!dir) {
+      L.die(`fsd-handoff: -C needs a worktree\n${USAGE}`, 2);
+    }
+    dir = resolve(dir);
+  } else if (x === '--ref') {
+    ref = a[++i];
+    if (!/^\d+$/.test(ref || '')) {
+      L.die(`fsd-handoff: --ref needs an issue or PR number\n${USAGE}`, 2);
+    }
+  } else {
+    L.die(`fsd-handoff: unknown flag ${x}\n${USAGE}`, 2);
+  }
+}
+if (!L.AGENTS.includes(L.ME)) {
+  L.die('fsd-handoff: run it inside a role session (FSD_AGENT)', 2);
+}
+const all = pick.size === 0;
+const runs = (p) => all || pick.has(p);
+
+const git = (cwd, ...args) => spawnSync('git', ['-C', cwd, ...args], { encoding: 'utf8' });
+const PROTECTED = ['main', 'develop'];
+// One worktree given with -C: the same fields as worktrees() of fsd-eod, plus a detached HEAD (branch '').
+function inspect(p) {
+  if (git(p, 'rev-parse', '--is-inside-work-tree').stdout.trim() !== 'true') {
+    return { path: p, invalid: true };
+  }
+  const branch = git(p, 'symbolic-ref', '--short', '-q', 'HEAD').stdout.trim();
+  const dirty = git(p, 'status', '--porcelain').stdout.trim().split('\n').filter(Boolean).length;
+  const up = git(p, 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}');
+  const ahead =
+    up.status === 0
+      ? Number(git(p, 'rev-list', '--count', '@{u}..HEAD').stdout.trim() || 0)
+      : Number(git(p, 'rev-list', '--count', 'HEAD', '--not', '--remotes').stdout.trim() || 0);
+  const head = git(p, 'rev-parse', '--short', 'HEAD').stdout.trim();
+  return { path: p, branch, dirty, ahead, head };
+}
+const list = () => (dir ? [inspect(dir)] : worktrees(L.ME, { repo: L.REPO_DIR }));
+const name = (w) => w.branch || '(detached)';
+const refuse = (w) => (!w.branch ? 'detached HEAD' : PROTECTED.includes(w.branch) ? 'refusing main/develop' : '');
+const notTree = (w) => `${w.path} is not a git work tree`;
+
+let failed = false;
+const end = (part, kind, what) => {
+  if (kind === 'failed') {
+    failed = true;
+  }
+  console.log(`${part}: ${kind}: ${what}`);
+};
+
+// The state is read once (state and note use it); the open PRs come from one gh call.
+let snap;
+function gather() {
+  if (snap) {
+    return snap;
+  }
+  const wts = list();
+  let prs = null,
+    prErr = '';
+  if (wts.some((w) => !w.invalid)) {
+    const r = L.run(L.GH, ['pr', 'list', '--state', 'open', '--limit', '100', '--json', 'number,headRefName'], {
+      allowFail: true,
+    });
+    if (r.ok) {
+      try {
+        prs = JSON.parse(r.out || '[]');
+      } catch {
+        prErr = 'unreadable answer from gh';
+      }
+    } else {
+      prErr = r.err || 'gh failed';
+    }
+  }
+  const prOf = (b) => (prs || []).find((p) => p.headRefName === b)?.number;
+  const task = loadTask(L.ME);
+  let delivery = false;
+  if (task) {
+    try {
+      delivery = hasDelivery(task, L.ME);
+    } catch {}
+  }
+  snap = { wts, prs, prErr, prOf, task, delivery };
+  return snap;
+}
+const taskText = (s) =>
+  s.task ? `task: ${s.task.kind} #${s.task.n}, delivery: ${s.delivery ? 'yes' : 'no'}` : 'task: none';
+
+function partState() {
+  const s = gather();
+  const bad = s.wts.filter((w) => w.invalid);
+  for (const w of s.wts) {
+    if (w.invalid) {
+      console.log(`  ${notTree(w)}`);
+    } else if (w.unreadable) {
+      console.log(`  ${w.branch} unreadable ${w.path}`);
+    } else {
+      const pr = s.prs ? (s.prOf(w.branch) ? `#${s.prOf(w.branch)}` : 'none') : 'unknown';
+      console.log(`  ${name(w)} ${w.head} dirty=${w.dirty} unpushed=${w.ahead} pr=${pr} ${w.path}`);
+    }
+  }
+  if (!s.wts.length) {
+    console.log('  no worktree');
+  }
+  if (s.prErr) {
+    console.log(`  PRs: unknown (${s.prErr})`);
+  }
+  console.log(`  ${taskText(s)}`);
+  if (bad.length) {
+    return end('state', 'failed', notTree(bad[0]));
+  }
+  const n = s.wts.length,
+    up = s.wts.filter((w) => w.ahead > 0).length,
+    dt = s.wts.filter((w) => w.dirty > 0).length,
+    t = s.task ? `task #${s.task.n} ${s.delivery ? 'with' : 'without'} delivery` : 'no task';
+  end('state', 'done', `${n} worktree${n === 1 ? '' : 's'}, ${up} unpushed, ${dt} dirty, ${t}`);
+}
+
+function partCommit() {
+  const wts = list();
+  const bad = wts.find((w) => w.invalid);
+  if (bad) {
+    return end('commit', 'failed', notTree(bad));
+  }
+  const dirty = wts.filter((w) => w.dirty > 0);
+  if (!dirty.length) {
+    return end('commit', 'skipped', 'clean tree');
+  }
+  if (!msg) {
+    return end('commit', 'skipped', 'dirty, give --commit "<type>: <summary> (#n)"');
+  }
+  const done = [],
+    errs = [];
+  for (const w of dirty) {
+    const no = refuse(w);
+    if (no) {
+      console.log(`  ${name(w)}: ${no}`);
+      errs.push(`${name(w)}: ${no}`);
+      continue;
+    }
+    let lint;
+    // A dry run installs nothing: without the commitlint of the main clone it only says what it would do.
+    if (L.DRY && !existsSync(join(L.REPO_DIR, 'node_modules', '.bin', 'commitlint'))) {
+      console.log(`[dry] npm ci --no-audit --no-fund (commitlint missing in ${L.REPO_DIR}; message not checked)`);
+      lint = { ok: true, problems: [] };
+    }
+    try {
+      lint ||= lintMessage(msg, { issue: markGet(w.branch, 'issue', { cwd: w.path }), dir: w.path });
+    } catch (e) {
+      console.log(`  ${w.branch}: ${L.firstLine(e.message)}`);
+      errs.push(`${w.branch}: commitlint unavailable`);
+      continue;
+    }
+    if (!lint.ok) {
+      console.log(`  ${w.branch}: invalid message`);
+      lint.problems.forEach((p) => console.log(`    ${p}`));
+      errs.push(`${w.branch}: invalid message: ${lint.problems.join('; ')}`);
+      continue;
+    }
+    const add = L.write('git', ['-C', w.path, 'add', '-A'], { allowFail: true });
+    const ci = add.ok
+      ? L.write('git', ['-C', w.path, 'commit', '-q', '-F', '-'], { input: msg, allowFail: true })
+      : add;
+    if (!ci.ok) {
+      console.log(`  ${w.branch}: git ${add.ok ? 'commit' : 'add'} failed: ${ci.err}`);
+      errs.push(`${w.branch}: git ${add.ok ? 'commit' : 'add'} failed: ${ci.err}`);
+      continue;
+    }
+    const head = L.DRY ? w.head : git(w.path, 'rev-parse', '--short', 'HEAD').stdout.trim();
+    if (!L.DRY) {
+      console.log(`  ${w.branch}: committed ${head}`);
+    }
+    done.push(`${w.branch} ${head}`);
+  }
+  if (errs.length) {
+    return end('commit', 'failed', errs.join('; '));
+  }
+  end('commit', 'done', `${L.DRY ? '[dry] ' : ''}${done.join(', ')}`);
+}
+
+function partPush() {
+  const wts = list();
+  const bad = wts.find((w) => w.invalid);
+  if (bad) {
+    return end('push', 'failed', notTree(bad));
+  }
+  const ahead = wts.filter((w) => w.ahead > 0);
+  if (!ahead.length) {
+    return end('push', 'skipped', 'nothing to push');
+  }
+  const done = [],
+    errs = [];
+  for (const w of ahead) {
+    const no = refuse(w);
+    if (no) {
+      console.log(`  ${name(w)}: ${no}`);
+      errs.push(`${name(w)}: ${no}`);
+      continue;
+    }
+    const r = L.write(
+      'git',
+      ['-C', w.path, 'push', '-q', ...(process.env.FSD_RUNNER === 'session' ? [] : ['-u']), 'origin', w.branch],
+      { allowFail: true },
+    );
+    if (!r.ok) {
+      console.log(`  ${w.branch}: push failed: ${r.err}`);
+      errs.push(`${w.branch}: push failed: ${r.err}`);
+      continue;
+    }
+    if (!L.DRY) {
+      console.log(`  ${w.branch}: pushed ${w.head} (${w.ahead} commit${w.ahead === 1 ? '' : 's'})`);
+    }
+    done.push(`${w.branch} ${w.head}`);
+  }
+  if (errs.length) {
+    return end('push', 'failed', errs.join('; '));
+  }
+  end('push', 'done', `${L.DRY ? '[dry] ' : ''}${done.join(', ')} (no PR opened; run fsd-pr open when ready)`);
+}
+
+function partComment() {
+  let text = '';
+  if (comment) {
+    try {
+      text = readFileSync(0, 'utf8').trim();
+    } catch {}
+  }
+  if (!text) {
+    return end('comment', 'skipped', 'no text (--comment -)');
+  }
+  const n = ref || loadTask(L.ME)?.n;
+  if (!n) {
+    return end('comment', 'skipped', 'no ref (give --ref <n>)');
+  }
+  const r = L.ghw(['issue', 'comment', String(n), '--body-file', '-'], { input: text, allowFail: true });
+  if (!r.ok) {
+    return end('comment', 'failed', `#${n}: ${r.err}`);
+  }
+  end('comment', 'done', `${L.DRY ? '[dry] ' : ''}#${n}`);
+}
+
+function partNote() {
+  const s = gather();
+  const t = s.task ? `${s.task.kind} #${s.task.n}, delivery ${s.delivery ? 'yes' : 'no'}` : 'no task in progress';
+  console.log('  --- memory_handoff_begin ---');
+  console.log(`  summary: ${L.ME} closes this conversation over the context limit; task: ${t}`);
+  console.log('  worktrees:');
+  for (const w of s.wts) {
+    if (w.invalid || w.unreadable) {
+      console.log(`    - ${w.branch || w.path}: ${w.invalid ? 'not a git work tree' : 'unreadable'}`);
+      continue;
+    }
+    const pr = s.prs ? (s.prOf(w.branch) ? `PR #${s.prOf(w.branch)}` : 'no PR') : 'PR unknown';
+    console.log(`    - ${name(w)} @ ${w.head}, ${pr}, ${w.dirty} dirty, ${w.ahead} unpushed (${w.path})`);
+  }
+  if (!s.wts.length) {
+    console.log('    - none');
+  }
+  console.log('  next_steps: <fill in: the next concrete step, and what the next conversation must check first>');
+  console.log('  ---');
+  end('note', 'done', 'call memory_handoff_begin with the text above');
+}
+
+function partRestart() {
+  const k = (n) => `${Math.round(n / 1000)}k`;
+  let above;
+  try {
+    above = Number(context(L.ME).restartAbove);
+  } catch (e) {
+    return end('restart', 'failed', `context config: ${e.message}`);
+  }
+  const tr = latestTranscript();
+  const ctx = tr ? ctxOf(tr) : 0;
+  if (all) {
+    if (failed) {
+      return end('restart', 'skipped', 'an earlier part failed');
+    }
+    if (!ctx) {
+      return end('restart', 'skipped', 'context unknown, run fsd-handoff --restart to ask anyway');
+    }
+    if (ctx <= above) {
+      return end('restart', 'skipped', `context ${k(ctx)} ≤ ${k(above)}`);
+    }
+  }
+  // fsd-restart decides the same way (PAUSE, context up to restartAbove): its own lines are not shown, the result is checked here.
+  const t0 = Date.now();
+  const r = spawnSync(join(L.BIN, 'fsd-restart'), [], { encoding: 'utf8', env: process.env });
+  if (r.error || r.status !== 0) {
+    return end(
+      'restart',
+      'failed',
+      `fsd-restart exited ${r.status ?? r.error?.code}: ${L.firstLine(r.stdout || r.stderr)}`,
+    );
+  }
+  if (existsSync(L.pausePath())) {
+    return end('restart', 'skipped', 'team in PAUSE; end the turn, nothing new starts until PAUSE is removed');
+  }
+  if (ctx > 0 && ctx <= above) {
+    return end('restart', 'skipped', `context ${k(ctx)} ≤ ${k(above)}, fsd-restart did not ask`);
+  }
+  if (L.DRY) {
+    console.log(
+      `[dry] fsd-restart: would request a new conversation for ${L.ME} (context ${ctx ? k(ctx) : 'unknown'})`,
+    );
+    return end('restart', 'done', '[dry] new conversation requested; end the turn now');
+  }
+  let fresh = false;
+  try {
+    fresh = statSync(restartFile(L.ME)).mtimeMs >= t0 - 1000;
+  } catch {}
+  if (!fresh) {
+    return end('restart', 'failed', `fsd-restart wrote no request (${restartFile(L.ME)})`);
+  }
+  end('restart', 'done', 'new conversation requested; end the turn now');
+}
+
+const FN = {
+  state: partState,
+  commit: partCommit,
+  push: partPush,
+  comment: partComment,
+  note: partNote,
+  restart: partRestart,
+};
+for (const p of PARTS) {
+  if (runs(p)) {
+    FN[p]();
+  }
+}
+process.exit(failed ? 1 : 0);

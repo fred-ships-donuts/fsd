@@ -3,7 +3,7 @@
 //   bash/sh/zsh -c '…' · eval … · $(…) e `…` · env [-i] [VAR=…] cmd · VAR=… cmd · prefixos (timeout N, nohup, nice, command,
 //   exec, time, stdbuf, xargs) · variáveis atribuídas na mesma linha (X=git; $X push --force)
 //   Monitor, ListAgents e SendMessage: sempre negados.
-//   unwrap(cmd) → [pedaços] · rulesFor(role) → regras Bash(...) · decide({ tool_name, tool_input }, rules) → null | motivo
+//   unwrap(cmd) → [pedaços] · rulesFor(role) / repoRulesFor(role) → regras Bash(...) · decide({ tool_name, tool_input }, rules) → null | motivo
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -72,17 +72,16 @@ const bashRules = (files) =>
       return [];
     }
   });
-// O perfil do root (no container), ou, fora dele, a soma do que o fsd-users junta.
-export function rulesFor(role) {
-  const prof = `/etc/fsd/profiles/${role}/settings.json`;
-  if (existsSync(prof)) {
-    return bashRules([prof]);
-  }
-  return bashRules([
+// O perfil do root (no container), ou, fora dele, a soma do que o fsd-users junta (repoRulesFor: só os arquivos do repositório).
+export const repoRulesFor = (role) =>
+  bashRules([
     join(TEAM, 'claude-settings.json'),
     join(TEAM, 'agents', role, 'claude', 'settings.json'),
     join(TEAM, 'agents', role, 'claude', 'settings.session.json'),
   ]);
+export function rulesFor(role) {
+  const prof = `/etc/fsd/profiles/${role}/settings.json`;
+  return existsSync(prof) ? bashRules([prof]) : repoRulesFor(role);
 }
 // F2.5: o fsd-qa do Bob roda fora do sandbox do Bash (sandbox.excludedCommands; o sudo para o fsd-run não roda com no_new_privs). Para a
 // exceção não virar porta, um comando que cita o fsd-qa só passa sozinho: `fsd-qa <sub> <args>` sem operador de shell nenhum. Validação

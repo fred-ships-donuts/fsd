@@ -28,7 +28,7 @@ import { usageConfig, teamCache, over } from './fsd-usage.mjs';
 
 // ── Mensagens (editar aqui). {used} {limit} {calls} {cost} {heavy} ──
 const HANDOFF =
-  'WIP no GitHub, commit e push, memory_handoff_begin (feito, falta, branch/worktree, próximo passo), fsd-restart (pede a conversa nova) e termine o turno';
+  'fsd-handoff (commit com --commit, push sem PR, passagem e fsd-restart), memory_handoff_begin (feito, falta, branch/worktree, próximo passo) e termine o turno';
 const MSG = {
   urgent: `**🔴 [prioridade alta] Contexto {used}/{limit}, restam ~{calls} chamadas (~{cost} cada{heavy}). Finalize urgentemente, o quanto antes, o processo vigente e faça handoff: ${HANDOFF}. Vale no meio da tarefa.**`,
   medium: `🟡 [prioridade média] Contexto {used}/{limit}, restam ~{calls} chamadas (~{cost} cada{heavy}). Finalize o processo vigente e faça handoff: ${HANDOFF}. Vale no meio da tarefa.`,

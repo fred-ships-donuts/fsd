@@ -943,13 +943,13 @@ test('exec endofday: marks, asks and counts; a refused turn takes the mark back'
   assert.equal(n.x.get('eod.json'), undefined);
 });
 
-// Repositório com o worktree da Mel: sujo (mudança sem commit) e/ou com commit sem push.
+// Repositório com o worktree do papel (a Mel, por padrão): sujo (mudança sem commit) e/ou com commit sem push. Devolve o caminho.
 const git = (cwd, ...a) => {
   const r = spawnSync('git', ['-C', cwd, '-c', 'user.name=s', '-c', 'user.email=s@s', ...a], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
 };
-const wt = (x, { dirty, ahead, off }) => {
-  const p = join(x.w, 'roles-mel', 'wt');
+const wt = (x, { dirty, ahead, off, role = 'mel' }) => {
+  const p = join(x.w, `roles-${role}`, 'wt');
   mkdirSync(dirname(p));
   git(x.repo, 'init', '-q', '-b', 'develop');
   git(x.repo, 'commit', '-q', '--allow-empty', '-m', 'a');
@@ -966,6 +966,7 @@ const wt = (x, { dirty, ahead, off }) => {
   if (off) {
     rmSync(p, { recursive: true });
   }
+  return p;
 };
 const RET = { type: 'retire', to: 'mel', id: 'a1' };
 const retire = (s, o = {}) =>
@@ -2152,6 +2153,64 @@ test('fsd-restart: idle → retired with nothing left on the disk; off → the n
   ok(o.run(['round']));
   assert.match(o.stub().sessions[0].prompts[0], /Sessão nova/);
   assert.equal(there(o, 'stuart'), false);
+});
+// #342, de ponta a ponta com o código de verdade: acima do limite o papel só salva pelo fsd-handoff, e a conversa fecha sem nada no disco.
+test('over the context limit (#342): the guard lets fsd-handoff through, fsd-handoff saves the branch without a PR and asks the restart, the round retires and the next task opens a new conversation', () => {
+  for (const role of ['kevin', 'mel', 'stuart', 'bob']) {
+    const x = world();
+    x.base.FSD_ROLE_HOME_PREFIX = `${x.w}/roles-`;
+    const p = wt(x, { ahead: 1, role }); // um commit sem push, nenhum PR
+    working(x, role, ISO(T0));
+    const above = Number(
+      spawnSync(process.execPath, [join(x.bin, 'fsd-context.mjs'), role, 'restartAbove'], {
+        encoding: 'utf8',
+        env: x.base,
+      }).stdout,
+    );
+    assert.ok(above > 0, role);
+    // O transcript desta conversa (o mais novo do papel, e o da sessão guardada), acima do limite.
+    const tr = join(x.home, '.claude', 'projects', 'p', `id-${role}.jsonl`);
+    mkdirSync(dirname(tr), { recursive: true });
+    writeFileSync(
+      tr,
+      JSON.stringify({
+        type: 'assistant',
+        message: { model: 'x', usage: { input_tokens: above + 1000, output_tokens: 1 }, content: [] },
+      }) + '\n',
+    );
+    const env = { ...x.base, FSD_AGENT: role };
+    // (a) o guard: fsd-handoff e a passagem passam, Read não.
+    const guard = (tool_name, tool_input = {}) => {
+      const r = spawnSync(join(x.bin, 'fsd-context-guard'), [], {
+        encoding: 'utf8',
+        env,
+        input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name, tool_input, transcript_path: tr, session_id: `id-${role}` }),
+      });
+      return r.stdout ? JSON.parse(r.stdout).hookSpecificOutput?.permissionDecision : undefined;
+    };
+    assert.equal(guard('Bash', { command: 'fsd-handoff' }), undefined, role);
+    assert.equal(guard('mcp__ai-memory__memory_handoff_begin', { title: 'x' }), undefined, role);
+    assert.equal(guard('Read', { file_path: '/x' }), 'deny', role);
+    // (b) o fsd-handoff de verdade, sem flags: push do branch sem PR e o pedido de conversa nova.
+    const h = spawnSync(join(x.bin, 'fsd-handoff'), [], { encoding: 'utf8', env, cwd: p });
+    assert.equal(h.status, 0, `${role}: ${h.stdout}${h.stderr}`);
+    const head = spawnSync('git', ['-C', p, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
+    const remote = spawnSync('git', ['-C', join(x.w, 'o.git'), 'rev-parse', 'refs/heads/fix/1-a'], { encoding: 'utf8' });
+    assert.equal(remote.stdout.trim(), head, `${role}: ${h.stdout}`);
+    assert.ok(existsSync(join(x.st, 'session-state', `${role}.restart`)), `${role}: ${h.stdout}`);
+    assert.deepEqual(json(join(x.st, 'gh.json')).prs, {}, role);
+    // (c) o fim do turno: ocioso, nada só no disco → aposentado; a próxima tarefa abre uma sessão nova.
+    writeFileSync(join(x.st, 'session-state', `${role}.json`), JSON.stringify({ state: 'idle' }));
+    ok(x.run(['round']));
+    assert.equal(x.journal().at(-1).result, 'aposentado', role);
+    assert.equal(x.get('sessions.json')[role].sessionId, undefined, role);
+    assert.equal(existsSync(join(x.st, 'session-state', `${role}.restart`)), false, role);
+    notice(x, { to: role, text: 'próxima tarefa' });
+    ok(x.run(['round']));
+    const s = x.stub().sessions.at(-1);
+    assert.equal(s.agent, role);
+    assert.match(s.prompts[0], /Sessão nova[\s\S]*próxima tarefa/, role);
+  }
 });
 test('red CI wakes the author of the PR once per head; green, draft, or of a person, no', () => {
   const RED = GREEN.map((c, i) => (i ? c : { ...c, conclusion: 'FAILURE' }));
