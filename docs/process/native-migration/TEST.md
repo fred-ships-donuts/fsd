@@ -49,7 +49,7 @@ Por pasta, no mesmo commit (linhas · branches · funções):
 | S18 | espera por PR cumprida e impossível | quem esperava acorda com o motivo |
 | S19 | impasse em ciclo | juiz uma vez |
 | S20 | `fsd-stop --all` no meio do trabalho | fecha com handoff; nada só no disco |
-| S21 | contexto cheio | fim do dia e conversa nova |
+| S21 | contexto cheio | fim do dia e conversa nova (out of the tests until #332) |
 | S22 | limpeza com trabalho não enviado | nada se perde |
 | S23 | JSON corrompido em cada arquivo de estado | a rodada segue ou diz por quê |
 | S24 | dois supervisores | um só trabalha |

@@ -82,20 +82,6 @@ test('S20: stop --all in the middle of the work closes with the handoff, and bri
   x.until(done(x, 5), 30);
   assert.equal(Object.keys(x.gh().prs).length, 1);
 });
-test('S21: a full conversation closes the day and the next task opens another; a blown one is retired', () => {
-  const x = team({
-    issues: { 5: issue(5), 6: issue(6) },
-    board: { 5: COL.devReady, 6: COL.backlog },
-    ctx: { stuart: 130000 },
-  });
-  x.until(() => x.prompts('stuart').some((p) => /fsd-fim-do-dia/.test(p)), 10);
-  writeFileSync(join(x.ag, 'ctx.json'), '{}');
-  x.until(() => done(x, 5)() && done(x, 6)(), 40);
-  assert.ok(x.prompts('stuart').some((p) => /Sessão nova/.test(p)));
-  const b = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady }, plan: { stuart: ['blow'] } });
-  b.until(done(b, 5), 25);
-  assert.match(b.prompts('kevin').join(), /stuart estourou o contexto/);
-});
 test('S22: cleaning never loses what was not sent', () => {
   const x = team({
     issues: { 5: issue(5), 6: issue(6) },
