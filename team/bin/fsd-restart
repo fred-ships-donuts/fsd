@@ -47,5 +47,5 @@ writeFileSync(restartFile(L.ME), JSON.stringify({ at: new Date(L.clock()).toISOS
   mode: L.shareMode(0o600),
 });
 console.log(
-  `fsd-restart: conversa nova pedida para ${L.ME}. Termine o turno agora: com tudo enviado (commit e push), o supervisor aposenta esta conversa e a próxima tarefa abre outra.`,
+  `fsd-restart: conversa nova pedida para ${L.ME}. Termine o turno agora: com tudo enviado (fsd-handoff), o supervisor aposenta esta conversa e a próxima tarefa abre outra.`,
 );
