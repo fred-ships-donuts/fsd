@@ -71,6 +71,13 @@ export const WRAP_BASH = Object.freeze([
   /^fsd-espera(\s|$)/,
 ]);
 const WRAP_TOOLS = [/^mcp__ai-memory__memory_handoff_/];
+/**
+ * Se a ferramenta cabe no conjunto de fechamento acima de restartAbove: a passagem do ai-memory, ou um Bash em que
+ * cada comando do encadeamento está em WRAP_BASH (sem substituição de comando nem git com --output).
+ * @param {string} tool O nome da ferramenta.
+ * @param {{ command?: string }} [input] A entrada da ferramenta; no Bash, `command`.
+ * @returns {boolean} true quando passa.
+ */
 export function wrapUpAllowed(tool, input = {}) {
   if (WRAP_TOOLS.some((r) => r.test(tool))) {
     return true;
@@ -94,7 +101,11 @@ export function wrapUpAllowed(tool, input = {}) {
         .trim(),
     )
     .filter(Boolean);
-  return parts.length > 0 && parts.every((p) => /^cd\s+\S+$/.test(p) || WRAP_BASH.some((r) => r.test(p)));
+  // git log/show/diff com --output grava um arquivo: o conjunto de fechamento só lê (fora o commit).
+  const writes = (p) => /^git\s/.test(p) && /\s--output(=|\s|$)/.test(p);
+  return (
+    parts.length > 0 && parts.every((p) => /^cd\s+\S+$/.test(p) || (!writes(p) && WRAP_BASH.some((r) => r.test(p))))
+  );
 }
 /**
  * O motivo da recusa acima de restartAbove: o tamanho do contexto, o limite e o fsd-handoff como o caminho para fechar.
