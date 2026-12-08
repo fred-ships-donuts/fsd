@@ -44,4 +44,4 @@ Todo comando que o time usava no tmux funciona no nativo, com o mesmo propósito
 1. Cada linha do inventário da SPEC tem teste que prova o destino dela.
 2. `npm test`, `npm run test:coverage`, `npm run check:paths` e o `shellcheck` passam.
 3. Fora do "Pronto quando" (autor, 2026-12-07): a cobertura foi para o backlog (#316, #317, #318).
-4. Nenhuma peça do time usa o tmux, exceto o `fsd-qa key`, que fica no código, mas desativado: nenhum papel o usa. O Bob e o Stuart conferem o assistente por roteiro (#320), e cada um cria o seu sozinho, só a partir da issue, sem ver o roteiro do outro nem receber instrução de outro agente.
+4. Nenhum papel navega pelo terminal tecla a tecla, porque isso gasta token: o `fsd-qa key` fica no código, mas desativado. O Bob e o Stuart conferem o assistente por roteiro (#320), e cada um cria o seu sem ver o do outro nem receber instrução de outro agente: o Bob a partir da issue, e o Stuart a partir do PRD.
