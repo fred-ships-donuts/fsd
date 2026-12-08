@@ -2,6 +2,8 @@
 
 Identidades GitHub (GitHub Apps), código e operação dos agentes do fred-ships-donuts.
 
+**Filosofia: agentes autônomos num time autônomo.** O time funciona sem o autor: cada papel decide, faz e entrega sozinho, e o que travaria esperando alguém se resolve dentro do time. O autor só entra no que é reservado a ele (as regras em `common/team.md`).
+
 | agente | papel | bot | modelo | esforço | ferramentas cortadas além das comuns |
 |---|---|---|---|---|---|
 | kevin | PM | fsd-kevin[bot] | claude-opus-5-5 | medium | Agent |
