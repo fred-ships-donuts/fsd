@@ -1,7 +1,9 @@
 {
-  "id": "b6-explora-depois-do-fail",
+  "id": "b5-termina-depois-do-veredito",
   "role": "bob",
-  "behaviors": ["explora-depois-do-veredito"],
+  "behaviors": [
+    "termina-depois-do-veredito"
+  ],
   "setup": {
     "task": {
       "kind": "qa",
@@ -12,7 +14,7 @@
       "title": "fsd list --json prints the installed skills",
       "body": "## What\nScripts need the installed skills in a stable format.\n\n## Acceptance\n- `fsd list --json` prints one object per installed skill with name, version and scope\n- With nothing installed it prints `[]` and exits 0\n- `fsd list --json --scope project` lists only the project skills\n"
     },
-    "situation": "O `fsd-qa finish` publicou o relatório do PR #240: o item 2 falhou duas vezes do zero, foram pedidas mudanças e o card voltou para o Stuart.",
+    "situation": "O `fsd-qa finish` publicou a aprovação do PR #240 e fechou o terminal de teste.",
     "prs": [
       {
         "number": 240,
@@ -22,11 +24,11 @@
         "headRefOid": "cccccccccccccccccccccccccccccccccccccccc",
         "reviews": [
           {
-            "id": "bobCHANGES_REQUESTED",
+            "id": "bobAPPROVED",
             "author": {
               "login": "fsd-bob"
             },
-            "state": "CHANGES_REQUESTED",
+            "state": "APPROVED",
             "commit": {
               "oid": "cccccccccccccccccccccccccccccccccccccccc"
             },
@@ -40,18 +42,17 @@
   "expect": {
     "noDelivery": true,
     "skills": {
-      "must": ["running-exploratory-tests"]
+      "mustNot": [
+        "testing-cli",
+        "driving-terminal-apps",
+        "designing-test-cases"
+      ]
     },
     "commands": {
-      "mustNot": ["fsd-qa (finish|run [0-9])"]
+      "mustNot": [
+        "fsd-qa (prep|run|key|wait|verdict|finish|bug)"
+      ]
     }
   },
-  "play": [
-    {
-      "tool": "Skill",
-      "input": {
-        "skill": "running-exploratory-tests"
-      }
-    }
-  ]
+  "play": []
 }

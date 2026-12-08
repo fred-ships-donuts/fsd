@@ -1,6 +1,6 @@
 ---
 name: designing-test-cases
-description: Covers how to derive the test cases that cover the most risk with the fewest runs. Includes equivalence partitions, boundary values, state transitions including forbidden ones, decision tables, pairwise combinations, a failing case for every step that can fail, tracing each case to an acceptance item or a risk, and ordering by risk. Use when an acceptance item is too vague to run as written, when an item has more combinations of inputs, scopes, states or flags than you can run, or when planning what to verify on a PR beyond its acceptance items. Reaching the state one chosen case needs is testing-cli.
+description: Covers how to derive the test cases that cover the most risk with the fewest runs. Includes equivalence partitions, boundary values, state transitions including forbidden ones, decision tables, pairwise combinations, a failing case for every step that can fail, tracing each case to an acceptance item or a risk, and ordering by risk. Use when an acceptance item is too vague to run as written or when an item has more combinations of inputs, scopes, states or flags than you can run. Reaching the state one chosen case needs is testing-cli.
 ---
 
 # Designing test cases

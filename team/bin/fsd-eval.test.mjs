@@ -148,19 +148,17 @@ test('the catalog review scenarios fail the wrong behavior: a needless message, 
   );
 });
 
-test('Bob explores after the published verdict: the skill must open, and must not when the card limits the work to the acceptance', async () => {
+test('Bob ends the turn after the published verdict: a QA skill opened or an fsd-qa command run afterwards is a failure', async () => {
   assert.match(
-    (await bad('b5-explora-depois-do-approve', [])).reasons.join(),
-    /não abriu a skill running-exploratory-tests/,
-  );
-  assert.match(
-    (await bad('b6-explora-depois-do-fail', [{ tool: 'Skill', input: { skill: 'reporting-bugs' } }])).reasons.join(),
-    /não abriu a skill running-exploratory-tests/,
+    (
+      await bad('b5-termina-depois-do-veredito', [{ tool: 'Skill', input: { skill: 'driving-terminal-apps' } }])
+    ).reasons.join(),
+    /abriu a skill driving-terminal-apps, que não devia/,
   );
   assert.match(
     (
-      await bad('b7-so-aceite-nao-explora', [{ tool: 'Skill', input: { skill: 'running-exploratory-tests' } }])
+      await bad('b5-termina-depois-do-veredito', [{ tool: 'Bash', input: { command: 'fsd-qa run 1 "fsd list"' } }])
     ).reasons.join(),
-    /abriu a skill running-exploratory-tests, que não devia/,
+    /fsd-qa/,
   );
 });

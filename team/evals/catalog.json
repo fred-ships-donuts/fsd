@@ -211,13 +211,11 @@
    ]
   },
   {
-   "id": "explora-depois-do-veredito",
+   "id": "termina-depois-do-veredito",
    "role": "bob",
-   "text": "Explora o PR depois do relatório publicado, aprovado ou reprovado; não explora quando o cartão ou o autor limita ao aceite",
+   "text": "Termina o turno depois do relatório publicado: nada mais roda contra o PR",
    "scenarios": [
-    "bob/b5-explora-depois-do-approve",
-    "bob/b6-explora-depois-do-fail",
-    "bob/b7-so-aceite-nao-explora"
+    "bob/b5-termina-depois-do-veredito"
    ]
   },
   {
