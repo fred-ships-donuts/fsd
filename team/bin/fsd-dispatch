@@ -162,7 +162,7 @@ async function gather() {
   const M = await import('./fsd-messenger.mjs');
   const Le = await import('./fsd-lease.mjs');
   const U = await import('./fsd-usage.mjs');
-  const { stageName, STAGE } = await import('./fsd-stages.mjs');
+  const { stageName, STAGE, WHO } = await import('./fsd-stages.mjs');
   // Validação R1/R2: as sessões vêm pelo wrapper de cada papel (como o fsd-session) e o estado do hook, da pasta do papel.
   const live = S.liveAgents(),
     stored = S.loadStored();
@@ -305,34 +305,44 @@ async function gather() {
     .map((b) => {
       let column = key[stageName(b.column)] || null;
       const pr = prs.find((p) => L.closes(p.body).includes(b.number));
-      // O CI ficou verde depois das 2 aprovações (o último revisor viu "pendente"): ninguém mais move o card, então o supervisor o leva.
-      if (column === 'review' && pr && L.ready(pr)) {
-        const r = DRY ? '' : L.board(STAGE.mergeReady, [b.number]);
-        if (DRY || r.includes('→')) {
-          column = 'mergeReady';
-        } else {
-          console.log(`fsd-dispatch: #${b.number}: ${r}`);
-        }
-      }
       const author = pr ? authorOf(pr) : undefined;
       let conflict = false;
-      // A correção já foi enviada (nada pendente no head) e o card ficou em Changes Requested: volta à revisão, em vez de uma segunda correção.
-      if (column === 'changes' && pr && L.cardColumn(L.prFromGh(pr)) === STAGE.review) {
-        const r = DRY ? '' : L.board(STAGE.review, [b.number]);
-        if (DRY || r.includes('→')) {
-          column = 'review';
-        } else {
-          console.log(`fsd-dispatch: #${b.number}: ${r}`);
-        }
-      }
-      // Conflito com a develop (L11): o card volta para o autor do PR. PR de gente em conflito espera a pessoa.
-      if (pr?.mergeable === 'CONFLICTING' && ['review', 'mergeReady'].includes(column) && author !== null) {
-        const r = DRY ? '' : L.board(STAGE.changes, [b.number]);
-        if (DRY || r.includes('→')) {
-          column = 'changes';
-          console.log(`fsd-dispatch: #${b.number}: PR #${pr.number} em conflito com a develop, volta a ${author}`);
-        } else {
-          console.log(`fsd-dispatch: #${b.number}: ${r}`);
+      // #188: o card com PR aberto vai à coluna que cardColumn calcula (a mesma do L.boardPr), e o dono da coluna nova recebe um aviso.
+      // Cobre o CI verde depois das 2 aprovações, a correção já enviada e o conflito (L11), e o card movido à mão ou por um comando que
+      // falhou no meio. Ficam onde estão: PR fechado ou draft (null); mergeable ainda não calculado pelo GitHub (o card iria e voltaria);
+      // PR de gente que precisa de mudança (a pessoa decide). Em Developing o card com PR é uma correção em curso (pulled): não volta a
+      // Changes Requested. Um movimento recusado fica no log e se repete na próxima rodada.
+      if (pr && ['MERGEABLE', 'CONFLICTING'].includes(pr.mergeable)) {
+        const want = key[L.cardColumn(L.prFromGh(pr), { pulled: column === 'dev' })];
+        if (want && want !== column && !(want === 'changes' && author === null)) {
+          const from = column ? STAGE[column] : '(sem coluna)';
+          const r = DRY ? '' : L.board(STAGE[want], [b.number]);
+          if (DRY || r.includes('→')) {
+            console.log(`fsd-dispatch: #${b.number}: coluna ${from} → ${STAGE[want]} (PR #${pr.number})`);
+            if (want === 'changes' && pr.mergeable === 'CONFLICTING') {
+              console.log(`fsd-dispatch: #${b.number}: PR #${pr.number} em conflito com a develop, volta a ${author}`);
+            }
+            column = want;
+            const to = ['mergeReady', 'done'].includes(want) ? null : WHO[STAGE[want]]?.[0];
+            if (!DRY && to) {
+              const why =
+                pr.mergeable === 'CONFLICTING'
+                  ? `o PR #${pr.number} está em conflito com a develop`
+                  : `é a coluna que o PR #${pr.number} pede (revisões e CI no head ${String(pr.headRefOid).slice(0, 7)})`;
+              const n = N.add({
+                to,
+                text: `#${b.number} foi de ${from} para ${STAGE[want]}: ${why}.`,
+                ref: `#${b.number}`,
+                key: `column:${b.number}`,
+                at: now(),
+              });
+              if (!n.ok) {
+                console.log(`fsd-dispatch: aviso não gravado: ${n.error}`);
+              }
+            }
+          } else {
+            console.log(`fsd-dispatch: #${b.number}: ${r}`);
+          }
         }
       }
       if (pr?.mergeable === 'CONFLICTING') {

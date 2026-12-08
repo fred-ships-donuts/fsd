@@ -222,7 +222,7 @@ test('gather: cards with column, blocked, unsized, PR, head and who already revi
       4: COL.backlog,
       5: 'Coluna que não existe',
       6: COL.devReady,
-      7: COL.review,
+      7: COL.changes, // #188: com a mudança pedida no head, Changes Requested é a coluna certa (senão o supervisor a move)
     },
     issues: {
       1: issue(1),
@@ -2274,7 +2274,8 @@ test('a review asked again on the same head is the task of that reviewer again',
     ok(x.run(['round']));
     return turns(x);
   };
-  assert.deepEqual(mk([]), []);
+  // Sem o pedido de novo, a mudança pedida leva o card a Changes Requested (#188): a vez é do autor, não da Mel.
+  assert.deepEqual(mk([]), ['stuart']);
   assert.deepEqual(mk([{ login: 'fsd-mel' }]), ['mel']);
 });
 
@@ -2325,4 +2326,82 @@ test('a correction that was sent leaves Changes Requested even if the card staye
   });
   ok(d.run(['round', '--dry']));
   assert.equal(col(d, 2), COL.changes);
+});
+
+// ── #188: o card com PR aberto vai à coluna que cardColumn calcula ──────────────────────────────────────────────────────────────────
+const column188 = (cards, o = {}) =>
+  world({
+    decide: 'dump',
+    board: Object.fromEntries(cards.map(([n, c]) => [n, c])),
+    issues: Object.fromEntries(cards.map(([n]) => [n, issue(n)])),
+    prs: Object.fromEntries(
+      cards.map(([n, , pr = {}]) => [n * 10, PR(n * 10, 'stuart', { body: `Closes #${n}`, ...pr })]),
+    ),
+    ...o,
+  });
+const ghCalls = (x) => json(join(x.st, 'gh.json')).calls.length;
+const roles = ['kevin', 'mel', 'stuart', 'bob'];
+const allInbox = (x) => roles.flatMap((a) => x.inbox(a).map((t) => `${a}: ${t}`));
+
+test('#188: a card moved by hand to a wrong column is in the computed column after one round; the owner gets one message', () => {
+  const x = column188([[2, COL.backlog]]);
+  const r = ok(x.run(['round']));
+  assert.ok(r.stdout.includes(`#2: coluna ${COL.backlog} → ${COL.review} (PR #20)`), r.stdout);
+  assert.equal(col(x, 2), COL.review);
+  assert.equal(card(x, 2).column, 'review');
+  const msgs = allInbox(x);
+  assert.equal(msgs.length, 1, msgs.join('\n'));
+  assert.match(msgs[0], /^mel: #2 foi de .* para In Review/);
+  // A rodada seguinte não move nem avisa de novo.
+  ok(x.run(['round']));
+  assert.equal(col(x, 2), COL.review);
+  assert.equal(allInbox(x).length, 1);
+  assert.doesNotMatch(r.stderr, /Error/);
+});
+
+test('#188: a card already in its computed column is not moved and nobody is told', () => {
+  const x = column188([[2, COL.review]]);
+  const r = ok(x.run(['round']));
+  assert.doesNotMatch(r.stdout, /coluna/);
+  assert.equal(col(x, 2), COL.review);
+  assert.deepEqual(allInbox(x), []);
+});
+
+test('#188: a card whose PR is draft or closed (cardColumn null) stays where it is', () => {
+  for (const pr of [{ isDraft: true }, { state: 'CLOSED' }]) {
+    const x = column188([[2, COL.backlog, pr]]);
+    ok(x.run(['round']));
+    assert.equal(col(x, 2), COL.backlog, JSON.stringify(pr));
+    assert.deepEqual(allInbox(x), []);
+  }
+});
+
+test('#188: FSD_DRY=1 prints the move and changes nothing', () => {
+  const x = column188([[2, COL.backlog]]);
+  const r = ok(x.run(['round'], { FSD_DRY: '1' }));
+  assert.ok(r.stdout.includes(`#2: coluna ${COL.backlog} → ${COL.review} (PR #20)`), r.stdout);
+  assert.equal(col(x, 2), COL.backlog);
+  assert.deepEqual(allInbox(x), []);
+});
+
+test('#188: the rule makes no GitHub request per PR (3 wrong cards cost the same calls as 1 right card)', () => {
+  const one = column188([[2, COL.review]]);
+  ok(one.run(['round']));
+  const three = column188([
+    [2, COL.backlog],
+    [3, COL.devReady],
+    [4, COL.archReady],
+  ]);
+  ok(three.run(['round']));
+  for (const n of [2, 3, 4]) {
+    assert.equal(col(three, n), COL.review);
+  }
+  assert.equal(ghCalls(three), ghCalls(one));
+});
+
+test('#188: a card in Developing with changes asked is a correction in progress (pulled): it stays in Developing', () => {
+  const x = column188([[2, COL.dev, { reviews: [RV('bob', 'CHANGES_REQUESTED')] }]]);
+  ok(x.run(['round']));
+  assert.equal(col(x, 2), COL.dev);
+  assert.deepEqual(allInbox(x), []);
 });
