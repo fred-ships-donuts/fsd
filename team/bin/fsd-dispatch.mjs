@@ -81,7 +81,15 @@ export function tasksOf(col, c) {
   }));
 }
 
+/**
+ * One round of the supervisor, without side effects: what to start, wake, close (eod, idleclose) or report, from the
+ * state read on GitHub and on disk.
+ *
+ * @param {Record<string, any>} state Sessions, cards, messages, timings and markers of the round; missing fields take defaults.
+ * @returns {object[]} The actions of the round and the lines for the round output and the journal.
+ */
 export function decide(state) {
+  /** @type {Record<string, any>} */
   const s = {
     offline: 'byUrgency',
     maxConcurrent: 1,
