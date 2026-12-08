@@ -5,7 +5,7 @@
 |---|---|---|
 | Unitário | regra pura, cada borda | `team/bin/<nome>.test.mjs` |
 | Comando | o executável real, por processo, com GitHub, quadro e claude falsos | `team/bin/<nome>-cli.test.mjs` |
-| Integração | supervisor real e agentes simulados que agem, erram, travam e morrem | `team/bin/native-team.test.mjs` |
+| Integração | supervisor real e agentes simulados que agem, erram, travam e morrem | `team/bin/native-team-*.test.mjs` |
 | Container | usuários, permissões e serviços | `simulate-container` |
 
 ## 2. Cobertura (R13)
