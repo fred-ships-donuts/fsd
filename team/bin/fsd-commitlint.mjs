@@ -7,8 +7,11 @@ import { existsSync, mkdirSync, rmdirSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
-// O commitlint vem das devDependencies do clone principal. Faltando, roda npm ci uma vez (trava em
-// .git/fsd-npm-ci.lock contra dois fsd-pr ao mesmo tempo, com prazo) e confere de novo: sem retentativa.
+/**
+ * Caminho do commitlint, que vem das devDependencies do clone principal. Faltando, roda npm ci uma vez (trava em
+ * .git/fsd-npm-ci.lock contra dois fsd-pr ao mesmo tempo, com prazo) e confere de novo: sem retentativa.
+ * @returns {string} O executável `node_modules/.bin/commitlint` do clone principal; sem ele, sai com erro.
+ */
 export function commitlintBin() {
   const bin = join(L.REPO_DIR, 'node_modules', '.bin', 'commitlint');
   if (existsSync(bin)) {
@@ -65,7 +68,7 @@ export function commitlintBin() {
   } catch {} // solta a trava antes de qualquer saída
   if (r && (r.error || r.status !== 0)) {
     L.die(
-      `npm ci falhou em ${L.REPO_DIR}: ${L.firstLine(r.stderr || r.stdout || String(r.error?.code || r.signal))}`,
+      `npm ci falhou em ${L.REPO_DIR}: ${L.firstLine(r.stderr || r.stdout || String(/** @type {NodeJS.ErrnoException | undefined} */ (r.error)?.code || r.signal))}`,
       3,
     );
   }
@@ -77,6 +80,13 @@ export function commitlintBin() {
   }
   return bin;
 }
+/**
+ * Confere uma mensagem de commit com o commitlint.config.mjs do worktree (ou do clone principal).
+ * @param {string} msg A mensagem inteira (cabeçalho, corpo e rodapé).
+ * @param {{ issue?: number | string, dir?: string }} [opts] `issue`: tarefa cujo (#n) o cabeçalho tem de trazer;
+ *   `dir`: worktree onde o commit vai ser feito.
+ * @returns {{ ok: boolean, problems: string[] }} `ok` quando passa; `problems`: as linhas ✖ do commitlint.
+ */
 export function lintMessage(msg, { issue, dir } = {}) {
   const bin = commitlintBin();
   const cfg = [dir && join(dir, 'commitlint.config.mjs'), join(L.REPO_DIR, 'commitlint.config.mjs')].find(
@@ -96,7 +106,9 @@ export function lintMessage(msg, { issue, dir } = {}) {
     .filter((l) => l.startsWith('✖') && !/found \d+ problems/.test(l));
   const ok = r.status === 0 && !r.error;
   if (!ok && !problems.length) {
-    problems.push(`✖ commitlint: ${L.firstLine(r.stderr || r.stdout || String(r.error?.code || r.signal))}`);
+    problems.push(
+      `✖ commitlint: ${L.firstLine(r.stderr || r.stdout || String(/** @type {NodeJS.ErrnoException | undefined} */ (r.error)?.code || r.signal))}`,
+    );
   }
   return { ok, problems };
 }
