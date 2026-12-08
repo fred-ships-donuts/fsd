@@ -43,5 +43,5 @@ Todo comando que o time usava no tmux funciona no nativo, com o mesmo propósito
 
 1. Cada linha do inventário da SPEC tem teste que prova o destino dela.
 2. `npm test`, `npm run test:coverage`, `npm run check:paths` e o `shellcheck` passam.
-3. O CI falha se a cobertura global (`team/` e `src/` juntos, fora a arte e o layout da UI) cair abaixo de 95% em statements, linhas, branches ou funções, ou se aparecer comentário de ignorar trecho na cobertura ([TEST](TEST.md#2-cobertura-r13)).
-4. Um `grep` por peças do tmux em `team/` só acha o `fsd-qa`, a história e o `deprecated-commands.md`.
+3. Fora do "Pronto quando" (autor, 2026-12-07): a cobertura foi para o backlog (#316, #317, #318).
+4. Nenhum papel navega pelo terminal tecla a tecla, porque isso gasta token: o `fsd-qa key` fica no código, mas desativado. O Bob e o Stuart conferem o assistente por roteiro (#320), e cada um cria o seu a partir da issue (com o PRD e os documentos ligados a ela), sem ver o do outro nem receber instrução de outro agente. O roteiro do Bob é bem mais detalhado e profundo que o do Stuart: cobre todas as possibilidades, sem repetir caso equivalente sem um motivo explícito (" " e "abacate" são casos diferentes; "abacate" e "banana" são o mesmo tipo de entrada, então um basta).
