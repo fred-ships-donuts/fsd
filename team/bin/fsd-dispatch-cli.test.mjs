@@ -259,7 +259,7 @@ test('gather: cards with column, blocked, unsized, PR, head and who already revi
   const s = x.state();
   assert.equal(s.paused, false);
   assert.equal(s.budgetOk, true);
-  assert.equal(s.maxConcurrent, 1);
+  assert.equal(s.maxConcurrent, json(join(TEAM, 'agents.json')).dispatch.maxConcurrent);
   assert.deepEqual(s.messages, []);
   assert.deepEqual(s.deadlocks, []);
 });
