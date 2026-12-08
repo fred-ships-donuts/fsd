@@ -73,6 +73,9 @@ test('wrap-up set: anything else is denied, including git push and chains with a
     'git branch -D x',
     'git remote set-url origin x',
     'fsd-handoffx',
+    'git log --output=/tmp/x',
+    'git -C /w diff --output x',
+    'git show HEAD --output=f',
     '',
   ]) {
     assert.equal(bash(c), false, c);
