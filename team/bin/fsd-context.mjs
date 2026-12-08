@@ -2,6 +2,8 @@
 // com agents.<nome>.context por cima e, por cima de tudo, o agents.local.json desta instalação (mesma ordem, merge profundo). Sem valores padrão: campo faltando é erro de configuração, não um número escondido.
 //   import { context } from './fsd-context.mjs'        context('stuart').restartAbove
 //   node fsd-context.mjs <agente> <campo…>             um valor por linha (para os scripts bash), ex.: bands.normal.urgentAt
+//   urgentAbove(context('stuart'))                     contexto (tokens) a partir do qual o guard está na faixa 🔴 pelo piso de livre;
+//                                                      o supervisor aposenta a conversa ociosa dali para cima (#216). Um número só, aqui.
 import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +40,23 @@ export function context(agent = process.env.FSD_AGENT) {
     throw new Error(`agents.json/agents.local.json → context sem ${missing.join(', ')}`);
   }
   return c;
+}
+
+/**
+ * O teto útil (#193): o menor entre a janela útil e o restartAbove. O guard mede o livre a partir dele.
+ * @param {Record<string, any>} c Context config of the agent.
+ * @returns {number} Tokens.
+ */
+export function usable(c) {
+  return Math.min(c.limit - c.outputReserve, c.restartAbove);
+}
+/**
+ * Faixa urgente pelo piso de livre: livre = usable − atual − marginTokens ≤ urgentFree  ⇔  atual ≥ urgentAbove (#216).
+ * @param {Record<string, any>} c Context config of the agent.
+ * @returns {number} Context tokens from which the conversation is in the urgent band.
+ */
+export function urgentAbove(c) {
+  return usable(c) - c.marginTokens - c.urgentFree;
 }
 
 // ── Acima de restartAbove (#193): só o conjunto de fechamento passa. Uma lista, aqui. ──

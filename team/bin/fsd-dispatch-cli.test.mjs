@@ -22,6 +22,8 @@ import { tmpdir, userInfo } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { REQUIRED_CI } from './fsd-lib.mjs';
+import { urgentAbove } from './fsd-context.mjs';
+import { merge } from './fsd-local.mjs';
 
 const BIN = dirname(fileURLToPath(import.meta.url)),
   TEAM = join(BIN, '..');
@@ -461,6 +463,8 @@ test('gather: without "dispatch" in agents.json the round still runs', () => {
   assert.equal(x.state().offline, 'byUrgency');
 });
 
+// urgentAt (#216) vem do fsd-context.mjs e tem teste próprio; aqui só a forma do resto.
+const noUrgent = ({ urgentAt, ...o }) => o;
 test('gather: sessions on, working and off; context from the hook, else from the transcript; end-of-day marks', () => {
   const x = world({ decide: 'dump' });
   x.put('sessions.json', {
@@ -488,10 +492,10 @@ test('gather: sessions on, working and off; context from the hook, else from the
   x.put('eod.json', { mel: { asks: 1 }, stuart: { gaveUp: true } });
   ok(x.run(['round']));
   const s = x.state().sessions;
-  assert.deepEqual(s.kevin, { state: 'working', id: 'aa1', sessionId: 'sk', ctx: 1234 });
-  assert.deepEqual(s.mel, { state: 'idle', id: 'aa2', sessionId: 'sm', eod: true, ctx: 42 });
-  assert.deepEqual(s.stuart, { state: 'idle', id: 'aa3', sessionId: 'ss', eodHold: true }); // sem transcript
-  assert.deepEqual(s.bob, { state: 'off', sessionId: 'sb' });
+  assert.deepEqual(noUrgent(s.kevin), { state: 'working', id: 'aa1', sessionId: 'sk', ctx: 1234 });
+  assert.deepEqual(noUrgent(s.mel), { state: 'idle', id: 'aa2', sessionId: 'sm', eod: true, ctx: 42 });
+  assert.deepEqual(noUrgent(s.stuart), { state: 'idle', id: 'aa3', sessionId: 'ss', eodHold: true }); // sem transcript
+  assert.deepEqual(noUrgent(s.bob), { state: 'off', sessionId: 'sb' });
   // a pasta dos transcripts também vem do CLAUDE_CONFIG_DIR; sem a pasta, sem contexto e sem erro
   const cc = join(x.w, 'cc');
   mkdirSync(join(cc, 'projects', 'p'), { recursive: true });
@@ -581,7 +585,7 @@ test('gather: a row without pid and status is off, keeps the context the hook sa
     JSON.stringify({ state: 'idle', session_id: 'ss', ctx: 149003 }),
   );
   ok(x.run(['round']));
-  assert.deepEqual(x.state().sessions.stuart, { state: 'off', sessionId: 'ss', ctx: 149003 });
+  assert.deepEqual(noUrgent(x.state().sessions.stuart), { state: 'off', sessionId: 'ss', ctx: 149003 });
   x.put('sessions.json', { stuart: { sessionId: 'outra' } });
   assert.doesNotMatch(ok(x.run(['round'])).stdout, /órfã/);
   assert.equal(x.state().sessions.stuart.ctx, undefined);
@@ -948,8 +952,8 @@ const git = (cwd, ...a) => {
   const r = spawnSync('git', ['-C', cwd, '-c', 'user.name=s', '-c', 'user.email=s@s', ...a], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
 };
-const wt = (x, { dirty, ahead, off }) => {
-  const p = join(x.w, 'roles-mel', 'wt');
+const wt = (x, { dirty, ahead, off, role = 'mel' }) => {
+  const p = join(x.w, `roles-${role}`, 'wt');
   mkdirSync(dirname(p));
   git(x.repo, 'init', '-q', '-b', 'develop');
   git(x.repo, 'commit', '-q', '--allow-empty', '-m', 'a');
@@ -2206,6 +2210,71 @@ test('overflow: the blown conversation is retired without asking anything in it,
   assert.equal(s.copyOf, undefined);
   assert.match(s.prompts[0], /Sessão nova[\s\S]*entrega-codigo · #5/);
 });
+// #216: o papel fecha o dia pelo aviso 🔴 do guard e termina o turno; o supervisor aposenta a conversa pelo mesmo número.
+const urgentWorld = (disk) => {
+  let urgent, above;
+  const x = world({
+    board: { 5: COL.dev },
+    issues: { 5: issue(5) },
+    agents: (c) => {
+      c.dispatch.endOfDayAt = 0; // só a faixa urgente decide aqui
+      urgent = urgentAbove(merge(c.claude_common.context, c.agents.stuart?.context || {}));
+      above = merge(c.claude_common.context, c.agents.stuart?.context || {}).restartAbove;
+    },
+  });
+  x.base.FSD_ROLE_HOME_PREFIX = `${x.w}/roles-`;
+  if (disk) {
+    wt(x, { ...disk, role: 'stuart' });
+  }
+  const ctx = Math.floor((urgent + above) / 2);
+  assert.ok(ctx >= urgent && ctx < above, 'entre a faixa urgente e o restartAbove');
+  working(x, 'stuart', ISO(T0));
+  hookState(x, 'stuart', { state: 'idle', at: ISO(T0), session_id: 'id-stuart', ctx });
+  x.put('tasks.json', { stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 } });
+  return x;
+};
+test('urgent band (#216): nothing on the disk → the conversation is retired and the next task opens a new session', () => {
+  const x = urgentWorld();
+  ok(x.run(['round']));
+  assert.equal(x.stub().sessions[0].alive, false);
+  assert.equal(x.get('sessions.json').stuart.sessionId, undefined);
+  assert.equal(x.get('tasks.json').stuart, undefined);
+  ok(x.run(['round']));
+  const s = x.stub().sessions.at(-1);
+  assert.equal(s.agent, 'stuart');
+  assert.equal(s.copyOf, undefined);
+  assert.match(s.prompts[0], /Sessão nova[\s\S]*entrega-codigo · #5/);
+});
+test('urgent band (#216): a commit only on the disk → not retired, the role is asked to push', () => {
+  const x = urgentWorld({ ahead: 1 });
+  ok(x.run(['round']));
+  assert.ok(x.get('sessions.json').stuart.sessionId, 'a conversa continua (cada turno é uma cópia)');
+  assert.doesNotMatch(x.stub().sessions.at(-1).prompts.join('\n'), /Sessão nova/);
+  assert.ok(x.get('tasks.json').stuart);
+  assert.match(
+    x.stub().sessions.at(-1).prompts.at(-1),
+    /fsd-fim-do-dia[\s\S]*Commit e push[\s\S]*Ainda só no disco: fix\/1-a/,
+  );
+  assert.equal(x.get('eod.json').stuart.asks, 1);
+});
+test('gather (#216): each session carries urgentAt from fsd-context.mjs, agents.local.json included', () => {
+  const x = world({ decide: 'dump' });
+  working(x, 'stuart', ISO(T0));
+  writeFileSync(
+    join(x.st, 'agents.local.json'),
+    JSON.stringify({ agents: { stuart: { context: { urgentFree: 40000 } } } }),
+  );
+  ok(x.run(['round']));
+  const c = merge(
+    merge(
+      json(join(x.w, 'team', 'agents.json')).claude_common.context,
+      json(join(x.w, 'team', 'agents.json')).agents.stuart?.context || {},
+    ),
+    { urgentFree: 40000 },
+  );
+  assert.equal(json(join(x.w, 'state.dump')).sessions.stuart.urgentAt, urgentAbove(c));
+});
+
 test('nudge: an idle role with a task and no delivery gets it again after idleMin, up to maxNudges; a wait, a delivery or a stop hold it', () => {
   const mk = (more = () => {}) => {
     const x = world({ board: { 5: COL.dev }, issues: { 5: issue(5) } });

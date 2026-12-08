@@ -131,3 +131,60 @@ test('guard honors agents.local.json overriding restartAbove', () => {
   assert.equal(guard(1500, 'Read', {}, state).permissionDecision, 'deny');
   assert.equal(guard(900, 'Read', {}, state).permissionDecision, undefined);
 });
+
+// ── #216: perto do limite, a sessão nativa recebe passos que consegue seguir ──
+import { urgentAbove } from './fsd-context.mjs';
+function warn(used, { runner = '', ev = 'PostToolUse', print = false } = {}) {
+  const state = mkdtempSync(join(tmpdir(), 'fsd-g-'));
+  const tr = join(state, 'tr.jsonl');
+  writeFileSync(
+    tr,
+    JSON.stringify({
+      type: 'assistant',
+      message: { model: 'x', usage: { input_tokens: used, output_tokens: 0 }, content: [] },
+    }) + '\n',
+  );
+  const r = spawnSync('node', [GUARD, ...(print ? ['--print'] : [])], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      FSD_AGENT: 'stuart',
+      FSD_STATE: state,
+      FSD_RUNNER: runner,
+      FSD_STOP_CHAIN: '1',
+      TMPDIR: state, // o "uma vez" do guard fica nesta pasta
+    },
+    input: JSON.stringify({ hook_event_name: ev, transcript_path: tr, session_id: `s-${used}-${runner}` }),
+  });
+  if (print) {
+    return r.stdout;
+  }
+  const o = r.stdout ? JSON.parse(r.stdout) : {};
+  return o.reason || o.hookSpecificOutput?.additionalContext || '';
+}
+const URGENT = urgentAbove(context('stuart'));
+const LEVELS = { urgent: URGENT, medium: URGENT - 5000 };
+
+test('guard (#216) native session: the medium and urgent messages end the turn after the handoff and the push, never fsd-restart', () => {
+  for (const [level, used] of Object.entries(LEVELS)) {
+    for (const ev of ['PostToolUse', 'UserPromptSubmit', 'Stop']) {
+      const m = warn(used, { runner: 'session', ev });
+      assert.match(m, level === 'urgent' ? /🔴/ : /🟡/, `${level} ${ev}`);
+      assert.doesNotMatch(m, /fsd-restart/, `${level} ${ev}`);
+      assert.match(m, /memory_handoff_begin[\s\S]*commit e push[\s\S]*termine o turno/, `${level} ${ev}`);
+    }
+  }
+});
+
+test('guard (#216) old runner: the message is the one it always was, with fsd-restart', () => {
+  const OLD =
+    'WIP no GitHub, commit e push, memory_handoff_begin (feito, falta, branch/worktree, próximo passo), fsd-restart (pede a conversa nova) e termine o turno';
+  for (const used of Object.values(LEVELS)) {
+    assert.ok(warn(used).includes(`faça handoff: ${OLD}. Vale no meio da tarefa.`), String(used));
+  }
+});
+
+test('guard (#216): the urgent band by the free floor starts exactly at urgentAbove of fsd-context.mjs', () => {
+  assert.match(warn(URGENT, { print: true }), /→ urgent/);
+  assert.match(warn(URGENT - 1, { print: true }), /→ medium/);
+});

@@ -30,7 +30,8 @@
 //   { type: 'pull', n, column }                      card do Backlog para Ready: size:S → devReady, M e L → archReady (0 token)
 //   { type: 'judge', ref }                           impasse: chama o juiz uma vez por ref
 //   { type: 'endofday', to } · { type: 'retire', to } fim do dia: pede o fechamento; depois, aposenta a conversa (state.endOfDayAt,
-//                                                    sessions[r].ctx e sessions[r].eod)
+//                                                    sessions[r].ctx e sessions[r].eod); ociosa com ctx ≥ sessions[r].urgentAt
+//                                                    (a faixa 🔴 do guard, #216) vai direto ao retire
 //   { type: 'unstick', to, id, why }                 turno travado: para a sessão e devolve a tarefa (vale sob PAUSE)
 // Regras: PAUSE ou orçamento estourado → nenhum turno novo (a caixa de quem trabalha ainda recebe; o merge espera também).
 // maxConcurrent conta quem já trabalha mais os turnos abertos nesta rodada. Prioridade dos turnos: correção primeiro
@@ -75,7 +76,13 @@ export function tasksOf(col, c) {
   }));
 }
 
+/**
+ * Uma rodada do supervisor, pura: do estado (sessões, cards, mensagens) às ações a tomar.
+ * @param {Record<string, any>} state State read in this round.
+ * @returns {Record<string, any>[]} Actions, in order.
+ */
 export function decide(state) {
+  /** @type {Record<string, any>} */
   const s = {
     offline: 'byUrgency',
     maxConcurrent: 1,
@@ -93,8 +100,12 @@ export function decide(state) {
   const out = [];
   const frozen = s.paused || !s.budgetOk;
   const sess = (r) => s.sessions[r] || { state: 'off' };
+  // #216: na faixa urgente do guard (se.urgentAt, de fsd-context.mjs) a conversa já não serve, mesmo abaixo do endOfDayAt.
+  const urgent = (se) => se.urgentAt > 0 && (se.ctx || 0) >= se.urgentAt;
   const fresh = (se) =>
-    se.state === 'off' && (se.restart || (s.endOfDayAt && (se.ctx || 0) >= s.endOfDayAt)) ? { fresh: true } : {};
+    se.state === 'off' && (se.restart || urgent(se) || (s.endOfDayAt && (se.ctx || 0) >= s.endOfDayAt))
+      ? { fresh: true }
+      : {};
   let busy = Object.values(s.sessions).filter((x) => x.state === 'working').length;
   const turned = new Set();
   const pendingFor = (r) => s.messages.filter((m) => m.to === r);
@@ -132,10 +143,12 @@ export function decide(state) {
     if (se.eodHold) {
       continue;
     } // validação R27: o fechamento já foi pedido 3 vezes e o Kevin avisado; o papel segue trabalhando
-    if (!s.endOfDayAt && !se.restart) {
+    if (!s.endOfDayAt && !se.restart && !urgent(se)) {
       continue;
     }
-    if (se.state === 'idle' && (se.eod || se.restart)) {
+    // #216: o papel já fechou o dia pelo aviso do guard (passagem, push, fim do turno); o retire confere o disco e, se algo
+    // ficou só nele, pede o push em vez de aposentar.
+    if (se.state === 'idle' && (se.eod || se.restart || urgent(se))) {
       out.push({ type: 'retire', to: r, ...(se.id ? { id: se.id } : {}) });
       turned.add(r);
       continue;

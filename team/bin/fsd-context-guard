@@ -22,13 +22,16 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { context, wrapUpAllowed, wrapUpReason } from './fsd-context.mjs';
+import { context, usable, urgentAbove, wrapUpAllowed, wrapUpReason } from './fsd-context.mjs';
 import { liveDir } from './fsd-timing.mjs';
 import { usageConfig, teamCache, over } from './fsd-usage.mjs';
 
 // ── Mensagens (editar aqui). {used} {limit} {calls} {cost} {heavy} ──
-const HANDOFF =
-  'WIP no GitHub, commit e push, memory_handoff_begin (feito, falta, branch/worktree, próximo passo), fsd-restart (pede a conversa nova) e termine o turno';
+// Sessão nativa (FSD_RUNNER=session, #216): o fim do dia é do supervisor; o papel não pede conversa nova, termina o turno.
+const NATIVE = process.env.FSD_RUNNER === 'session';
+const HANDOFF = NATIVE
+  ? 'memory_handoff_begin (feito, falta, branch/worktree, próximo passo), um comentário curto no PR ou issue em andamento, commit e push de tudo o que está no disco, e termine o turno (o supervisor fecha esta conversa; a próxima tarefa abre uma nova, que lê a passagem)'
+  : 'WIP no GitHub, commit e push, memory_handoff_begin (feito, falta, branch/worktree, próximo passo), fsd-restart (pede a conversa nova) e termine o turno';
 const MSG = {
   urgent: `**🔴 [prioridade alta] Contexto {used}/{limit}, restam ~{calls} chamadas (~{cost} cada{heavy}). Finalize urgentemente, o quanto antes, o processo vigente e faça handoff: ${HANDOFF}. Vale no meio da tarefa.**`,
   medium: `🟡 [prioridade média] Contexto {used}/{limit}, restam ~{calls} chamadas (~{cost} cada{heavy}). Finalize o processo vigente e faça handoff: ${HANDOFF}. Vale no meio da tarefa.`,
@@ -59,8 +62,8 @@ try {
     }
   }
 }
-// Um teto só (#193): o menor entre a janela útil e o restartAbove. As faixas avisam antes dele.
-const LIMIT = Math.min(C.limit - C.outputReserve, C.restartAbove) + C.outputReserve,
+// Um teto só (#193): o menor entre a janela útil e o restartAbove (usable, em fsd-context.mjs). As faixas avisam antes dele.
+const LIMIT = usable(C) + C.outputReserve,
   RESERVE = C.outputReserve,
   MARGIN = C.marginTokens,
   FACTOR = C.heavyFactor;
@@ -68,7 +71,9 @@ const BANDS = {
   normal: [C.bands.normal.urgentAt, C.bands.normal.mediumAt],
   heavy: [C.bands.heavy.urgentAt, C.bands.heavy.mediumAt],
 };
-const FREE = { urgent: C.urgentFree, medium: C.mediumFree };
+// O piso urgente é o mesmo número que o supervisor usa para aposentar a conversa (urgentAbove, #216).
+const FREE = { urgent: C.urgentFree, medium: C.mediumFree },
+  URGENT_ABOVE = urgentAbove(C);
 // Uso da conta (#193): o cache da statusline deste papel, só janela que ainda vale. Config ou cache ruins nunca derrubam o hook.
 let USAGE = null;
 try {
@@ -113,7 +118,7 @@ const heavy = peak >= FACTOR * cost,
   [urgentAt, mediumAt] = BANDS[heavy ? 'heavy' : 'normal'];
 const level = !used
   ? null
-  : left <= urgentAt || free <= FREE.urgent
+  : left <= urgentAt || used >= URGENT_ABOVE
     ? 'urgent'
     : left < mediumAt || free < FREE.medium
       ? 'medium'
