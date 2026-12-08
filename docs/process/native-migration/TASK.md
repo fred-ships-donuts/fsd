@@ -46,7 +46,7 @@ Uma linha por tarefa; marcada no commit que a entrega. Cada etapa termina com te
 - [x] T6.3 README, CONTRIBUTING e `deprecated-commands.md`
 
 ## Etapa 7. Provar (R13, R14, R15)
-- [ ] T7.1 Cada executável e módulo contado na cobertura, em `team/` e em `src/` (o que nenhum teste carrega conta como 0%)
+- [ ] T7.1 (adiada, issue #316, só quando o autor mandar) Cada executável e módulo contado na cobertura, em `team/` e em `src/` (o que nenhum teste carrega conta como 0%)
 - [x] T7.2 Agentes simulados no supervisor real
-- [ ] T7.3 95% em statements, linhas, branches e funções, medidos no projeto inteiro (`team/` e `src/` juntos, fora a arte e o layout da UI); piso no CI; o CI falha com comentário de ignorar trecho na cobertura
+- [ ] T7.3 (adiada, issue #317, só quando o autor mandar; o piso atual do CI está suspenso) 95% em statements, linhas, branches e funções, medidos no projeto inteiro (`team/` e `src/` juntos, fora a arte e o layout da UI); piso no CI; o CI falha com comentário de ignorar trecho na cobertura
 - [x] T7.4 Simulação em container
