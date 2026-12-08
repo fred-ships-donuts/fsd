@@ -1,7 +1,6 @@
 # Regressão de todo PR para a develop (#151): build, testes, caminhos e shellcheck, cada um como um check próprio.
 # Falha quando: o tsc não compila, os testes do CLI têm erro de tipo (npm run typecheck:tests, tsconfig.test.json), um teste
-# (CLI e team/bin/*.test.mjs) quebra ou a cobertura fica abaixo do piso (npm run test:coverage: linhas 80, branches 70,
-# funções 72), um link ou caminho citado no repositório não
+# (CLI e team/bin/*.test.mjs) quebra (npm run test:coverage mede a cobertura sem piso, suspenso até as issues #316 e #317), um link ou caminho citado no repositório não
 # existe (npm run check:paths), o shellcheck acha aviso nos scripts bash de team/bin e team/setup (escolhidos pelo shebang),
 # um arquivo JS/TS está fora do formato do prettier (npm run format:check; npm run format corrige), ou um trecho que o
 # PR mexeu está sem a documentação de CONTRIBUTING.md (npm run check:docs).
