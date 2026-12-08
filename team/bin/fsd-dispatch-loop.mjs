@@ -51,6 +51,9 @@ export const saveJudging = (v) => write('judging.json', v);
 export const saveJudged = (v) => write('judged.json', v);
 export const loadEod = () => read('eod.json', {});
 export const saveEod = (v) => write('eod.json', v);
+// Sessão ociosa com o handoff já pedido (#334): { <papel>: { at, mark, sessionId } }. Nunca o eod.json: o retire esquece a conversa.
+export const loadIdle = () => read('idleclose.json', {});
+export const saveIdle = (v) => write('idleclose.json', v);
 export const saveTasks = (v) => write('tasks.json', v);
 export const loadStalled = () => read('stalled.json', {});
 export const saveStalled = (v) => write('stalled.json', v);
@@ -201,6 +204,7 @@ export async function round({ gather, exec, now = Date.now(), cfg = {}, notify =
   );
   const judged = [...new Set([...loadJudged(), ...Object.keys(loadJudging())])];
   const actions = decide({
+    now,
     ...g,
     sessions,
     judged,

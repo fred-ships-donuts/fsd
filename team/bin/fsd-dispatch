@@ -610,7 +610,8 @@ async function gather() {
   }
   // Fim do dia: contexto de cada sessão ligada (transcript <sessionId>.jsonl) e a marca de fechamento já pedido (eod.json).
   const E = await import('./fsd-eod.mjs');
-  const eod = D.loadEod();
+  const eod = D.loadEod(),
+    idle = D.loadIdle();
   const projects = join(process.env.CLAUDE_CONFIG_DIR || join(process.env.HOME, '.claude'), 'projects');
   const { readdirSync } = await import('node:fs');
   for (const [r, s] of Object.entries(sessions)) {
@@ -624,6 +625,9 @@ async function gather() {
     }
     if (existsSync(M.restartFile(r))) {
       s.restart = true;
+    }
+    if (idle[r]) {
+      s.idleAsked = true;
     }
     const h0 = M.sessionState(r);
     if (h0 && h0.session_id === s.sessionId && s.state !== 'working') {
@@ -676,6 +680,7 @@ async function gather() {
       const { timing } = await import('./fsd-timing.mjs');
       return { idleMin: Number(timing().turn.idleMin), maxNudges: Number(timing().turn.maxNudges) };
     })(),
+    idleCloseMin: Number((await import('./fsd-timing.mjs')).timing().turn.idleCloseMin),
     readyMin: Number(cfg.readyMin) || 0,
     paused: existsSync(L.pausePath()),
     budgetOk,
@@ -687,6 +692,13 @@ async function gather() {
 const why = (r) =>
   (r.stdout || r.stderr || '').trim().split('\n')[0] ||
   `sem saída (${r.error?.code || r.signal || `exit ${r.status}`})`;
+// O fechamento por ociosidade acabou (fechado, sem resposta ou trocado por um turno de verdade): sai a marca e a do Stop.
+function clearIdle(role) {
+  const i = D.loadIdle();
+  delete i[role];
+  D.saveIdle(i);
+  fsMod.rmSync(Msg.eodFile(role), { force: true });
+}
 async function exec(a, g) {
   if (DRY) {
     console.log(`[dry] ${JSON.stringify(a)}`);
@@ -746,6 +758,10 @@ async function exec(a, g) {
       D.saveEod(e);
       (await import('node:fs')).rmSync(Msg.eodFile(a.to), { force: true });
       fsMod.rmSync(Msg.restartFile(a.to), { force: true });
+    }
+    // Turno de verdade antes da confirmação do fechamento por ociosidade: o pedido vale até aqui, e a marca do Stop sai junto.
+    if (D.loadIdle()[a.to]) {
+      clearIdle(a.to);
     }
     const prompt = T.turnPrompt({ action: a, issue, messages: mine, notes });
     const r = spawnSync(join(BIN, 'fsd-session'), ['turn', a.to, prompt], { encoding: 'utf8', env: process.env });
@@ -811,6 +827,45 @@ async function exec(a, g) {
       );
     }
     return `parado: ${what}`;
+  }
+  if (a.type === 'idleclose') {
+    const I = await import('./fsd-idle.mjs');
+    const S = await import('./fsd-session.mjs');
+    const { timing } = await import('./fsd-timing.mjs');
+    // O pedido e o fechamento saem na saída da rodada (uma vez cada por sessão), além do diário.
+    const said = (t) => (console.log(`fsd-dispatch: ${t}`), t);
+    if (!a.confirm) {
+      // Pede o handoff como o fsd-stop, num turno que não cobra a entrega do card (a mesma marca do Stop do fim do dia).
+      const mark = `fsd-idleclose:${now()}:${a.to}`;
+      const ef = Msg.eodFile(a.to);
+      fsMod.mkdirSync(dirname(ef), { recursive: true });
+      fsMod.writeFileSync(ef, `${new Date(now()).toISOString()}\n`);
+      D.saveIdle({ ...D.loadIdle(), [a.to]: { at: now(), mark, sessionId: S.loadStored()[a.to]?.sessionId || null } });
+      const text = `${I.handoffPrompt(`pelo supervisor: sessão ociosa há ${a.idleMin} min`)}\n(${mark})`;
+      const r = spawnSync(join(BIN, 'fsd-session'), ['turn', a.to, text], { encoding: 'utf8', env: process.env });
+      if (r.status !== 0) {
+        clearIdle(a.to);
+        throw new Error(why(r));
+      }
+      return said(`idleclose: ${a.to} ocioso há ${a.idleMin} min; handoff pedido`);
+    }
+    const m = D.loadIdle()[a.to] || {};
+    const sid = S.loadStored()[a.to]?.sessionId;
+    const id = sid && m.mark ? I.handoffSaid(a.to, sid, m.mark) : null;
+    if (!id) {
+      if (now() - (Number(m.at) || 0) < Number(timing().stop.waitSeconds) * 1000) {
+        return `idleclose: ${a.to} sem HANDOFF-OK ainda; confere na próxima rodada`;
+      }
+      // Uma vez, sem laço: a sessão fica aberta e só volta a ser pedida depois de outro idleCloseMin ocioso.
+      clearIdle(a.to);
+      return said(`idleclose: ${a.to} sem HANDOFF-OK; a sessão fica aberta`);
+    }
+    const r = spawnSync(join(BIN, 'fsd-session'), ['stop', a.to], { encoding: 'utf8', env: process.env });
+    if (r.status !== 0) {
+      throw new Error(why(r));
+    }
+    clearIdle(a.to);
+    return said(`idleclose: ${a.to} fechado (${id}); a próxima tarefa a acorda pela regra do contexto`);
   }
   if (a.type === 'endofday') {
     const E = await import('./fsd-eod.mjs');
