@@ -74,6 +74,12 @@ function ack(cache) {
   return a;
 }
 // O que segura o time: as janelas acima do limite que o autor não liberou (resume --force). Mesmo formato de over().
+/**
+ * Janelas acima do limite que o autor não liberou com `resume --force`.
+ * @param {object|null} cache uso do time (teamCache)
+ * @param {number} stopPct limite em %
+ * @returns {{pct:number,window:string}|null} a pior janela que segura o time, ou null
+ */
 export function blocking(cache, stopPct) {
   const free = ack(cache)?.windows || [];
   const rest = { ...cache };
@@ -83,6 +89,12 @@ export function blocking(cache, stopPct) {
   return over(rest, stopPct);
 }
 // Devolve 'paused' (ligou agora) ou null. Nunca desliga: a retomada é só do autor (resume).
+/**
+ * Liga o PAUSE por uso; nunca o desliga (só o autor, com resume).
+ * @param {object|null} cache uso do time (teamCache)
+ * @param {{stopPct:number}} cfg claude_common.usage
+ * @returns {'paused'|null} 'paused' quando ligou agora
+ */
 export function apply(cache, cfg) {
   const hit = blocking(cache, cfg.stopPct),
     mark = P('PAUSE.usage');
@@ -101,6 +113,13 @@ export function apply(cache, cfg) {
 // O autor retoma o time (fsd-resume). Apaga o PAUSE e o PAUSE.usage, inclusive um PAUSE feito à mão: retomar é a decisão dele.
 // Com o uso ainda acima do limite: recusa sem force; com force, libera aquela janela até ela virar (senão a próxima rodada pausaria de novo).
 // Devolve { ok, why }.
+/**
+ * O autor retoma o time (fsd-resume): apaga o PAUSE e o PAUSE.usage.
+ * @param {object|null} cache uso do time (teamCache)
+ * @param {{stopPct:number}} cfg claude_common.usage
+ * @param {{force?:boolean}} [opts] force retoma com o uso ainda acima do limite
+ * @returns {{ok:boolean,why:string}} resultado e mensagem
+ */
 export function resume(cache, cfg, { force = false } = {}) {
   const hit = blocking(cache, cfg.stopPct);
   if (hit && !force) {
@@ -153,6 +172,11 @@ function pauseFor(info, why) {
   );
 }
 // Freio reativo (hook StopFailure com matcher rate_limit): a conta já bateu no limite. Como toda pausa por uso, só o autor retoma.
+/**
+ * Freio reativo (StopFailure rate_limit): pausa o time na hora.
+ * @param {{stopPct:number}} [cfg] claude_common.usage
+ * @returns {boolean} true quando pausou ou pediu a pausa
+ */
 export function stopFailure(cfg = usageConfig()) {
   // Validação R12: no time nativo a sessão do papel não grava a raiz; pede a pausa na própria pasta e o supervisor a aplica.
   const role = process.env.FSD_AGENT;
