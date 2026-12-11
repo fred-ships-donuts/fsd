@@ -35,7 +35,7 @@
     ],
     "settingSources": "user,local",
     "_settingSources": "user,local pula o .claude/settings.json do projeto: só valem as configurações do fsd (claude-settings.json e o settings.json do agente).",
-    "usage": { "_comment": "Uso da conta do time (#193), lido da statusline das sessões; a partir de stopPct (%) em qualquer janela (5h ou semanal), ou quando a API recusa um turno por limite de uso, o guard manda terminar e parar e o PAUSE do time é criado. Decisão do autor (2026-12-10): a pausa por uso não sai sozinha; só o autor retoma, com fsd-resume.", "stopPct": 90 },
+    "usage": { "_comment": "Uso da conta do time (#193), lido da statusline das sessões; a partir de stopPct (%) em qualquer janela (5h ou semanal), ou quando a API recusa um turno por limite de uso, o guard manda terminar e parar e o PAUSE do time é criado. Decisão do autor (2026-12-10): a pausa por uso não sai sozinha; só o autor retoma, com fsd-resume.", "stopPct": 95 },
     "context": {
       "_comment": "Contexto por sessão: teto em limit (tokens, sem compactação automática; o teto é o limit, com a janela de 1M ligada). O fsd-context-guard julga sozinho: livre = limit − atual − marginTokens (tokens); custo = crescimento médio por chamada (últimas 20); restam = livre ÷ custo. Sessão pesada = alguma das 3 últimas chamadas custou ≥ heavyFactor × a média; aí valem as faixas heavy. Restam ≤ urgentAt → urgente (🔴, em negrito); < mediumAt → médio (🟡); senão nada. Mensagens no topo de bin/fsd-context-guard.",
       "limit": 250000,
