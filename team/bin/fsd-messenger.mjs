@@ -267,11 +267,26 @@ export function stopChain(
 // Pedido de conversa nova (fsd-restart).
 export const restartFile = (agent) => join(roleStateDir(agent), 'session-state', `${agent}.restart`);
 export const eodFile = (agent) => join(roleStateDir(agent), 'session-state', `${agent}.eod`);
+/**
+ * O arquivo foi gravado no instante `at` ou depois? (#347) Compara em milissegundos inteiros: o carimbo de um arquivo (utimes com
+ * segundos fracionários, ou o sistema de arquivos) volta com o mtimeMs 0,001 ms abaixo do valor gravado em metade dos casos no CI
+ * (1797019119300 → 1797019119299.999), e a entrega válida parecia anterior à tarefa.
+ * @param {number} mtimeMs O mtime do arquivo, em ms (fracionário).
+ * @param {number} at O início da tarefa, em ms inteiros.
+ * @returns {boolean} true se o arquivo não é anterior ao início.
+ */
+export const notBefore = (mtimeMs, at) => Math.round(mtimeMs) >= at;
+/**
+ * A tarefa tem entrega válida: um arquivo do card na pasta de entregas do contrato, gravado no início da tarefa ou depois (R44, #347).
+ * @param {{contract:string, n:number, at:number}} task O contrato, o número do card e o início da tarefa (ms).
+ * @param {string} [agent] O papel (pasta dele no time nativo); sem ele, a pasta de estado de quem roda.
+ * @returns {boolean} true com uma entrega válida.
+ */
 export function hasDelivery(task, agent) {
   const d = join(agent ? roleStateDir(agent) : stateDir(), 'entregas', task.contract);
   try {
     return readdirSync(d).some(
-      (f) => f.startsWith(`${task.n}-`) && f.endsWith('.json') && statSync(join(d, f)).mtimeMs >= task.at,
+      (f) => f.startsWith(`${task.n}-`) && f.endsWith('.json') && notBefore(statSync(join(d, f)).mtimeMs, task.at),
     );
   } catch {
     return false;
