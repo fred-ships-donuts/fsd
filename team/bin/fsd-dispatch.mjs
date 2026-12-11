@@ -22,6 +22,7 @@
 //   usage: { five_hour?: { utilization }, seven_day?: { utilization } }    uso da conta agora (teamCache); null = sem leitura
 //   stopPct                                 o limite da pausa por uso (agents.json → claude_common.usage.stopPct)
 //   estimates: { <kind>: pp }               custo previsto de cada tipo de Job em pontos da janela (fsd-consumo estimate); null = sem amostra
+//   restartAbove                            acima disso o guard nega tudo menos o fechamento (agents.json → context.restartAbove)
 //   usagePause                              o PAUSE é por uso (PAUSE.usage): cada conversa aberta recebe um turno de fechamento
 // }
 // Ações (na ordem em que o laço executa):
@@ -165,8 +166,14 @@ export function decide(state) {
       continue;
     }
     if (se.eodHold) {
+      // #340: acima de restartAbove o guard nega tudo menos o fechamento, então o papel não consegue seguir nem fechar: a conversa é
+      // aposentada como a estourada (o worktree fica; o Kevin sabe o que ficou só no disco) e a tarefa volta numa conversa nova.
+      if (se.state === 'idle' && s.restartAbove > 0 && (se.ctx || 0) >= s.restartAbove) {
+        out.push({ type: 'retire', to: r, ...(se.id ? { id: se.id } : {}), held: true });
+        turned.add(r);
+      }
       continue;
-    } // validação R27: o fechamento já foi pedido 3 vezes e o Kevin avisado; o papel segue trabalhando
+    } // validação R27: abaixo de restartAbove, o fechamento já foi pedido 3 vezes e o Kevin avisado; o papel segue trabalhando
     // #359: pausa por uso. Toda conversa aberta e parada recebe um turno de fechamento (fsd-handoff); depois o retire a aposenta.
     // Quem está desligado (sem conversa), parado pelo autor (fsd-stop) ou com o contexto estourado não recebe. Quem está trabalhando
     // recebe o pedido no próprio turno (o fsd-context-guard) e, se pediu conversa nova (fsd-restart), sai direto pelo retire.

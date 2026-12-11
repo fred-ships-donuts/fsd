@@ -1026,6 +1026,29 @@ test('exec retire: work only on the disk → not retired, asked again (up to 3),
   const again = retire({ dirty: 1 }, { more: (x) => x.put('eod.json', { mel: { asks: 3, gaveUp: true } }) });
   assert.deepEqual(again.x.inbox('kevin'), []);
 });
+// #340: preso acima do limite (held), a conversa é aposentada mesmo com algo só no disco; o Kevin sabe o que ficou e a tarefa volta.
+test('exec retire held (#340): retired with work only on the disk; Kevin hears what is left; the task comes back', () => {
+  const { x, end } = act(
+    { ...RET, held: true },
+    {
+      cmds: { 'fsd-session': 'echo feito' },
+      before: (y) => {
+        y.base.FSD_ROLE_HOME_PREFIX = `${y.w}/roles-`;
+        wt(y, { dirty: 1 });
+        y.put('eod.json', { mel: { asks: 3, gaveUp: true } });
+        y.put('tasks.json', { mel: { key: 'k', n: 1, at: T0 } });
+      },
+    },
+  );
+  assert.equal(end.result, 'aposentado');
+  assert.deepEqual(x.calls(), ['fsd-session||retire mel']);
+  assert.match(
+    x.inbox('kevin')[0],
+    /mel passou do limite de contexto .* Ainda só no disco: fix\/1-a \(1 mudança\(s\) sem commit\)/,
+  );
+  assert.deepEqual(x.get('tasks.json'), {});
+  assert.deepEqual(x.get('eod.json'), {});
+});
 const sudo = (x, body) => {
   exe(join(x.w, 'sudo'), `printf 'sudo|%s|%s\\n' "$FSD_AGENT" "$*" >> ${join(x.w, 'calls')}\n${body}`);
 };

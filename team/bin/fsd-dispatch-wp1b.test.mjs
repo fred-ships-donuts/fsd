@@ -65,6 +65,28 @@ test('R27: an end of day given up (eodHold) neither asks again nor retires, and 
   );
 });
 
+// #340: acima de restartAbove o guard nega tudo menos o fechamento; preso no eodHold, o papel não segue nem fecha. A conversa é
+// aposentada (held) e a tarefa espera a próxima rodada, numa conversa nova.
+test('#340: an end of day given up above restartAbove is retired, and the task waits for the new conversation', () => {
+  const s = {
+    endOfDayAt: 100,
+    restartAbove: 400,
+    sessions: team({ mel: { state: 'idle', id: 'a1', ctx: 500, eodHold: true } }),
+    cards: [{ n: 3, column: 'archReady' }],
+  };
+  assert.deepEqual(decide(s), [{ type: 'retire', to: 'mel', id: 'a1', held: true }]);
+  // abaixo do limite vale o R27: o papel segue com a tarefa
+  assert.deepEqual(
+    decide({ ...s, restartAbove: 600 }).map((a) => a.type),
+    ['turn'],
+  );
+  // trabalhando: espera o turno acabar
+  assert.deepEqual(
+    decide({ ...s, sessions: team({ mel: { state: 'working', id: 'a1', ctx: 500, eodHold: true } }) }),
+    [],
+  );
+});
+
 test('R45: the review and QA tasks carry the head of the PR', () => {
   const acts = decide({
     sessions: team(),
