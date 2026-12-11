@@ -589,22 +589,22 @@ async function gather() {
   // Configuração do freio ilegível: a rodada falha (e diz), em vez de seguir sem freio.
   const usageCfg = U.usageConfig(),
     usage = U.teamCache(undefined, now());
-  const budgetOk = !U.over(usage, usageCfg.stopPct);
-  // O PAUSE por uso liga e desliga aqui (SPEC 1.5): no nativo ninguém mais chama o fsd-usage.
+  const budgetOk = !U.blocking(usage, usageCfg.stopPct);
+  // O PAUSE por uso liga aqui (SPEC 1.5); só o autor o desliga (fsd-resume).
   if (!DRY) {
     const ch = U.apply(usage, usageCfg);
     if (ch) {
       console.log(`fsd-dispatch: uso da conta: ${ch === 'paused' ? 'PAUSE ligado' : 'PAUSE desligado'}`);
     }
     if (ch === 'paused') {
-      const o = U.over(usage, usageCfg.stopPct);
+      const o = U.blocking(usage, usageCfg.stopPct);
       alertAuthor(
         'usage',
         'supervisor',
         'limite de uso',
-        `${Math.round(o.pct)}% da janela ${o.window === 'five_hour' ? 'de 5h' : 'semanal'}: time em PAUSE`,
+        `${Math.round(o.pct)}% da janela ${o.window === 'five_hour' ? 'de 5h' : 'semanal'}: time em PAUSE até o autor rodar fsd-resume`,
       );
-    } else if (ch === 'resumed') {
+    } else if (!existsSync(L.pausePath('PAUSE.usage'))) {
       clearAlert('usage');
     }
   }

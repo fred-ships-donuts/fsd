@@ -31,7 +31,7 @@ test('S9: a board that answers garbage does nothing; the next good one goes on',
   writeFileSync(join(x.st, 'board.json'), b);
   x.until(done(x, 5));
 });
-test('S14: the account hits the limit in the middle: PAUSE, then back to work; a manual PAUSE is never taken away', () => {
+test('S14: the account hits the limit in the middle: PAUSE until the author resumes, then back to work; a manual PAUSE is never taken away', () => {
   const x = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady }, plan: { stuart: ['limit'] } });
   x.round();
   x.round();
@@ -39,7 +39,13 @@ test('S14: the account hits the limit in the middle: PAUSE, then back to work; a
   const n = x.turns('stuart');
   x.round(10 * MIN);
   assert.equal(x.turns('stuart'), n);
-  x.round(60 * MIN);
+  for (let i = 0; i < 3; i++) {
+    x.round(90 * MIN);
+  }
+  assert.ok(existsSync(join(x.st, 'PAUSE')), 'a pausa por uso não sai sozinha');
+  assert.equal(x.turns('stuart'), n);
+  const r = x.cmd('fsd-resume', []);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.equal(existsSync(join(x.st, 'PAUSE')), false);
   x.until(done(x, 5));
   const m = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady } });

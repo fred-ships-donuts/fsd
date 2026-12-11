@@ -38,8 +38,8 @@ Pura. Entra: sessões, estado do hook, ferramentas em andamento, relógio e `tim
 
 ### 1.5 Uso da conta — R3
 - A cada rodada o supervisor aplica `fsd-usage` com o cache do time. `resets_at` aceita segundos (statusline), milissegundos e ISO.
-- Sai quando a hora de volta passou, ou quando há leitura nova da janela abaixo do limite. O `own` continua protegendo o PAUSE à mão.
-- Ligar, desligar e chegar a `stopPct` alertam o autor uma vez por janela.
+- **Não sai sozinha** (decisão do autor, 2026-12-10): nem a hora de volta, nem uma leitura nova abaixo do limite, nem o tempo retomam o time. Só o autor retoma, com `fsd-resume`; com o uso ainda acima do limite, ele recusa sem `--force`, e com `--force` libera aquela janela até ela virar. A pausa reativa (`StopFailure` `rate_limit`) segue a mesma regra.
+- Ligar a pausa alerta o autor uma vez por janela; a retomada pelo autor limpa o alerta.
 
 ### 1.6 Gatilhos do supervisor — R6
 | Gatilho | O que acontece |
@@ -96,7 +96,8 @@ Estados: **F** funciona como era · **M** mudou de forma, mesmo propósito · **
 | `fsd-qa` e subcomandos | M | `fsd-qa wait` para comando demorado (#310) |
 | `fsd-merge <n>`, `--ready` | M | supervisor e autor; para papel segue negado (D2), ver `deprecated-commands.md` |
 | `fsd-judge` | F | |
-| `fsd-usage refresh, status, statusline, stop-failure` | M | `refresh` aplica o cache do time |
+| `fsd-usage refresh, status, resume, statusline, stop-failure` | M | `refresh` aplica o cache do time; `resume` é o `fsd-resume` |
+| `fsd-resume [--force]` | M | só o autor: apaga o PAUSE (por uso ou à mão); com o uso ainda acima do limite, recusa sem `--force`. A pausa por uso não sai sozinha (decisão do autor, 2026-12-10) |
 | `fsd-context-guard`, `fsd-stop-guard`, `fsd-redirect-hook`, `fsd-redirects` | M | textos e avisos do nativo |
 | `fsd-flow` | M | diagrama do nativo |
 | `fsd-token`, `fsd-token-file`, `gh`, `git-credential-fsd`, `fsd-denied-hook`, `fsd-map`, `fsd-mcp-filter`, `fsd-trash`, `fsd-verify-hook` | F | |

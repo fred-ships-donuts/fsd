@@ -1,0 +1,15 @@
+#!/usr/bin/env node
+// fsd-resume [--force] — o autor retoma o time depois de um PAUSE (por uso ou à mão). Só o autor: a pausa por uso não sai sozinha.
+// Com o uso da conta ainda acima de usage.stopPct, recusa (exit 1); --force retoma assim mesmo e libera a janela até ela virar.
+// No host, roda dentro do container (fsd-host). É o fsd-usage.mjs resume.
+import { spawnSync } from 'node:child_process';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const r = spawnSync(
+  process.execPath,
+  [join(dirname(fileURLToPath(import.meta.url)), 'fsd-usage.mjs'), 'resume', ...process.argv.slice(2)],
+  {
+    stdio: 'inherit',
+  },
+);
+process.exit(r.status ?? 2);
