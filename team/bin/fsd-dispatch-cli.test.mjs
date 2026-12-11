@@ -1695,7 +1695,7 @@ test('ten rounds that fail in a row alert the author once; a good one clears it 
   loop(10);
   assert.equal(alerts(x).length, 2);
 });
-test('usage: over the limit turns the PAUSE on and alerts once; the time of the window turns it off; a manual PAUSE stays', () => {
+test('usage: over the limit turns the PAUSE on and alerts once; only the author turns it off (fsd-resume); a manual PAUSE stays', () => {
   const at = (x, t) => ok(x.run(['round'], { FSD_NOW: String(t) }));
   const P = (x) => existsSync(join(x.st, 'PAUSE')),
     M = (x) => existsSync(join(x.st, 'PAUSE.usage'));
@@ -1704,6 +1704,11 @@ test('usage: over the limit turns the PAUSE on and alerts once; the time of the 
       join(x.st, 'usage.json'),
       JSON.stringify({ fetchedAt: t, five_hour: { utilization: pct, resets_at: resets } }),
     );
+  const resume = (x, t, ...a) =>
+    spawnSync(process.execPath, [join(BIN, 'fsd-usage.mjs'), 'resume', ...a], {
+      env: { ...x.base, FSD_USAGE_NOW: String(t), FSD_DRY: '1' },
+      encoding: 'utf8',
+    });
   for (const resets of [(T0 + 60 * MIN) / 1000, T0 + 60 * MIN, ISO(T0 + 60 * MIN)]) {
     const x = world({ decide: 'dump' });
     use(x, 95, resets);
@@ -1714,14 +1719,17 @@ test('usage: over the limit turns the PAUSE on and alerts once; the time of the 
     assert.equal(x.state().paused, true);
     at(x, T0 + MIN);
     assert.equal(alerts(x).length, 1);
-    assert.match(alerts(x)[0], /limite de uso 95% da janela de 5h/);
-    at(x, T0 + 59 * MIN);
-    assert.equal(P(x), true);
+    assert.match(alerts(x)[0], /limite de uso 95% da janela de 5h.*fsd-resume/);
     at(x, T0 + 60 * MIN);
+    at(x, T0 + 300 * MIN);
+    assert.equal(P(x) && M(x), true, 'a janela virar não retoma o time');
+    assert.equal(x.state().paused, true);
+    assert.equal(resume(x, T0 + 301 * MIN).status, 0);
+    at(x, T0 + 302 * MIN);
     assert.equal(P(x) || M(x), false);
     assert.equal(x.state().paused, false);
-    use(x, 96, ISO(T0 + 400 * MIN), T0 + 70 * MIN);
-    at(x, T0 + 70 * MIN);
+    use(x, 96, ISO(T0 + 400 * MIN), T0 + 310 * MIN);
+    at(x, T0 + 310 * MIN);
     assert.equal(alerts(x).length, 2); // janela nova, alerta novo
   }
   const m = world({ decide: 'dump' });
@@ -1730,19 +1738,13 @@ test('usage: over the limit turns the PAUSE on and alerts once; the time of the 
   at(m, T0);
   at(m, T0 + 61 * MIN);
   assert.equal(P(m), true);
-  assert.equal(M(m), false);
+  assert.equal(readFileSync(join(m.st, 'PAUSE'), 'utf8'), 'autor');
   const n = world({ decide: 'dump' });
   use(n, 95, null);
   at(n, T0);
   assert.equal(P(n), true);
   at(n, T0 + 301 * MIN);
-  assert.equal(P(n), false); // sem hora de volta: o tamanho da janela
-  const c = world({ decide: 'dump' });
-  writeFileSync(join(c.st, 'PAUSE'), '');
-  writeFileSync(join(c.st, 'PAUSE.usage'), '{meio');
-  at(c, T0);
-  assert.equal(P(c), true);
-  assert.equal(M(c), false); // marca ilegível: o PAUSE fica
+  assert.equal(P(n), true); // sem hora de volta: continua até o autor
 });
 test('team stalled: told once after stallMin, not again for the same board, again when the board changes; never under PAUSE', () => {
   const x = world({ decide: 'dump', board: { 5: COL.dev }, issues: { 5: issue(5) } });

@@ -76,43 +76,64 @@ test('a window that is over, or a cache of another time, does not order anybody 
     assert.equal(on(b), false, bad);
   }
 });
-test('the PAUSE it created leaves at the time of the window, or with a later window under the limit; the manual one stays', () => {
+test('the usage PAUSE never leaves by itself: not when the window resets, not with a later window under the limit; a manual one stays', () => {
   const back = '2001-09-09T02:00:00Z',
     at = Date.parse(back);
   const t = mk();
   cache(t, 91, back);
   refresh(t, 1e12);
   cache(t, 10, back);
-  refresh(t, 1e12 + 1000);
-  assert.ok(on(t));
-  refresh(t, at - 1);
-  assert.ok(on(t));
-  refresh(t, at);
-  assert.ok(!on(t) && !marked(t));
-  const l = mk();
-  cache(l, 91, back);
-  refresh(l, 1e12);
-  cache(l, 10, '2001-09-09T07:00:00Z', 1e12 + 5);
-  refresh(l, 1e12 + 10);
-  assert.ok(!on(l));
-  const o = mk();
-  cache(o, 91, back);
-  refresh(o, 1e12);
-  cache(o, 95, '2001-09-09T07:00:00Z', 1e12 + 5);
-  refresh(o, 1e12 + 10);
-  assert.ok(on(o));
+  refresh(t, at + 1);
+  assert.ok(on(t) && marked(t));
+  cache(t, 10, '2001-09-09T07:00:00Z', 1e12 + 5);
+  refresh(t, at + 10 * 3600000);
+  assert.ok(on(t) && marked(t));
   const h = mk();
   writeFileSync(join(h.d, 'PAUSE'), 'by hand');
-  cache(h, 10);
-  refresh(h, 1e12);
-  assert.ok(on(h));
   cache(h, 91, back);
   const r = refresh(h, 1e12);
   assert.equal(JSON.parse(readFileSync(join(h.d, 'PAUSE.usage'), 'utf8')).own, false);
   assert.match(r.stdout, /already on/);
-  refresh(h, at);
-  assert.ok(!marked(h));
+  assert.match(r.stdout, /until the author resumes it/);
+  refresh(h, at + 1);
+  assert.ok(marked(h));
   assert.equal(readFileSync(join(h.d, 'PAUSE'), 'utf8'), 'by hand');
+});
+const resume = (t, now, ...a) =>
+  spawnSync(process.execPath, [join(BIN, 'fsd-usage.mjs'), 'resume', ...a], {
+    env: { ...t.env, FSD_USAGE_NOW: String(now) },
+    encoding: 'utf8',
+  });
+test('fsd-resume: the author resumes; with usage still over the limit it refuses without --force', () => {
+  const t = mk();
+  cache(t, 91, 2e9);
+  refresh(t, 1e12);
+  const no = resume(t, 1e12 + 1);
+  assert.equal(no.status, 1);
+  assert.match(no.stderr, /91%.*--force/);
+  assert.ok(on(t) && marked(t));
+  const yes = resume(t, 1e12 + 2, '--force');
+  assert.equal(yes.status, 0);
+  assert.ok(!on(t) && !marked(t));
+  assert.match(yes.stdout, /resumed by the author/);
+  // a janela liberada não pausa de novo nem nega trabalho até virar
+  refresh(t, 1e12 + 3);
+  assert.ok(!on(t));
+  assert.deepEqual(guard(t, 'PostToolUse', 'Read'), {});
+  // depois que a janela liberada vira, uma janela nova acima do limite pausa de novo
+  cache(t, 95, 3e9, 2e12 + 5);
+  refresh(t, 2e12 + 10);
+  assert.ok(on(t) && marked(t));
+  const u = mk();
+  cache(u, 91, 2e9);
+  refresh(u, 1e12);
+  cache(u, 40, 2e9, 1e12 + 5);
+  assert.equal(resume(u, 1e12 + 10).status, 0);
+  assert.ok(!on(u) && !marked(u));
+  const h = mk();
+  writeFileSync(join(h.d, 'PAUSE'), 'by hand');
+  assert.equal(resume(h, 1e12).status, 0);
+  assert.ok(!on(h));
 });
 test('resetMs: seconds, milliseconds and ISO; nothing readable is null', async () => {
   const { resetMs } = await import('./fsd-usage.mjs');
@@ -144,7 +165,7 @@ const stopFailure = (t, now) =>
     encoding: 'utf8',
   });
 
-test('StopFailure rate_limit: PAUSE + PAUSE.usage (reactive), one comment; lifts after reactiveHoldMin', () => {
+test('StopFailure rate_limit: PAUSE + PAUSE.usage (reactive), one comment; it stays until the author resumes', () => {
   const t = mk();
   const r = stopFailure(t, 1e12);
   assert.equal(r.status, 0);
@@ -154,19 +175,10 @@ test('StopFailure rate_limit: PAUSE + PAUSE.usage (reactive), one comment; lifts
   assert.equal(m.own, true);
   assert.equal((r.stdout.match(/issue comment 147/g) || []).length, 1);
   assert.equal((stopFailure(t, 1e12 + 1).stdout.match(/comment/g) || []).length, 0); // already paused
-  refresh(t, 1e12 + 30 * 60000);
-  assert.ok(existsSync(join(t.d, 'PAUSE'))); // inside the hold
-  refresh(t, 1e12 + 61 * 60000);
+  refresh(t, 1e12 + 24 * 3600000);
+  assert.ok(existsSync(join(t.d, 'PAUSE')) && existsSync(join(t.d, 'PAUSE.usage')));
+  assert.equal(resume(t, 1e12 + 24 * 3600000 + 1).status, 0);
   assert.ok(!existsSync(join(t.d, 'PAUSE')) && !existsSync(join(t.d, 'PAUSE.usage')));
-});
-
-test('StopFailure rate_limit over a manual PAUSE keeps it after the hold', () => {
-  const t = mk();
-  writeFileSync(join(t.d, 'PAUSE'), 'by hand');
-  stopFailure(t, 1e12);
-  refresh(t, 1e12 + 61 * 60000);
-  assert.ok(!existsSync(join(t.d, 'PAUSE.usage')));
-  assert.equal(readFileSync(join(t.d, 'PAUSE'), 'utf8'), 'by hand');
 });
 
 test('claude-settings.json wires StopFailure rate_limit to fsd-usage stop-failure', () => {

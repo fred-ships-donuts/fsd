@@ -24,7 +24,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { context, wrapUpAllowed, wrapUpReason } from './fsd-context.mjs';
 import { liveDir } from './fsd-timing.mjs';
-import { usageConfig, teamCache, over } from './fsd-usage.mjs';
+import { usageConfig, teamCache, blocking } from './fsd-usage.mjs';
 
 // ── Mensagens (editar aqui). {used} {limit} {calls} {cost} {heavy} ──
 const HANDOFF =
@@ -72,7 +72,7 @@ const FREE = { urgent: C.urgentFree, medium: C.mediumFree };
 // Uso da conta (#193): o cache da statusline deste papel, só janela que ainda vale. Config ou cache ruins nunca derrubam o hook.
 let USAGE = null;
 try {
-  USAGE = over(teamCache([process.env.FSD_AGENT].filter(Boolean)), usageConfig().stopPct);
+  USAGE = blocking(teamCache([process.env.FSD_AGENT].filter(Boolean)), usageConfig().stopPct);
 } catch {}
 const USAGE_MSG = () =>
   `**🚨🚨 USO DA CONTA DO TIME EM ${Math.round(USAGE.pct)}% (janela ${USAGE.window === 'five_hour' ? '5h' : 'semanal'}). PARE DE ENROLAR. Termine AGORA o que está em mãos até o fim: commit, push, PR sem conflito, revisão publicada. NÃO comece trabalho novo (nada de fsd-dev start, fsd-review start, fsd-qa prep). Depois: memory_handoff_begin e termine o turno. Sem desculpa, sem pergunta, SEM DEMORA.**`;
