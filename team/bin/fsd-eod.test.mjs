@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decide } from './fsd-dispatch.mjs';
-import { unsaved, ctxOf, EOD_PROMPT, NEW_DAY_NOTE } from './fsd-eod.mjs';
+import { unsaved, unpushed, ctxOf, EOD_PROMPT, NEW_DAY_NOTE } from './fsd-eod.mjs';
 
 const BIN = dirname(fileURLToPath(import.meta.url));
 const STUB = join(BIN, '..', 'setup', 'stub-claude');
@@ -164,4 +164,42 @@ test('retire (stub-claude): stops and forgets the conversation; the next task op
   assert.equal(st[0].alive, false);
   assert.ok(st[1].prompts[0].startsWith(NEW_DAY_NOTE));
   assert.match(st[1].prompts[0], /tarefa #12/);
+});
+// #348: um worktree criado de origin/develop rastreia a develop; o que conta é origin/<branch>, nunca o @{u}.
+test('unpushed: a branch that tracks origin/develop and is already pushed has 0; one more local commit gives 1', () => {
+  const base = mkdtempSync(join(tmpdir(), 'eod-')),
+    bare = join(base, 'r.git'),
+    repo = join(base, 'repo');
+  sh(base, 'init', '-q', '--bare', bare);
+  sh(base, 'clone', '-q', bare, repo);
+  writeFileSync(join(repo, 'a'), '1');
+  sh(repo, 'add', 'a');
+  sh(repo, 'commit', '-qm', 'init');
+  sh(repo, 'push', '-q', 'origin', 'HEAD:develop');
+  sh(repo, 'fetch', '-q', 'origin');
+  const w = join(base, 'wt');
+  sh(repo, 'worktree', 'add', '-q', '--track', '-b', 'fix/9-x', w, 'origin/develop');
+  sh(repo, 'config', 'branch.fix/9-x.fsd-agent', 'stuart');
+  for (const f of ['b', 'c']) {
+    writeFileSync(join(w, f), f);
+    sh(w, 'add', f);
+    sh(w, 'commit', '-qm', f);
+  }
+  assert.equal(unpushed(w, 'fix/9-x'), 2); // sem origin/fix/9-x: nenhum remoto tem os dois
+  sh(w, 'push', '-q', 'origin', 'fix/9-x'); // push sem -u: o upstream continua origin/develop
+  assert.equal(unpushed(w, 'fix/9-x'), 0);
+  assert.deepEqual(unsaved('stuart', { repo }), []);
+  writeFileSync(join(w, 'd'), 'd');
+  sh(w, 'add', 'd');
+  sh(w, 'commit', '-qm', 'd');
+  assert.equal(unpushed(w, 'fix/9-x'), 1);
+  assert.deepEqual(
+    unsaved('stuart', { repo }).map((x) => [x.branch, x.ahead]),
+    [['fix/9-x', 1]],
+  );
+  const h = spawnSync(join(BIN, 'fsd-handoff'), ['--state', '-C', w], {
+    encoding: 'utf8',
+    env: { ...process.env, FSD_AGENT: 'stuart', FSD_DRY: '1' },
+  });
+  assert.match(h.stdout, /fix\/9-x \S+ dirty=0 unpushed=1 /); // o fsd-handoff --state conta igual ao fim do dia
 });
