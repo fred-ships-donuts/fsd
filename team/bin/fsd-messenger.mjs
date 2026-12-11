@@ -276,6 +276,12 @@ export const eodFile = (agent) => join(roleStateDir(agent), 'session-state', `${
  * @returns {boolean} true se o arquivo não é anterior ao início.
  */
 export const notBefore = (mtimeMs, at) => Math.round(mtimeMs) >= at;
+/**
+ * A tarefa tem entrega válida: um arquivo do card na pasta de entregas do contrato, gravado no início da tarefa ou depois (R44, #347).
+ * @param {{contract:string, n:number, at:number}} task O contrato, o número do card e o início da tarefa (ms).
+ * @param {string} [agent] O papel (pasta dele no time nativo); sem ele, a pasta de estado de quem roda.
+ * @returns {boolean} true com uma entrega válida.
+ */
 export function hasDelivery(task, agent) {
   const d = join(agent ? roleStateDir(agent) : stateDir(), 'entregas', task.contract);
   try {
