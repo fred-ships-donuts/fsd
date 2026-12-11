@@ -6,8 +6,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { COL, L, MIN, PR, done, issue, json, pr, team } from './native-team-world.mjs';
 
-// Desativado temporariamente pelo autor (2026-12-10): falha no CI com o Kevin em 2 turnos (#347). Volta quando a #347 fechar.
-test.skip('S1: a small card goes from the Backlog to Done with nobody touching it', () => {
+test('S1: a small card goes from the Backlog to Done with nobody touching it', () => {
   const x = team({ issues: { 5: issue(5) }, board: { 5: COL.backlog } });
   x.until(done(x, 5));
   const p = pr(x, 5);
@@ -18,11 +17,18 @@ test.skip('S1: a small card goes from the Backlog to Done with nobody touching i
     ['fsd-mel', 'APPROVED'],
   ]);
   assert.equal(Object.keys(x.gh().prs).length, 1);
+  // #347: na falha, o que acordou cada papel (os atos do mundo, o que o Kevin recebeu e o fim da saída das rodadas).
+  const why = () =>
+    `\n${x.acts().join('\n')}\n--- kevin:\n${x
+      .prompts('kevin')
+      .map((p) => String(p).slice(0, 600))
+      .join('\n---\n')}\n--- out:\n${x.out.slice(-3000)}`;
   assert.deepEqual(
     ['stuart', 'mel', 'bob', 'kevin'].map((r) => x.turns(r)),
     [1, 1, 1, 0],
+    why(),
   );
-  assert.doesNotMatch(x.out, /falhou|falharam/);
+  assert.doesNotMatch(x.out, /falhou|falharam/, why());
   assert.deepEqual(x.alerts(), []);
 });
 test('S2: a large card without size is triaged, gets the plan of Mel and reaches Done', () => {
