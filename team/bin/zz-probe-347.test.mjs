@@ -16,7 +16,9 @@ test('probe #347: utimes rounding', () => {
     const m = statSync(f).mtimeMs;
     if (m < ms) {
       bad++;
-      if (ex.length < 3) ex.push([ms, m]);
+      if (ex.length < 3) {
+        ex.push([ms, m]);
+      }
     }
   }
   console.log(`PROBE347 tmpdir=${tmpdir()} bad=${bad}/5000 ex=${JSON.stringify(ex)}`);

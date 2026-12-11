@@ -162,3 +162,12 @@ test('StopFailure: the error and a blown conversation stay in the state of the r
   assert.equal(M.sessionState('mel').blown, undefined);
   process.env.FSD_STATE = was;
 });
+// #347: no CI o mtimeMs volta 0,001 ms abaixo do carimbo em metade dos casos; a entrega gravada no início da tarefa é válida.
+test('notBefore: a delivery stamped at the start of the task counts, even when the mtime comes back 0.001 ms lower', async () => {
+  const { notBefore } = await import('./fsd-messenger.mjs');
+  assert.equal(notBefore(1797019119299.999, 1797019119300), true);
+  assert.equal(notBefore(1797019119300, 1797019119300), true);
+  assert.equal(notBefore(1797019119301.2, 1797019119300), true);
+  assert.equal(notBefore(1797019119299, 1797019119300), false);
+  assert.equal(notBefore(1797019119298.6, 1797019119300), false);
+});
