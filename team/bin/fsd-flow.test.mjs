@@ -37,11 +37,12 @@ test('transitions only use column keys', () => {
 
 // Comandos que escrevem uma coluna: team/bin/<by> tem STAGE.<to> em board(...), ou chega por afterReview (fsd-lib.mjs).
 const src = (f) => readFileSync(join(BIN, f), 'utf8');
-// Quem chama boardPr/afterReview usa cardColumn (#187): escreve todas as colunas que ele devolve.
+// Quem chama boardPr/afterReview usa cardColumn (#187): escreve todas as colunas que ele devolve. O mesmo vale para quem escreve
+// board(STAGE[x]) com a coluna que cardColumn calcula (o supervisor, #188).
 const COLUMN_FN = ['review', 'changes', 'dev', 'mergeReady', 'done'];
 const writes = (text) => [
   ...[...text.matchAll(/board\([^\n]*?STAGE\.(\w+)/g)].map((m) => m[1]),
-  ...(/boardPr\(/.test(text) ? COLUMN_FN : []),
+  ...(/boardPr\(/.test(text) || (/board\(STAGE\[/.test(text) && /cardColumn\(/.test(text)) ? COLUMN_FN : []),
 ];
 
 test('each command edge writes its target', () => {
