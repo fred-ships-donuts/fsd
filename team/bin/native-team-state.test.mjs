@@ -201,3 +201,27 @@ test('nothing runs during a PAUSE', () => {
   assert.ok(x.d('tasks.json').stuart.at >= task.at + 2 * 60 * MIN);
   x.until(() => x.turns('stuart') === 2, 10);
 });
+
+// #340: a conversa passa de restartAbove com algo só no disco e não consegue fechar. Depois dos pedidos de fechamento, o supervisor a
+// aposenta (o worktree fica), o Kevin sabe, e a tarefa continua numa conversa nova.
+test('a conversation over restartAbove that cannot close is retired and the work goes on in a new one', () => {
+  const x = team({
+    issues: { 5: issue(5) },
+    board: { 5: COL.devReady },
+    plan: { stuart: ['dirty', 'dirty', 'dirty', 'dirty', 'dirty'] },
+    ctx: { stuart: 160000 },
+  });
+  x.round();
+  const first = x.alive().includes('stuart');
+  assert.ok(first);
+  x.until(() => /stuart passou do limite de contexto/.test(x.prompts('kevin').join('\n') + x.out), 15);
+  assert.ok(
+    x
+      .journal()
+      .some((e) => e.phase === 'done' && e.action.type === 'retire' && e.action.held && e.result === 'aposentado'),
+  );
+  assert.ok(!x.alive().includes('stuart'));
+  writeFileSync(join(x.ag, 'ctx.json'), JSON.stringify({ stuart: 1000 }));
+  x.plan({});
+  x.until(done(x, 5), 30);
+});

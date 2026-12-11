@@ -700,6 +700,7 @@ async function gather() {
       return Object.fromEntries([...kinds.map((k) => [k, C.estimate(lines, k)]), ['*', C.estimate(lines, '*')]]);
     })(),
     endOfDayAt: Number(cfg.endOfDayAt) || Number(L.CFG.claude_common?.context?.restartAbove) || 0,
+    restartAbove: Number(L.CFG.claude_common?.context?.restartAbove) || 0,
   };
 }
 
@@ -873,15 +874,22 @@ async function exec(a, g) {
     } else {
       left = E.unsaved(a.to, { repo: process.env.FSD_REPO || join(TEAM, '..') });
     }
-    if (left.length && !a.blown) {
+    const list = left
+      .map(
+        (x) =>
+          `${x.branch} (${x.unreadable ? 'sem acesso para conferir' : `${x.dirty ? `${x.dirty} mudança(s) sem commit` : ''}${x.dirty && x.ahead ? ', ' : ''}${x.ahead ? `${x.ahead} commit(s) sem push` : ''}`})`,
+      )
+      .join('; ');
+    // #340: preso acima do limite (held), aposenta mesmo com algo só no disco: o worktree fica, a conversa nova começa por ele e o Kevin sabe.
+    if (left.length && a.held) {
+      tellKevin(
+        `${a.to} passou do limite de contexto e não conseguiu fechar: a conversa foi aposentada e a tarefa volta numa nova, que começa pelo worktree. Ainda só no disco: ${list}`,
+        `held:${a.to}`,
+      );
+    }
+    if (left.length && !a.blown && !a.held) {
       // algo só no disco: não aposenta; pede de novo (até 3 vezes) e avisa o Kevin
       const e = D.loadEod()[a.to] || {};
-      const list = left
-        .map(
-          (x) =>
-            `${x.branch} (${x.unreadable ? 'sem acesso para conferir' : `${x.dirty ? `${x.dirty} mudança(s) sem commit` : ''}${x.dirty && x.ahead ? ', ' : ''}${x.ahead ? `${x.ahead} commit(s) sem push` : ''}`})`,
-        )
-        .join('; ');
       if ((e.asks || 0) < 3) {
         const r = spawnSync(
           join(BIN, 'fsd-session'),
