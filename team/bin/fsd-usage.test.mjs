@@ -37,13 +37,13 @@ const guard = (t, event, tool, input = {}) =>
 const on = (t) => existsSync(join(t.d, 'PAUSE')),
   marked = (t) => existsSync(join(t.d, 'PAUSE.usage'));
 
-test('91% on 5h: PAUSE, PAUSE.usage and one comment on the alert issue; the guard orders wrap-up and denies new work', () => {
+test('97% on 5h: PAUSE, PAUSE.usage and one comment on the alert issue; the guard orders wrap-up and denies new work', () => {
   const t = mk();
-  cache(t, 91);
+  cache(t, 97);
   const r = refresh(t, 1e12);
   assert.ok(on(t) && marked(t));
   assert.equal((r.stdout.match(/issue comment 147/g) || []).length, 1);
-  assert.match(r.stdout, /"utilization":91/);
+  assert.match(r.stdout, /"utilization":97/);
   assert.equal((refresh(t, 1e12 + 1).stdout.match(/comment/g) || []).length, 0);
   assert.match(guard(t, 'PostToolUse', 'Read').hookSpecificOutput.additionalContext, /USO DA CONTA/);
   assert.equal(guard(t, 'Stop', 'x').decision, 'block');
@@ -80,7 +80,7 @@ test('the usage PAUSE never leaves by itself: not when the window resets, not wi
   const back = '2001-09-09T02:00:00Z',
     at = Date.parse(back);
   const t = mk();
-  cache(t, 91, back);
+  cache(t, 97, back);
   refresh(t, 1e12);
   cache(t, 10, back);
   refresh(t, at + 1);
@@ -90,7 +90,7 @@ test('the usage PAUSE never leaves by itself: not when the window resets, not wi
   assert.ok(on(t) && marked(t));
   const h = mk();
   writeFileSync(join(h.d, 'PAUSE'), 'by hand');
-  cache(h, 91, back);
+  cache(h, 97, back);
   const r = refresh(h, 1e12);
   assert.equal(JSON.parse(readFileSync(join(h.d, 'PAUSE.usage'), 'utf8')).own, false);
   assert.match(r.stdout, /already on/);
@@ -106,11 +106,11 @@ const resume = (t, now, ...a) =>
   });
 test('fsd-resume: the author resumes; with usage still over the limit it refuses without --force', () => {
   const t = mk();
-  cache(t, 91, 2e9);
+  cache(t, 97, 2e9);
   refresh(t, 1e12);
   const no = resume(t, 1e12 + 1);
   assert.equal(no.status, 1);
-  assert.match(no.stderr, /91%.*--force/);
+  assert.match(no.stderr, /97%.*--force/);
   assert.ok(on(t) && marked(t));
   const yes = resume(t, 1e12 + 2, '--force');
   assert.equal(yes.status, 0);
@@ -125,7 +125,7 @@ test('fsd-resume: the author resumes; with usage still over the limit it refuses
   refresh(t, 2e12 + 10);
   assert.ok(on(t) && marked(t));
   const u = mk();
-  cache(u, 91, 2e9);
+  cache(u, 97, 2e9);
   refresh(u, 1e12);
   cache(u, 40, 2e9, 1e12 + 5);
   assert.equal(resume(u, 1e12 + 10).status, 0);
