@@ -86,6 +86,51 @@ export function list(now = Date.now()) {
   }
   return out;
 }
+/**
+ * Desloca todas as esperas pela duração de um PAUSE (#359): since e until andam ms para frente, e o prazo continua de onde estava.
+ * Arquivo ilegível fica como está (o list o descarta).
+ * @param {number} ms quanto deslocar
+ * @returns {number} quantas esperas foram deslocadas
+ */
+export function shift(ms) {
+  if (!(ms > 0)) {
+    return 0;
+  }
+  let paths = [];
+  if (stateRoot()) {
+    paths = AGENTS.map((a) => file(a)).filter((f) => existsSync(f));
+  } else {
+    try {
+      paths = readdirSync(leaseDir())
+        .filter((f) => f.endsWith('.json'))
+        .map((f) => join(leaseDir(), f));
+    } catch {
+      return 0;
+    }
+  }
+  let n = 0;
+  for (const p of paths) {
+    let l = null;
+    try {
+      l = JSON.parse(readFileSync(p, 'utf8'));
+    } catch {}
+    const u = Date.parse(l?.until),
+      s0 = Date.parse(l?.since);
+    if (!Number.isFinite(u)) {
+      continue;
+    }
+    const next = {
+      ...l,
+      ...(Number.isFinite(s0) ? { since: new Date(s0 + ms).toISOString() } : {}),
+      until: new Date(u + ms).toISOString(),
+    };
+    const tmp = `${p}.${process.pid}.tmp`;
+    writeFileSync(tmp, JSON.stringify(next) + '\n', { mode: shareMode(0o644) });
+    renameSync(tmp, p);
+    n++;
+  }
+  return n;
+}
 export function impasses(
   leases,
   { now, activityOf, cycleMin = Number(timing().deadlock.cycleMin), stallMin = Number(timing().deadlock.stallMin) },

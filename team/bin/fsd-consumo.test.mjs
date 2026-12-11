@@ -141,3 +141,20 @@ test('fsd-stats consumo and painel: both models side by side, per card, and the 
   assert.match(p, /mel +- +0 +- +review 60s/);
   assert.match(p, /kevin +- +0 +US\$ 0,3300 em 3 turno\(s\)/);
 });
+
+// #359: o custo de um turno em pontos da janela e a estimativa de um Job.
+test('spentPp and estimate: points of the window per turn; the last 10 of the kind, or all with fewer than 3', () => {
+  assert.equal(
+    C.spentPp({ five_hour: 40, seven_day: 80 }, { five_hour: { utilization: 43 }, seven_day: { utilization: 81 } }),
+    3,
+  );
+  assert.equal(C.spentPp({ five_hour: 40 }, { five_hour: { utilization: 2 } }), null); // a janela virou
+  assert.equal(C.spentPp(null, { five_hour: { utilization: 2 } }), null);
+  const l = (kind, pp) => ({ kind, pp });
+  const lines = [l('qa', 10), l('qa', 2), l('triagem', 1), l('revisao', 3)];
+  assert.equal(C.estimate(lines, 'qa'), 4); // 2 amostras de qa: média de todos
+  const many = [...Array(12)].map((_, i) => l('qa', i < 2 ? 100 : 2));
+  assert.equal(C.estimate(many, 'qa'), 2); // só os 10 últimos
+  assert.equal(C.estimate([l('qa', 5), { kind: 'qa' }], 'qa'), 5);
+  assert.equal(C.estimate([], 'qa'), null);
+});

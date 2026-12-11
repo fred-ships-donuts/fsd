@@ -191,7 +191,7 @@ if (how === 'nodeliver') {
   }
   process.exit(0);
 }
-if (how === 'handoff' || /Encerramento pedido pelo autor|fsd-fim-do-dia/.test(prompt)) {
+if (how === 'handoff' || /Encerramento pedido pelo autor|fsd-fim-do-dia|fsd-pausa-por-uso/.test(prompt)) {
   say(how === 'handoff' ? 'Feito.\nHANDOFF-OK h-1' : 'feito');
   end('Stop');
 }

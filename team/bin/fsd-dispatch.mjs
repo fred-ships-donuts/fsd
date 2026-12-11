@@ -19,6 +19,10 @@
 //   sessions[r].blown                       a conversa passou do limite da API: aposenta sem pedir nada nela
 //   sessions[r].stuck = { why, quietMin }   turno travado (fsd-vigil)
 //   judged: [ref]                                                          refs que já foram ao juiz
+//   usage: { five_hour?: { utilization }, seven_day?: { utilization } }    uso da conta agora (teamCache); null = sem leitura
+//   stopPct                                 o limite da pausa por uso (agents.json → claude_common.usage.stopPct)
+//   estimates: { <kind>: pp }               custo previsto de cada tipo de Job em pontos da janela (fsd-consumo estimate); null = sem amostra
+//   usagePause                              o PAUSE é por uso (PAUSE.usage): cada conversa aberta recebe um turno de fechamento
 // }
 // Ações (na ordem em que o laço executa):
 //   { type: 'inbox', to, ids }                       destino trabalhando: vai para a caixa; o hook PostToolUse entrega
@@ -32,6 +36,9 @@
 //   { type: 'endofday', to } · { type: 'retire', to } fim do dia: pede o fechamento; depois, aposenta a conversa (state.endOfDayAt,
 //                                                    sessions[r].ctx e sessions[r].eod)
 //   { type: 'unstick', to, id, why }                 turno travado: para a sessão e devolve a tarefa (vale sob PAUSE)
+//   { type: 'skip', to, key, kind, n, why: 'does not fit', est, pct, window }   o Job não cabe no que sobra da janela (#359):
+//                                                    não abre, fica na fila, não é falha e não conta tentativa
+//   { type: 'endofday', to, why: 'usage' }          pausa por uso (#359): turno de fechamento (fsd-handoff) para cada conversa aberta
 // Regras: PAUSE ou orçamento estourado → nenhum turno novo (a caixa de quem trabalha ainda recebe; o merge espera também).
 // maxConcurrent conta quem já trabalha mais os turnos abertos nesta rodada. Prioridade dos turnos: correção primeiro
 // (Changes Requested do Stuart), depois revisão, depois Ready for Development, depois arquitetura, depois triagem do Backlog,
@@ -75,7 +82,34 @@ export function tasksOf(col, c) {
   }));
 }
 
+/**
+ * O Job cabe no que sobra da janela? (#359) Não cabe quando uso + estimativa ≥ stopPct em alguma janela.
+ * Sem leitura de uso, sem limite ou sem estimativa: cabe (abre como antes).
+ * @param {object|null|undefined} usage uso agora (teamCache)
+ * @param {number|null|undefined} est custo previsto em pp
+ * @param {number|undefined} stopPct limite
+ * @returns {{pct:number, window:string}|null} a janela em que não cabe, ou null quando cabe
+ */
+export function overflow(usage, est, stopPct) {
+  if (!usage || !(stopPct > 0) || !Number.isFinite(est)) {
+    return null;
+  }
+  for (const w of ['five_hour', 'seven_day']) {
+    const p = Number(usage[w]?.utilization);
+    if (usage[w]?.utilization != null && Number.isFinite(p) && p + est >= stopPct) {
+      return { pct: p, window: w };
+    }
+  }
+  return null;
+}
+
+/**
+ * A decisão de uma rodada do supervisor: do estado (sessões, quadro, caixas, PAUSE, uso) às ações, na ordem em que o laço as executa.
+ * @param {Record<string, any>} state o estado descrito no topo deste arquivo
+ * @returns {Array<Record<string, any>>} as ações
+ */
 export function decide(state) {
+  /** @type {Record<string, any>} */
   const s = {
     offline: 'byUrgency',
     maxConcurrent: 1,
@@ -88,6 +122,7 @@ export function decide(state) {
     heldTasks: [],
     stopped: [],
     budgetOk: true,
+    estimates: {},
     ...state,
   };
   const out = [];
@@ -132,7 +167,16 @@ export function decide(state) {
     if (se.eodHold) {
       continue;
     } // validação R27: o fechamento já foi pedido 3 vezes e o Kevin avisado; o papel segue trabalhando
-    if (!s.endOfDayAt && !se.restart) {
+    // #359: pausa por uso. Toda conversa aberta e parada recebe um turno de fechamento (fsd-handoff); depois o retire a aposenta.
+    // Quem está desligado (sem conversa), parado pelo autor (fsd-stop) ou com o contexto estourado não recebe. Quem está trabalhando
+    // recebe o pedido no próprio turno (o fsd-context-guard) e, se pediu conversa nova (fsd-restart), sai direto pelo retire.
+    if (s.usagePause && se.state === 'idle' && !se.eod && !se.restart && !se.blown) {
+      out.push({ type: 'endofday', to: r, ...(se.id ? { id: se.id } : {}), why: 'usage' });
+      turned.add(r);
+      busy++;
+      continue;
+    }
+    if (!s.endOfDayAt && !se.restart && !s.usagePause) {
       continue;
     }
     if (se.state === 'idle' && (se.eod || se.restart)) {
@@ -189,6 +233,13 @@ export function decide(state) {
       continue;
     }
     if (frozen || busy >= s.maxConcurrent) {
+      continue;
+    }
+    // #359: o Job só abre se couber no que sobra da janela. Não cabe: fica na fila (não é falha, não conta tentativa).
+    const est = s.estimates[t.kind] ?? s.estimates['*'] ?? null,
+      over = overflow(s.usage, est, s.stopPct);
+    if (over) {
+      out.push({ type: 'skip', to: t.role, key: t.key, kind: t.kind, n: t.card.n, why: 'does not fit', est, ...over });
       continue;
     }
     const ids = pendingFor(t.role).map((m) => m.id);

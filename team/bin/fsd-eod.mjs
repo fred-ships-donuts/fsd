@@ -1,6 +1,6 @@
 // fsd-eod.mjs — fim do dia (F3.4, T3.4.2; D12). Perto do limite de contexto o supervisor pede o fechamento (passagem no ai-memory e no
 // GitHub, commit e push pelo fsd-handoff, #202, #342); a sessão fecha só sem nada do papel só no disco; a próxima tarefa abre uma sessão nova, que lê a passagem.
-//   EOD_PROMPT · NEW_DAY_NOTE
+//   EOD_PROMPT · USAGE_CLOSE_PROMPT (#359) · NEW_DAY_NOTE
 //   worktrees(role, { repo }) todos os worktrees do papel (na home dele, ou com a marca agent), com dirty, ahead e head (#342)
 //   unsaved(role, { repo })   os worktrees do papel com mudança sem commit ou commit sem push;
 //                             worktree que não dá para ler entra como unreadable (não aposenta às cegas; o wrapper da F2.6 resolve)
@@ -19,6 +19,14 @@ export const EOD_PROMPT = [
   '2. No GitHub, deixe no PR ou issue em andamento um comentário curto com o mesmo estado.',
   '3. Salve tudo o que estiver no disco: fsd-handoff (commit com --commit "<tipo>: <resumo> (#n)", push sem abrir PR) ou, para entregar, fsd-pr open. Nada pode ficar só no disco.',
   'Não comece trabalho novo. A próxima tarefa abre uma sessão nova, que lê a sua passagem.',
+].join('\n');
+/** O turno de fechamento da pausa por uso (#359): a conta chegou ao limite; salvar tudo com o fsd-handoff e fechar a conversa. */
+export const USAGE_CLOSE_PROMPT = [
+  '[fsd-pausa-por-uso] O uso da conta do time chegou ao limite e o time está em PAUSE até o autor retomar. Este é o seu turno de fechamento: feche a conversa agora e termine o turno.',
+  '1. Termine só o que já está aberto (nada de trabalho novo; nada de fsd-dev start, fsd-review start, fsd-qa prep).',
+  '2. Rode fsd-handoff --commit "<tipo>: <resumo> (#n)" --push --note: commit e push sem abrir PR, e o texto do handoff.',
+  '3. Grave a passagem no ai-memory (memory_handoff_begin) com o texto do fsd-handoff e o próximo passo.',
+  'Depois termine o turno. A conversa fecha; a próxima tarefa abre outra, que lê a sua passagem.',
 ].join('\n');
 export const NEW_DAY_NOTE =
   '[fsd] Sessão nova (a conversa anterior fechou): leia o handoff do ai-memory, se houver, e o estado do PR e dos seus worktrees antes de seguir o cartão.';

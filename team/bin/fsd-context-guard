@@ -25,6 +25,7 @@ import { join } from 'node:path';
 import { context, wrapUpAllowed, wrapUpReason } from './fsd-context.mjs';
 import { liveDir } from './fsd-timing.mjs';
 import { usageConfig, teamCache, blocking } from './fsd-usage.mjs';
+import { roleStateDir } from './fsd-lib.mjs';
 
 // ── Mensagens (editar aqui). {used} {limit} {calls} {cost} {heavy} ──
 const HANDOFF =
@@ -75,7 +76,7 @@ try {
   USAGE = blocking(teamCache([process.env.FSD_AGENT].filter(Boolean)), usageConfig().stopPct);
 } catch {}
 const USAGE_MSG = () =>
-  `**🚨🚨 USO DA CONTA DO TIME EM ${Math.round(USAGE.pct)}% (janela ${USAGE.window === 'five_hour' ? '5h' : 'semanal'}). PARE DE ENROLAR. Termine AGORA o que está em mãos até o fim: commit, push, PR sem conflito, revisão publicada. NÃO comece trabalho novo (nada de fsd-dev start, fsd-review start, fsd-qa prep). Depois: memory_handoff_begin e termine o turno. Sem desculpa, sem pergunta, SEM DEMORA.**`;
+  `**🚨🚨 USO DA CONTA DO TIME EM ${Math.round(USAGE.pct)}% (janela ${USAGE.window === 'five_hour' ? '5h' : 'semanal'}). PARE DE ENROLAR. Termine AGORA o que está em mãos até o fim: commit, push, PR sem conflito, revisão publicada. NÃO comece trabalho novo (nada de fsd-dev start, fsd-review start, fsd-qa prep). Depois: fsd-handoff (commit com --commit, push sem PR, passagem e fsd-restart), memory_handoff_begin e termine o turno. Sem desculpa, sem pergunta, SEM DEMORA.**`;
 const WINDOW = 20,
   RECENT = 3,
   MIN_COST = 1000;
@@ -151,7 +152,7 @@ if (input.hook_event_name === 'PreToolUse') {
         hookSpecificOutput: {
           hookEventName: 'PreToolUse',
           permissionDecision: 'deny',
-          permissionDecisionReason: `Uso da conta em ${Math.round(USAGE.pct)}%: nada de trabalho novo. Termine o que está aberto (commit, push, PR, revisão), memory_handoff_begin e termine o turno.`,
+          permissionDecisionReason: `Uso da conta em ${Math.round(USAGE.pct)}%: nada de trabalho novo. Termine o que está aberto (commit, push, PR, revisão), rode fsd-handoff (commit, push sem PR, passagem e fsd-restart), memory_handoff_begin e termine o turno.`,
         },
       }),
     );
@@ -173,7 +174,16 @@ if (input.hook_event_name === 'PreToolUse') {
   }
   process.exit(0);
 }
-if (USAGE && ev === 'Stop' && !input.stop_hook_active) {
+// #359: no turno de fechamento (o supervisor gravou a marca .eod) o pedido já é o fechamento: o fim do turno não é bloqueado de novo.
+const closing = () => {
+  const a = process.env.FSD_AGENT;
+  try {
+    return !!a && existsSync(join(roleStateDir(a), 'session-state', `${a}.eod`));
+  } catch {
+    return false;
+  }
+};
+if (USAGE && ev === 'Stop' && !input.stop_hook_active && !closing()) {
   console.log(JSON.stringify({ decision: 'block', reason: USAGE_MSG() }));
   process.exit(0);
 }

@@ -150,6 +150,9 @@ async function after({ g, actions, cooling, nudged = [] }) {
   }
 }
 const now = () => L.clock();
+// #359: na saída de um PAUSE as esperas dos papéis andam pela duração dele (fsd-dispatch-loop resumeClock).
+const shiftLeases = (ms) => (DRY ? 0 : LeaseMod.shift(ms));
+const LeaseMod = await import('./fsd-lease.mjs');
 const fsMod = await import('node:fs');
 const [cmd, ...rest] = process.argv.slice(2);
 const DRY = rest.includes('--dry') || L.DRY;
@@ -162,6 +165,9 @@ async function gather() {
   const M = await import('./fsd-messenger.mjs');
   const Le = await import('./fsd-lease.mjs');
   const U = await import('./fsd-usage.mjs');
+  // #359: durante qualquer PAUSE nenhum prazo corre. As esperas (leases) são lidas no relógio de quando o PAUSE começou; na saída
+  // do PAUSE o laço desloca os prazos pela duração dele (fsd-dispatch-loop resumeClock).
+  const leaseNow = D.loadPauseClock()?.since ?? now();
   const { stageName, STAGE } = await import('./fsd-stages.mjs');
   // Validação R1/R2: as sessões vêm pelo wrapper de cada papel (como o fsd-session) e o estado do hook, da pasta do papel.
   const live = S.liveAgents(),
@@ -403,6 +409,7 @@ async function gather() {
         cost,
         now: now(),
         from: (r) => stored[r]?.lastSessionId,
+        usage: U.teamCache(undefined, now()),
       });
       C.recordColumns({ state, cards: cards.filter((c) => !c.noCard), now: now() });
     } catch (e) {
@@ -499,7 +506,7 @@ async function gather() {
   }
   // Esperas com condição (SPEC 1.7) e esperas por PR ou issue que já fechou: solta o lease e acorda quem esperava.
   if (!DRY) {
-    for (const l of Le.list(now())) {
+    for (const l of Le.list(leaseNow)) {
       const ref = l.cond?.pr ?? (Number(String(l.ref || '').slice(1)) || 0);
       if (!ref) {
         continue;
@@ -572,7 +579,7 @@ async function gather() {
       }
     }
   }
-  const { deadlocks, stalled } = Le.impasses(Le.list(now()), { now: now(), activityOf: L.activityOf });
+  const { deadlocks, stalled } = Le.impasses(Le.list(leaseNow), { now: leaseNow, activityOf: L.activityOf });
   // Validação R43: PR parado sem ciclo vai ao Kevin uma vez por chave; a chave que sumiu sai da lista (se voltar, avisa de novo).
   const seen = D.loadStalled(),
     keep = {};
@@ -590,6 +597,9 @@ async function gather() {
   const usageCfg = U.usageConfig(),
     usage = U.teamCache(undefined, now());
   const budgetOk = !U.blocking(usage, usageCfg.stopPct);
+  if (!usage) {
+    console.log('fsd-dispatch: sem leitura de uso da conta: os Jobs abrem sem estimativa (#359)');
+  }
   // O PAUSE por uso liga aqui (SPEC 1.5); só o autor o desliga (fsd-resume).
   if (!DRY) {
     const ch = U.apply(usage, usageCfg);
@@ -671,14 +681,24 @@ async function gather() {
     messages,
     deadlocks,
     stopped: Object.keys(D.loadStopped()),
-    waiting: Le.list(now()).map((l) => l.agent),
+    waiting: Le.list(leaseNow).map((l) => l.agent),
     nudge: await (async () => {
       const { timing } = await import('./fsd-timing.mjs');
       return { idleMin: Number(timing().turn.idleMin), maxNudges: Number(timing().turn.maxNudges) };
     })(),
     readyMin: Number(cfg.readyMin) || 0,
     paused: existsSync(L.pausePath()),
+    usagePause: existsSync(L.pausePath('PAUSE.usage')),
     budgetOk,
+    // #359: o uso agora, o limite e o custo previsto de cada tipo de Job (fsd-consumo estimate) para não abrir o que não cabe.
+    usage,
+    stopPct: usageCfg.stopPct,
+    estimates: await (async () => {
+      const C = await import('./fsd-consumo.mjs');
+      const lines = C.load(L.stateDir()).consumo;
+      const kinds = ['triagem', 'arquitetura', 'entrega-codigo', 'correcao', 'revisao', 'qa'];
+      return Object.fromEntries([...kinds.map((k) => [k, C.estimate(lines, k)]), ['*', C.estimate(lines, '*')]]);
+    })(),
     endOfDayAt: Number(cfg.endOfDayAt) || Number(L.CFG.claude_common?.context?.restartAbove) || 0,
   };
 }
@@ -819,7 +839,8 @@ async function exec(a, g) {
     const ef = Msg.eodFile(a.to);
     (await import('node:fs')).mkdirSync(dirname(ef), { recursive: true });
     (await import('node:fs')).writeFileSync(ef, `${new Date(now()).toISOString()}\n`);
-    const r = spawnSync(join(BIN, 'fsd-session'), ['turn', a.to, E.EOD_PROMPT], { encoding: 'utf8', env: process.env });
+    const prompt = a.why === 'usage' ? E.USAGE_CLOSE_PROMPT : E.EOD_PROMPT;
+    const r = spawnSync(join(BIN, 'fsd-session'), ['turn', a.to, prompt], { encoding: 'utf8', env: process.env });
     if (r.status !== 0) {
       (await import('node:fs')).rmSync(ef, { force: true });
       throw new Error(why(r));
@@ -832,7 +853,7 @@ async function exec(a, g) {
         asks: (D.loadEod()[a.to]?.asks || 0) + 1,
       },
     });
-    return 'fim do dia pedido';
+    return a.why === 'usage' ? 'fechamento pedido (pausa por uso)' : 'fim do dia pedido';
   }
   if (a.type === 'retire') {
     const E = await import('./fsd-eod.mjs');
@@ -964,7 +985,7 @@ function admit() {
   }
 }
 if (cmd === 'round') {
-  const r = await D.round({ gather, exec, now: now(), cfg, notify: notifyFailure, after });
+  const r = await D.round({ gather, exec, now: now(), cfg: { ...cfg, shiftLeases }, notify: notifyFailure, after });
   admit();
   console.log(
     `fsd-dispatch: ${r.actions.length} ação(ões), ${r.done.length} feita(s)${r.skipped.length ? `, ${r.skipped.length} falharam` : ''}`,
@@ -1026,7 +1047,7 @@ if (cmd === 'round') {
   let bad = 0;
   for (let i = 0; i < rounds; i++) {
     try {
-      await D.round({ gather, exec, now: now(), cfg, notify: notifyFailure, after });
+      await D.round({ gather, exec, now: now(), cfg: { ...cfg, shiftLeases }, notify: notifyFailure, after });
       admit();
       bad = 0;
       clearAlert('round');

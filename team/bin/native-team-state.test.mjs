@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync, readFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
-import { BIN, COL, MIN, done, issue, pr, team } from './native-team-world.mjs';
+import { BIN, COL, L, MIN, done, issue, pr, team } from './native-team-world.mjs';
 
 test('S8: GitHub is down and comes back: the rounds say so and nothing is done twice', () => {
   const x = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady } });
@@ -151,4 +151,53 @@ test('S24: two supervisors at once: only one works', async () => {
   const [a, b] = await Promise.all([loop(), loop()].map(end));
   assert.equal([a, b].filter(([, o]) => /já rodando/.test(o)).length, 1, a[1] + b[1]);
   assert.equal(x.turns('stuart'), 1);
+});
+
+// #359 A2: a conta chega ao limite com a Mel parada numa conversa aberta e o Bob sem conversa. A Mel recebe um turno de
+// fechamento (fsd-handoff) e a conversa fecha; o Bob não recebe nada; nenhum outro turno abre.
+test('usage pause hands off open conversations', () => {
+  const x = team({ issues: { 6: issue(6, { labels: L('size:M') }) }, board: { 6: COL.archReady } });
+  x.round();
+  assert.equal(x.turns('mel'), 1);
+  assert.deepEqual(x.alive(), ['mel']);
+  const usage = (pct) =>
+    writeFileSync(
+      join(x.st, 'usage.json'),
+      JSON.stringify({ fetchedAt: x.now() + MIN, five_hour: { utilization: pct }, seven_day: { utilization: 20 } }),
+    );
+  usage(97);
+  x.round();
+  assert.ok(existsSync(join(x.st, 'PAUSE.usage')));
+  assert.equal(x.turns('mel'), 2);
+  assert.match(x.prompts('mel').at(-1), /fsd-pausa-por-uso/);
+  x.until(() => !x.alive().includes('mel'), 5);
+  assert.equal(x.turns('mel'), 2);
+  assert.equal(x.turns('bob'), 0);
+  assert.equal(x.turns('stuart'), 0);
+  for (let i = 0; i < 3; i++) {
+    x.round(30 * MIN);
+  }
+  assert.equal(x.turns('mel'), 2, 'só um turno de fechamento');
+});
+// #359 A3: um empurrão vence durante um PAUSE de 2 h. Nada corre: nenhum empurrão, nenhuma tentativa, nenhuma mudança; na volta,
+// o prazo continua de onde estava.
+test('nothing runs during a PAUSE', () => {
+  const x = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady }, plan: { stuart: ['nodeliver'] } });
+  x.round();
+  assert.equal(x.turns('stuart'), 1);
+  const task = x.d('tasks.json').stuart;
+  assert.ok(task);
+  writeFileSync(join(x.st, 'PAUSE'), 'autor');
+  x.round(); // o PAUSE começa 1 min depois do turno: o empurrão (idleMin 5) venceria durante ele
+  for (let i = 0; i < 8; i++) {
+    x.round(15 * MIN);
+  }
+  assert.equal(x.turns('stuart'), 1, 'nenhum empurrão sob PAUSE');
+  assert.equal(x.d('tasks.json').stuart?.key, task.key, 'a tarefa não venceu');
+  assert.deepEqual(x.d('nudges.json') || {}, {});
+  rmSync(join(x.st, 'PAUSE'));
+  x.round();
+  assert.equal(x.turns('stuart'), 1, 'na volta o prazo continua de onde estava, não vence na hora');
+  assert.ok(x.d('tasks.json').stuart.at >= task.at + 2 * 60 * MIN);
+  x.until(() => x.turns('stuart') === 2, 10);
 });

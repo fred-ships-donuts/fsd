@@ -17,6 +17,7 @@ import {
   existsSync,
   realpathSync,
   readdirSync,
+  rmSync,
 } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -68,6 +69,30 @@ export const loadStopped = () => read('stopped.json', {});
 export const saveStopped = (v) => write('stopped.json', v);
 export const loadNudges = () => read('nudges.json', {});
 export const saveNudges = (v) => write('nudges.json', v);
+// #359: { since } enquanto há PAUSE (o relógio dos prazos parou em since); some quando o PAUSE sai e os prazos são deslocados.
+/**
+ * A marca do PAUSE em andamento (#359).
+ * @returns {{since:number}|null} quando ele começou, ou null sem PAUSE
+ */
+export const loadPauseClock = () => read('pause-clock.json', null);
+/**
+ * Grava a marca do PAUSE em andamento (#359).
+ * @param {{since:number}} v quando ele começou
+ * @returns {void}
+ */
+export const savePauseClock = (v) => write('pause-clock.json', v);
+// #359: Jobs que não couberam na janela e já foram registrados no journal ({ <key>: at }); só a primeira vez entra no journal.
+/**
+ * Os Jobs que não couberam na janela e já entraram no journal (#359).
+ * @returns {Record<string, number>} chave do Job → quando entrou
+ */
+export const loadFit = () => read('fit.json', {});
+/**
+ * Grava os Jobs que não couberam na janela e já entraram no journal (#359).
+ * @param {Record<string, number>} v chave do Job → quando entrou
+ * @returns {void}
+ */
+export const saveFit = (v) => write('fit.json', v);
 export const loadAlerts = () => read('alerts.json', {});
 export const saveAlerts = (v) => write('alerts.json', v);
 // A tarefa retida volta a valer quando o card muda de coluna ou de head, ou some do quadro.
@@ -175,11 +200,49 @@ export function nudgeTasks(tasks, g, now, { delivered = () => false } = {}, nudg
   }
   return { tasks: out, nudges: next, told };
 }
+/**
+ * Relógio dos prazos (#359): durante qualquer PAUSE (do autor ou por uso) nenhum prazo corre. Na primeira rodada com PAUSE grava
+ * quando ele começou; na primeira sem PAUSE desloca os prazos pela duração dele (a hora da tarefa em tasks.json, que conta o lease
+ * da tarefa e o empurrão, e as esperas dos papéis) e apaga a marca. Os prazos continuam de onde estavam.
+ * @param {boolean} paused há PAUSE nesta rodada
+ * @param {number} now agora, em ms
+ * @param {(ms:number) => void} [shiftLeases] desloca as esperas (fsd-lease shift)
+ * @returns {number} quanto os prazos foram deslocados nesta rodada (0 se nada)
+ */
+export function resumeClock(paused, now, shiftLeases = () => {}) {
+  const pc = loadPauseClock();
+  if (paused) {
+    if (!Number.isFinite(Number(pc?.since))) {
+      savePauseClock({ since: now });
+    }
+    return 0;
+  }
+  if (!pc) {
+    return 0;
+  }
+  const dur = Math.max(0, now - (Number(pc.since) || now));
+  if (dur > 0) {
+    const t = loadTasks();
+    for (const r of Object.keys(t)) {
+      if (Number.isFinite(Number(t[r]?.at))) {
+        t[r] = { ...t[r], at: Number(t[r].at) + dur };
+      }
+    }
+    saveTasks(t);
+    shiftLeases(dur);
+  }
+  rmSync(join(dispatchDir(), 'pause-clock.json'), { force: true });
+  return dur;
+}
 export async function round({ gather, exec, now = Date.now(), cfg = {}, notify = () => {}, after = () => {} }) {
   const g = await gather();
+  resumeClock(!!g.paused, now, /** @type {any} */ (cfg).shiftLeases);
   // A gravação é sempre sobre o que está no disco: uma ação (retire, unstick) tira a tarefa de um papel no meio da rodada, e a cópia de
   // antes, gravada pelo turno seguinte, a trazia de volta.
-  const nd = nudgeTasks(expireTasks(loadTasks(), g.sessions || {}, now, cfg), g, now, cfg, loadNudges());
+  // #359: sob PAUSE nenhum prazo corre: a tarefa não vence pelo lease e ninguém é empurrado por estar parado.
+  const nd = g.paused
+    ? { tasks: loadTasks(), nudges: loadNudges(), told: [] }
+    : nudgeTasks(expireTasks(loadTasks(), g.sessions || {}, now, cfg), g, now, cfg, loadNudges());
   const tasks = nd.tasks;
   if (JSON.stringify(nd.nudges) !== JSON.stringify(loadNudges())) {
     saveNudges(nd.nudges);
@@ -211,12 +274,43 @@ export async function round({ gather, exec, now = Date.now(), cfg = {}, notify =
   }).filter((a) => !F.waiting(failures, a, now));
   const done = [],
     skipped = [];
-  for (const a of actions) {
+  // #359: o Job que não cabe na janela não abre e não é falha: entra no journal uma vez por chave (does not fit) e sai da lista.
+  {
+    const fit = loadFit(),
+      next = {};
+    for (const a of actions.filter((x) => x.type === 'skip')) {
+      next[a.key] = fit[a.key] ?? now;
+      if (!(a.key in fit)) {
+        journal({ t: now, id: actionId({ a, round: Math.floor(now / 1000) }), phase: 'skip', action: a });
+      }
+    }
+    if (JSON.stringify(next) !== JSON.stringify(fit)) {
+      saveFit(next);
+    }
+  }
+  for (const a of actions.filter((x) => x.type !== 'skip')) {
     const id = actionId({ a, round: Math.floor(now / 1000) });
     journal({ t: now, id, phase: 'intent', action: a });
     const prev = loadTasks()[a.to];
     if (a.type === 'turn' && a.task) {
-      saveTasks({ ...loadTasks(), [a.to]: { key: a.task.key, kind: a.task.kind, n: a.task.n, at: now } });
+      // #359: o uso quando o turno abriu; no fim do turno o fsd-consumo grava quantos pontos da janela ele gastou (pp).
+      const u = g.usage
+        ? Object.fromEntries(
+            ['five_hour', 'seven_day']
+              .filter((w) => Number.isFinite(Number(g.usage[w]?.utilization)))
+              .map((w) => [w, Number(g.usage[w].utilization)]),
+          )
+        : null;
+      saveTasks({
+        ...loadTasks(),
+        [a.to]: {
+          key: a.task.key,
+          kind: a.task.kind,
+          n: a.task.n,
+          at: now,
+          ...(u && Object.keys(u).length ? { usage: u } : {}),
+        },
+      });
     }
     if (a.type === 'judge') {
       saveJudging({ ...loadJudging(), [a.ref]: { at: now, state: 'running' } });
