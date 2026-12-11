@@ -2,6 +2,7 @@
 // GitHub, commit e push pelo fsd-handoff, #202, #342); a sessão fecha só sem nada do papel só no disco; a próxima tarefa abre uma sessão nova, que lê a passagem.
 //   EOD_PROMPT · USAGE_CLOSE_PROMPT (#359) · NEW_DAY_NOTE
 //   worktrees(role, { repo }) todos os worktrees do papel (na home dele, ou com a marca agent), com dirty, ahead e head (#342)
+//   unpushed(path, branch)    commits que não estão em origin/<branch> (ou em remoto nenhum); nunca o @{u} (#348)
 //   unsaved(role, { repo })   os worktrees do papel com mudança sem commit ou commit sem push;
 //                             worktree que não dá para ler entra como unreadable (não aposenta às cegas; o wrapper da F2.6 resolve)
 //   latestTranscript()        o transcript mais novo do papel (o desta conversa), ou null
@@ -72,6 +73,21 @@ export function latestTranscript(
   return best?.p || null;
 }
 /**
+ * Commits do worktree que não estão no GitHub (#348): os que faltam em `origin/<branch>`; sem esse branch remoto, os que não estão em
+ * remoto nenhum. Nunca lê o `@{u}`: um branch criado de `origin/develop` rastreia a develop, e todo commit dele parecia não enviado.
+ * @param {string} path O worktree.
+ * @param {string} branch O branch dele ('' = HEAD solto: conta o que não está em remoto nenhum).
+ * @returns {number} Quantos commits não foram enviados.
+ */
+export function unpushed(path, branch) {
+  const remote = branch ? `refs/remotes/origin/${branch}` : '';
+  const has = remote && git(path, 'rev-parse', '--verify', '--quiet', remote).status === 0;
+  const r = has
+    ? git(path, 'rev-list', '--count', `${remote}..HEAD`)
+    : git(path, 'rev-list', '--count', 'HEAD', '--not', '--remotes');
+  return Number(r.stdout.trim() || 0);
+}
+/**
  * Os worktrees do papel com o estado de cada um: alterações no disco, commits à frente do remoto e HEAD.
  * @param {string} role O papel dono (pela home na sessão nova, pela marca do branch fora dela).
  * @param {{ repo: string }} opts `repo`: o clone principal.
@@ -97,11 +113,7 @@ export function worktrees(role, { repo }) {
       continue;
     } // sem acesso: não dá para dizer que está limpo
     const dirty = git(w.path, 'status', '--porcelain').stdout.trim().split('\n').filter(Boolean).length;
-    const up = git(w.path, 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}');
-    const ahead =
-      up.status === 0
-        ? Number(git(w.path, 'rev-list', '--count', '@{u}..HEAD').stdout.trim() || 0)
-        : Number(git(w.path, 'rev-list', '--count', 'HEAD', '--not', '--remotes').stdout.trim() || 0);
+    const ahead = unpushed(w.path, w.branch);
     const head = git(w.path, 'rev-parse', '--short', 'HEAD').stdout.trim();
     out.push({ path: w.path, branch: w.branch, dirty, ahead, head });
   }

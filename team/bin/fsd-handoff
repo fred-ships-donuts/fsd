@@ -17,7 +17,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
 const L = await import('./fsd-lib.mjs');
-const { worktrees, latestTranscript, ctxOf } = await import('./fsd-eod.mjs');
+const { worktrees, latestTranscript, ctxOf, unpushed } = await import('./fsd-eod.mjs');
 const { context } = await import('./fsd-context.mjs');
 const { loadTask } = await import('./fsd-task.mjs');
 const { hasDelivery, restartFile } = await import('./fsd-messenger.mjs');
@@ -76,11 +76,7 @@ function inspect(p) {
   }
   const branch = git(p, 'symbolic-ref', '--short', '-q', 'HEAD').stdout.trim();
   const dirty = git(p, 'status', '--porcelain').stdout.trim().split('\n').filter(Boolean).length;
-  const up = git(p, 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}');
-  const ahead =
-    up.status === 0
-      ? Number(git(p, 'rev-list', '--count', '@{u}..HEAD').stdout.trim() || 0)
-      : Number(git(p, 'rev-list', '--count', 'HEAD', '--not', '--remotes').stdout.trim() || 0);
+  const ahead = unpushed(p, branch);
   const head = git(p, 'rev-parse', '--short', 'HEAD').stdout.trim();
   return { path: p, branch, dirty, ahead, head };
 }
