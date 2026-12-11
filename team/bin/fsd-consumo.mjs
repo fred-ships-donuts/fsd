@@ -1,5 +1,8 @@
 // fsd-consumo.mjs — consumo e fluxo do time nativo (E6, T6.3.4 e T6.5.1), 0 token. O supervisor grava; o fsd-stats mostra.
-//   $FSD_STATE/consumo.jsonl  uma linha por turno: { t, role, session, card, kind, model, usd, seconds }
+//   $FSD_STATE/consumo.jsonl  uma linha por turno: { t, role, session, card, kind, model, usd, seconds, pp? }
+//                             pp = pontos percentuais que o turno gastou da janela mais cheia (5h ou semanal; #359): o uso no fim
+//                             menos o uso gravado quando o turno abriu (tasks.json → usage). Sem as duas leituras, ou com a janela virada, não há pp.
+//   estimate(lines, kind)     custo previsto de um Job em pp (#359): média dos 10 últimos do mesmo tipo; com menos de 3, média de todos
 //   $FSD_STATE/colunas.jsonl  uma linha por mudança de coluna: { t, n, from, to }
 // A statusline de cada papel grava o total da sessão (fsd-usage statusline → cost.json); o turno é a diferença para o total anterior.
 // usd é o que o Claude Code reporta (equivalente em API), não a fatura. Linha ilegível não apaga as outras.
@@ -50,7 +53,45 @@ export function delta(prev, cur, from = null) {
     : null;
 }
 // Um papel que não está trabalhando e cujo total mudou fechou um turno. cost(role) lê o cost.json dele; tasks é o tasks.json.
-export function recordTurns({ state, roles, sessions, tasks, cost, now, from = () => null }) {
+/**
+ * Pontos percentuais da janela que um turno gastou (#359): a maior subida entre as janelas de 5h e semanal.
+ * @param {{five_hour?:number, seven_day?:number}|null|undefined} start uso quando o turno abriu (tasks.json → usage)
+ * @param {object|null|undefined} cache uso agora (teamCache do fsd-usage)
+ * @returns {number|null} a subida em pp, ou null sem as duas leituras ou com a janela virada (o uso caiu)
+ */
+export function spentPp(start, cache) {
+  let best = null;
+  for (const w of ['five_hour', 'seven_day']) {
+    const a = Number(start?.[w]),
+      b = Number(cache?.[w]?.utilization);
+    if (start?.[w] == null || cache?.[w]?.utilization == null || !Number.isFinite(a) || !Number.isFinite(b) || b < a) {
+      continue;
+    }
+    best = Math.max(best ?? 0, b - a);
+  }
+  return best === null ? null : Math.round(best * 100) / 100;
+}
+/**
+ * Custo previsto de um Job em pontos percentuais da janela (#359).
+ * @param {Array<{kind?:string|null, pp?:number}>} lines as linhas de consumo.jsonl, da mais velha para a mais nova
+ * @param {string} kind o tipo do Job (triagem, arquitetura, entrega-codigo, …)
+ * @returns {number|null} a média dos 10 últimos do mesmo tipo; com menos de 3, a média de todos; sem amostra, null
+ */
+export function estimate(lines, kind) {
+  const all = lines.filter((l) => l && Number.isFinite(l.pp) && l.pp >= 0);
+  const same = all.filter((l) => l.kind === kind).slice(-10);
+  const use = same.length >= 3 ? same : all;
+  return use.length ? Math.round((use.reduce((n, l) => n + l.pp, 0) / use.length) * 100) / 100 : null;
+}
+/**
+ * Grava em consumo.jsonl uma linha por turno fechado: papel, card, tipo, modelo, custo, duração e, com o uso de quando o turno abriu
+ * e o de agora, os pontos da janela que ele gastou (pp, #359).
+ * @param {{state:string, roles:string[], sessions:Record<string, any>, tasks:Record<string, any>, cost:(r:string)=>any, now:number,
+ *   from?:(r:string)=>string|null, usage?:object|null}} o estado, papéis, sessões, tarefas, leitor do custo, agora, a sessão de que
+ *   esta é cópia e o uso da conta agora (teamCache)
+ * @returns {Array<Record<string, any>>} as linhas gravadas
+ */
+export function recordTurns({ state, roles, sessions, tasks, cost, now, from = () => null, usage = null }) {
   const f = join(state, 'consumo-last.json'),
     last = json(f, {});
   const out = [];
@@ -63,6 +104,7 @@ export function recordTurns({ state, roles, sessions, tasks, cost, now, from = (
     if (!d) {
       continue;
     }
+    /** @type {Record<string, any>} */
     const line = {
       t: now,
       role: r,
@@ -72,6 +114,10 @@ export function recordTurns({ state, roles, sessions, tasks, cost, now, from = (
       model: c.model ?? null,
       ...d,
     };
+    const pp = spentPp(tasks[r]?.usage, usage);
+    if (pp !== null) {
+      line.pp = pp;
+    }
     add(join(state, 'consumo.jsonl'), line);
     last[r] = { session: c.session, usd: c.usd, ms: c.ms };
     out.push(line);

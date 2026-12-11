@@ -348,3 +348,70 @@ test('pull: the Backlog feeds each Ready queue from the top of the board; S → 
     assert.deepEqual(pulls({ cards, ...o }), []);
   }
 });
+
+// #359 A1: antes de abrir um Job o Expo confere se ele cabe no que sobra da janela (uso + estimativa < stopPct).
+test('a Job that does not fit is not opened', () => {
+  const base = { sessions: team(), cards: [{ n: 5, column: 'devReady' }], stopPct: 95 };
+  const at = (pct) => ({ five_hour: { utilization: pct }, seven_day: { utilization: 10 } });
+  // 90% + 6 pontos = 96% ≥ 95%: não abre; fica na fila, sem turno e sem falha.
+  const no = decide({ ...base, usage: at(90), estimates: { 'entrega-codigo': 6 } });
+  assert.deepEqual(turns(no), []);
+  assert.deepEqual(
+    no.filter((x) => x.type === 'skip'),
+    [
+      {
+        type: 'skip',
+        to: 'stuart',
+        key: 'entrega-codigo:#5',
+        kind: 'entrega-codigo',
+        n: 5,
+        why: 'does not fit',
+        est: 6,
+        pct: 90,
+        window: 'five_hour',
+      },
+    ],
+  );
+  // 85% + 6 = 91%: cabe.
+  assert.deepEqual(turns(decide({ ...base, usage: at(85), estimates: { 'entrega-codigo': 6 } })), [
+    'stuart:wake:entrega-codigo#5',
+  ]);
+  // A semanal também conta.
+  const week = { five_hour: { utilization: 10 }, seven_day: { utilization: 92 } };
+  assert.deepEqual(turns(decide({ ...base, usage: week, estimates: { 'entrega-codigo': 6 } })), []);
+  // Sem a estimativa do tipo, vale a de todos os Jobs ('*').
+  assert.deepEqual(turns(decide({ ...base, usage: at(90), estimates: { '*': 6 } })), []);
+  // Sem leitura de uso ou sem estimativa: abre como antes.
+  assert.deepEqual(turns(decide({ ...base, usage: null, estimates: { 'entrega-codigo': 6 } })), [
+    'stuart:wake:entrega-codigo#5',
+  ]);
+  assert.deepEqual(turns(decide({ ...base, usage: at(90), estimates: {} })), ['stuart:wake:entrega-codigo#5']);
+});
+// #359: pausa por uso. Cada conversa aberta e parada recebe um turno de fechamento; desligado, parado pelo autor ou estourado, não.
+test('usage pause: one closing turn for each open conversation, then retire; no other turn', () => {
+  const s = {
+    paused: true,
+    usagePause: true,
+    budgetOk: false,
+    sessions: team({ mel: idle('m1'), stuart: idle('s1'), kevin: { state: 'idle', id: 'k1', blown: true } }),
+    stopped: ['stuart'],
+    cards: [{ n: 5, column: 'devReady' }],
+  };
+  const a = decide(s);
+  assert.deepEqual(
+    a.filter((x) => x.type === 'endofday'),
+    [{ type: 'endofday', to: 'mel', id: 'm1', why: 'usage' }],
+  );
+  assert.deepEqual(turns(a), []);
+  // Depois do fechamento pedido (eod), a conversa ociosa é aposentada, mesmo sem endOfDayAt.
+  const b = decide({ ...s, sessions: team({ mel: { ...idle('m1'), eod: true } }) });
+  assert.deepEqual(
+    b.filter((x) => x.type === 'retire'),
+    [{ type: 'retire', to: 'mel', id: 'm1' }],
+  );
+  // O PAUSE do autor não pede fechamento.
+  assert.deepEqual(
+    decide({ ...s, usagePause: false }).filter((x) => x.type === 'endofday'),
+    [],
+  );
+});
