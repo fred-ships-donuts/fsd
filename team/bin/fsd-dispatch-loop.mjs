@@ -67,8 +67,49 @@ export const saveConflicts = (v) => write('conflicts.json', v);
 // Papéis parados pelo autor (fsd-stop): { <papel>: { at } }.
 export const loadStopped = () => read('stopped.json', {});
 export const saveStopped = (v) => write('stopped.json', v);
-export const loadNudges = () => read('nudges.json', {});
-export const saveNudges = (v) => write('nudges.json', v);
+// #346: um contador de tentativas por papel, da tarefa (Job) em mãos: { <papel>: { key, n } }. Somam o empurrão, o lease vencido e o
+// unstick; zera com a entrega ou com uma tarefa nova (outra key). Sobrevive ao reenvio, quando a tarefa sai de tasks.json por uma rodada.
+/**
+ * O contador de tentativas de cada papel (#346).
+ * @returns {Record<string, {key:string, n:number}>} papel → a key da tarefa e quantas tentativas
+ */
+export const loadRetries = () => read('retries.json', {});
+/**
+ * Grava o contador de tentativas (#346).
+ * @param {Record<string, {key:string, n:number}>} v papel → a key da tarefa e quantas tentativas
+ * @returns {void}
+ */
+export const saveRetries = (v) => write('retries.json', v);
+/**
+ * Soma uma tentativa à tarefa do papel (#346). Outra key começa do zero.
+ * @param {Record<string, {key:string, n:number}>} retries o contador de cada papel
+ * @param {string} role o papel
+ * @param {string} key a key da tarefa
+ * @returns {{ retries: Record<string, {key:string, n:number}>, n: number }} o contador novo e a contagem desta tarefa
+ */
+export function countRetry(retries, role, key) {
+  const r = retries && typeof retries === 'object' ? retries : {};
+  const was = r[role]?.key === key ? Number(r[role].n) || 0 : 0;
+  return { retries: { ...r, [role]: { key, n: was + 1 } }, n: was + 1 };
+}
+/**
+ * Zera o contador de quem entregou ou recebeu outra tarefa (#346). Sem tarefa em mãos (o reenvio) a contagem fica.
+ * @param {unknown} retries o contador lido do disco (lixo vale vazio)
+ * @param {Record<string, {key:string}>} tasks as tarefas em mãos
+ * @param {(role:string, t:any) => boolean} delivered a tarefa já tem entrega
+ * @returns {Record<string, {key:string, n:number}>} o contador que fica
+ */
+export function pruneRetries(retries, tasks, delivered = () => false) {
+  const keep = {};
+  for (const [role, e] of Object.entries(retries && typeof retries === 'object' ? retries : {})) {
+    const t = tasks[role];
+    if (!e || typeof e.key !== 'string' || !(Number(e.n) > 0) || (t && (t.key !== e.key || delivered(role, t)))) {
+      continue;
+    }
+    keep[role] = { key: e.key, n: Number(e.n) };
+  }
+  return keep;
+}
 // #359: { since } enquanto há PAUSE (o relógio dos prazos parou em since); some quando o PAUSE sai e os prazos são deslocados.
 /**
  * A marca do PAUSE em andamento (#359).
@@ -150,29 +191,46 @@ export function reconcile(now) {
 
 // Lease da tarefa: atribuída há mais de taskLeaseMin, com o papel fora de "working" e sem entrega → sai de tasks.json (reenvio).
 function expireTasks(tasks, sessions, now, { taskLeaseMin = 120, delivered = () => false } = {}) {
-  const out = { ...tasks };
+  const out = { ...tasks },
+    expired = [];
   for (const [role, t] of Object.entries(tasks)) {
     if (now - t.at > taskLeaseMin * 60000 && sessions[role]?.state !== 'working' && !delivered(role, t)) {
       delete out[role];
+      expired.push(role);
     }
   }
-  return out;
+  return { tasks: out, expired };
 }
 
 // notify(event): { to: 'kevin'|'author', action, entry } (falha repetida). after({ g, actions, now, cooling }): depois das ações (time parado).
-// Papel ocioso com a tarefa na mão e sem entrega (o turno acabou num erro da API, ou parou sem terminar): depois de idleMin a tarefa volta,
-// até maxNudges vezes por tarefa; daí em diante só pelo lease. Quem espera um colega (lease ativo) não é empurrado.
-export function nudgeTasks(tasks, g, now, { delivered = () => false } = {}, nudges = {}) {
+// Papel ocioso com a tarefa na mão e sem entrega (o turno acabou num erro da API, ou parou sem terminar): depois de idleMin a tarefa volta.
+// #346: cada empurrão e cada lease vencido somam uma tentativa (countRetry); o empurrão para em maxRetries, e daí em diante só o lease
+// reenvia. A tentativa que chega a maxRetries sai com flat: true (o papel fica FLAT e o Kevin é avisado). Quem espera um colega (lease
+// ativo) não é empurrado.
+/**
+ * Os empurrões e os leases vencidos da rodada, no contador de tentativas (#346).
+ * @param {Record<string, any>} tasks as tarefas em mãos (sem as vencidas)
+ * @param {any} g a rodada: sessions, nudge {idleMin, maxRetries}, waiting, stopped
+ * @param {number} now agora, em ms
+ * @param {{delivered?: (role:string, t:any) => boolean}} [cfg] a tarefa já tem entrega
+ * @param {Record<string, {key:string, n:number}>} [retries] o contador antes da rodada
+ * @param {{role:string, task:any}[]} [expired] as tarefas que o lease tirou nesta rodada
+ * @returns {{tasks: Record<string, any>, retries: Record<string, {key:string, n:number}>, told: any[]}} o que fica, o contador e o
+ *   que avisar (flat: chegou a maxRetries)
+ */
+export function nudgeTasks(tasks, g, now, { delivered = () => false } = {}, retries = {}, expired = []) {
   const out = { ...tasks },
-    next = {},
     told = [];
-  const N = g.nudge || {};
+  let next = retries && typeof retries === 'object' ? { ...retries } : {};
+  const N = g.nudge || {},
+    max = Number(N.maxRetries) || 0;
+  for (const { role, task } of expired) {
+    const c = countRetry(next, role, task.key);
+    next = c.retries;
+    told.push({ role, task, n: c.n, error: null, lease: true, flat: c.n === max });
+  }
   for (const [role, t] of Object.entries(tasks)) {
-    const s = g.sessions?.[role],
-      was = nudges?.[role]?.key === t.key ? nudges[role] : null;
-    if (was) {
-      next[role] = was;
-    }
+    const s = g.sessions?.[role];
     if (
       !(N.idleMin > 0) ||
       s?.state !== 'idle' ||
@@ -190,15 +248,15 @@ export function nudgeTasks(tasks, g, now, { delivered = () => false } = {}, nudg
     if (now - since < N.idleMin * 60000) {
       continue;
     }
-    const n = (Number(was?.n) || 0) + 1;
-    if (n > N.maxNudges) {
+    if ((next[role]?.key === t.key ? Number(next[role].n) || 0 : 0) >= max) {
       continue;
     }
+    const c = countRetry(next, role, t.key);
+    next = c.retries;
     delete out[role];
-    next[role] = { key: t.key, n };
-    told.push({ role, task: t, n, error: s.error || null, last: n === N.maxNudges });
+    told.push({ role, task: t, n: c.n, error: s.error || null, flat: c.n === max });
   }
-  return { tasks: out, nudges: next, told };
+  return { tasks: out, retries: next, told };
 }
 /**
  * Relógio dos prazos (#359): durante qualquer PAUSE (do autor ou por uso) nenhum prazo corre. Na primeira rodada com PAUSE grava
@@ -240,12 +298,22 @@ export async function round({ gather, exec, now = Date.now(), cfg = {}, notify =
   // A gravação é sempre sobre o que está no disco: uma ação (retire, unstick) tira a tarefa de um papel no meio da rodada, e a cópia de
   // antes, gravada pelo turno seguinte, a trazia de volta.
   // #359: sob PAUSE nenhum prazo corre: a tarefa não vence pelo lease e ninguém é empurrado por estar parado.
+  const before = loadTasks(),
+    retries0 = pruneRetries(loadRetries(), before, /** @type {any} */ (cfg).delivered);
+  const ex = g.paused ? { tasks: before, expired: [] } : expireTasks(before, g.sessions || {}, now, cfg);
   const nd = g.paused
-    ? { tasks: loadTasks(), nudges: loadNudges(), told: [] }
-    : nudgeTasks(expireTasks(loadTasks(), g.sessions || {}, now, cfg), g, now, cfg, loadNudges());
+    ? { tasks: before, retries: retries0, told: [] }
+    : nudgeTasks(
+        ex.tasks,
+        g,
+        now,
+        cfg,
+        retries0,
+        ex.expired.map((role) => ({ role, task: before[role] })),
+      );
   const tasks = nd.tasks;
-  if (JSON.stringify(nd.nudges) !== JSON.stringify(loadNudges())) {
-    saveNudges(nd.nudges);
+  if (JSON.stringify(nd.retries) !== JSON.stringify(loadRetries())) {
+    saveRetries(nd.retries);
   }
   if (JSON.stringify(tasks) !== JSON.stringify(loadTasks())) {
     saveTasks(tasks);

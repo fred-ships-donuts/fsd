@@ -378,14 +378,15 @@ test('heldTasks: kept only while the card has the same column and head', () => {
 
 test('nudgeTasks: who is nudged and who is not', () => {
   const t = { mel: { key: 'k', kind: 'revisao', n: 1, at: T0 } },
-    N = { idleMin: 5, maxNudges: 2 },
+    N = { idleMin: 5, maxRetries: 2 },
     go = (g2 = {}, n = {}, cfg = {}, now = T0 + 6 * MIN) =>
       D.nudgeTasks(t, { sessions: { mel: { state: 'idle', idleAt: T0 - MIN } }, nudge: N, ...g2 }, now, cfg, n);
   assert.deepEqual(go().tasks, {});
-  assert.deepEqual(go().nudges, { mel: { key: 'k', n: 1 } });
-  assert.equal(go({}, { mel: { key: 'k', n: 1 } }).told[0].last, true);
+  assert.deepEqual(go().retries, { mel: { key: 'k', n: 1 } });
+  assert.equal(go().told[0].flat, false);
+  assert.equal(go({}, { mel: { key: 'k', n: 1 } }).told[0].flat, true);
   assert.deepEqual(go({}, { mel: { key: 'k', n: 2 } }).tasks, t);
-  assert.equal(go({}, { mel: { key: 'outra', n: 2 } }).nudges.mel.n, 1);
+  assert.equal(go({}, { mel: { key: 'outra', n: 2 } }).retries.mel.n, 1);
   for (const x of [
     { nudge: undefined },
     { sessions: {} },
@@ -404,4 +405,30 @@ test('nudgeTasks: who is nudged and who is not', () => {
     1,
   );
   assert.deepEqual(go({}, null).told.length, 1);
+});
+
+// #346: empurrão, lease vencido e unstick somam no mesmo contador; ele zera com a entrega ou outra tarefa, e fica no reenvio.
+test('one retry counter: the lease adds to it, and it resets only on delivery or a new task', () => {
+  const N = { idleMin: 0, maxRetries: 2 },
+    task = { key: 'k', kind: 'revisao', n: 1, at: T0 };
+  const a = D.nudgeTasks({}, { nudge: N }, T0, {}, { mel: { key: 'k', n: 1 } }, [{ role: 'mel', task }]);
+  assert.deepEqual(a.retries, { mel: { key: 'k', n: 2 } });
+  assert.equal(a.told[0].lease, true);
+  assert.equal(a.told[0].flat, true);
+  assert.deepEqual(D.countRetry({ mel: { key: 'k', n: 2 } }, 'mel', 'outra'), {
+    retries: { mel: { key: 'outra', n: 1 } },
+    n: 1,
+  });
+  assert.deepEqual(D.countRetry(null, 'mel', 'k').n, 1);
+  const r = { mel: { key: 'k', n: 2 }, bob: { key: 'b', n: 1 } };
+  assert.deepEqual(D.pruneRetries(r, {}), r, 'sem tarefa em mãos (reenvio) a contagem fica');
+  assert.deepEqual(D.pruneRetries(r, { mel: task }), r);
+  assert.deepEqual(D.pruneRetries(r, { mel: { ...task, key: 'nova' } }), { bob: r.bob });
+  assert.deepEqual(
+    D.pruneRetries(r, { mel: task }, (role) => role === 'mel'),
+    { bob: r.bob },
+  );
+  for (const bad of [null, 'x', 7, { mel: null }, { mel: { key: 1, n: 1 } }, { mel: { key: 'k', n: 'x' } }]) {
+    assert.deepEqual(D.pruneRetries(bad, {}), {}, JSON.stringify(bad));
+  }
 });

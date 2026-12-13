@@ -155,14 +155,12 @@
       "inboxMin": 15
     },
     "turn": {
-      "_comment": "Turno travado no time nativo (fsd-vigil). Prazos (min): silentMin, trabalhando sem ferramenta e sem sinal · Bash em andamento: o próprio timeout + toolGraceMin · toolDefaultMin, outra ferramenta (Agent, WebFetch…) sem sinal. maxUnstick: a mesma tarefa travada tantas vezes fica retida e o autor é avisado. watchSeconds: de quanto em quanto tempo o fsd-watch --loop repete a tabela (s). idleMin: papel ocioso há tanto tempo (min) com a tarefa sem entrega e sem espera recebe a tarefa de novo, até maxNudges vezes. maxRetries (teto, fluxo novo, maquinas.md §8): tentativas de um turno.",
+      "_comment": "Turno travado no time nativo (fsd-vigil). Prazos (min): silentMin, trabalhando sem ferramenta e sem sinal · Bash em andamento: o próprio timeout + toolGraceMin · toolDefaultMin, outra ferramenta (Agent, WebFetch…) sem sinal. watchSeconds: de quanto em quanto tempo o fsd-watch --loop repete a tabela (s). idleMin: papel ocioso há tanto tempo (min) com a tarefa sem entrega e sem espera recebe a tarefa de novo. maxRetries (teto, maquinas.md §8): tentativas da mesma tarefa, somadas entre empurrão, lease vencido e turno travado; na última o papel fica FLAT, o Kevin é avisado e a tarefa travada fica retida.",
       "silentMin": 30,
       "toolGraceMin": 2,
       "toolDefaultMin": 30,
-      "maxUnstick": 3,
       "watchSeconds": 15,
       "idleMin": 5,
-      "maxNudges": 3,
       "maxRetries": 3
     },
     "stop": {

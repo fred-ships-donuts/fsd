@@ -29,6 +29,7 @@ const cfg = {
 // Aviso do supervisor ao Kevin: direto na caixa dele (o outbox é dos papéis; um arquivo do fsd-dispatch lá seria recusado, A4).
 const N = await import('./fsd-notices.mjs');
 const V = await import('./fsd-vigil.mjs');
+const { setStatus } = await import('./fsd-status.mjs');
 const Tr = await import('./fsd-triggers.mjs');
 const tellKevin = (text, key) => {
   if (DRY) {
@@ -77,16 +78,30 @@ function notifyFailure({ to, action: a, entry }) {
     tellKevin(`[urgente] ${what} falhou ${entry.n} vezes seguidas: ${entry.error}`, `fail:${F.sigOf(a)}`);
   }
 }
+// #346: a tentativa que chega a turn.maxRetries trava o papel em FLAT (camada lock do status) e avisa o Kevin. Fora do DRY.
+function flat(role, why) {
+  if (DRY) {
+    return;
+  }
+  try {
+    setStatus(role, 'lock', 'FLAT', { by: 'fsd-dispatch' });
+  } catch (e) {
+    console.log(`fsd-dispatch: ${role} não ficou FLAT: ${e.message}`);
+  }
+  if (role !== 'kevin') {
+    tellKevin(why, `flat:${role}`);
+  }
+}
 // Time parado e card parado (SPEC 1.4), depois das ações da rodada.
 async function after({ g, actions, cooling, nudged = [] }) {
   if (DRY) {
     return;
   }
   for (const x of nudged) {
-    const l = `${x.role} parou sem entregar ${x.task.kind} #${x.task.n}${x.error ? ` (${x.error})` : ''}: tarefa de novo (${x.n}ª vez)`;
+    const l = `${x.role} ${x.lease ? 'passou do lease' : 'parou'} sem entregar ${x.task.kind} #${x.task.n}${x.error ? ` (${x.error})` : ''}: tarefa de novo (${x.n}ª tentativa)`;
     console.log(`fsd-dispatch: ${l}`);
-    if (x.last && x.role !== 'kevin') {
-      tellKevin(`${l}. É a última; depois só em ${cfg.taskLeaseMin ?? 120} min.`, `nudge:${x.role}`);
+    if (x.flat) {
+      flat(x.role, `${l}. O papel fica FLAT; depois só pelo lease, em ${cfg.taskLeaseMin ?? 120} min.`);
     }
   }
   const { timing } = await import('./fsd-timing.mjs');
@@ -684,7 +699,7 @@ async function gather() {
     waiting: Le.list(leaseNow).map((l) => l.agent),
     nudge: await (async () => {
       const { timing } = await import('./fsd-timing.mjs');
-      return { idleMin: Number(timing().turn.idleMin), maxNudges: Number(timing().turn.maxNudges) };
+      return { idleMin: Number(timing().turn.idleMin), maxRetries: Number(timing().turn.maxRetries) };
     })(),
     readyMin: Number(cfg.readyMin) || 0,
     paused: existsSync(L.pausePath()),
@@ -801,8 +816,14 @@ async function exec(a, g) {
       held = false;
     if (task) {
       const c = (g.cards || []).find((x) => x.n === task.n);
-      n = (Number(st[task.key]?.n) || 0) + 1;
-      held = n >= Number(timing().turn.maxUnstick);
+      // #346: o unstick soma no mesmo contador do empurrão e do lease; em turn.maxRetries a tarefa fica retida e o papel FLAT.
+      const r = D.countRetry(D.loadRetries(), a.to, task.key);
+      D.saveRetries(r.retries);
+      n = r.n;
+      held = n >= Number(timing().turn.maxRetries);
+      if (n === Number(timing().turn.maxRetries)) {
+        flat(a.to, `${a.to} travou ${n} vezes em ${task.kind} #${task.n}: o papel fica FLAT`);
+      }
       D.saveStuck({
         ...st,
         [task.key]: {

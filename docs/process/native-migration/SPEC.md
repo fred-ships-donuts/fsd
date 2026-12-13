@@ -22,7 +22,7 @@ Pura. Entra: sessões, estado do hook, ferramentas em andamento, relógio e `tim
 
 - Sinal = o mais novo entre a hora do hook, o registro das ferramentas e o arquivo da statusline (`cost.json`).
 - As ferramentas vêm de `<estado do papel>/live/<id>.json`, gravadas pelo `fsd-context-guard` (antes em `/tmp`, que o supervisor não lê).
-- Travado → ação `unstick`: para a sessão, limpa `live/`, devolve a tarefa, avisa o Kevin. A mesma tarefa travada `maxUnstick` vezes → alerta ao autor e a tarefa fica retida até o card mudar.
+- Travado → ação `unstick`: para a sessão, limpa `live/`, devolve a tarefa, avisa o Kevin. A mesma tarefa travada `turn.maxRetries` vezes (o contador soma empurrão e lease) → alerta ao autor e a tarefa fica retida até o card mudar.
 - Hora do hook ilegível ou ausente: conta a partir da primeira rodada em que foi vista; nunca trava por falta de dado.
 - Vale sob PAUSE (parar o que morreu não é trabalho novo).
 

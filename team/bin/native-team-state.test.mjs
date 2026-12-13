@@ -118,7 +118,7 @@ test('S23: garbage in every state file of a role and of the supervisor: the team
     'stuck.json',
     'vigil.json',
     'alerts.json',
-    'nudges.json',
+    'retries.json',
     'conflicts.json',
     'stopped.json',
     'judged.json',
@@ -194,7 +194,7 @@ test('nothing runs during a PAUSE', () => {
   }
   assert.equal(x.turns('stuart'), 1, 'nenhum empurrão sob PAUSE');
   assert.equal(x.d('tasks.json').stuart?.key, task.key, 'a tarefa não venceu');
-  assert.deepEqual(x.d('nudges.json') || {}, {});
+  assert.deepEqual(x.d('retries.json') || {}, {});
   rmSync(join(x.st, 'PAUSE'));
   x.round();
   assert.equal(x.turns('stuart'), 1, 'na volta o prazo continua de onde estava, não vence na hora');
@@ -224,4 +224,27 @@ test('a conversation over restartAbove that cannot close is retired and the work
   writeFileSync(join(x.ag, 'ctx.json'), JSON.stringify({ stuart: 1000 }));
   x.plan({});
   x.until(done(x, 5), 30);
+});
+
+// #346 A2: a tarefa do Stuart acaba três vezes sem entrega. Cada empurrão é uma tentativa no mesmo contador; a terceira deixa o
+// Stuart FLAT e avisa o Kevin, e não há quarto empurrão (daí em diante só o lease).
+test('three retries make FLAT', () => {
+  const x = team({
+    issues: { 5: issue(5) },
+    board: { 5: COL.devReady },
+    plan: { stuart: ['nodeliver', 'nodeliver', 'nodeliver', 'nodeliver', 'nodeliver'] },
+  });
+  x.round();
+  const key = x.d('tasks.json').stuart?.key;
+  assert.ok(key);
+  x.until(() => x.turns('stuart') === 4, 40);
+  assert.deepEqual(x.d('retries.json'), { stuart: { key, n: 3 } });
+  const st = JSON.parse(readFileSync(join(x.st, 'status', 'stuart.json'), 'utf8'));
+  assert.equal(st.lock?.value, 'FLAT');
+  assert.equal(st.lock?.by, 'fsd-dispatch');
+  x.until(() => /stuart parou sem entregar .*3ª tentativa.*FLAT/.test(x.prompts('kevin').join('\n')), 10);
+  for (let i = 0; i < 6; i++) {
+    x.round(10 * MIN);
+  }
+  assert.equal(x.turns('stuart'), 4, 'no 4th nudge');
 });

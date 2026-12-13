@@ -1580,20 +1580,20 @@ test('stuck turn with tools in progress (state root): Bash within its timeout an
   const st = mk([], ISO(T0 - 50 * MIN));
   assert.equal(st.live, false);
 });
-test('the same task stuck maxUnstick times: author alerted, task held until the card moves; the other roles go on', () => {
+test('the same task at maxRetries by a stuck turn: FLAT, author alerted, task held until the card moves; the other roles go on', () => {
   const x = world({
     board: { 5: COL.dev, 6: COL.archReady },
     issues: { 5: issue(5), 6: issue(6, { labels: [{ name: 'size:M' }] }) },
   });
-  x.put('stuck.json', {
-    'entrega-codigo:#5': { n: 2, last: T0, role: 'stuart', card: 5, column: 'dev', head: null, held: false },
-  });
+  x.put('retries.json', { stuart: { key: 'entrega-codigo:#5', n: 2 } });
   x.put('tasks.json', { stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 } });
   working(x, 'stuart', ISO(T0 - 40 * MIN));
   ok(x.run(['round']));
   assert.equal(alerts(x).length, 1);
   assert.match(alerts(x)[0], /stuart turno travado .*3 vezes: a tarefa fica retida/);
-  assert.match(x.inbox('kevin')[0], /retida depois de 3 vezes/);
+  assert.match(x.inbox('kevin').join('\n'), /retida depois de 3 vezes/);
+  assert.match(x.inbox('kevin').join('\n'), /stuart travou 3 vezes em entrega-codigo #5: o papel fica FLAT/);
+  assert.equal(json(join(x.st, 'status', 'stuart.json')).lock.value, 'FLAT');
   ok(x.run(['round']));
   const on = (a) => x.stub().sessions.filter((s) => s.agent === a).length;
   assert.equal(on('stuart'), 0);
@@ -2298,7 +2298,7 @@ test('overflow: the blown conversation is retired without asking anything in it,
   assert.equal(s.copyOf, undefined);
   assert.match(s.prompts[0], /Sessão nova[\s\S]*entrega-codigo · #5/);
 });
-test('nudge: an idle role with a task and no delivery gets it again after idleMin, up to maxNudges; a wait, a delivery or a stop hold it', () => {
+test('nudge: an idle role with a task and no delivery gets it again after idleMin, up to maxRetries (then FLAT); a wait, a delivery or a stop hold it', () => {
   const mk = (more = () => {}) => {
     const x = world({ board: { 5: COL.dev }, issues: { 5: issue(5) } });
     working(x, 'stuart', ISO(T0));
@@ -2312,7 +2312,7 @@ test('nudge: an idle role with a task and no delivery gets it again after idleMi
   let x = mk();
   ok(at(x, 4));
   assert.equal(n(x), 0);
-  ok(at(x, 5), /stuart parou sem entregar entrega-codigo #5 \(overloaded\): tarefa de novo \(1ª vez\)/);
+  ok(at(x, 5), /stuart parou sem entregar entrega-codigo #5 \(overloaded\): tarefa de novo \(1ª tentativa\)/);
   assert.equal(n(x), 1);
   const idle = (m) =>
     hookState(x, 'stuart', {
@@ -2323,10 +2323,11 @@ test('nudge: an idle role with a task and no delivery gets it again after idleMi
   idle(6);
   ok(at(x, 8));
   assert.equal(n(x), 1);
-  ok(at(x, 12), /2ª vez/);
+  ok(at(x, 12), /2ª tentativa/);
   idle(13);
-  ok(at(x, 20), /3ª vez/);
-  assert.match(x.inbox('kevin').join(), /É a última; depois só em 120 min/);
+  ok(at(x, 20), /3ª tentativa/);
+  assert.match(x.inbox('kevin').join(), /O papel fica FLAT; depois só pelo lease, em 120 min/);
+  assert.equal(json(join(x.st, 'status', 'stuart.json')).lock.value, 'FLAT');
   idle(21);
   ok(at(x, 60));
   assert.equal(n(x), 3);

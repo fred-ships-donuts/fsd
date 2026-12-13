@@ -36,8 +36,9 @@ Rodam da sua máquina (pelo `docker exec` no container `fsd`, ou `FSD_CONTAINER`
 - **PR:** quem revisa depende do autor (Stuart ou gente: Mel e Bob; Mel: Bob e Kevin; Bob: Mel e Kevin; Kevin: Mel e Bob). PR sem card é trabalho pelo número. Conflito com a develop e CI vermelho voltam ao autor do PR. Com 2 aprovações no último commit, CI verde e sem conflito, mescla.
 - **Mensagens:** quem trabalha recebe na próxima ferramenta; ocioso ou desligado, num turno. Avisos dos comandos são silenciosos (vão no próximo turno). O que ficou na caixa de quem parou volta para a fila.
 - **Esperas** (`fsd-espera`, `fsd-wait`): leases com prazo. Com `--quando`, acorda quem espera quando a condição acontece ou não pode mais acontecer. Ciclo no mesmo ref, quieto há `deadlock.cycleMin`, vai ao juiz; todos esperando há `deadlock.stallMin`, ao Kevin.
-- **Turno travado:** sem sinal (hook, ferramenta em andamento, statusline) além de `timing.turn`, a sessão é parada e a tarefa volta; a mesma tarefa travada `maxUnstick` vezes fica retida até o card mudar, e o autor é avisado.
-- **Ocioso com tarefa aberta** (um erro da API acabou o turno): recebe a tarefa de novo depois de `turn.idleMin`, até `turn.maxNudges` vezes.
+- **Turno travado:** sem sinal (hook, ferramenta em andamento, statusline) além de `timing.turn`, a sessão é parada e a tarefa volta; a mesma tarefa travada `turn.maxRetries` vezes fica retida até o card mudar, e o autor é avisado.
+- **Ocioso com tarefa aberta** (um erro da API acabou o turno): recebe a tarefa de novo depois de `turn.idleMin`.
+- **Tentativas:** empurrão, lease vencido e turno travado somam num só contador por tarefa, que zera com a entrega ou com outra tarefa; a tentativa que chega a `turn.maxRetries` deixa o papel FLAT e avisa o Kevin, e daí em diante só o lease reenvia.
 - **Conversa cheia:** acima de `dispatch.endOfDayAt`, pede o fechamento e abre outra; estourada, aposenta sem pedir nada.
 - **Falha repetida:** 3ª seguida avisa o Kevin, 10ª avisa o autor, com espera crescente entre tentativas; o papel em espera não ocupa a vez dos outros.
 - **Time ou card parado**, PAUSE velho, `blocked` resolvido e label `decision` nova: aviso a quem resolve.
@@ -95,8 +96,7 @@ Todos em `agents.json` → `timing`, lidos pelo `bin/fsd-timing.mjs`. Campo falt
 | `judge.timeoutMin` | prazo (min) | a sessão do juiz que passa disso é morta e o caso vai para o autor |
 | `readyGraceMin` | prazo (min) | `fsd-pr --ready` e `fsd-merge --ready` mostram o PR como parado |
 | `turn.silentMin` · `toolGraceMin` · `toolDefaultMin` | prazo (min) | turno travado: sem ferramenta · folga do Bash · outra ferramenta |
-| `turn.maxUnstick` | contagem | a mesma tarefa travada tantas vezes fica retida |
-| `turn.idleMin` · `maxNudges` | prazo (min), contagem | ocioso com tarefa aberta a recebe de novo |
+| `turn.idleMin` | prazo (min) | ocioso com tarefa aberta a recebe de novo |
 | `turn.watchSeconds` | ping (s) | `fsd-watch --loop` |
 | `cleanup.loopSeconds` · `mergedMin` | ping (s), prazo (min) | limpeza · idade mínima do merge |
 | `progress.stallMin` · `cardMin` · `repeatMin` | prazo (min) | time parado · card parado · o mesmo quadro volta a ser avisado |
@@ -107,7 +107,7 @@ Fluxo novo (`maquinas.md` §8): obrigatórios já, cada Batch da sua regra os us
 
 | campo | tipo | valor |
 |---|---|---|
-| `turn.maxRetries` | contagem | 3 |
+| `turn.maxRetries` | contagem | 3: tentativas da mesma tarefa (empurrão, lease, travado) até FLAT |
 | `query.answerMin` · `judgeMin` · `adversaryMin` · `adversaryRetryMin` | prazo (min) | 5 · 3 · 10 · 2 |
 | `gate.timeoutMin` · `maxRounds` | prazo (min), contagem | 3 · 2 |
 | `step.maxMin` · `normalMin` · `mergeHintMin` · `splitHintMin` | min | 30 · 12 · 5 · 20 |
