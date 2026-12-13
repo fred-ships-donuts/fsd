@@ -68,8 +68,12 @@ const empty = (s) => {
 };
 const rule = (s, req) => {
   const r = [[].concat(s.type ?? 'any').join('|'), req ? 'obrigatório' : 'opcional'];
-  if (s.enum) r.push(`um de ${s.enum.join(', ')}`);
-  if ('const' in s) r.push(`= ${JSON.stringify(s.const)}`);
+  if (s.enum) {
+    r.push(`um de ${s.enum.join(', ')}`);
+  }
+  if ('const' in s) {
+    r.push(`= ${JSON.stringify(s.const)}`);
+  }
   for (const [k, w] of [
     ['minLength', 'mínimo'],
     ['maxLength', 'máximo'],
@@ -78,9 +82,13 @@ const rule = (s, req) => {
     ['minItems', 'pelo menos'],
     ['maxItems', 'no máximo'],
   ]) {
-    if (s[k] != null) r.push(`${w} ${s[k]}${k.endsWith('Items') ? ' item(ns)' : ''}`);
+    if (s[k] != null) {
+      r.push(`${w} ${s[k]}${k.endsWith('Items') ? ' item(ns)' : ''}`);
+    }
   }
-  if (s.pattern) r.push(`formato ${s.pattern}`);
+  if (s.pattern) {
+    r.push(`formato ${s.pattern}`);
+  }
   return r.join(', ');
 };
 const CONDS = ['x-required-if', 'x-forbidden-if', 'x-min-items-if', 'x-const-if', 'x-one-of-required'];
@@ -326,7 +334,8 @@ export function render(id, { dir = DIR, state = defaultState() } = {}) {
   }
   const schema = loadKind(t.kind, dir);
   const kind = String(t.kind ?? '');
-  const label = typeof schema?.['x-label'] === 'string' ? schema['x-label'] : kind.charAt(0).toUpperCase() + kind.slice(1);
+  const label =
+    typeof schema?.['x-label'] === 'string' ? schema['x-label'] : kind.charAt(0).toUpperCase() + kind.slice(1);
   const rows = Object.entries(t)
     .filter(([k]) => !SCRIPT.includes(k))
     .map(([k, v]) => `| ${cell(k)} | ${show(v)} |`);

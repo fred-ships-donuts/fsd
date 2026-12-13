@@ -6,7 +6,17 @@ import { spawn, spawnSync } from 'node:child_process';
 import { tmpdir, userInfo } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { model, record, render, nextId, readJournal, journalPath, withLock, prefixClashes, cell } from './fsd-ticket.mjs';
+import {
+  model,
+  record,
+  render,
+  nextId,
+  readJournal,
+  journalPath,
+  withLock,
+  prefixClashes,
+  cell,
+} from './fsd-ticket.mjs';
 import { DIR } from './fsd-contract.mjs';
 
 const BIN = dirname(fileURLToPath(import.meta.url));
@@ -170,10 +180,7 @@ test('render: fixed header and one table; untrusted text cannot ping, break the 
   assert.equal(r.markdown.match(/^\|---\|---\|$/gm).length, 1);
   assert.match(r.markdown, /\| ref \| #5 \|/);
   assert.match(r.markdown, /\| steps \| one<br>two \|/);
-  assert.match(
-    r.markdown,
-    /\| title \| Ask @&#8203;fsd-kevin \\\| now<br>&lt;b&gt;x&lt;\/b&gt; &amp; more \|/,
-  );
+  assert.match(r.markdown, /\| title \| Ask @&#8203;fsd-kevin \\\| now<br>&lt;b&gt;x&lt;\/b&gt; &amp; more \|/);
   assert.doesNotMatch(r.markdown, /@fsd-kevin/);
   for (const row of r.markdown.split('\n').filter((l) => l.startsWith('| '))) {
     assert.equal(row.replace(/\\\|/g, '').split('|').length, 4, row); // duas colunas
