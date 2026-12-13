@@ -33,9 +33,28 @@ const REQUIRED = [
   'progress.stallMin',
   'progress.pauseMin',
   'progress.inboxMin',
+  // Fluxo novo (maquinas.md §8).
+  'turn.maxRetries',
+  'query.answerMin',
+  'query.judgeMin',
+  'query.adversaryMin',
+  'query.adversaryRetryMin',
+  'gate.timeoutMin',
+  'gate.maxRounds',
+  'step.maxMin',
+  'step.normalMin',
+  'step.mergeHintMin',
+  'step.splitHintMin',
+  'stepReview.maxMin',
+  'fix.maxMin',
+  'message.prepMin',
+  'tray.maxItems',
+  'tray.recommendedItems',
 ];
 // Atalhos antigos, para um teste ou uma sessão só: valem mais que o agents.json.
 const ENV = { readyGraceMin: 'FSD_READY_GRACE', 'stop.waitSeconds': 'FSD_STOP_WAIT' };
+// Obrigatório = número de verdade e maior que zero: "5", null ou texto contam como faltando.
+const isPositive = (v) => typeof v === 'number' && v > 0;
 const get = (o, path) => path.split('.').reduce((v, k) => v?.[k], o);
 const set = (o, path, v) => {
   const ks = path.split('.');
@@ -57,6 +76,13 @@ let cache,
 // ignorado com aviso (stderr, e timingLocalError() para o fsd-watch mostrar): vale o agents.json, a configuração do time.
 // Campo faltando no próprio agents.json continua sendo erro.
 export const timingLocalError = () => (timing(), localError);
+/**
+ * Os tempos do time: agents.json → timing com o agents.local.json por cima e as variáveis de ENV por cima de tudo.
+ * Lido uma vez por processo (cache).
+ * @returns {Record<string, any>} o timing mesclado; todo campo de REQUIRED é um número maior que zero.
+ * @throws {Error} `agents.json → timing sem <campos>` quando o próprio agents.json deixa um campo obrigatório faltando
+ *   ou que não é número maior que zero.
+ */
 export function timing() {
   if (cache) {
     return cache;
@@ -69,7 +95,7 @@ export function timing() {
         set(t, k, Number(process.env[e]));
       }
     }
-    return [t, REQUIRED.filter((k) => !(Number(get(t, k)) > 0))];
+    return [t, REQUIRED.filter((k) => !isPositive(get(t, k)))];
   };
   let loc;
   try {

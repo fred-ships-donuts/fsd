@@ -155,19 +155,48 @@
       "inboxMin": 15
     },
     "turn": {
-      "_comment": "Turno travado no time nativo (fsd-vigil). Prazos (min): silentMin, trabalhando sem ferramenta e sem sinal · Bash em andamento: o próprio timeout + toolGraceMin · toolDefaultMin, outra ferramenta (Agent, WebFetch…) sem sinal. maxUnstick: a mesma tarefa travada tantas vezes fica retida e o autor é avisado. watchSeconds: de quanto em quanto tempo o fsd-watch --loop repete a tabela (s). idleMin: papel ocioso há tanto tempo (min) com a tarefa sem entrega e sem espera recebe a tarefa de novo, até maxNudges vezes.",
+      "_comment": "Turno travado no time nativo (fsd-vigil). Prazos (min): silentMin, trabalhando sem ferramenta e sem sinal · Bash em andamento: o próprio timeout + toolGraceMin · toolDefaultMin, outra ferramenta (Agent, WebFetch…) sem sinal. maxUnstick: a mesma tarefa travada tantas vezes fica retida e o autor é avisado. watchSeconds: de quanto em quanto tempo o fsd-watch --loop repete a tabela (s). idleMin: papel ocioso há tanto tempo (min) com a tarefa sem entrega e sem espera recebe a tarefa de novo, até maxNudges vezes. maxRetries (teto, fluxo novo, maquinas.md §8): tentativas de um turno.",
       "silentMin": 30,
       "toolGraceMin": 2,
       "toolDefaultMin": 30,
       "maxUnstick": 3,
       "watchSeconds": 15,
       "idleMin": 5,
-      "maxNudges": 3
+      "maxNudges": 3,
+      "maxRetries": 3
     },
     "stop": {
       "_comment": "fsd-stop: pollSeconds (ping) confere se o papel respondeu HANDOFF-OK; waitSeconds é o prazo antes de desistir (a sessão fica aberta).",
       "pollSeconds": 5,
       "waitSeconds": 300
+    },
+    "_flow": "Prazos e tetos do fluxo novo (maquinas.md §8), de query a tray: obrigatórios no fsd-timing, cada Batch da sua regra os usa.",
+    "query": {
+      "_comment": "Prazos (min) de uma consulta: answerMin, a resposta · judgeMin, o juiz · adversaryMin, o adversário · adversaryRetryMin, a nova tentativa do adversário.",
+      "answerMin": 5,
+      "judgeMin": 3,
+      "adversaryMin": 10,
+      "adversaryRetryMin": 2
+    },
+    "gate": {
+      "_comment": "timeoutMin (prazo, min) de um gate · maxRounds (teto): rodadas.",
+      "timeoutMin": 3,
+      "maxRounds": 2
+    },
+    "step": {
+      "_comment": "Tamanho de um Step (min): maxMin, o teto · normalMin, o normal · mergeHintMin e splitHintMin, os limites das dicas de juntar e de dividir.",
+      "maxMin": 30,
+      "normalMin": 12,
+      "mergeHintMin": 5,
+      "splitHintMin": 20
+    },
+    "stepReview": { "_comment": "maxMin (teto, min) da revisão de um Step.", "maxMin": 10 },
+    "fix": { "_comment": "maxMin (teto, min) de um Fix.", "maxMin": 10 },
+    "message": { "_comment": "prepMin (prazo, min) de preparo de uma mensagem.", "prepMin": 30 },
+    "tray": {
+      "_comment": "Itens de uma Tray: maxItems, o teto · recommendedItems, o recomendado.",
+      "maxItems": 7,
+      "recommendedItems": 4
     }
   },
   "board": {
