@@ -75,8 +75,8 @@ export function freePidFile(file, pid = process.pid) {
 // Sistema de arquivos sem link: cai no wx.
 function create(file) {
   const tmp = `${file}.${process.pid}.tmp`;
-  writeFileSync(tmp, JSON.stringify(identity()));
   try {
+    writeFileSync(tmp, JSON.stringify(identity())); // dentro do try: escrita que falha no meio não deixa o temporário
     linkSync(tmp, file);
   } catch (e) {
     if (e.code !== 'EPERM' && e.code !== 'ENOTSUP' && e.code !== 'EOPNOTSUPP') {
