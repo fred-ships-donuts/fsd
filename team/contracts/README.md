@@ -45,5 +45,10 @@ Na sessão nova (`FSD_RUNNER=session`), três comandos exigem `--entrega <arquiv
 Sem a entrega, ou com ela inválida, nada é publicado. A entrega válida fica gravada como no `fsd-entrega`.
 `fsd-entrega modelo <kind>` imprime um exemplo que já valida, para usar como ponto de partida.
 
+**Tickets** (`fsd-ticket`): `model <kind> [--ref '#N']` imprime a entrada (campos do Baker vazios; as regras em stderr);
+`record <kind> <arquivo> [--ref '#N']` valida a entrada, preenche `kind`, `v`, `id` (`<x-prefix>-<issue>-<seq>`), `by` (o
+dono Unix do processo) e `at`, valida o Ticket e o acrescenta a `$FSD_STATE/tickets/journal.jsonl`; `render <id>` imprime o
+Markdown. Chaves do schema: `x-prefix` (obrigatória), `x-v`, `x-label`, `x-ref: "required"`.
+
 O hook `Stop` só deixa terminar o turno de uma tarefa com a entrega válida dela, gravada depois do início da tarefa. Ele bloqueia
 no máximo 3 vezes; depois disso o turno termina e o Kevin é avisado.

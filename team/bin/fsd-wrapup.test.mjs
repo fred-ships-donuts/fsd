@@ -38,6 +38,7 @@ test('wrap-up set: git add/commit/status/diff, fsd-handoff, read-only checks, fs
     'fsd-qa clean',
     'fsd-review post 3 approve -',
     'fsd-entrega e.json --aceite 2',
+    'fsd-ticket record tray e.json',
     'fsd-arq publish 3 f',
     'fsd-issue triage 3 --entrega e.json',
     'fsd-diga mel "x"',
@@ -116,6 +117,7 @@ const SAMPLES = [
   'fsd-restart',
   'fsd-notify kevin "x"',
   'fsd-entrega e.json --aceite 2',
+  'fsd-ticket record tray e.json',
   'fsd-arq publish 3 f',
   'fsd-issue triage 3 --entrega e.json',
   'fsd-diga mel "x"',
@@ -140,6 +142,7 @@ const EVERY_ROLE = [
   'fsd-queue',
   'fsd-restart',
   'fsd-entrega e.json --aceite 2',
+  'fsd-ticket record tray e.json',
   'fsd-diga mel "x"',
   'fsd-espera fim',
 ];

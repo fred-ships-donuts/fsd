@@ -2,7 +2,7 @@
 // Conteúdo: {"pid":N,"start":<starttime de /proc/N/stat, em ticks desde o boot>,"boot":"<boot_id>"}. Vivo = mesmo boot, mesmo
 // starttime e kill -0 (EPERM conta como vivo). Assim um pid reaproveitado por outro processo (ou depois de um reboot) não conta.
 // Arquivo antigo (só o número): vale o kill -0, como antes; some na próxima partida do laço. Sem /proc (macOS): só kill -0.
-import { readFileSync, openSync, writeSync, closeSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, linkSync, openSync, writeSync, closeSync, unlinkSync } from 'node:fs';
 
 const readOr = (f, d = null) => {
   try {
@@ -70,14 +70,38 @@ export function freePidFile(file, pid = process.pid) {
     }
   } catch {}
 }
-// Um laço só: cria com wx; pid file de processo morto (ou de outro dono do mesmo número) é assumido. Devolve
-// { ok: true } ou { ok: false, pid } (outro vivo) ou { ok: false, retry: true }.
+// O registro nasce completo: escrito num temporário e ligado (link) no nome, que falha com EEXIST como o wx. Com
+// open+write, quem lesse o arquivo entre os dois o veria vazio, o tomaria por morto e o apagaria (dois donos).
+// Sistema de arquivos sem link: cai no wx.
+function create(file) {
+  const tmp = `${file}.${process.pid}.tmp`;
+  try {
+    writeFileSync(tmp, JSON.stringify(identity())); // dentro do try: escrita que falha no meio não deixa o temporário
+    linkSync(tmp, file);
+  } catch (e) {
+    if (e.code !== 'EPERM' && e.code !== 'ENOTSUP' && e.code !== 'EOPNOTSUPP') {
+      throw e;
+    }
+    const fd = openSync(file, 'wx');
+    writeSync(fd, JSON.stringify(identity()));
+    closeSync(fd);
+  } finally {
+    try {
+      unlinkSync(tmp);
+    } catch {}
+  }
+}
+/**
+ * Toma o pid file num laço só: cria sem sobrescrever; o de processo morto (ou de outro dono do mesmo número) é assumido.
+ * @param {string} file O caminho do pid file.
+ * @returns {{ ok: boolean, pid?: number, retry?: boolean }} `{ ok: true }`, `{ ok: false, pid }` (outro vivo) ou
+ *   `{ ok: false, retry: true }` (desistiu depois de 3 tentativas).
+ * @throws {Error} Erro do sistema de arquivos que não seja EEXIST (por exemplo EACCES na pasta).
+ */
 export function takePidFile(file) {
   for (let i = 0; i < 3; i++) {
     try {
-      const fd = openSync(file, 'wx');
-      writeSync(fd, JSON.stringify(identity()));
-      closeSync(fd);
+      create(file);
       return { ok: true };
     } catch (e) {
       if (e.code !== 'EEXIST') {

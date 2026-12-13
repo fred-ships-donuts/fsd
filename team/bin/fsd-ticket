@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+// fsd-ticket model <kind> [--ref '#N']        o modelo da entrada (JSON em stdout; as regras em stderr, "# campo: regra")
+// fsd-ticket record <kind> <arquivo|-> [--ref '#N']  grava o Ticket no journal e imprime o Ticket gravado (JSON)
+// fsd-ticket render <id>                       o Markdown do Ticket gravado
+// Exit: 0 ok · 1 entrada inválida, id desconhecido ou journal travado · 2 uso errado. Ver fsd-ticket.mjs.
+import { readFileSync } from 'node:fs';
+import { model, record, render } from './fsd-ticket.mjs';
+
+const USAGE = [
+  "uso: fsd-ticket model <kind> [--ref '#N']",
+  "     fsd-ticket record <kind> <arquivo.json|-> [--ref '#N']",
+  '     fsd-ticket render <id>',
+].join('\n');
+const args = process.argv.slice(2);
+const ri = args.indexOf('--ref');
+const ref = ri >= 0 ? args[ri + 1] : undefined;
+const pos = args.filter((a, i) => !(ri >= 0 && (i === ri || i === ri + 1)));
+const [cmd, a1, a2] = pos;
+const usage = () => {
+  process.stderr.write(`${USAGE}\n`);
+  process.exit(2);
+};
+const fail = (errors, hint) => {
+  for (const e of errors) {
+    process.stderr.write(`- ${e}\n`);
+  }
+  if (hint) {
+    process.stderr.write(`${hint}\n`);
+  }
+  process.exit(1);
+};
+if ((ri >= 0 && (ref == null || !/^#[0-9]+$/.test(ref))) || pos.some((a) => a.startsWith('--'))) {
+  usage();
+}
+
+if (cmd === 'model' && a1 && pos.length === 2) {
+  const r = model(a1);
+  if (!r.ok) {
+    fail(r.errors);
+  }
+  process.stderr.write(`${r.rules.join('\n')}\n`);
+  process.stdout.write(`${JSON.stringify(r.entry, null, 1)}\n`);
+} else if (cmd === 'record' && a1 && a2 && pos.length === 3) {
+  let entry;
+  try {
+    entry = JSON.parse(readFileSync(a2 === '-' ? 0 : a2, 'utf8'));
+  } catch (e) {
+    fail([`${a2}: não é JSON válido (${String(e.message).split('\n')[0]})`]);
+  }
+  let r;
+  try {
+    r = record(a1, entry, { ref });
+  } catch (e) {
+    if (e.code !== 'ELOCKED') {
+      throw e;
+    }
+    fail([e.message], 'Nada foi gravado; rode de novo.');
+  }
+  if (!r.ok) {
+    fail(r.errors, `Ticket inválido: nada foi gravado. Corrija e rode de novo (modelo: fsd-ticket model ${a1}).`);
+  }
+  process.stdout.write(`${JSON.stringify(r.ticket)}\n`);
+} else if (cmd === 'render' && a1 && pos.length === 2) {
+  const r = render(a1);
+  if (!r.ok) {
+    fail(r.errors);
+  }
+  process.stdout.write(r.markdown);
+} else {
+  usage();
+}

@@ -103,7 +103,7 @@ Estados: **F** funciona como era · **M** mudou de forma, mesmo propósito · **
 | `fsd-token`, `fsd-token-file`, `gh`, `git-credential-fsd`, `fsd-denied-hook`, `fsd-map`, `fsd-mcp-filter`, `fsd-trash`, `fsd-verify-hook` | F | |
 | `fsd-aceitar`, `fsd-secrets`, `fsd-sync-pair`, `fsd-memory-backup` | F | da máquina |
 | `fsd-release` | F | intocado (adiado) |
-| `fsd-session`, `fsd-session-hook`, `fsd-dispatch`, `fsd-diga`, `fsd-duvida`, `fsd-espera`, `fsd-entrega`, `fsd-admit`, `fsd-broker`, `fsd-native-guard`, `fsd-audit`, `fsd-eval` | F | já nativos |
+| `fsd-session`, `fsd-session-hook`, `fsd-dispatch`, `fsd-diga`, `fsd-duvida`, `fsd-espera`, `fsd-entrega`, `fsd-ticket`, `fsd-admit`, `fsd-broker`, `fsd-native-guard`, `fsd-audit`, `fsd-eval` | F | já nativos |
 | módulos `fsd-pane`, `fsd-dialogs`, `fsd-revive`, `fsd-reload`, `fsd-fresh` | D | sem painel nem vigia à parte |
 | serviços `fsd-watch` e `fsd-cleanup` do container e timers do systemd | D | o supervisor faz |
 
