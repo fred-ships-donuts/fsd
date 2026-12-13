@@ -179,6 +179,9 @@ test('entry refuses x-script fields and ignores their required', () => {
   assert.deepEqual(validate(nested, { a: [{ b: [] }, { b: [{}, { c: 1 }] }] }, { phase: 'entry' }), [
     '$.a[1].b[1].c: preenchido pelo script, não envie',
   ]);
+  assert.deepEqual(validate({ type: 'object', 'x-script': ['id', 3] }, { id: 'x' }, { phase: 'entry' }), [
+    '$: schema inválido: x-script só aceita caminhos (string)',
+  ]); // entrada que não é caminho: erro de schema, não exceção
   assert.deepEqual(validate({ type: 'integer' }, 'x', '$.n'), ['$.n: esperava integer, veio string']); // path em string
 });
 

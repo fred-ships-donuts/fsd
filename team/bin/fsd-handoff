@@ -300,7 +300,9 @@ function partNote() {
   if (!s.wts.length) {
     console.log('    - none');
   }
-  console.log('  next_steps: <fill in: the next concrete step, and what the next conversation must check first>');
+  console.log(
+    '  next_steps: <fill in, in detail: what was done (files, commits), what is left (ordered steps), decisions and why, blockers and risks, commands run and results, pending notices, and the first step the next conversation must take>',
+  );
   console.log('  ---');
   end('note', 'done', 'call memory_handoff_begin with the text above');
 }

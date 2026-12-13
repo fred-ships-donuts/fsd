@@ -132,7 +132,9 @@ function walk(schema, data, path, ctx) {
     }
   }
   if (typeOf(data) === 'object') {
-    if (Array.isArray(schema['x-script']) && schema['x-script'].length) {
+    if (Array.isArray(schema['x-script']) && schema['x-script'].some((p) => typeof p !== 'string')) {
+      e.push(`${path}: schema inválido: x-script só aceita caminhos (string)`); // como o oneOf sem discriminador
+    } else if (Array.isArray(schema['x-script']) && schema['x-script'].length) {
       sub.script = new Set([...ctx.script, ...schema['x-script'].map((p) => norm(`${path}.${p}`))]);
       if (entry) {
         schema['x-script'].forEach((p) =>
