@@ -5,11 +5,3 @@ for (const k of Object.keys(process.env)) {
     delete process.env[k];
   }
 }
-// Cada processo de teste ganha um TMPDIR próprio (0700): um arquivo fixo em /tmp criado pelo teste de outro usuário (fsd-mel,
-// fsd-stop-guard, a entrega dos roteiros de eval) dava EACCES e derrubava o npm test do Bob. Os filhos herdam o TMPDIR.
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-const own = mkdtempSync(join(tmpdir(), 'fsd-test-'));
-process.env.TMPDIR = own;
-process.on('exit', () => rmSync(own, { recursive: true, force: true }));

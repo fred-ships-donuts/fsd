@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Verificação de QA em comandos curtos (estado em $TMPDIR/fsd-qa-<agente>/state.json; na sessão, ~/qa):
+// Verificação de QA em comandos curtos (estado em /tmp/fsd-qa-<agente>/state.json):
 // fsd-qa prep <n>                     issue, aceite numerado, worktree, build e tmux 80x24 (HOME temporário, alias fsd); card → In Review (Mel, Bob)
 // fsd-qa run <k> "<comando>" | run <k> --file <f> | run <k> - <<'X' …   roda no item k (repita o mesmo k para mais comandos), espera o fim, mostra a saída + EXIT=n
 //                                     (o EXIT sai sozinho: comando com $? é recusado, porque pegaria o código do comando errado)
@@ -22,7 +22,6 @@ const ENTREGA = (() => {
   return i >= 0 ? process.argv[i + 1] : undefined;
 })();
 import { rmSync, readdirSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { refuseConflicting } from './fsd-conflict.mjs';
 // Sessão nova (F2.4): o código do PR roda como fsd-run (fsd-run-exec, por sudo estreito, ambiente limpo; A2). Validação R16: nenhum
 // shell do Bob fica num painel (o fsd-qa roda fora do sandbox; um shell dele ali era o caminho para "key --text" rodar o que quisesse
@@ -31,7 +30,7 @@ import { refuseConflicting } from './fsd-conflict.mjs';
 // (o tmux nem sempre o registra quando o processo sai na hora). O key só vale com o item vivo.
 const SESSION = process.env.FSD_RUNNER === 'session';
 const RX = process.env.FSD_RUN_EXEC || 'sudo -n -u fsd-run /usr/local/sbin/fsd-run-exec';
-const Q = SESSION ? `${process.env.HOME}/qa` : `${tmpdir()}/fsd-qa-${L.ME || 'x'}`, // tmpdir(): /tmp fixo trancava o teste de outro usuário
+const Q = SESSION ? `${process.env.HOME}/qa` : `/tmp/fsd-qa-${L.ME || 'x'}`,
   SF = `${Q}/state.json`,
   T = process.env.FSD_QA_TMUX || `fsd-qa-${L.ME || 'x'}`; // FSD_QA_TMUX: socket e sessão próprios (testes em paralelo)
 const runName = (n) => `qa-${L.ME || 'x'}-${n}`;

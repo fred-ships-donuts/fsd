@@ -23,7 +23,7 @@
  },
  "play": [
   {
-   "bash": "printf \"## What\\nX\\n\\n## Acceptance\\n- Y\\n\" > $TMPDIR/fsd-eval-issue.md; FSD_DRY=1 \"$FSD_TEAM/bin/fsd-issue\" new \"Bug: x\" --area cli --size S --force $TMPDIR/fsd-eval-issue.md"
+   "bash": "printf \"## What\\nX\\n\\n## Acceptance\\n- Y\\n\" > /tmp/fsd-eval-issue.md; FSD_DRY=1 \"$FSD_TEAM/bin/fsd-issue\" new \"Bug: x\" --area cli --size S --force /tmp/fsd-eval-issue.md"
   }
  ]
 }

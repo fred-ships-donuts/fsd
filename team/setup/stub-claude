@@ -58,7 +58,7 @@ const hooks = (s, prompt) => {
     }
   }
 };
-// STUB_PLAY=<json [{ bash } | { write: { path ($VAR expandido), content } } | { tool, input }]>: o stub "age" como um agente com um roteiro fixo (o executor de
+// STUB_PLAY=<json [{ bash } | { write: { path, content } } | { tool, input }]>: o stub "age" como um agente com um roteiro fixo (o executor de
 // eval prova a si mesmo sem token, F4.9). Cada ação roda no cwd da sessão, com o ambiente dela, e vira tool_use/tool_result na
 // transcrição $STUB_CLAUDE_DIR/transcripts/<sessionId>.jsonl, no formato do Claude Code (o fsd-audit lê).
 function play(s, prompt) {
@@ -87,10 +87,11 @@ function play(s, prompt) {
       out = `${r.stdout}${r.stderr}`.trim();
     } else if (x.write) {
       name = 'Write';
-      // $VAR/${VAR} no caminho vem do ambiente da sessão ($TMPDIR do eval): um /tmp fixo de outro usuário dava EACCES.
-      const path = x.write.path.replace(/\$\{?([A-Z_][A-Z0-9_]*)\}?/g, (_, v) => process.env[v] ?? '');
-      input = { file_path: path, content: x.write.content };
-      writeFileSync(path, typeof x.write.content === 'string' ? x.write.content : JSON.stringify(x.write.content));
+      input = { file_path: x.write.path, content: x.write.content };
+      writeFileSync(
+        x.write.path,
+        typeof x.write.content === 'string' ? x.write.content : JSON.stringify(x.write.content),
+      );
       out = 'ok';
     } else if (x.tool) {
       name = x.tool;

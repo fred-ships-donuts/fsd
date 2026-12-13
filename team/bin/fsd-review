@@ -12,13 +12,11 @@ const ENTREGA = (() => {
   return i >= 0 ? process.argv[i + 1] : undefined;
 })();
 import { rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { refuseConflicting } from './fsd-conflict.mjs';
 const [cmd, n, ...rest] = process.argv.slice(2);
 const NOISE = /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$|^dist\//;
-// Na sessão nova, na pasta de estado do papel; fora dela, no tmpdir() (o TMPDIR do teste): um /tmp/fsd-<papel> fixo, criado por um
-// teste de outro usuário, trancava a revisão.
-const SF = `${process.env.FSD_RUNNER === 'session' ? `${L.stateDir()}/review` : `${tmpdir()}/fsd-${L.ME || 'x'}`}/review-${n}.json`;
+// Na sessão nova, na pasta de estado do papel: um /tmp/fsd-<papel> criado por um teste de outro usuário trancava a revisão.
+const SF = `${process.env.FSD_RUNNER === 'session' ? `${L.stateDir()}/review` : `/tmp/fsd-${L.ME || 'x'}`}/review-${n}.json`;
 if (!/^\d+$/.test(n || '')) {
   L.die('uso: fsd-review start|diff|read|post <n> …', 2);
 }
