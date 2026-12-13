@@ -13,10 +13,13 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { markGet } from './fsd-mark.mjs';
 
+/** O conteúdo da passagem de bastão (memory_handoff_begin): detalhado e completo, para a próxima sessão seguir sem perguntar. */
+export const HANDOFF_SPEC =
+  'A passagem tem de ser detalhada e completa (a próxima sessão não vê esta conversa): (a) tarefa e card: tipo, número, coluna, o objetivo e os critérios de aceite; (b) o que foi feito, com arquivos, funções e commits (hashes); (c) o que falta, em passos concretos e na ordem; (d) branch, worktree, PR e o estado do CI; (e) decisões tomadas e o porquê, e o que foi descartado; (f) bloqueios, riscos, dúvidas abertas e quem decide; (g) comandos já rodados e o resultado (testes, lint, build), e o que ainda precisa ser conferido; (h) avisos enviados e pendentes na caixa; (i) o primeiro passo da próxima conversa.';
 /** O pedido de fechamento do dia: passagem no ai-memory, comentário no GitHub, fsd-handoff, fim do turno. */
 export const EOD_PROMPT = [
   '[fsd-fim-do-dia] Seu contexto está perto do limite: feche o dia agora, nesta ordem, e termine o turno.',
-  '1. Grave a passagem de bastão no ai-memory (memory_handoff_begin): o que fez, o estado do card, o próximo passo.',
+  '1. Grave a passagem de bastão no ai-memory (memory_handoff_begin). ' + HANDOFF_SPEC,
   '2. No GitHub, deixe no PR ou issue em andamento um comentário curto com o mesmo estado.',
   '3. Salve tudo o que estiver no disco: fsd-handoff (commit com --commit "<tipo>: <resumo> (#n)", push sem abrir PR) ou, para entregar, fsd-pr open. Nada pode ficar só no disco.',
   'Não comece trabalho novo. A próxima tarefa abre uma sessão nova, que lê a sua passagem.',
@@ -26,7 +29,7 @@ export const USAGE_CLOSE_PROMPT = [
   '[fsd-pausa-por-uso] O uso da conta do time chegou ao limite e o time está em PAUSE até o autor retomar. Este é o seu turno de fechamento: feche a conversa agora e termine o turno.',
   '1. Termine só o que já está aberto (nada de trabalho novo; nada de fsd-dev start, fsd-review start, fsd-qa prep).',
   '2. Rode fsd-handoff --commit "<tipo>: <resumo> (#n)" --push --note: commit e push sem abrir PR, e o texto do handoff.',
-  '3. Grave a passagem no ai-memory (memory_handoff_begin) com o texto do fsd-handoff e o próximo passo.',
+  '3. Grave a passagem no ai-memory (memory_handoff_begin) com o texto do fsd-handoff. ' + HANDOFF_SPEC,
   'Depois termine o turno. A conversa fecha; a próxima tarefa abre outra, que lê a sua passagem.',
 ].join('\n');
 export const NEW_DAY_NOTE =
