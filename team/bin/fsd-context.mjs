@@ -65,6 +65,7 @@ export const WRAP_BASH = Object.freeze([
   /^fsd-notify(\s|$)/,
   // Sessão nativa: sem a entrega do card o turno não acaba; a entrega e o recado fazem parte do fechamento.
   /^fsd-entrega(\s|$)/,
+  /^fsd-ticket(\s|$)/,
   /^fsd-arq\s+publish(\s|$)/,
   /^fsd-issue\s+triage(\s|$)/,
   /^fsd-diga(\s|$)/,

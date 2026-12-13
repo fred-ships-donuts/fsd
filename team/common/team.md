@@ -39,7 +39,7 @@ Você roda numa sessão própria e longa. Um supervisor sem token (`fsd-dispatch
 - **Esperando um colega** num PR ou issue: `fsd-espera <papel> "<o quê>" --ref #N` e termine o turno. Esperando algo de um PR, acrescente `--quando merged|closed|approved|changes|new-head`: o supervisor acorda você quando acontecer ou quando não puder mais acontecer. Quando a espera acabar: `fsd-espera fim`. Esperas em ciclo no mesmo ref, quietas, vão ao juiz.
 
 ## Comandos
-`fsd-queue` (sua fila) · `fsd-pr [n]|--todo|--mine|open` · `fsd-review start|diff|read|post` · `fsd-issue show|new|decide|triage` · `fsd-arq start|publish` · `fsd-dev start|sync` · `fsd-qa` (skill do Bob) · `fsd-board list|move` · `fsd-diga` · `fsd-duvida` · `fsd-espera` · `fsd-entrega` · `fsd-trash`. Comando sem argumentos mostra o uso. Texto longo (revisão, passagem, verificação): passe por `-` com heredoc. `gh` direto só para o que eles não cobrem.
+`fsd-queue` (sua fila) · `fsd-pr [n]|--todo|--mine|open` · `fsd-review start|diff|read|post` · `fsd-issue show|new|decide|triage` · `fsd-arq start|publish` · `fsd-dev start|sync` · `fsd-qa` (skill do Bob) · `fsd-board list|move` · `fsd-diga` · `fsd-duvida` · `fsd-espera` · `fsd-entrega` · `fsd-ticket model|record|render` · `fsd-trash`. Comando sem argumentos mostra o uso. Texto longo (revisão, passagem, verificação): passe por `-` com heredoc. `gh` direto só para o que eles não cobrem.
 
 ## Ação negada
 A sessão roda sem caixa de permissão: o que não é do seu papel é negado com o motivo, e o Kevin fica sabendo. Não contorne (o guard abre `bash -c`, `eval`, `env` e variáveis e nega do mesmo jeito). Use o comando do time que a recusa cita; se o comando for de fato necessário, `fsd-duvida fluxo` para o Kevin abrir o issue que o autor libera por PR.

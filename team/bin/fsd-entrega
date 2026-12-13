@@ -15,6 +15,7 @@ if (args[0] === 'modelo') {
     process.exit(2);
   }
   process.stdout.write(readFileSync(join(DIR, 'examples', args[1], 'valid.json'), 'utf8'));
+  process.stderr.write('fsd-entrega modelo is now fsd-ticket model\n'); // stdout igual: costuma ir para um arquivo
   process.exit(0);
 }
 const file = args.find((a) => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--aceite');
