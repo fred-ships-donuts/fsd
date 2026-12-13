@@ -282,3 +282,36 @@ test('oneOf by discriminator', () => {
   assert.deepEqual(validate(msg, {}), ['$.type: um de up, down, act (veio nada)']);
   assert.deepEqual(validate({ oneOf: [{}] }, {}), ['$: schema inválido: oneOf exige x-discriminator']);
 });
+
+test('fsd-contract CLI: 0 and silent when valid, 1 with one line per error, 2 on usage or unreadable file', () => {
+  const d = mkdtempSync(join(tmpdir(), 'fc-cli-'));
+  const schema = join(d, 's.json');
+  writeFileSync(
+    schema,
+    JSON.stringify({
+      type: 'object',
+      'x-script': ['id'],
+      additionalProperties: false,
+      required: ['id', 'n'],
+      properties: { id: { type: 'string' }, n: { type: 'integer', maximum: 3 } },
+    }),
+  );
+  const put = (name, v) => (writeFileSync(join(d, name), typeof v === 'string' ? v : JSON.stringify(v)), join(d, name));
+  const run = (...a) => spawnSync(join(BIN, 'fsd-contract'), a, { encoding: 'utf8' });
+  const ok = run(schema, put('ok.json', { id: 'X-1-1', n: 2 }));
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.equal(ok.stdout, '');
+  const wrapped = run(schema, put('w.json', { _why: 'n too big', data: { id: 'X-1-1', n: 9, x: 1 } }));
+  assert.equal(wrapped.status, 1);
+  assert.equal(wrapped.stdout.trim().split('\n').length, 2, wrapped.stdout); // n > 3 e o campo extra x
+  const entry = run(schema, put('e.json', { id: 'X-1-1', n: 1 }), '--phase', 'entry');
+  assert.equal(entry.status, 1); // na entrada, o campo de script é recusado
+  assert.equal(run(schema, put('e2.json', { n: 1 }), '--phase', 'entry').status, 0);
+  assert.equal(run().status, 2);
+  assert.equal(run(schema).status, 2);
+  assert.equal(run(schema, join(d, 'ok.json'), '--phase', 'x').status, 2);
+  const missing = run(schema, join(d, 'nope.json'));
+  assert.equal(missing.status, 2);
+  assert.match(missing.stderr, /nope\.json: arquivo não existe/);
+  assert.match(run(schema, put('bad.json', '{')).stderr, /não é JSON válido/);
+});

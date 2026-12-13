@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+// fsd-contract <schema.json> <arquivo.json> [--phase entry|recorded]
+// Confere um Ticket (ou um exemplo { _why, data }) contra o schema. Exit: 0 válido, sem saída · 1 inválido, uma linha
+// por erro em stdout · 2 uso errado ou arquivo ilegível (motivo em stderr). Ver fsd-contract.mjs (validate).
+import { readFileSync } from 'node:fs';
+import { validate } from './fsd-contract.mjs';
+
+const USAGE = 'uso: fsd-contract <schema.json> <arquivo.json> [--phase entry|recorded]';
+const args = process.argv.slice(2);
+const pi = args.indexOf('--phase');
+const phase = pi >= 0 ? args[pi + 1] : 'recorded';
+const pos = args.filter((a, i) => !(pi >= 0 && (i === pi || i === pi + 1)));
+const die = (msg) => {
+  process.stderr.write(`${msg}\n`);
+  process.exit(2);
+};
+if (pos.length !== 2 || pos.some((a) => a.startsWith('--')) || !['entry', 'recorded'].includes(phase)) {
+  die(USAGE);
+}
+const read = (f) => {
+  try {
+    return JSON.parse(readFileSync(f, 'utf8'));
+  } catch (e) {
+    return die(
+      `${f}: ${e.code === 'ENOENT' ? 'arquivo não existe' : e instanceof SyntaxError ? 'não é JSON válido' : e.message}`,
+    );
+  }
+};
+const schema = read(pos[0]);
+const file = read(pos[1]);
+const data = file && typeof file === 'object' && !Array.isArray(file) && 'data' in file ? file.data : file;
+const errors = validate(schema, data, { phase });
+if (errors.length) {
+  process.stdout.write(`${errors.join('\n')}\n`);
+  process.exit(1);
+}
