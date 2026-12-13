@@ -1,7 +1,17 @@
 // #354: o Ticket ganha id, by e at do comando, vai para o journal e vira Markdown.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, statSync, existsSync, appendFileSync, mkdirSync } from 'node:fs';
+import {
+  mkdtempSync,
+  writeFileSync,
+  readFileSync,
+  statSync,
+  existsSync,
+  appendFileSync,
+  mkdirSync,
+  copyFileSync,
+  chmodSync,
+} from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import { tmpdir, userInfo } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -234,6 +244,40 @@ test('fsd-ticket CLI: usage is exit 2, unknown kind or id is exit 1 with the rea
   const bad = cli(['record', 'tray', '-'], '{');
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /não é JSON válido/);
+});
+
+test('fsd-ticket CLI end to end: record tray on issue 5 gives TR-5-1, render gives the header and one table', () => {
+  // O mundo de teste: o CLI e seus módulos copiados com um schema tray em contracts/ (o DIR é relativo ao módulo).
+  const root = mkdtempSync(join(tmpdir(), 'tk-e2e-'));
+  mkdirSync(join(root, 'bin'));
+  mkdirSync(join(root, 'contracts'));
+  for (const f of ['fsd-ticket', 'fsd-ticket.mjs', 'fsd-contract.mjs', 'fsd-pid.mjs']) {
+    copyFileSync(join(BIN, f), join(root, 'bin', f));
+  }
+  chmodSync(join(root, 'bin', 'fsd-ticket'), 0o755);
+  writeFileSync(join(root, 'contracts', 'tray.schema.json'), JSON.stringify(tray));
+  const state = mkdtempSync(join(tmpdir(), 'tk-e2e-state-'));
+  writeFileSync(join(root, 'entry.json'), JSON.stringify(entry));
+  const run = (args) =>
+    spawnSync(join(root, 'bin', 'fsd-ticket'), args, { encoding: 'utf8', env: { ...process.env, FSD_STATE: state } });
+
+  const rec = run(['record', 'tray', join(root, 'entry.json'), '--ref', '#5']);
+  assert.equal(rec.status, 0, rec.stderr);
+  const t = JSON.parse(rec.stdout);
+  assert.equal(t.id, 'TR-5-1');
+  assert.equal(t.by, userInfo().username);
+  assert.match(t.at, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
+  assert.equal(lines(state), 1);
+
+  // Um Ticket da Mel no mesmo journal (o journal é por papel; aqui só o cabeçalho importa).
+  appendFileSync(journalPath(state), `${JSON.stringify({ ...t, id: 'TR-7-1', ref: '#7', by: 'fsd-mel' })}\n`);
+  const md = run(['render', 'TR-7-1']);
+  assert.equal(md.status, 0, md.stderr);
+  assert.ok(md.stdout.startsWith('Tray (fsd-mel, '), md.stdout);
+  assert.equal(md.stdout.match(/^\|---\|---\|$/gm).length, 1);
+  const own = run(['render', 'TR-5-1']);
+  assert.equal(own.status, 0, own.stderr);
+  assert.ok(own.stdout.startsWith(`Tray (${userInfo().username}, `), own.stdout);
 });
 
 test('fsd-entrega modelo still works and says the new name on stderr', () => {
