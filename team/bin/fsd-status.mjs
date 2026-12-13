@@ -3,13 +3,13 @@
 //   declared  PROOFING com reason query | contest | proof | step-review
 //   lock      OVERPROOFED · FLAT · COLLAPSED · FROZEN
 // Mostrado = o lock, se houver; senão BAKING se um turno roda; senão o declarado, se houver; senão a base.
-// setStatus é o único que grava: um arquivo por papel (<roleStateDir>/status.json), relido sob trava antes de gravar (são vários
+// setStatus é o único que grava: um arquivo por papel (statusFile), relido sob trava antes de gravar (são vários
 // escritores: hook, supervisor, fsd-stop) e trocado por rename. Lixo no arquivo vale como base RESTING com aviso: um status
 // ilegível não pode parar o supervisor (S23).
 //   import { setStatus, readStatus, shown } from './fsd-status.mjs'
 import { readFileSync, writeFileSync, renameSync, mkdirSync, chmodSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
-import { roleStateDir, shareMode, clock } from './fsd-lib.mjs';
+import { join, dirname } from 'node:path';
+import { roleStateDir, stateDir, stateRoot, shareMode, clock } from './fsd-lib.mjs';
 import { takePidFile, freePidFile } from './fsd-pid.mjs';
 
 /** As três camadas, da mais fraca à mais forte. */
@@ -29,11 +29,13 @@ export const NONE = 'none';
 /** @typedef {{ base: Layer, declared: Layer | null, lock: Layer | null }} Status */
 
 /**
- * O arquivo de status do papel; só o fsd-status o grava.
+ * O arquivo de status do papel; só o fsd-status o grava. Sem FSD_STATE_ROOT (um uid só) todos os papéis dividem o stateDir, então
+ * cada um tem o seu status/<papel>.json.
  * @param {string} role o papel
- * @returns {string} <roleStateDir>/status.json
+ * @returns {string} <roleStateDir>/status.json, ou <stateDir>/status/<papel>.json sem a raiz
  */
-export const statusFile = (/** @type {string} */ role) => join(roleStateDir(role), 'status.json');
+export const statusFile = (/** @type {string} */ role) =>
+  stateRoot() ? join(roleStateDir(role), 'status.json') : join(stateDir(), 'status', `${role}.json`);
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const resting = () => ({ value: 'RESTING', at: new Date(0).toISOString(), by: 'fsd-status' });
 
@@ -174,7 +176,7 @@ export function setStatus(role, layer, value, { by, reason, waitMs } = /** @type
     );
   }
   const file = statusFile(role);
-  mkdirSync(roleStateDir(role), { recursive: true });
+  mkdirSync(dirname(file), { recursive: true });
   return withStatusLock(
     role,
     () => {

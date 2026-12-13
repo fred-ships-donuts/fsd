@@ -1,6 +1,15 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync, readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import {
+  mkdtempSync,
+  mkdirSync,
+  rmSync,
+  writeFileSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+  existsSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, relative } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -15,6 +24,7 @@ beforeEach(() => {
   saved = { s: process.env.FSD_STATE, r: process.env.FSD_STATE_ROOT };
   process.env.FSD_STATE = dir;
   delete process.env.FSD_STATE_ROOT;
+  mkdirSync(dirname(statusFile('stuart')), { recursive: true });
 });
 afterEach(() => {
   process.env.FSD_STATE = saved.s;
@@ -144,10 +154,17 @@ for (let i = 0; i < ${n}; i++) setStatus('stuart', ${JSON.stringify(layer)}, i =
   assert.equal(st.base.value, 'CHILLED');
   assert.equal(st.lock?.value, 'FLAT');
   assert.deepEqual(
-    readdirSync(dir).filter((f) => f.startsWith('status.json.')),
+    readdirSync(dirname(statusFile('stuart'))).filter((f) => f !== 'stuart.json'),
     [],
     'no temporary file or lock is left behind',
   );
+});
+
+test('each role has its own status file, also without FSD_STATE_ROOT', () => {
+  assert.notEqual(statusFile('stuart'), statusFile('mel'));
+  setStatus('mel', 'lock', 'FROZEN', { by: 'test' });
+  assert.notEqual(readStatus('stuart', quiet).lock?.value, 'FROZEN');
+  assert.equal(readStatus('mel', quiet).lock?.value, 'FROZEN');
 });
 
 test('shownOf is pure: the same layers and turn give the same answer', () => {
