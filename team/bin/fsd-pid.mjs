@@ -91,8 +91,13 @@ function create(file) {
     } catch {}
   }
 }
-// Um laço só: cria sem sobrescrever; pid file de processo morto (ou de outro dono do mesmo número) é assumido. Devolve
-// { ok: true } ou { ok: false, pid } (outro vivo) ou { ok: false, retry: true }.
+/**
+ * Toma o pid file num laço só: cria sem sobrescrever; o de processo morto (ou de outro dono do mesmo número) é assumido.
+ * @param {string} file O caminho do pid file.
+ * @returns {{ ok: boolean, pid?: number, retry?: boolean }} `{ ok: true }`, `{ ok: false, pid }` (outro vivo) ou
+ *   `{ ok: false, retry: true }` (desistiu depois de 3 tentativas).
+ * @throws {Error} Erro do sistema de arquivos que não seja EEXIST (por exemplo EACCES na pasta).
+ */
 export function takePidFile(file) {
   for (let i = 0; i < 3; i++) {
     try {
