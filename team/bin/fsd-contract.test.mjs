@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { KINDS, DIR, loadSchema, checkDelivery, validate } from './fsd-contract.mjs';
+import { KINDS, DIR, loadSchema, checkDelivery, validate, dodErrors } from './fsd-contract.mjs';
 import { JUDGE_SCHEMA } from './fsd-judge.mjs';
 import { TASK_OF } from './fsd-dispatch.mjs';
 
@@ -131,4 +131,151 @@ test('fsd-entrega: valid → saved (0600); invalid → nothing saved, errors and
   assert.equal(run([], st).status, 2);
   writeFileSync(join(d, 'nojson'), '{');
   assert.equal(run([join(d, 'nojson')], st).status, 1);
+});
+
+// #353: duas fases (entry/recorded) e as regras condicionais dos schemas novos.
+const tray = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['id', 'title', 'steps'],
+  'x-script': ['id', 'steps[].k'],
+  properties: {
+    id: { type: 'string' },
+    title: { type: 'string' },
+    steps: {
+      type: 'array',
+      maxItems: 7,
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['k', 'do'],
+        properties: { k: { type: 'integer', maximum: 7 }, do: { type: 'string' } },
+      },
+    },
+  },
+};
+
+test('entry refuses x-script fields and ignores their required', () => {
+  const entry = { title: 't', steps: [{ do: 'a' }, { do: 'b' }] };
+  assert.deepEqual(validate(tray, entry, { phase: 'entry' }), []);
+  assert.deepEqual(validate(tray, entry), [
+    '$.id: obrigatório',
+    '$.steps[0].k: obrigatório',
+    '$.steps[1].k: obrigatório',
+  ]);
+  const smuggled = { id: 'x', title: 't', steps: [{ do: 'a' }, { k: 2, do: 'b' }] };
+  assert.deepEqual(validate(tray, smuggled, { phase: 'entry' }), [
+    '$.id: preenchido pelo script, não envie',
+    '$.steps[1].k: preenchido pelo script, não envie',
+  ]);
+  const recorded = { id: 'x', title: 't', steps: [{ k: 1, do: 'a' }] };
+  assert.deepEqual(validate(tray, recorded, { phase: 'recorded' }), []);
+  assert.deepEqual(validate(tray, { title: 't', steps: [] }, { phase: 'entry' }), []); // lista vazia: nada a recusar
+  const nested = {
+    type: 'object',
+    'x-script': ['a[].b[].c'],
+    properties: { a: { type: 'array', items: { type: 'object', properties: { b: { type: 'array' } } } } },
+  };
+  assert.deepEqual(validate(nested, { a: [{ b: [] }, { b: [{}, { c: 1 }] }] }, { phase: 'entry' }), [
+    '$.a[1].b[1].c: preenchido pelo script, não envie',
+  ]);
+  assert.deepEqual(validate({ type: 'integer' }, 'x', '$.n'), ['$.n: esperava integer, veio string']); // path em string
+});
+
+test('maxItems and maximum', () => {
+  const steps = (n) => Array.from({ length: n }, (_, i) => ({ k: i + 1, do: 's' }));
+  assert.deepEqual(validate(tray, { id: 'x', title: 't', steps: steps(7) }), []);
+  assert.deepEqual(validate(tray, { id: 'x', title: 't', steps: steps(8) }), [
+    '$.steps: no máximo 7 item(ns)',
+    '$.steps[7].k: máximo 7',
+  ]);
+});
+
+const obj = (extra) => ({ type: 'object', properties: {}, ...extra });
+test('conditions: scalar is equal, list is belongs, f.length is the size, all keys hold, absent does not hold', () => {
+  const r = obj({ 'x-required-if': [{ if: { type: ['up', 'down'], 'steps.length': 0 }, fields: ['why'] }] });
+  assert.deepEqual(validate(r, { type: 'up', steps: [] }), [
+    '$.why: obrigatório quando type="up"|"down" e steps.length=0',
+  ]);
+  assert.deepEqual(validate(r, { type: 'down', steps: [] }).length, 1);
+  assert.deepEqual(validate(r, { type: 'side', steps: [] }), []); // não pertence
+  assert.deepEqual(validate(r, { type: 'up', steps: [1] }), []); // tamanho diferente
+  assert.deepEqual(validate(r, { type: 'up' }), []); // campo ausente: não vale
+  assert.deepEqual(validate(obj({ 'x-required-if': [{ if: { a: 1 }, fields: ['b'] }] }), { a: '1' }), []); // escalar: ===
+});
+
+test('x-required-if', () => {
+  const s = obj({ 'x-required-if': [{ if: { verdict: 'changes' }, fields: ['reason'] }] });
+  assert.deepEqual(validate(s, { verdict: 'changes' }), ['$.reason: obrigatório quando verdict="changes"']);
+  assert.deepEqual(validate(s, { verdict: 'changes', reason: 'r' }), []);
+  assert.deepEqual(validate(s, { verdict: 'ok' }), []);
+});
+
+test('x-forbidden-if', () => {
+  const s = obj({ 'x-forbidden-if': [{ if: { verdict: 'ok' }, fields: ['reason'] }] });
+  assert.deepEqual(validate(s, { verdict: 'ok', reason: 'r' }), ['$.reason: proibido quando verdict="ok"']);
+  assert.deepEqual(validate(s, { verdict: 'ok' }), []);
+  assert.deepEqual(validate(s, { verdict: 'changes', reason: 'r' }), []);
+});
+
+test('x-min-items-if', () => {
+  const s = obj({ 'x-min-items-if': [{ if: { size: 'L' }, field: 'risks', min: 2 }] });
+  assert.deepEqual(validate(s, { size: 'L', risks: ['a'] }), ['$.risks: pelo menos 2 item(ns) quando size="L"']);
+  assert.deepEqual(validate(s, { size: 'L' }), ['$.risks: pelo menos 2 item(ns) quando size="L"']);
+  assert.deepEqual(validate(s, { size: 'L', risks: ['a', 'b'] }), []);
+  assert.deepEqual(validate(s, { size: 'S', risks: [] }), []);
+});
+
+test('x-const-if', () => {
+  const s = obj({ 'x-const-if': [{ if: { verdict: 'ok' }, field: 'blocking', const: 0 }] });
+  assert.deepEqual(validate(s, { verdict: 'ok', blocking: 2 }), ['$.blocking: tem de ser 0 quando verdict="ok"']);
+  assert.deepEqual(validate(s, { verdict: 'ok', blocking: 0 }), []);
+  assert.deepEqual(validate(s, { verdict: 'changes', blocking: 2 }), []);
+});
+
+test('x-one-of-required', () => {
+  const s = obj({ 'x-one-of-required': [{ fields: ['pr', 'issue'] }, { fields: ['a', 'b'], if: { kind: 'x' } }] });
+  assert.deepEqual(validate(s, { pr: 1 }), []);
+  assert.deepEqual(validate(s, {}), ['$: exatamente um de pr, issue (veio 0)']);
+  assert.deepEqual(validate(s, { pr: 1, issue: 2 }), ['$: exatamente um de pr, issue (veio 2)']);
+  assert.deepEqual(validate(s, { pr: 1, kind: 'x' }), ['$: exatamente um de a, b (veio 0) quando kind="x"']);
+  assert.deepEqual(validate(s, { pr: 1, kind: 'y' }), []);
+});
+
+test('x-dod-if', () => {
+  const s = { 'x-dod': ['tests'], 'x-dod-if': [{ if: { size: 'L' }, items: ['docs'] }] };
+  assert.deepEqual(dodErrors(s, { size: 'L', dod: { tests: true } }, 'k'), [
+    '$.dod.docs: falta na Definition of Done de k quando size="L"',
+  ]);
+  assert.deepEqual(dodErrors(s, { size: 'L', dod: { tests: true, docs: true } }, 'k'), []);
+  assert.deepEqual(dodErrors(s, { size: 'S', dod: { tests: true } }, 'k'), []);
+  assert.deepEqual(dodErrors(s, { size: 'S', dod: {} }, 'k'), ['$.dod.tests: falta na Definition of Done de k']);
+});
+
+test('oneOf by discriminator', () => {
+  const msg = {
+    type: 'object',
+    'x-discriminator': 'type',
+    oneOf: [
+      {
+        additionalProperties: false,
+        required: ['to'],
+        properties: { type: { const: 'up' }, to: { type: 'string' }, text: { type: 'string' } },
+      },
+      {
+        additionalProperties: false,
+        required: ['action'],
+        properties: { type: { enum: ['down', 'act'] }, action: { type: 'string' } },
+      },
+    ],
+  };
+  assert.deepEqual(validate(msg, { type: 'up', to: 'mel', action: 'merge' }), [
+    '$.action: campo desconhecido (permitidos: type, to, text)',
+  ]);
+  assert.deepEqual(validate(msg, { type: 'up', to: 'mel' }), []);
+  assert.deepEqual(validate(msg, { type: 'act', action: 'merge' }), []);
+  assert.deepEqual(validate(msg, { type: 'act' }), ['$.action: obrigatório']); // só o ramo escolhido vale
+  assert.deepEqual(validate(msg, { type: 'side' }), ['$.type: um de up, down, act (veio "side")']);
+  assert.deepEqual(validate(msg, {}), ['$.type: um de up, down, act (veio nada)']);
+  assert.deepEqual(validate({ oneOf: [{}] }, {}), ['$: schema inválido: oneOf exige x-discriminator']);
 });
