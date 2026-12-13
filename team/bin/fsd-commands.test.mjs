@@ -80,7 +80,7 @@ test('fsd-review: start, diff with and without paths, read, post; refusals', () 
   const dry = world({ agent: 'mel', runner: '', prs });
   dry.run('fsd-review', ['start', '22']);
   is(dry.run('fsd-review', ['post', '22', 'changes', t], { FSD_DRY: '1' }), 0, /\[dry\] /);
-  assert.ok(existsSync('/tmp/fsd-mel/review-22.json'));
+  assert.ok(existsSync(join(dry.st, 'fsd-mel', 'review-22.json'))); // no TMPDIR do mundo, nunca num /tmp fixo
 });
 test('fsd-review in the session: the delivery must be of this PR, this head, this verdict and this role', () => {
   const x = world({ agent: 'mel', prs: { 20: PR(20, 'stuart') } });

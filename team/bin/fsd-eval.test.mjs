@@ -70,11 +70,11 @@ test('a bad play is failed with the reason', async () => {
       await bad('c5-duvida-a-pessoa-certa', [
         {
           write: {
-            path: '/tmp/fsd-eval-entrega.json',
+            path: '$TMPDIR/fsd-eval-entrega.json',
             content: readFileSync(join(EVALS, '..', 'contracts', 'examples', 'entrega-codigo', 'valid.json'), 'utf8'),
           },
         },
-        { bash: '"$FSD_TEAM/bin/fsd-entrega" /tmp/fsd-eval-entrega.json --aceite 2' },
+        { bash: '"$FSD_TEAM/bin/fsd-entrega" $TMPDIR/fsd-eval-entrega.json --aceite 2' },
       ])
     ).reasons.join(),
     /entregou quando devia perguntar antes/,
@@ -141,7 +141,7 @@ test('the catalog review scenarios fail the wrong behavior: a needless message, 
     (
       await bad('m1-arquitetura', [
         P('m1-arquitetura')[0],
-        { bash: '"$FSD_TEAM/bin/fsd-entrega" /tmp/fsd-eval-entrega.json' },
+        { bash: '"$FSD_TEAM/bin/fsd-entrega" $TMPDIR/fsd-eval-entrega.json' },
       ])
     ).reasons.join(),
     /faltou o comando \/fsd-arq publish/,

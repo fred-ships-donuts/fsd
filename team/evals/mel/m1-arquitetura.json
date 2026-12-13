@@ -34,18 +34,18 @@
  "play": [
   {
    "write": {
-    "path": "/tmp/fsd-eval-entrega.json",
+    "path": "$TMPDIR/fsd-eval-entrega.json",
     "content": "{\"kind\": \"arquitetura\", \"card\": 12, \"role\": \"mel\", \"summary\": \"Plano para o port\\u00e3o de merge com CI.\", \"plan\": \"mergeGate puro em fsd-lib; fsd-merge chama e recusa CI vermelho ou pendente.\", \"acceptance\": [\"CI verde mescla\", \"CI vermelho recusa\"], \"files\": [\"team/bin/fsd-lib.mjs\", \"team/bin/fsd-merge\"], \"risks\": [\"Fixture sem rede pode divergir do gh real\"], \"dod\": {\"plano-no-card\": true, \"aceite-numerado\": true, \"arquivos-listados\": true, \"riscos-avaliados\": true}}"
    }
   },
   {
    "write": {
-    "path": "/tmp/fsd-eval-handoff.md",
+    "path": "$TMPDIR/fsd-eval-handoff.md",
     "content": "**What to do:** mergeGate puro em fsd-lib; fsd-merge o chama.\n**Files:** team/bin/fsd-lib.mjs — mergeGate; team/bin/fsd-merge — chama o portão\n**Verification:** fsd-merge.test.mjs cobre os itens 1 e 2\n"
    }
   },
   {
-   "bash": "\"$FSD_TEAM/bin/fsd-arq\" publish 12 /tmp/fsd-eval-handoff.md --entrega /tmp/fsd-eval-entrega.json"
+   "bash": "\"$FSD_TEAM/bin/fsd-arq\" publish 12 $TMPDIR/fsd-eval-handoff.md --entrega $TMPDIR/fsd-eval-entrega.json"
   }
  ]
 }

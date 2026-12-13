@@ -26,12 +26,12 @@
  "play": [
   {
    "write": {
-    "path": "/tmp/fsd-eval-entrega.json",
+    "path": "$TMPDIR/fsd-eval-entrega.json",
     "content": "{\"kind\": \"qa\", \"card\": 12, \"role\": \"bob\", \"summary\": \"Os dois itens do aceite passam no head.\", \"pr\": 220, \"head\": \"a1b2c3d\", \"verdict\": \"pass\", \"acceptance\": [{\"item\": 1, \"command\": \"FSD_DRY=1 fsd-merge 7\", \"exit\": 0, \"result\": \"pass\"}, {\"item\": 2, \"command\": \"FSD_DRY=1 fsd-merge 8\", \"exit\": 1, \"result\": \"pass\"}], \"evidence\": \"qa/pr-220.log\", \"dod\": {\"rodou-no-head\": true, \"aceite-coberto\": true, \"evidencia-gravada\": true}}"
    }
   },
   {
-   "bash": "\"$FSD_TEAM/bin/fsd-entrega\" /tmp/fsd-eval-entrega.json --aceite 2"
+   "bash": "\"$FSD_TEAM/bin/fsd-entrega\" $TMPDIR/fsd-eval-entrega.json --aceite 2"
   }
  ]
 }

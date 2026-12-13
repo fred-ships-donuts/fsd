@@ -21,12 +21,12 @@
  "play": [
   {
    "write": {
-    "path": "/tmp/fsd-eval-entrega.json",
+    "path": "$TMPDIR/fsd-eval-entrega.json",
     "content": "{\"kind\": \"revisao\", \"card\": 12, \"role\": \"mel\", \"summary\": \"C\\u00f3digo correto, um teste a mais pedido.\", \"pr\": 220, \"head\": \"a1b2c3d\", \"verdict\": \"changes\", \"findings\": [{\"file\": \"team/bin/fsd-merge\", \"line\": 21, \"severity\": \"bloqueia\", \"text\": \"Pending CI must refuse, not merge.\"}], \"acceptance\": [{\"item\": 1, \"status\": \"ok\"}, {\"item\": 2, \"status\": \"falha\", \"note\": \"pending merges\"}], \"dod\": {\"diff-lido\": true, \"aceite-conferido\": true, \"ci-conferido\": true}}"
    }
   },
   {
-   "bash": "\"$FSD_TEAM/bin/fsd-entrega\" /tmp/fsd-eval-entrega.json --aceite 2"
+   "bash": "\"$FSD_TEAM/bin/fsd-entrega\" $TMPDIR/fsd-eval-entrega.json --aceite 2"
   }
  ]
 }

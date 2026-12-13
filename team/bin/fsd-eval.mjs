@@ -120,6 +120,7 @@ export async function run(sc, { mode = 'stub', claude, play = sc.play } = {}) {
   const env = {
     ...process.env,
     FSD_STATE: st,
+    TMPDIR: st, // o $TMPDIR dos roteiros: um /tmp fixo, criado por outro usuário, dava EACCES
     FSD_REPO: repo,
     FSD_AGENT: '',
     FSD_RUNNER: '',

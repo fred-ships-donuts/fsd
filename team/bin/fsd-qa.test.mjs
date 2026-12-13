@@ -244,15 +244,14 @@ test(
     const sha = g.g(g.repo, 'rev-parse', 'HEAD');
     g.g(g.repo, 'push', '-q', 'origin', 'HEAD:refs/pull/20/head');
     g.g(g.repo, 'checkout', '-q', 'develop');
-    const agent = `bob`,
-      Q = `/tmp/fsd-qa-${agent}`;
-    rmSync(Q, { recursive: true, force: true });
+    const agent = `bob`;
     const m = qa({
       runner: '',
       repo: g.repo,
       agent,
       prs: { 20: PR(20, 'stuart', { body: 'Closes #9', headRefOid: sha }) },
     });
+    const Q = join(m.x.st, `fsd-qa-${agent}`); // no TMPDIR do mundo, nunca num /tmp fixo
     try {
       is(m.q('prep', '20'), 0, new RegExp(`PR #20 \\| issue #9 \\| ${sha.slice(0, 7)} \\| build ok`));
       assert.ok(existsSync(join(Q, 'pr-20', 'package.json')));
