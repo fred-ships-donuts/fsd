@@ -1,5 +1,5 @@
 ---
-tags: [skill-creator, behavior-responde-duvida-tecnica, behavior-responde-quando-pedem]
+tags: [skill-creator, behavior-answers-technical-doubt, behavior-answers-when-asked]
 max_turns: 20
 timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]

@@ -1,4 +1,4 @@
-// handoff-sections.mjs — as seções que a passagem precisa pelo tamanho e as que faltam num texto (a mesma regra do fsd-arq publish).
+// handoff-sections.mjs — as seções que a passagem precisa pelo tamanho e as que faltam num texto (a mesma regra do fsd-arch publish).
 //   node handoff-sections.mjs <S|M|L> <arquivo|->   → "ok" ou "faltam: …" (exit 1); size:S → "sem passagem" (exit 1)
 import { realpathSync } from 'node:fs';
 import { readFileSync } from 'node:fs';

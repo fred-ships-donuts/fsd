@@ -143,7 +143,7 @@ const delivery = (x, o) => {
   writeFileSync(
     f,
     JSON.stringify({
-      kind: 'revisao',
+      kind: 'review',
       card: 20,
       role: 'kevin',
       summary: 'li o diff inteiro',
@@ -152,13 +152,13 @@ const delivery = (x, o) => {
       verdict: 'approve',
       findings: [],
       acceptance: [{ item: 1, evidence: 'conferido no diff', result: 'ok' }],
-      dod: { 'diff-lido': true, 'aceite-conferido': true, 'ci-conferido': true },
+      dod: { 'diff-read': true, 'acceptance-checked': true, 'ci-checked': true },
       ...o,
     }),
   );
   return f;
 };
-const ex = json(join(BIN, '..', 'contracts', 'examples', 'revisao', 'valid.json'));
+const ex = json(join(BIN, '..', 'contracts', 'examples', 'review', 'valid.json'));
 test('fsd-review post: Kevin only on PRs of Mel and Bob, with a delivery in his own name; never the own PR', () => {
   const H = 'a'.repeat(40),
     mk = (agent, who, o = {}) => {
@@ -181,7 +181,7 @@ test('fsd-review post: Kevin only on PRs of Mel and Bob, with a delivery in his 
         ...e,
       }),
     );
-    return x.run('fsd-review', ['post', '20', kind, join(x.st, 'txt'), '--entrega', f]);
+    return x.run('fsd-review', ['post', '20', kind, join(x.st, 'txt'), '--delivery', f]);
   };
   const k = mk('kevin', 'mel');
   const r = post(k, 'kevin');
@@ -212,7 +212,7 @@ test('fsd-issue new by Mel in the session waits for the author, out of the board
     '## What\nx\n## Acceptance\n- y',
   );
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.ok(x.gh().issues[100].labels.some((l) => l.name === 'aguardando-autor'));
+  assert.ok(x.gh().issues[100].labels.some((l) => l.name === 'awaiting-author'));
   assert.equal(x.col(100), undefined);
 });
 test('the profile of each role opens what the commands lock, and keeps the rest closed', () => {

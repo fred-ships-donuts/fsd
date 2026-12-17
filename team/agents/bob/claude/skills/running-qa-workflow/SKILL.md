@@ -17,7 +17,7 @@ Right after `fsd-qa prep` (step 1), before the first `fsd-qa run`, read what alr
 2. The spec the items cite, in `docs/spec/<area>/` (`docs/spec/MAP.md` resolves "SPEC x.y"): the exact messages and exit codes.
 3. The planning documents the issue cites (`docs/process/<topic>/PRD.md`, `SPEC.md`, `TASK.md`, `TEST.md`) and the team rules in `CONTRIBUTING.md`.
 
-An item that contradicts a decision or the spec: FAIL with the reason and `fsd-duvida fluxo` (step 3), never your own reading.
+An item that contradicts a decision or the spec: FAIL with the reason and `fsd-ask flow` (step 3), never your own reading.
 
 ## Which skill, when
 
@@ -35,7 +35,7 @@ These skills are not loaded with this one. When the situation comes up, open the
 
 1. `fsd-qa prep <N>` → shows the numbered acceptance items (1, 2, 3…) and opens the test terminal.
    - `JÁ VERIFICADO` → this commit's report is already out: end the turn. Do not look for another way to verify again. The only exception is `FSD_QA_REDO=<N> fsd-qa prep <N>`, and only when the author writes `FSD_QA_REDO` on the PR (team.md, `FSD_QA_REDO`).
-   - `BUILD FALHOU` → `fsd-qa finish --entrega <file.json>` (the `qa` contract with verdict `fail`) and end the turn.
+   - `BUILD FALHOU` → `fsd-qa finish --delivery <file.json>` (the `qa` contract with verdict `fail`) and end the turn.
    - `assistente (do PR):` → what Stuart says changed in the wizard. It is not acceptance and adds no item: it tells you which steps of the wizard the items touch.
    - Any other message → do what it says.
 2. For **each** item k, in this order:
@@ -52,11 +52,11 @@ These skills are not loaded with this one. When the situation comes up, open the
    - Do not check the donut art or the header.
 3. PASS only if the output and the exit code are exactly those of the acceptance.
    - Failed: open `reporting-bugs`, then `fsd-qa verdict <k> FAIL "<what was expected>"`. The first FAIL of an item is kept but does not count yet: `fsd-qa` asks you to repeat the item **from scratch** (with its setup). Repeat and mark it again. If it fails again, the FAIL is confirmed. If it passes, mark PASS, and the report shows the result flipped (skill `investigating-flaky-results`).
-   - An item that cannot be run as written or is ambiguous: open `designing-test-cases` (it gives the concrete cases to send with the question), then `fsd-qa verdict <k> FAIL "<reason>"` and `fsd-duvida fluxo "item <k> of PR <N>: <question>" --ref #<N>`.
+   - An item that cannot be run as written or is ambiguous: open `designing-test-cases` (it gives the concrete cases to send with the question), then `fsd-qa verdict <k> FAIL "<reason>"` and `fsd-ask flow "item <k> of PR <N>: <question>" --ref #<N>`.
    - At the end, the ones that passed with `EXIT=0`: `fsd-qa verdict --all-pass` (it lists the ones you did not mark; decide each with `verdict <k>`).
 4. A bug that is **not** in this PR's acceptance: `fsd-qa bug "<what fails>" "<what was expected>" <k>` (does not block the PR; write it with the skill `reporting-bugs`).
    - **Mandatory, on every PR:** run the PR's `team/setup/simulate-envs` as an item: `fsd-qa run <k> "../pr/team/setup/simulate-envs"` (it runs as `fsd-run`, in the PR copy). It spends no tokens and touches no real state. Copy its last line (`== total: N PASS, M FAIL`) into the QA comment. The card advances only with **zero FAIL**: with any FAIL, mark the item that covers it FAIL (step 3) or request changes. Do not reject a PR for red CI: GitHub already blocks those.
-5. Write the delivery: `fsd-entrega modelo qa > /tmp/q.json`, then fill it (each acceptance item with its command, exit and result; the evidence; the Definition of Done all `true`). `fsd-qa finish --entrega /tmp/q.json` → publishes the report (approve if everything is PASS, otherwise request-changes), moves the card, notifies and closes the test terminal. If it says `itens sem veredito`, run those items (step 2) or mark FAIL with the reason (step 3) and repeat.
+5. Write the delivery: `fsd-deliver modelo qa > /tmp/q.json`, then fill it (each acceptance item with its command, exit and result; the evidence; the Definition of Done all `true`). `fsd-qa finish --delivery /tmp/q.json` → publishes the report (approve if everything is PASS, otherwise request-changes), moves the card, notifies and closes the test terminal. If it says `itens sem veredito`, run those items (step 2) or mark FAIL with the reason (step 3) and repeat.
 6. End the turn. The verification covers only the acceptance: nothing else runs against this PR after `finish`. The next PR to verify comes as a new turn.
 
 <!-- skill-files -->

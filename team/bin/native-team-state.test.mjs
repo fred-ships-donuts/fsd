@@ -49,18 +49,18 @@ test('S14: the account hits the limit in the middle: PAUSE until the author resu
   assert.equal(existsSync(join(x.st, 'PAUSE')), false);
   x.until(done(x, 5));
   const m = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady } });
-  writeFileSync(join(m.st, 'PAUSE'), 'autor');
+  writeFileSync(join(m.st, 'PAUSE'), 'author');
   for (let i = 0; i < 3; i++) {
     m.round(90 * MIN);
   }
-  assert.equal(readFileSync(join(m.st, 'PAUSE'), 'utf8'), 'autor');
+  assert.equal(readFileSync(join(m.st, 'PAUSE'), 'utf8'), 'author');
   assert.equal(m.turns('stuart'), 0);
   rmSync(join(m.st, 'PAUSE'));
   m.until(done(m, 5));
 });
 test('S15: a supervisor that died between recording the task and calling does not open two turns', () => {
   const x = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady } });
-  x.put('tasks.json', { stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: x.now() } });
+  x.put('tasks.json', { stuart: { key: 'code-delivery:#5', kind: 'code-delivery', n: 5, at: x.now() } });
   x.put(
     'journal.jsonl',
     JSON.stringify({ t: x.now(), id: 'x', phase: 'intent', action: { type: 'turn', to: 'stuart' } }) + '\n',
@@ -68,7 +68,7 @@ test('S15: a supervisor that died between recording the task and calling does no
   x.round();
   assert.equal(x.turns('stuart'), 0);
   x.until(done(x, 5), 40, 15 * MIN);
-  assert.equal(x.turns('stuart', 'entrega-codigo'), 1);
+  assert.equal(x.turns('stuart', 'code-delivery'), 1);
 });
 test('S20: stop --all in the middle of the work closes with the handoff, and bringing back ends the card', () => {
   const x = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady } });
@@ -83,7 +83,7 @@ test('S20: stop --all in the middle of the work closes with the handoff, and bri
   x.round();
   x.round();
   assert.equal(x.acts().length, n);
-  x.cmd('fsd-stop', ['--religar', '--all']);
+  x.cmd('fsd-stop', ['--relaunch', '--all']);
   x.plan({});
   x.until(done(x, 5), 30);
   assert.equal(Object.keys(x.gh().prs).length, 1);
@@ -187,7 +187,7 @@ test('nothing runs during a PAUSE', () => {
   assert.equal(x.turns('stuart'), 1);
   const task = x.d('tasks.json').stuart;
   assert.ok(task);
-  writeFileSync(join(x.st, 'PAUSE'), 'autor');
+  writeFileSync(join(x.st, 'PAUSE'), 'author');
   x.round(); // o PAUSE começa 1 min depois do turno: o empurrão (idleMin 5) venceria durante ele
   for (let i = 0; i < 8; i++) {
     x.round(15 * MIN);
@@ -218,7 +218,7 @@ test('a conversation over restartAbove that cannot close is retired and the work
   assert.ok(
     x
       .journal()
-      .some((e) => e.phase === 'done' && e.action.type === 'retire' && e.action.held && e.result === 'aposentado'),
+      .some((e) => e.phase === 'done' && e.action.type === 'retire' && e.action.held && e.result === 'retired'),
   );
   assert.ok(!x.alive().includes('stuart'));
   writeFileSync(join(x.ag, 'ctx.json'), JSON.stringify({ stuart: 1000 }));

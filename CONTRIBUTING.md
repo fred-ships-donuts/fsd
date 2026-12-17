@@ -89,8 +89,8 @@ flowchart TD
   any(["qualquer coluna"])
   backlog -->|"fsd-dispatch"| archReady
   backlog -->|"fsd-dispatch"| devReady
-  archReady -->|"fsd-arq"| arch
-  arch -->|"fsd-arq"| devReady
+  archReady -->|"fsd-arch"| arch
+  arch -->|"fsd-arch"| devReady
   devReady -->|"fsd-dev"| dev
   dev -->|"fsd-pr"| review
   changes -->|"fsd-pr, fsd-dispatch"| review
@@ -213,11 +213,11 @@ The rule applies to all the code, but it is enforced **only on what a task touch
 ### The team works on its own
 
 Nobody waits for the author or for a human session to move on.
-- **Waiting:** nobody waits asleep. The task ends, the turn ends, and the supervisor sends the next one. Whoever waits for a peer records it with `fsd-espera` (with `--quando`, they are woken up when the PR condition happens) and ends the turn.
-- **Handoff:** the official record lives on GitHub (comment, review, PR). The `fsd-*` commands already move the card; to talk to someone outside them, `fsd-diga <agente>`.
+- **Waiting:** nobody waits asleep. The task ends, the turn ends, and the supervisor sends the next one. Whoever waits for a peer records it with `fsd-await` (with `--when`, they are woken up when the PR condition happens) and ends the turn.
+- **Handoff:** the official record lives on GitHub (comment, review, PR). The `fsd-*` commands already move the card; to talk to someone outside them, `fsd-say <agente>`.
 - **Questions:**
-  - technical (`fsd-duvida tecnica`): goes to Mel, who decides;
-  - about product, scope, acceptance or flow (`fsd-duvida fluxo`): goes to Kevin, who decides (consulting Mel when it touches the design) and records it with `fsd-issue decide`.
+  - technical (`fsd-ask technical`): goes to Mel, who decides;
+  - about product, scope, acceptance or flow (`fsd-ask flow`): goes to Kevin, who decides (consulting Mel when it touches the design) and records it with `fsd-issue decide`.
   - Nobody stays idle waiting for the answer: they move on with what does not depend on it.
 - **Blocked action** (permission, auto mode, App without access): try another legitimate path. If there is none, record it in the issue or the PR and move on with the rest.
 - **Author only:** the merge into `main` and destructive actions.

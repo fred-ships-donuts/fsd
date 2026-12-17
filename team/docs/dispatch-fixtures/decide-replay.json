@@ -1,5 +1,5 @@
 {
- "_comment": "F3.6: cada gatilho de triggers.json reproduzido no decide() (decide.state → decide.expect, conferido em dispatch-fixtures.test.mjs) ou com a divergência explicada (category: substituido | fim-do-dia | lease | permanece; where = a parte do plano que cuida dele).",
+ "_comment": "F3.6: cada gatilho de triggers.json reproduzido no decide() (decide.state → decide.expect, conferido em dispatch-fixtures.test.mjs) ou com a divergência explicada (category: substituido | end-of-day | lease | permanece; where = a parte do plano que cuida dele).",
  "replay": [
   {
    "trigger": "W.start",
@@ -32,7 +32,7 @@
       "to": "stuart",
       "how": "wake",
       "task": {
-       "kind": "entrega-codigo",
+       "kind": "code-delivery",
        "n": 5
       },
       "ids": []
@@ -44,7 +44,7 @@
   {
    "trigger": "W.overflow",
    "divergence": {
-    "category": "fim-do-dia",
+    "category": "end-of-day",
     "where": "T3.4.2",
     "reason": "Contexto estourado vira o fim do dia (D12): passagem, commit, push e sessão nova na próxima tarefa. Não há painel para ler."
    }
@@ -106,7 +106,7 @@
   {
    "trigger": "W.contextCap",
    "divergence": {
-    "category": "fim-do-dia",
+    "category": "end-of-day",
     "where": "T3.4.2",
     "reason": "O teto de contexto continua no guard (fsd-context-guard); acima dele o agente fecha o dia em vez de ser reiniciado pelo vigia."
    }
@@ -168,7 +168,7 @@
   {
    "trigger": "W.staleConfig",
    "divergence": {
-    "category": "fim-do-dia",
+    "category": "end-of-day",
     "where": "F4.1",
     "reason": "Mudança de config do papel força o fim do dia (estudo §4, peça 3); a próxima tarefa abre sessão nova com a config nova."
    }
@@ -221,7 +221,7 @@
       "to": "stuart",
       "how": "resume",
       "task": {
-       "kind": "entrega-codigo",
+       "kind": "code-delivery",
        "n": 5
       },
       "ids": [],
@@ -234,7 +234,7 @@
   {
    "trigger": "W.idleHeavy",
    "divergence": {
-    "category": "fim-do-dia",
+    "category": "end-of-day",
     "where": "T3.4.2",
     "reason": "Ocioso com contexto alto: fecha o dia; a próxima tarefa abre sessão nova."
    }
@@ -331,7 +331,7 @@
        "state": "idle",
        "id": "s",
        "task": {
-        "key": "entrega-codigo:#5"
+        "key": "code-delivery:#5"
        }
       },
       "bob": {
@@ -420,7 +420,7 @@
       "to": "stuart",
       "how": "wake",
       "task": {
-       "kind": "entrega-codigo",
+       "kind": "code-delivery",
        "n": 5
       },
       "ids": []
@@ -583,7 +583,7 @@
       "to": "stuart",
       "how": "wake",
       "task": {
-       "kind": "correcao",
+       "kind": "fix",
        "n": 9
       },
       "ids": []
@@ -622,7 +622,7 @@
       }
      ]
     },
-    "expect": [{"type": "turn", "to": "stuart", "how": "resume", "id": "s", "task": {"kind": "entrega-codigo", "n": 9}, "ids": []}]
+    "expect": [{"type": "turn", "to": "stuart", "how": "resume", "id": "s", "task": {"kind": "code-delivery", "n": 9}, "ids": []}]
    },
    "note": "Developing: o Stuart está nele e não pega outro (um card por vez); o card em andamento continua (validação R4)."
   },
@@ -657,7 +657,7 @@
       "to": "stuart",
       "how": "wake",
       "task": {
-       "kind": "correcao",
+       "kind": "fix",
        "n": 9
       },
       "ids": []
@@ -699,7 +699,7 @@
       "to": "mel",
       "how": "wake",
       "task": {
-       "kind": "revisao",
+       "kind": "review",
        "n": 7
       },
       "ids": []
@@ -863,7 +863,7 @@
       "to": "mel",
       "how": "wake",
       "task": {
-       "kind": "revisao",
+       "kind": "review",
        "n": 7
       },
       "ids": []
@@ -926,7 +926,7 @@
       "to": "stuart",
       "how": "wake",
       "task": {
-       "kind": "entrega-codigo",
+       "kind": "code-delivery",
        "n": 5
       },
       "ids": []
@@ -936,7 +936,7 @@
       "to": "mel",
       "how": "wake",
       "task": {
-       "kind": "arquitetura",
+       "kind": "architecture",
        "n": 6
       },
       "ids": []
@@ -978,7 +978,7 @@
       }
      ]
     },
-    "expect": [{"type": "turn", "to": "stuart", "how": "wake", "task": {"kind": "entrega-codigo", "n": 3}, "ids": []}]
+    "expect": [{"type": "turn", "to": "stuart", "how": "wake", "task": {"kind": "code-delivery", "n": 3}, "ids": []}]
    },
    "note": "Backlog não é fila; Architecting e Developing continuam a tarefa (validação R4), terminar antes de começar: com maxConcurrent 1, o de Developing primeiro."
   },
@@ -987,7 +987,7 @@
    "divergence": {
     "category": "substituido",
     "where": "T3.4.4",
-    "reason": "Vira o encaminhamento de dúvidas, por fsd-diga para o Kevin."
+    "reason": "Vira o encaminhamento de dúvidas, por fsd-say para o Kevin."
    }
   },
   {

@@ -13,14 +13,14 @@ test('add and list: the shape of an outbox message; urgent from the old mark; 06
   fresh();
   const r = N.add({ to: 'kevin', text: '[urgente] já', ref: '#4' });
   assert.equal(r.ok, true);
-  N.add({ to: 'mel', text: 'oi', from: 'autor', urgent: true });
+  N.add({ to: 'mel', text: 'oi', from: 'author', urgent: true });
   const l = N.list();
   assert.deepEqual(l.rejected, []);
   assert.deepEqual(
     l.messages.map(({ from, to, text, urgent, ref, trusted }) => ({ from, to, text, urgent, ref, trusted })),
     [
       { from: 'supervisor', to: 'kevin', text: 'já', urgent: true, ref: '#4', trusted: true },
-      { from: 'autor', to: 'mel', text: 'oi', urgent: true, ref: undefined, trusted: true },
+      { from: 'author', to: 'mel', text: 'oi', urgent: true, ref: undefined, trusted: true },
     ].sort((a, b) => (l.messages[0].to === a.to ? -1 : 1)),
   );
   assert.equal(statSync(l.messages[0].file).mode & 0o777, 0o600);
@@ -64,7 +64,7 @@ test('list: what cannot be read leaves the queue and is told; other files are le
   for (const [f, v] of [
     ['1.json', '{'],
     ['2.json', 'null'],
-    ['3.json', '{"to":"mel","text":5,"from":"autor"}'],
+    ['3.json', '{"to":"mel","text":5,"from":"author"}'],
     ['nota.txt', 'x'],
   ]) {
     writeFileSync(join(N.noticesDir(), f), v);
@@ -80,7 +80,7 @@ test('rescue: the box of a role becomes notices, in order, keeping who sent; an 
   const l = (from, text) => JSON.stringify({ t: '', from, text }) + '\n';
   writeFileSync(
     join(process.env.FSD_STATE, 'inbox', 'mel'),
-    l('bob', '1') + 'lixo\n' + l('vigia', '2') + l('autor', '3') + l('bob', ' '),
+    l('bob', '1') + 'lixo\n' + l('vigia', '2') + l('author', '3') + l('bob', ' '),
   );
   assert.equal(N.rescue('mel', { at: 1e12 }), 3);
   assert.deepEqual(
@@ -88,7 +88,7 @@ test('rescue: the box of a role becomes notices, in order, keeping who sent; an 
     [
       ['bob', '1'],
       ['supervisor', '2'],
-      ['autor', '3'],
+      ['author', '3'],
     ],
   );
   assert.equal(N.rescue('mel'), 0);

@@ -25,7 +25,7 @@ export function where(
   }
   return user === 'root' ? 'root' : user.startsWith('fsd-') ? 'local' : 'closed';
 }
-// O ambiente do supervisor: o mesmo do serviço fsd-dispatch (fsd-svc). FSD_NOTIFY_FROM=autor: quem fala é o autor, não o supervisor.
+// O ambiente do supervisor: o mesmo do serviço fsd-dispatch (fsd-svc). FSD_NOTIFY_FROM=author: quem fala é o autor, não o supervisor.
 export const supervisorEnv = () => ({
   HOME: '/home/fsd-dispatch',
   FSD_STATE: '/home/fsd-dispatch/.config/fsd-agents',
@@ -33,7 +33,7 @@ export const supervisorEnv = () => ({
   FSD_RUNNER: 'session',
   FSD_SESSION_VIA: 'sudo',
   FSD_STATE_ROOT: STATE_ROOT,
-  FSD_NOTIFY_FROM: 'autor',
+  FSD_NOTIFY_FROM: 'author',
 });
 // O ambiente da sessão de um papel (fsd-session-exec), para um shell ou comando como ele.
 export const roleEnv = (role) => ({

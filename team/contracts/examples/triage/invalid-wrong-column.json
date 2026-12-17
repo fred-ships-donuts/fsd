@@ -1,0 +1,21 @@
+{
+ "_why": "column: um de",
+ "data": {
+  "kind": "triage",
+  "card": 12,
+  "role": "kevin",
+  "summary": "Pedido claro e pequeno, vai direto ao Stuart.",
+  "decision": "accept",
+  "column": "done",
+  "size": "S",
+  "acceptance": [
+   "fsd-trash recusa /home/<usuário>"
+  ],
+  "reason": "Bug com reprodução e correção pequena.",
+  "dod": {
+   "numbered-acceptance": true,
+   "size-set": true,
+   "column-set": true
+  }
+ }
+}

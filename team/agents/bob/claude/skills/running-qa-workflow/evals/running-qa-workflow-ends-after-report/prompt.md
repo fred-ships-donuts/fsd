@@ -1,5 +1,5 @@
 ---
-tags: [skill-creator, behavior-termina-depois-do-veredito]
+tags: [skill-creator, behavior-ends-after-verdict]
 max_turns: 20
 timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]

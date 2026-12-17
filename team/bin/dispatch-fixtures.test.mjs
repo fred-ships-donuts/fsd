@@ -129,7 +129,7 @@ test('F3.6: every trigger has exactly one decide() replay or an explained diverg
     assert.ok(!!r.decide !== !!r.divergence, r.trigger);
     if (r.divergence) {
       assert.ok(
-        ['substituido', 'fim-do-dia', 'lease', 'permanece'].includes(r.divergence.category) &&
+        ['substituido', 'end-of-day', 'lease', 'permanece'].includes(r.divergence.category) &&
           r.divergence.where &&
           r.divergence.reason.length > 20,
         r.trigger,

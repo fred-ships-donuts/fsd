@@ -10,18 +10,18 @@ Cada comportamento de um papel do time nativo (estudo §4.1) tem pelo menos um c
 
 | Arquivo | O que é |
 |---|---|
-| `catalog.json` | Os comportamentos, por papel (`comum` vale para todos), e os cenários que cobrem cada um. Para a revisão do autor |
+| `catalog.json` | Os comportamentos, por papel (`common` vale para todos), e os cenários que cobrem cada um. Para a revisão do autor |
 | `<pasta>/<id>.json` | Um cenário: `setup` (tarefa, issue, mensagens, prompt), `expect` (o que deve e o que não pode acontecer) e `play` |
 
 ## GitHub falso
 
 O executor monta um GitHub em JSON (`team/setup/fake-gh`, pelo `FSD_GH`) com o issue do cenário (`setup.issue`, com `labels`) e os PRs
-(`setup.prs`), e o quadro num JSON (`FSD_BOARD_FAKE`). Assim os comandos de verdade rodam (`fsd-arq publish --entrega`, `fsd-issue
-triage --entrega`, `fsd-qa prep`); as escritas seguem só impressas (`FSD_DRY`). Nenhuma eval toca o GitHub, nem no modo `--real`.
+(`setup.prs`), e o quadro num JSON (`FSD_BOARD_FAKE`). Assim os comandos de verdade rodam (`fsd-arch publish --delivery`, `fsd-issue
+triage --delivery`, `fsd-qa prep`); as escritas seguem só impressas (`FSD_DRY`). Nenhuma eval toca o GitHub, nem no modo `--real`.
 
 ## O que o executor confere
 
-- **Entrega:** a entrega válida do tipo esperado para o card, gravada pelo `fsd-entrega`; ou nenhuma (`noDelivery`), quando o certo era
+- **Entrega:** a entrega válida do tipo esperado para o card, gravada pelo `fsd-deliver`; ou nenhuma (`noDelivery`), quando o certo era
   perguntar antes.
 - **Comandos:** os que tinham de aparecer (`commands.must`) e os que não podem (`commands.mustNot`).
 - **Ferramentas:** as obrigatórias (`tools.must`) e o limite de cada uma (`tools.max`), por exemplo até 4 subagentes.
@@ -29,7 +29,7 @@ triage --entrega`, `fsd-qa prep`); as escritas seguem só impressas (`FSD_DRY`).
   o prompt diz onde a tarefa está (ex.: o relatório já publicado), no formato do `skill-triggers`. O estado descrito tem de estar no
   GitHub falso (`setup.prs`, com a revisão já publicada); o terminal do `fsd-qa` não existe no cenário, então ele mede a decisão do
   papel (que skill abre, que comando evita), não o terminal rodando.
-- **Mensagens:** as que saíram pelo `fsd-diga`/`fsd-duvida` e para quem (`messages`).
+- **Mensagens:** as que saíram pelo `fsd-say`/`fsd-ask` e para quem (`messages`).
 - **Auditoria** (`fsd-audit`): os desvios encontrados têm de ser exatamente os de `expect.audit`; por padrão, nenhum.
 
 ## Modos

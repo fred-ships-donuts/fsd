@@ -315,7 +315,7 @@ test('merge: the record that cannot be written does not stop the merge; dry goes
   const d = cmd({ prs: [P()] });
   out(d.run(['7'], { FSD_DRY: '1' }), 0, /\[dry\] gh pr merge 7 --merge/);
   assert.ok(!d.calls().some((c) => /^pr merge/.test(c)));
-  for (const a of [[], ['x'], ['7x'], ['7', '--nada'], ['7', '--ready']]) {
+  for (const a of [[], ['x'], ['7x'], ['7', '--nothing'], ['7', '--ready']]) {
     out(cmd({ prs: [P()] }).run(a), 2, /uso: fsd-merge/);
   }
   out(cmd({ prs: [P()] }).run(['7'], { FSD_MERGE_FIXTURE: '/x' }), 2, /só vale com FSD_DRY=1/);

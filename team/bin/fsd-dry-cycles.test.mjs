@@ -114,7 +114,7 @@ const example = (kind) => JSON.parse(readFileSync(join(TEAM, 'contracts', 'examp
 
 test('F4.5 Mel: card to Ready for Development, with the plan on the card first', () => {
   const w = world();
-  const s = as(w, 'mel', 'fsd-arq', ['start', '12']);
+  const s = as(w, 'mel', 'fsd-arch', ['start', '12']);
   assert.equal(s.status, 0, s.stdout + s.stderr);
   assert.equal(board(w)['12'], 'Architecting (Mel)');
   const h = file(
@@ -122,20 +122,20 @@ test('F4.5 Mel: card to Ready for Development, with the plan on the card first',
     'h.md',
     '**What to do:** gate the merge\n**Files:** team/bin/fsd-merge\n**Verification:** fsd-merge.test.mjs\n',
   );
-  const no = as(w, 'mel', 'fsd-arq', ['publish', '12', h]);
+  const no = as(w, 'mel', 'fsd-arch', ['publish', '12', h]);
   assert.equal(no.status, 1);
-  assert.match(no.stdout + no.stderr, /falta --entrega/);
+  assert.match(no.stdout + no.stderr, /falta --delivery/);
   assert.equal(gh(w).issues['12'].comments.length, 0);
   assert.equal(board(w)['12'], 'Architecting (Mel)');
-  const e = file(w, 'arq.json', example('arquitetura'));
-  const ok = as(w, 'mel', 'fsd-arq', ['publish', '12', h, '--entrega', e]);
+  const e = file(w, 'arq.json', example('architecture'));
+  const ok = as(w, 'mel', 'fsd-arch', ['publish', '12', h, '--delivery', e]);
   assert.equal(ok.status, 0, ok.stdout + ok.stderr);
   const [c] = gh(w).issues['12'].comments;
   assert.equal(c.author.login, 'fsd-mel');
   assert.match(c.body, /^\*\*Architect handoff\*\*\n\n\*\*Plan:\*\* mergeGate puro/);
   assert.equal(board(w)['12'], 'Ready for Development (Stuart)');
   assert.match(inbox(w, 'stuart'), /#12/);
-  assert.equal(entregas(w, 'arquitetura').length, 1);
+  assert.equal(entregas(w, 'architecture').length, 1);
 });
 
 for (const [kind, state, verdict] of [
@@ -150,22 +150,22 @@ for (const [kind, state, verdict] of [
     assert.match(as(w, 'mel', 'fsd-review', ['diff', '220']).stdout, /\+gate/);
     const body = file(w, 'r.md', kind === 'approve' ? 'Looks right.' : 'Add the red-CI test.');
     const e = file(w, 'rev.json', {
-      ...example('revisao'),
+      ...example('review'),
       pr: 220,
       head: HEAD.slice(0, 7),
       verdict,
       acceptance: [
         { item: 1, status: 'ok' },
-        { item: 2, status: kind === 'approve' ? 'ok' : 'falha' },
+        { item: 2, status: kind === 'approve' ? 'ok' : 'fail' },
       ],
     });
-    const p = as(w, 'mel', 'fsd-review', ['post', '220', kind, body, '--entrega', e]);
+    const p = as(w, 'mel', 'fsd-review', ['post', '220', kind, body, '--delivery', e]);
     assert.equal(p.status, 0, p.stdout + p.stderr);
     const [r] = gh(w).prs['220'].reviews;
     assert.equal(r.state, state);
     assert.equal(r.author.login, 'fsd-mel');
     assert.equal(r.commit.oid, HEAD);
-    assert.equal(entregas(w, 'revisao').length, 1);
+    assert.equal(entregas(w, 'review').length, 1);
   });
 }
 
@@ -176,7 +176,7 @@ test('F4.5 Mel: a review is refused when the PR moved after start', () => {
   g.prs['220'].headRefOid = 'f'.repeat(40);
   writeFileSync(w.env.FAKE_GH_STATE, JSON.stringify(g));
   const e = file(w, 'rev.json', {
-    ...example('revisao'),
+    ...example('review'),
     pr: 220,
     head: HEAD.slice(0, 7),
     acceptance: [
@@ -184,7 +184,7 @@ test('F4.5 Mel: a review is refused when the PR moved after start', () => {
       { item: 2, status: 'ok' },
     ],
   });
-  const p = as(w, 'mel', 'fsd-review', ['post', '220', 'approve', file(w, 'r.md', 'ok'), '--entrega', e]);
+  const p = as(w, 'mel', 'fsd-review', ['post', '220', 'approve', file(w, 'r.md', 'ok'), '--delivery', e]);
   assert.equal(p.status, 1);
   assert.match(p.stdout + p.stderr, /commit novo/);
   assert.equal(gh(w).prs['220'].reviews.length, 0);
@@ -192,10 +192,10 @@ test('F4.5 Mel: a review is refused when the PR moved after start', () => {
 
 test('F4.5 Mel: a technical doubt from Stuart reaches Mel, and her answer reaches Stuart', () => {
   const w = world();
-  const q = as(w, 'stuart', 'fsd-duvida', ['tecnica', 'o mergeGate fica no fsd-lib?']);
+  const q = as(w, 'stuart', 'fsd-ask', ['technical', 'o mergeGate fica no fsd-lib?']);
   assert.equal(q.status, 0, q.stdout + q.stderr);
   assert.match(inbox(w, 'mel'), /mergeGate fica no fsd-lib/);
-  const a = as(w, 'mel', 'fsd-diga', ['stuart', 'sim, puro, no fsd-lib']);
+  const a = as(w, 'mel', 'fsd-say', ['stuart', 'sim, puro, no fsd-lib']);
   assert.equal(a.status, 0, a.stdout + a.stderr);
   assert.match(inbox(w, 'stuart'), /sim, puro, no fsd-lib/);
 });
@@ -251,7 +251,7 @@ for (const [name, second, verdict, state] of [
       }
       const no = qa(w, 'finish');
       assert.equal(no.status, 1);
-      assert.match(no.stdout + no.stderr, /falta --entrega/);
+      assert.match(no.stdout + no.stderr, /falta --delivery/);
       assert.equal(gh(w).prs['220'].reviews.length, 0);
       const e = file(w, 'qa.json', {
         ...example('qa'),
@@ -263,7 +263,7 @@ for (const [name, second, verdict, state] of [
           { item: 2, command: second, exit: verdict === 'pass' ? 0 : 1, result: verdict },
         ],
       });
-      const f = qa(w, 'finish', '--entrega', e);
+      const f = qa(w, 'finish', '--delivery', e);
       assert.equal(f.status, 0, f.stdout + f.stderr);
       const [r] = gh(w).prs['220'].reviews;
       assert.equal(r.state, state);
@@ -318,7 +318,7 @@ test('F4.7 Stuart: the card starts in a worktree in his home; a second card is r
 
 test('F4.7 Stuart: a message from Mel during the work reaches him at the next tool call', () => {
   const w = world();
-  assert.equal(as(w, 'mel', 'fsd-diga', ['stuart', 'use o mergeGate do fsd-lib']).status, 0);
+  assert.equal(as(w, 'mel', 'fsd-say', ['stuart', 'use o mergeGate do fsd-lib']).status, 0);
   deliver(w);
   const h = spawnSync(join(BIN, 'fsd-session-hook'), {
     input: JSON.stringify({
@@ -347,16 +347,16 @@ test('F4.7 Stuart: a message from Mel during the work reaches him at the next to
 
 // F4.8 Kevin: triagem pela entrega (tamanho, coluna, decisão registrada; recusa fecha; decisão do autor vira Deadlock), resposta a um
 // "parado:" e nenhum merge na sessão nova (o deny e o guard: fsd-native-guard.test.mjs).
-const triage = (over) => ({ ...example('triagem'), ...over });
+const triage = (over) => ({ ...example('triage'), ...over });
 test('F4.8 Kevin: triage accepts, sizes and moves the card; an invalid delivery changes nothing', () => {
   const w = world({ issues: { 12: { ...ISSUE, labels: [{ name: 'size:L' }] } } });
-  const bad = as(w, 'kevin', 'fsd-issue', ['triage', '12', '--entrega', file(w, 't0.json', triage({ card: 13 }))]);
+  const bad = as(w, 'kevin', 'fsd-issue', ['triage', '12', '--delivery', file(w, 't0.json', triage({ card: 13 }))]);
   assert.equal(bad.status, 1);
   assert.match(bad.stdout + bad.stderr, /\$\.card/);
   assert.equal(gh(w).issues['12'].comments.length, 0);
   assert.deepEqual(board(w), {});
-  assert.equal(as(w, 'mel', 'fsd-issue', ['triage', '12', '--entrega', file(w, 't1.json', triage())]).status, 1); // só o kevin
-  const ok = as(w, 'kevin', 'fsd-issue', ['triage', '12', '--entrega', file(w, 't.json', triage())]);
+  assert.equal(as(w, 'mel', 'fsd-issue', ['triage', '12', '--delivery', file(w, 't1.json', triage())]).status, 1); // só o kevin
+  const ok = as(w, 'kevin', 'fsd-issue', ['triage', '12', '--delivery', file(w, 't.json', triage())]);
   assert.equal(ok.status, 0, ok.stdout + ok.stderr);
   const i = gh(w).issues['12'];
   assert.deepEqual(
@@ -366,17 +366,17 @@ test('F4.8 Kevin: triage accepts, sizes and moves the card; an invalid delivery 
   assert.match(i.comments[0].body, /^Decision \(PM, \d{4}-\d\d-\d\d\): Bug com reprodução/);
   assert.equal(board(w)['12'], 'Ready for Development (Stuart)');
   assert.match(inbox(w, 'stuart'), /#12/);
-  assert.equal(entregas(w, 'triagem').length, 1);
+  assert.equal(entregas(w, 'triage').length, 1);
 });
 
 test('F4.8 Kevin: declined and duplicate close the issue; an author decision becomes a deadlock with the decision label', () => {
   for (const [decision, re] of [
-    ['recusar', /declined/],
-    ['duplicado', /duplicate/],
+    ['reject', /declined/],
+    ['duplicate', /duplicate/],
   ]) {
     const w = world();
     assert.equal(
-      as(w, 'kevin', 'fsd-issue', ['triage', '12', '--entrega', file(w, 't.json', triage({ decision }))]).status,
+      as(w, 'kevin', 'fsd-issue', ['triage', '12', '--delivery', file(w, 't.json', triage({ decision }))]).status,
       0,
     );
     const i = gh(w).issues['12'];
@@ -389,8 +389,8 @@ test('F4.8 Kevin: declined and duplicate close the issue; an author decision bec
     as(w, 'kevin', 'fsd-issue', [
       'triage',
       '12',
-      '--entrega',
-      file(w, 't.json', triage({ decision: 'decisao-do-autor' })),
+      '--delivery',
+      file(w, 't.json', triage({ decision: 'author-decision' })),
     ]).status,
     0,
   );
@@ -402,11 +402,11 @@ test('F4.8 Kevin: declined and duplicate close the issue; an author decision bec
 
 test('F4.8 Kevin: a "parado:" from Stuart reaches Kevin, and the answer reaches Stuart', () => {
   const w = world();
-  assert.equal(as(w, 'stuart', 'fsd-diga', ['kevin', 'parado: #220 entregue; fila: vazia']).status, 0);
+  assert.equal(as(w, 'stuart', 'fsd-say', ['kevin', 'parado: #220 entregue; fila: vazia']).status, 0);
   assert.match(
     inbox(w, 'kevin'),
     /"from":\s*"stuart"[\s\S]*parado: #220 entregue|parado: #220 entregue[\s\S]*"from":\s*"stuart"/,
   );
-  assert.equal(as(w, 'kevin', 'fsd-diga', ['stuart', 'pegue #13']).status, 0);
+  assert.equal(as(w, 'kevin', 'fsd-say', ['stuart', 'pegue #13']).status, 0);
   assert.match(inbox(w, 'stuart'), /pegue #13/);
 });

@@ -45,7 +45,7 @@ test(
   }),
 );
 test(
-  'negação sem linha na tabela: manda avisar o Kevin com fsd-duvida fluxo',
+  'negação sem linha na tabela: manda avisar o Kevin com fsd-ask flow',
   withState((d) => {
     run(d, {
       ...base,
@@ -53,7 +53,7 @@ test(
       tool_use_id: 't2',
       tool_input: { command: 'frobnicate --all' },
     });
-    assert.match(next(d), /fsd-duvida fluxo/);
+    assert.match(next(d), /fsd-ask flow/);
   }),
 );
 test(
@@ -91,6 +91,6 @@ test(
       return next(d);
     };
     assert.match(deny(repo, 'm1'), /fsd-dev start/);
-    assert.match(deny(wt, 'w1'), /fsd-duvida fluxo/);
+    assert.match(deny(wt, 'w1'), /fsd-ask flow/);
   }),
 );

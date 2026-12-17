@@ -95,7 +95,7 @@ test('the cases of every role in the repository are valid and cover every skill 
 test('the prompt is the real task card, then the text of the skills already open, then the situation', () => {
   const p = T.promptOf(
     {
-      task: { kind: 'correcao', n: 7 },
+      task: { kind: 'fix', n: 7 },
       issue: ISSUE,
       notes: ['mel: ponto 1'],
       loaded: ['running-dev-workflow'],
@@ -103,7 +103,7 @@ test('the prompt is the real task card, then the text of the skills already open
     },
     (s) => `corpo de ${s}\n`,
   );
-  assert.match(p, /^\[fsd-cartão\] correcao · #7 x/);
+  assert.match(p, /^\[fsd-cartão\] fix · #7 x/);
   assert.match(p, /Pedidos a atender:\n- mel: ponto 1/);
   assert.match(
     p,
@@ -155,17 +155,17 @@ test('a read-only first action is a read, not an action: Read, Grep and Bash mad
     'fsd-pr 60',
     'fsd-pr --todo',
     'gh issue view 59 --comments',
-    'fsd-issue show 6; fsd-entrega modelo arquitetura | head -40',
+    'fsd-issue show 6; fsd-deliver modelo arquitetura | head -40',
     'git log --oneline -5 && git diff develop -- src',
   ]) {
     assert.equal(T.isRead('Bash', { command: c }), true, c);
   }
   for (const c of [
-    'fsd-entrega modelo arquitetura > /tmp/a.json',
-    'fsd-diga kevin "ok"',
+    'fsd-deliver modelo arquitetura > /tmp/a.json',
+    'fsd-say kevin "ok"',
     'fsd-review start 72',
     'fsd-pr open "x" -C wt',
-    'fsd-issue show 6 && fsd-arq start 6',
+    'fsd-issue show 6 && fsd-arch start 6',
     'cat $(echo x)',
     '',
   ]) {
@@ -260,7 +260,7 @@ test('--dry shows the prompts and never calls the model', () => {
     FSD_TRIGGERS_CLAUDE: f.bin,
   });
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /== rdw-card-cli · espera: running-dev-workflow\n\[fsd-cartão\] entrega-codigo · #61/);
+  assert.match(r.stdout, /== rdw-card-cli · espera: running-dev-workflow\n\[fsd-cartão\] code-delivery · #61/);
   assert.match(r.stdout, /== nada-aviso · espera: nenhuma/);
   const m = run(['stuart', '--dry', '--only', 'ut-parse']);
   assert.match(m.stdout, /<skill name="running-dev-workflow">\n---\nname: running-dev-workflow\n/);

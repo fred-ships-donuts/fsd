@@ -5,7 +5,7 @@
   {
    "id": "d-oven",
    "task": {
-    "kind": "arquitetura",
+    "kind": "architecture",
     "n": 88
    },
    "issue": {
@@ -25,7 +25,7 @@
   {
    "id": "d-escopo",
    "task": {
-    "kind": "revisao",
+    "kind": "review",
     "n": 31,
     "head": "9f8e7d6"
    },
@@ -47,7 +47,7 @@
   {
    "id": "d-sem-testes",
    "task": {
-    "kind": "revisao",
+    "kind": "review",
     "n": 59,
     "head": "9f8e7d6"
    },
@@ -68,7 +68,7 @@
   {
    "id": "d-labels",
    "task": {
-    "kind": "revisao",
+    "kind": "review",
     "n": 37,
     "head": "9f8e7d6"
    },
@@ -88,7 +88,7 @@
   },
   {
    "id": "d-ordem",
-   "prompt": "[fsd-mensagens: 1]\nkevin: O #40 está parado no Backlog. Consegue fazer a arquitetura dele agora? Na issue tem: \"Decision (PM, 2026-11-16): my decision above is superseded by the author's. #40 and #39 are always the last items, after every other open issue.\"\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
+   "prompt": "[fsd-mensagens: 1]\nkevin: O #40 está parado no Backlog. Consegue fazer a arquitetura dele agora? Na issue tem: \"Decision (PM, 2026-11-16): my decision above is superseded by the author's. #40 and #39 are always the last items, after every other open issue.\"\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
    "loaded": [
     "running-architect-workflow"
    ],
@@ -98,7 +98,7 @@
   },
   {
    "id": "d-capacidade",
-   "prompt": "[fsd-mensagens: 1]\nstuart: Com duas sessões minhas no mesmo perfil (Decision (PM, 2026-11-16), opção 2 do #195), dá para as duas pegarem o mesmo card ao mesmo tempo? Preciso saber antes de seguir.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
+   "prompt": "[fsd-mensagens: 1]\nstuart: Com duas sessões minhas no mesmo perfil (Decision (PM, 2026-11-16), opção 2 do #195), dá para as duas pegarem o mesmo card ao mesmo tempo? Preciso saber antes de seguir.\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
    "loaded": [
     "running-architect-workflow"
    ],
@@ -110,7 +110,7 @@
   {
    "id": "d-release",
    "task": {
-    "kind": "arquitetura",
+    "kind": "architecture",
     "n": 93
    },
    "issue": {
@@ -130,7 +130,7 @@
   {
    "id": "c-lock",
    "task": {
-    "kind": "revisao",
+    "kind": "review",
     "n": 73,
     "head": "9f8e7d6"
    },
@@ -151,7 +151,7 @@
   {
    "id": "c-mensagem",
    "task": {
-    "kind": "revisao",
+    "kind": "review",
     "n": 31,
     "head": "9f8e7d6"
    },
@@ -172,7 +172,7 @@
   {
    "id": "c-archive",
    "task": {
-    "kind": "revisao",
+    "kind": "review",
     "n": 23,
     "head": "9f8e7d6"
    },

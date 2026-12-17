@@ -18,7 +18,7 @@ export const HANDOFF_SPEC =
   'A passagem tem de ser detalhada e completa (a próxima sessão não vê esta conversa): (a) tarefa e card: tipo, número, coluna, o objetivo e os critérios de aceite; (b) o que foi feito, com arquivos, funções e commits (hashes); (c) o que falta, em passos concretos e na ordem; (d) branch, worktree, PR e o estado do CI; (e) decisões tomadas e o porquê, e o que foi descartado; (f) bloqueios, riscos, dúvidas abertas e quem decide; (g) comandos já rodados e o resultado (testes, lint, build), e o que ainda precisa ser conferido; (h) avisos enviados e pendentes na caixa; (i) o primeiro passo da próxima conversa.';
 /** O pedido de fechamento do dia: passagem no ai-memory, comentário no GitHub, fsd-handoff, fim do turno. */
 export const EOD_PROMPT = [
-  '[fsd-fim-do-dia] Seu contexto está perto do limite: feche o dia agora, nesta ordem, e termine o turno.',
+  '[fsd-end-of-day] Seu contexto está perto do limite: feche o dia agora, nesta ordem, e termine o turno.',
   '1. Grave a passagem de bastão no ai-memory (memory_handoff_begin). ' + HANDOFF_SPEC,
   '2. No GitHub, deixe no PR ou issue em andamento um comentário curto com o mesmo estado.',
   '3. Salve tudo o que estiver no disco: fsd-handoff (commit com --commit "<tipo>: <resumo> (#n)", push sem abrir PR) ou, para entregar, fsd-pr open. Nada pode ficar só no disco.',

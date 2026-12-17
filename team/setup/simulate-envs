@@ -102,7 +102,7 @@ mkenv() { # nome repo home FSD_REPO(set|unset) links(container|host) node_module
     # shellcheck disable=SC2086
     set -- $c; o=$(host "$T/$1" "${@:2}" 2>&1); [ "$o" = simulado ] && ok "$c: roda no container como o supervisor" || bad "$c: $(tail -1 <<<"$o")"; done
   o=$(host "$T/fsd-notify" mel 'texto com $(id) e espaço' 2>&1); grep -qF 'fsd-notify mel texto com $(id) e espaço' "$home/tmp/docker.calls" && ok "fsd-notify: o texto chega inteiro, sem shell" || bad "fsd-notify: $o"
-  o=$(host "$T/fsd-agent" mel claude oi 2>&1); grep -q 'fsd-notify mel oi' "$home/tmp/docker.calls" && grep -q 'FSD_NOTIFY_FROM=autor' "$home/tmp/docker.calls" && ok "fsd-agent mel claude oi: vai como autor" || bad "fsd-agent: $o"
+  o=$(host "$T/fsd-agent" mel claude oi 2>&1); grep -q 'fsd-notify mel oi' "$home/tmp/docker.calls" && grep -q 'FSD_NOTIFY_FROM=author' "$home/tmp/docker.calls" && ok "fsd-agent mel claude oi: vai como autor" || bad "fsd-agent: $o"
   for c in kevin mel stuart bob; do [ -s "$repo/team/agents/$c/claude/CLAUDE.md" ] || bad "falta o prompt de $c"; done; [ -s "$repo/team/common/team.md" ] && ok "prompt: CLAUDE.md dos 4 papéis e team.md no clone" || bad "falta team/common/team.md"
   # 5. CLI
   if [ "$nm" = link ]; then

@@ -24,13 +24,13 @@ const CASES = [
   [
     'card em Ready for Development, Stuart desligado → acorda o Stuart com a tarefa',
     { sessions: team(), cards: [{ n: 5, column: 'devReady' }] },
-    (a) => assert.deepEqual(turns(a), ['stuart:wake:entrega-codigo#5']),
+    (a) => assert.deepEqual(turns(a), ['stuart:wake:code-delivery#5']),
   ],
   [
     'Stuart ocioso com id → retoma a mesma conversa',
     { sessions: team({ stuart: idle('s1') }), cards: [{ n: 5, column: 'devReady' }] },
     (a) => {
-      assert.deepEqual(turns(a), ['stuart:resume:entrega-codigo#5']);
+      assert.deepEqual(turns(a), ['stuart:resume:code-delivery#5']);
       assert.equal(a[0].id, 's1');
     },
   ],
@@ -42,7 +42,7 @@ const CASES = [
   [
     'tarefa já em andamento (mesma chave) → não reenvia',
     {
-      sessions: team({ stuart: { state: 'idle', id: 's', task: { key: taskKey({ n: 5 }, 'entrega-codigo') } } }),
+      sessions: team({ stuart: { state: 'idle', id: 's', task: { key: taskKey({ n: 5 }, 'code-delivery') } } }),
       cards: [{ n: 5, column: 'devReady' }],
     },
     (a) => assert.deepEqual(a, []),
@@ -56,7 +56,7 @@ const CASES = [
         { n: 9, column: 'changes' },
       ],
     },
-    (a) => assert.deepEqual(turns(a), ['stuart:wake:correcao#9']),
+    (a) => assert.deepEqual(turns(a), ['stuart:wake:fix#9']),
   ],
   [
     'um card por vez: Stuart com card em Developing não pega Ready for Development (continua o de Developing, validação R4)',
@@ -67,7 +67,7 @@ const CASES = [
         { n: 5, column: 'devReady' },
       ],
     },
-    (a) => assert.deepEqual(turns(a), ['stuart:resume:entrega-codigo#4']),
+    (a) => assert.deepEqual(turns(a), ['stuart:resume:code-delivery#4']),
   ],
   [
     'card bloqueado não gera tarefa',
@@ -77,12 +77,12 @@ const CASES = [
   [
     'In Review → Mel e Bob; com maxConcurrent 1 só um turno (Mel, pela ordem da tabela)',
     { sessions: team(), cards: [{ n: 7, column: 'review', head: 'h1' }] },
-    (a) => assert.deepEqual(turns(a), ['mel:wake:revisao#7']),
+    (a) => assert.deepEqual(turns(a), ['mel:wake:review#7']),
   ],
   [
     'In Review com maxConcurrent 2 → Mel e Bob',
     { sessions: team(), maxConcurrent: 2, cards: [{ n: 7, column: 'review', head: 'h1' }] },
-    (a) => assert.deepEqual(turns(a), ['mel:wake:revisao#7', 'bob:wake:qa#7']),
+    (a) => assert.deepEqual(turns(a), ['mel:wake:review#7', 'bob:wake:qa#7']),
   ],
   [
     'Mel já revisou este head → só o Bob',
@@ -104,12 +104,12 @@ const CASES = [
         { n: 6, column: 'archReady' },
       ],
     },
-    (a) => assert.deepEqual(turns(a), ['stuart:wake:entrega-codigo#5']),
+    (a) => assert.deepEqual(turns(a), ['stuart:wake:code-delivery#5']),
   ],
   [
     'Ready for Architecture → Mel',
     { sessions: team(), cards: [{ n: 6, column: 'archReady' }] },
-    (a) => assert.deepEqual(turns(a), ['mel:wake:arquitetura#6']),
+    (a) => assert.deepEqual(turns(a), ['mel:wake:architecture#6']),
   ],
   [
     'PAUSE → nenhum turno, nenhum merge; mensagem para quem trabalha ainda vai para a caixa',
@@ -182,7 +182,7 @@ const CASES = [
   [
     'tarefa e mensagem para o mesmo papel → um turno só, com as duas',
     { sessions: team({ stuart: idle('s') }), cards: [{ n: 5, column: 'devReady' }], messages: [msg(1, 'stuart')] },
-    (a) => assert.deepEqual(turns(a), ['stuart:resume:entrega-codigo#5+1']),
+    (a) => assert.deepEqual(turns(a), ['stuart:resume:code-delivery#5+1']),
   ],
   [
     'mensagem para ocioso com maxConcurrent cheio → espera',
@@ -193,7 +193,7 @@ const CASES = [
     'tarefa tem prioridade sobre mensagem solta no único lugar',
     { sessions: team({ mel: idle('m') }), cards: [{ n: 5, column: 'devReady' }], messages: [msg(1, 'mel', true)] },
     (a) => {
-      assert.deepEqual(turns(a), ['stuart:wake:entrega-codigo#5']);
+      assert.deepEqual(turns(a), ['stuart:wake:code-delivery#5']);
       assert.equal(a.find((x) => x.type === 'hold').to, 'mel');
     },
   ],
@@ -236,20 +236,20 @@ test('validation R4: a card already in Developing or Architecting continues once
   const dev = { n: 12, column: 'dev' },
     arch = { n: 20, column: 'arch' };
   assert.deepEqual(turns(decide({ sessions: team({ stuart: idle }), cards: [dev] })), [
-    'stuart:resume:entrega-codigo#12',
+    'stuart:resume:code-delivery#12',
   ]);
   assert.deepEqual(
     turns(
-      decide({ sessions: team({ stuart: { ...idle, task: { key: taskKey(dev, 'entrega-codigo') } } }), cards: [dev] }),
+      decide({ sessions: team({ stuart: { ...idle, task: { key: taskKey(dev, 'code-delivery') } } }), cards: [dev] }),
     ),
     [],
   );
   assert.deepEqual(turns(decide({ sessions: team({ mel: idle }), cards: [arch], maxConcurrent: 2 })), [
-    'mel:resume:arquitetura#20',
+    'mel:resume:architecture#20',
   ]);
   // finishing comes before starting: the card in Developing goes before a new one in Ready for Development (which waits anyway)
   assert.deepEqual(turns(decide({ sessions: team({ stuart: idle }), cards: [{ n: 9, column: 'devReady' }, dev] })), [
-    'stuart:resume:entrega-codigo#12',
+    'stuart:resume:code-delivery#12',
   ]);
 });
 
@@ -257,16 +257,16 @@ test('validation R4 (author decision): an unsized Backlog card gets one Kevin tr
   const idle = { state: 'idle', id: 'k1' };
   assert.deepEqual(
     turns(decide({ sessions: team({ kevin: idle }), cards: [{ n: 30, column: 'backlog', unsized: true }] })),
-    ['kevin:resume:triagem#30'],
+    ['kevin:resume:triage#30'],
   );
   assert.deepEqual(turns(decide({ sessions: team(), cards: [{ n: 30, column: 'backlog', unsized: true }] })), [
-    'kevin:wake:triagem#30',
+    'kevin:wake:triage#30',
   ]);
   assert.deepEqual(turns(decide({ sessions: team({ kevin: idle }), cards: [{ n: 31, column: 'backlog' }] })), []);
   assert.deepEqual(
     turns(
       decide({
-        sessions: team({ kevin: { ...idle, task: { key: taskKey({ n: 30 }, 'triagem') } } }),
+        sessions: team({ kevin: { ...idle, task: { key: taskKey({ n: 30 }, 'triage') } } }),
         cards: [{ n: 30, column: 'backlog', unsized: true }],
       }),
     ),
@@ -283,7 +283,7 @@ test('validation R4 (author decision): an unsized Backlog card gets one Kevin tr
         ],
       }),
     ),
-    ['stuart:resume:correcao#5'],
+    ['stuart:resume:fix#5'],
   );
 });
 
@@ -354,7 +354,7 @@ test('a Job that does not fit is not opened', () => {
   const base = { sessions: team(), cards: [{ n: 5, column: 'devReady' }], stopPct: 95 };
   const at = (pct) => ({ five_hour: { utilization: pct }, seven_day: { utilization: 10 } });
   // 90% + 6 pontos = 96% ≥ 95%: não abre; fica na fila, sem turno e sem falha.
-  const no = decide({ ...base, usage: at(90), estimates: { 'entrega-codigo': 6 } });
+  const no = decide({ ...base, usage: at(90), estimates: { 'code-delivery': 6 } });
   assert.deepEqual(turns(no), []);
   assert.deepEqual(
     no.filter((x) => x.type === 'skip'),
@@ -362,8 +362,8 @@ test('a Job that does not fit is not opened', () => {
       {
         type: 'skip',
         to: 'stuart',
-        key: 'entrega-codigo:#5',
-        kind: 'entrega-codigo',
+        key: 'code-delivery:#5',
+        kind: 'code-delivery',
         n: 5,
         why: 'does not fit',
         est: 6,
@@ -373,19 +373,19 @@ test('a Job that does not fit is not opened', () => {
     ],
   );
   // 85% + 6 = 91%: cabe.
-  assert.deepEqual(turns(decide({ ...base, usage: at(85), estimates: { 'entrega-codigo': 6 } })), [
-    'stuart:wake:entrega-codigo#5',
+  assert.deepEqual(turns(decide({ ...base, usage: at(85), estimates: { 'code-delivery': 6 } })), [
+    'stuart:wake:code-delivery#5',
   ]);
   // A semanal também conta.
   const week = { five_hour: { utilization: 10 }, seven_day: { utilization: 92 } };
-  assert.deepEqual(turns(decide({ ...base, usage: week, estimates: { 'entrega-codigo': 6 } })), []);
+  assert.deepEqual(turns(decide({ ...base, usage: week, estimates: { 'code-delivery': 6 } })), []);
   // Sem a estimativa do tipo, vale a de todos os Jobs ('*').
   assert.deepEqual(turns(decide({ ...base, usage: at(90), estimates: { '*': 6 } })), []);
   // Sem leitura de uso ou sem estimativa: abre como antes.
-  assert.deepEqual(turns(decide({ ...base, usage: null, estimates: { 'entrega-codigo': 6 } })), [
-    'stuart:wake:entrega-codigo#5',
+  assert.deepEqual(turns(decide({ ...base, usage: null, estimates: { 'code-delivery': 6 } })), [
+    'stuart:wake:code-delivery#5',
   ]);
-  assert.deepEqual(turns(decide({ ...base, usage: at(90), estimates: {} })), ['stuart:wake:entrega-codigo#5']);
+  assert.deepEqual(turns(decide({ ...base, usage: at(90), estimates: {} })), ['stuart:wake:code-delivery#5']);
 });
 // #359: pausa por uso. Cada conversa aberta e parada recebe um turno de fechamento; desligado, parado pelo autor ou estourado, não.
 test('usage pause: one closing turn for each open conversation, then retire; no other turn', () => {

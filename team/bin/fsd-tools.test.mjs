@@ -24,7 +24,7 @@ test('fsd-mcp-filter: swaps the instructions only while the original is the know
     srv = join(d, 's.mjs');
   writeFileSync(
     srv,
-    `import { createInterface } from 'node:readline'; createInterface({ input: process.stdin }).on('line', (l) => { let m; try { m = JSON.parse(l); } catch { console.log('eco ' + l); return; } if (m.method === 'fim') process.exit(3); if (m.method === 'kill') process.kill(process.pid, 'SIGKILL'); console.log(JSON.stringify({ id: m.id, result: { instructions: m.text ?? 'ORIGINAL' } })); });`,
+    `import { createInterface } from 'node:readline'; createInterface({ input: process.stdin }).on('line', (l) => { let m; try { m = JSON.parse(l); } catch { console.log('eco ' + l); return; } if (m.method === 'end') process.exit(3); if (m.method === 'kill') process.kill(process.pid, 'SIGKILL'); console.log(JSON.stringify({ id: m.id, result: { instructions: m.text ?? 'ORIGINAL' } })); });`,
   );
   const run = (lines, env = {}) =>
       node(
@@ -55,7 +55,7 @@ test('fsd-mcp-filter: swaps the instructions only while the original is the know
   assert.deepEqual(out(c), ['MUDOU']);
   assert.match(c.stderr, /instruções do ai-memory mudaram/);
   assert.match(readFileSync(join(d, 'cache', 'fsd-mcp-filter.log'), 'utf8'), /mel \d+ instruções trocadas/);
-  assert.equal(run([{ id: 1, method: 'fim' }]).status, 3);
+  assert.equal(run([{ id: 1, method: 'end' }]).status, 3);
   assert.equal(run([{ id: 1, method: 'kill' }]).status, 1);
   const no = node(join(BIN, 'fsd-mcp-filter'), ['/nada'], { FSD_STATE: d });
   assert.equal(no.status, 2);

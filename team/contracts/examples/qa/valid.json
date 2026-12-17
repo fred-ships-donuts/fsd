@@ -22,8 +22,8 @@
  ],
  "evidence": "qa/pr-220.log",
  "dod": {
-  "rodou-no-head": true,
-  "aceite-coberto": true,
-  "evidencia-gravada": true
+  "ran-on-head": true,
+  "acceptance-covered": true,
+  "evidence-recorded": true
  }
 }

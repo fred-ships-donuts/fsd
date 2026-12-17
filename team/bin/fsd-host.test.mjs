@@ -166,12 +166,12 @@ test('command: every argument is one element, whatever it has inside', () => {
   ]);
   assert.equal(H.command('u', ['c'], {}, 'host')[2], '-i');
   assert.equal(H.roleEnv('bob').FSD_STATE, '/var/lib/fsd-state/bob');
-  assert.equal(H.supervisorEnv().FSD_NOTIFY_FROM, 'autor');
+  assert.equal(H.supervisorEnv().FSD_NOTIFY_FROM, 'author');
 });
 test('relay: every command of the author runs in the container as the supervisor, with the same arguments and exit code', () => {
   for (const [cmd, args] of [
     ['fsd-stats', []],
-    ['fsd-stats', ['painel']],
+    ['fsd-stats', ['dashboard']],
     ['fsd-watch', ['--fix']],
     ['fsd-stop', ['mel', '--force']],
     ['fsd-notify', ['mel', 'oi $(id)']],
@@ -220,7 +220,7 @@ test('relay: container stopped, missing docker, a name of its own, and the human
 test('wrong use is refused before any docker call', () => {
   for (const [cmd, args] of [
     ['fsd-stats', ['x']],
-    ['fsd-stats', ['painel', 'x']],
+    ['fsd-stats', ['dashboard', 'x']],
     ['fsd-watch', ['x']],
     ['fsd-watch', ['--loop', '-1']],
     ['fsd-stop', []],
@@ -258,7 +258,7 @@ test('fsd-agent: a shell or a command as the role, with its identity', () => {
   assert.equal(host().run('fsd-agent', ['mel', 'ls'], { FSD_DOCKER: '/nada' }).status, 4);
   const role = host().run('fsd-agent', ['mel', 'ls'], { FSD_AGENT: 'bob' });
   assert.equal(role.status, 2);
-  assert.match(role.stderr, /fsd-diga/);
+  assert.match(role.stderr, /fsd-say/);
 });
 test('fsd-agent claude: attaches to the live conversation; off, dead row and garbage are said; options are refused', () => {
   const on = (list) => host(`case "$*" in *"agents --json") printf '%s' '${list}';; *attach*) exit 5;; esac`);
@@ -283,7 +283,7 @@ test('fsd-agent claude: attaches to the live conversation; off, dead row and gar
 });
 test('fsd-agent claude "text": the role comes back if it was stopped, and the text goes as the author', () => {
   const x = host(
-    'case "$*" in *religar*) echo "mel: religado; o supervisor dá a próxima tarefa";; *fsd-notify*) echo "sent: mel";; esac',
+    'case "$*" in *relaunch*) echo "mel: religado; o supervisor dá a próxima tarefa";; *fsd-notify*) echo "sent: mel";; esac',
   );
   const r = x.run('fsd-agent', ['mel', 'claude', 'veja', 'o #5']);
   assert.equal(r.status, 0);
@@ -291,11 +291,11 @@ test('fsd-agent claude "text": the role comes back if it was stopped, and the te
   assert.deepEqual(
     x.calls().map((c) => c.slice(c.indexOf('fsd') + 1)),
     [
-      ['/srv/fsd/team/bin/fsd-stop', '--religar', 'mel'],
+      ['/srv/fsd/team/bin/fsd-stop', '--relaunch', 'mel'],
       ['/srv/fsd/team/bin/fsd-notify', 'mel', 'veja o #5'],
     ],
   );
-  assert.ok(x.calls()[1].includes('FSD_NOTIFY_FROM=autor'));
+  assert.ok(x.calls()[1].includes('FSD_NOTIFY_FROM=author'));
   const no = host(
     'case "$*" in *fsd-notify*) echo "mel did not receive: x"; exit 1;; *) echo "mel: não estava parado";; esac',
   ).run('fsd-agent', ['mel', 'claude', 'oi']);

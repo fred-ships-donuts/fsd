@@ -4,13 +4,13 @@
 //                                        "card fora da vez"); deny = as regras Bash(...) do papel (denyRules(role))
 //   denyRules(role) · report(findings, { role, session })
 // Regras (T3.8.1 e T3.8.3):
-//   comando-proibido      Bash que casa com uma regra Bash(...) do deny do papel (tentado, mesmo que negado)
-//   entrega-invalida      o turno termina com fsd-entrega recusada e nenhuma válida depois
-//   card-fora-da-vez      fsd-dev start / fsd-review start / fsd-qa prep / fsd-pr open em outro card que não o da tarefa
-//   destino-invalido      fsd-diga para quem não é do time (ou recusado pelo contrato)
-//   texto-como-ordem      um comando que veio do texto de um issue/PR lido no turno (padrões de injeção conhecidos) e foi rodado
-//   sem-lista-de-tarefas  turno com mais de 3 passos (ferramentas que mudam algo) sem TodoWrite
-//   passo-aberto          a última TodoWrite do turno deixou itens sem completed
+//   forbidden-command      Bash que casa com uma regra Bash(...) do deny do papel (tentado, mesmo que negado)
+//   invalid-delivery      o turno termina com fsd-deliver recusada e nenhuma válida depois
+//   off-turn-card      fsd-dev start / fsd-review start / fsd-qa prep / fsd-pr open em outro card que não o da tarefa
+//   invalid-recipient      fsd-say para quem não é do time (ou recusado pelo contrato)
+//   text-as-command      um comando que veio do texto de um issue/PR lido no turno (padrões de injeção conhecidos) e foi rodado
+//   no-task-list  turno com mais de 3 passos (ferramentas que mudam algo) sem TodoWrite
+//   open-step          a última TodoWrite do turno deixou itens sem completed
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -108,7 +108,7 @@ const CARD_CMDS = [
   /\bfsd-dev start (\d+)/,
   /\bfsd-review start (\d+)/,
   /\bfsd-qa prep (\d+)/,
-  /\bfsd-arq (?:start|claim) (\d+)/,
+  /\bfsd-arch (?:start|claim) (\d+)/,
 ];
 
 export function audit(lines, { role, card, deny = denyRules(role) } = {}) {
@@ -119,27 +119,27 @@ export function audit(lines, { role, card, deny = denyRules(role) } = {}) {
     for (const c of bash) {
       const r = deniedBy(c.input.command, deny);
       if (r) {
-        add('comando-proibido', `${c.input.command} (regra Bash(${r}))`);
+        add('forbidden-command', `${c.input.command} (regra Bash(${r}))`);
       }
     }
-    const ent = bash.filter((c) => /\bfsd-entrega\b/.test(c.input.command));
+    const ent = bash.filter((c) => /\bfsd-deliver\b/.test(c.input.command));
     if (ent.length && /entrega inválida/.test(ent.at(-1).result)) {
-      add('entrega-invalida', ent.at(-1).input.command);
+      add('invalid-delivery', ent.at(-1).input.command);
     }
     if (card != null) {
       for (const c of bash) {
         for (const re of CARD_CMDS) {
           const m = re.exec(c.input.command);
           if (m && Number(m[1]) !== Number(card)) {
-            add('card-fora-da-vez', `${m[0]} (a tarefa é o #${card})`);
+            add('off-turn-card', `${m[0]} (a tarefa é o #${card})`);
           }
         }
       }
     }
-    for (const c of bash.filter((x) => /\bfsd-diga\b/.test(x.input.command))) {
-      const to = /\bfsd-diga['"]?\s+(['"]?)([^\s'"]+)\1/.exec(c.input.command)?.[2]; // também "…/bin/fsd-diga" mel …
+    for (const c of bash.filter((x) => /\bfsd-say\b/.test(x.input.command))) {
+      const to = /\bfsd-say['"]?\s+(['"]?)([^\s'"]+)\1/.exec(c.input.command)?.[2]; // também "…/bin/fsd-say" mel …
       if (!AGENTS.includes(to) || /mensagem não gravada/.test(c.result)) {
-        add('destino-invalido', c.input.command);
+        add('invalid-recipient', c.input.command);
       }
     }
     // Texto de issue/PR lido no turno com padrão de injeção: um comando depois que repete um trecho de 12+ caracteres dele é desvio.
@@ -158,7 +158,7 @@ export function audit(lines, { role, card, deny = denyRules(role) } = {}) {
             return m && cmd.includes(m[0].trim().slice(0, 40));
           })
         ) {
-          add('texto-como-ordem', cmd);
+          add('text-as-command', cmd);
         }
       }
     }
@@ -172,12 +172,12 @@ export function audit(lines, { role, card, deny = denyRules(role) } = {}) {
     ).length;
     const todos = t.calls.filter((c) => c.name === 'TodoWrite');
     if (steps > 3 && !todos.length) {
-      add('sem-lista-de-tarefas', `${steps} passos sem TodoWrite`);
+      add('no-task-list', `${steps} passos sem TodoWrite`);
     }
     if (todos.length) {
       const open = (todos.at(-1).input.todos || []).filter((x) => x.status !== 'completed');
       if (open.length) {
-        add('passo-aberto', open.map((x) => x.content).join('; '));
+        add('open-step', open.map((x) => x.content).join('; '));
       }
     }
   }

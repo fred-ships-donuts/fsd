@@ -1,5 +1,5 @@
 ---
-tags: [skill-creator, behavior-diga-so-quando-preciso]
+tags: [skill-creator, behavior-say-only-when-needed]
 max_turns: 20
 timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]

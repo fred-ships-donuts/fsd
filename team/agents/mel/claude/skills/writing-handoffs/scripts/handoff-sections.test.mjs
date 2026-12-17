@@ -11,8 +11,8 @@ test('the template has every section of an L handoff; M needs three; S has none'
   assert.equal(missing('S', 'anything'), null);
   assert.equal(NEED.M.length, 3);
 });
-test('the rule is the one fsd-arq publish enforces', () => {
-  const arq = readFileSync(join(HERE, '..', '..', '..', '..', '..', '..', 'bin', 'fsd-arq'), 'utf8');
+test('the rule is the one fsd-arch publish enforces', () => {
+  const arq = readFileSync(join(HERE, '..', '..', '..', '..', '..', '..', 'bin', 'fsd-arch'), 'utf8');
   for (const h of NEED.L) {
     assert.ok(arq.includes(`'${h}'`), h);
   }

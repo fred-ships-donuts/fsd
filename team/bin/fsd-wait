@@ -6,7 +6,7 @@
 // fsd-wait todo | mine | ready | deadlock | blocked | backlog | decision | column "<coluna>"     um caso só
 // fsd-wait pr <n> merged|closed|approved|changes|new-head   já aconteceu: diz. Senão registra a espera com a condição: o supervisor confere a
 //                                   cada rodada e acorda você quando acontecer ou quando não puder mais acontecer
-// Esperando um colega: --waiting-for <agente> "<o quê>" [--pr <n> | --issue <n>]  registra a espera (o mesmo que fsd-espera). --now não muda nada.
+// Esperando um colega: --waiting-for <agente> "<o quê>" [--pr <n> | --issue <n>]  registra a espera (o mesmo que fsd-await). --now não muda nada.
 // Saída: 0 · 1 espera não registrada · 2 uso · 4 GitHub.
 const L = await import('./fsd-lib.mjs');
 const Le = await import('./fsd-lease.mjs');

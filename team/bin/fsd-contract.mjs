@@ -292,11 +292,11 @@ export function checkDelivery(data, { acceptance, changed = [], phase } = {}) {
 
 // T3.7.3: os comandos do time exigem o JSON do contrato na sessão nova (FSD_RUNNER=session).
 // requireDelivery lê o arquivo, valida (schema + DoD + aceite) e confere com o que o comando sabe (expect: pr, head, verdict).
-// saveDelivery grava como o fsd-entrega ($FSD_STATE/entregas/<kind>/<card>-<hora>.json, 0600, atômico).
+// saveDelivery grava como o fsd-deliver ($FSD_STATE/entregas/<kind>/<card>-<hora>.json, 0600, atômico).
 import { writeFileSync as _w, mkdirSync as _m, renameSync as _r, readFileSync as _rd } from 'node:fs';
 export const sessionRunner = () => process.env.FSD_RUNNER === 'session';
 /**
- * Lê e confere a entrega que um comando do time recebeu em `--entrega`, e compara com o que o comando sabe.
+ * Lê e confere a entrega que um comando do time recebeu em `--delivery`, e compara com o que o comando sabe.
  * @param {{ kind: string, file?: string, acceptance?: number, changed?: string[], expect?: Record<string, any>,
  *   fill?: Record<string, any> }} opts `kind`: contrato exigido; `file`: o JSON; `acceptance` e `changed`: como em
  *   `checkDelivery`; `expect`: campos que têm de bater (`head` aceita prefixo); `fill`: o que o comando preenche depois.
@@ -307,7 +307,7 @@ export function requireDelivery({ kind, file, acceptance, changed, expect = {}, 
     return {
       ok: false,
       errors: [
-        `falta --entrega <arquivo.json> (contrato team/contracts/${kind}.schema.json; modelo: fsd-entrega modelo ${kind})`,
+        `falta --delivery <arquivo.json> (contrato team/contracts/${kind}.schema.json; modelo: fsd-deliver modelo ${kind})`,
       ],
     };
   }

@@ -1,5 +1,5 @@
 // F3.7: cada schema tem exemplo válido e inválidos (T3.7.1); Definition of Done por tipo (T3.7.4); rastreabilidade do aceite
-// (T3.7.5); fsd-entrega grava só a válida e devolve o erro (T3.7.2).
+// (T3.7.5); fsd-deliver grava só a válida e devolve o erro (T3.7.2).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, mkdtempSync, writeFileSync, existsSync } from 'node:fs';
@@ -19,9 +19,9 @@ const ex = (k) =>
   }));
 
 test('the seven contracts exist', () =>
-  assert.deepEqual(KINDS(), ['arquitetura', 'entrega-codigo', 'mensagem', 'qa', 'revisao', 'triagem', 'veredito']));
+  assert.deepEqual(KINDS(), ['architecture', 'code-delivery', 'message', 'qa', 'review', 'triage', 'verdict']));
 
-for (const k of ['arquitetura', 'entrega-codigo', 'mensagem', 'qa', 'revisao', 'triagem', 'veredito']) {
+for (const k of ['architecture', 'code-delivery', 'message', 'qa', 'review', 'triage', 'verdict']) {
   test(`${k}: the valid example passes, each invalid one fails with its reason`, () => {
     const all = ex(k);
     const valid = all.filter((x) => x.f === 'valid.json'),
@@ -40,7 +40,7 @@ for (const k of ['arquitetura', 'entrega-codigo', 'mensagem', 'qa', 'revisao', '
 }
 
 test('Definition of Done: every task kind has its own fixed list, and a missing item makes it invalid', () => {
-  for (const k of ['triagem', 'arquitetura', 'revisao', 'entrega-codigo', 'qa']) {
+  for (const k of ['triage', 'architecture', 'review', 'code-delivery', 'qa']) {
     const s = loadSchema(k);
     assert.ok(s['x-dod'].length >= 3, k);
     const v = ex(k).find((x) => x.f === 'valid.json').j;
@@ -53,12 +53,12 @@ test('Definition of Done: every task kind has its own fixed list, and a missing 
       );
     }
   }
-  const lists = ['triagem', 'arquitetura', 'revisao', 'entrega-codigo', 'qa'].map((k) => loadSchema(k)['x-dod'].join());
+  const lists = ['triage', 'architecture', 'review', 'code-delivery', 'qa'].map((k) => loadSchema(k)['x-dod'].join());
   assert.equal(new Set(lists).size, lists.length); // cada tipo tem a sua lista
 });
 
 test('Stuart says what changed in the wizard when the delivery or the branch touches src/cli/wizard/ or src/cli/ui/', () => {
-  const v = ex('entrega-codigo').find((x) => x.f === 'valid.json').j;
+  const v = ex('code-delivery').find((x) => x.f === 'valid.json').j;
   assert.deepEqual(checkDelivery(v).errors, []);
   for (const f of ['src/cli/ui/screens/Done.tsx', './src/cli/wizard/steps.ts']) {
     assert.match(
@@ -73,7 +73,7 @@ test('Stuart says what changed in the wizard when the delivery or the branch tou
 });
 
 test('traceability: Stuart and Bob cite every numbered item of the card acceptance', () => {
-  for (const k of ['entrega-codigo', 'qa']) {
+  for (const k of ['code-delivery', 'qa']) {
     const v = ex(k).find((x) => x.f === 'valid.json').j; // cita os itens 1 e 2
     assert.deepEqual(checkDelivery(v, { acceptance: 2 }).errors, []);
     assert.match(checkDelivery(v, { acceptance: 3 }).errors.join(), /falta o item 3/);
@@ -82,13 +82,13 @@ test('traceability: Stuart and Bob cite every numbered item of the card acceptan
 });
 
 test('the verdict contract is the judge schema; every task kind of decide() has a contract', () => {
-  const s = loadSchema('veredito');
+  const s = loadSchema('verdict');
   for (const [k, v] of Object.entries(JUDGE_SCHEMA.properties)) {
     assert.deepEqual(s.properties[k], v, k);
   }
   const kinds = Object.values(TASK_OF)
     .flat()
-    .map((t) => (t.kind === 'correcao' ? 'entrega-codigo' : t.kind));
+    .map((t) => (t.kind === 'fix' ? 'code-delivery' : t.kind));
   for (const k of kinds) {
     assert.ok(KINDS().includes(k), k);
   }
@@ -104,30 +104,30 @@ test('validate: unknown kind, wrong type and extra fields are reported', () => {
 });
 
 const run = (args, state) =>
-  spawnSync(join(BIN, 'fsd-entrega'), args, { env: { ...process.env, FSD_STATE: state }, encoding: 'utf8' });
-test('fsd-entrega: valid → saved (0600); invalid → nothing saved, errors and the fix command; bad usage → 2', () => {
+  spawnSync(join(BIN, 'fsd-deliver'), args, { env: { ...process.env, FSD_STATE: state }, encoding: 'utf8' });
+test('fsd-deliver: valid → saved (0600); invalid → nothing saved, errors and the fix command; bad usage → 2', () => {
   const st = mkdtempSync(join(tmpdir(), 'ent-')),
     d = mkdtempSync(join(tmpdir(), 'entf-'));
   const good = join(d, 'good.json');
-  writeFileSync(good, readFileSync(join(DIR, 'examples', 'entrega-codigo', 'valid.json')));
-  const r = run([good, '--aceite', '2'], st);
+  writeFileSync(good, readFileSync(join(DIR, 'examples', 'code-delivery', 'valid.json')));
+  const r = run([good, '--acceptance', '2'], st);
   assert.equal(r.status, 0, r.stdout);
   assert.match(r.stdout, /válida →/);
   const saved = r.stdout.split('→ ')[1].trim();
   assert.ok(existsSync(saved));
-  assert.ok(saved.startsWith(join(st, 'entregas', 'entrega-codigo')));
+  assert.ok(saved.startsWith(join(st, 'entregas', 'code-delivery')));
   const bad = join(d, 'bad.json');
   writeFileSync(
     bad,
-    JSON.stringify(JSON.parse(readFileSync(join(DIR, 'examples', 'qa', 'invalid-sem-evidencia.json'), 'utf8')).data),
+    JSON.stringify(JSON.parse(readFileSync(join(DIR, 'examples', 'qa', 'invalid-no-evidence.json'), 'utf8')).data),
   );
   const b = run([bad], st);
   assert.equal(b.status, 1);
   assert.match(b.stdout, /entrega inválida.*card não anda/);
   assert.match(b.stdout, /evidence: obrigatório/);
-  assert.match(b.stdout, /Corrija o arquivo e rode de novo: fsd-entrega/);
+  assert.match(b.stdout, /Corrija o arquivo e rode de novo: fsd-deliver/);
   assert.equal(existsSync(join(st, 'entregas', 'qa')), false);
-  assert.equal(run([good, '--aceite', 'x'], st).status, 2);
+  assert.equal(run([good, '--acceptance', 'x'], st).status, 2);
   assert.equal(run([], st).status, 2);
   writeFileSync(join(d, 'nojson'), '{');
   assert.equal(run([join(d, 'nojson')], st).status, 1);

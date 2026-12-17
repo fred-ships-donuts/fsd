@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// fsd-admit — aplica a decisão do autor nos issues com aguardando-autor (F3.5, T3.5.2): aceito → tira a label e põe no Backlog;
+// fsd-admit — aplica a decisão do autor nos issues com awaiting-author (F3.5, T3.5.2): aceito → tira a label e põe no Backlog;
 // recusado → fecha (not planned). O supervisor roda a cada rodada; FSD_DRY=1 só mostra. Autor: FSD_AUTHOR ou agents.json → author.
 const L = await import('./fsd-lib.mjs');
 const { admission, HELD } = await import('./fsd-admit.mjs');

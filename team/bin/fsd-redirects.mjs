@@ -302,7 +302,7 @@ export function redirect(command, ctx = {}, config = load()) {
 // Texto de uma entrada pelo id, só da tabela (sem o comando negado): <n>/<worktree> ficam literais. null se o id não existe.
 export function reasonOf(id, agent = '', config = load()) {
   if (id === '_unmatched') {
-    return 'Blocked: this action is denied for agents. Do not ask the author: tell Kevin with `fsd-duvida fluxo "<what you need>"`.';
+    return 'Blocked: this action is denied for agents. Do not ask the author: tell Kevin with `fsd-ask flow "<what you need>"`.';
   }
   const e = config.redirects.find((x) => x.id === id);
   if (!e) {

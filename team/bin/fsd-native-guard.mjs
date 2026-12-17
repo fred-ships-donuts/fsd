@@ -107,7 +107,7 @@ export function qaAlone(cmd) {
 }
 export function decide(input, rules) {
   if (BLOCKED_TOOLS.includes(input.tool_name)) {
-    return `${input.tool_name} não existe na sessão do time nativo: fale com o colega por fsd-diga; o supervisor acorda quem precisa.`;
+    return `${input.tool_name} não existe na sessão do time nativo: fale com o colega por fsd-say; o supervisor acorda quem precisa.`;
   }
   if (input.tool_name !== 'Bash') {
     return null;

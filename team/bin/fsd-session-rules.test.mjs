@@ -42,10 +42,10 @@ test('every file a session-runner role reads is free of the tmux-team terms', ()
 test('the session rules say how to talk, wait, deliver, end the turn and close the day', () => {
   const t = readFileSync(join(TEAM, 'common', 'team.md'), 'utf8');
   for (const must of [
-    'fsd-diga',
-    'fsd-espera',
-    'fsd-duvida',
-    'fsd-entrega',
+    'fsd-say',
+    'fsd-await',
+    'fsd-ask',
+    'fsd-deliver',
     'termine o turno',
     'Fim do dia',
     'memory_handoff_begin',

@@ -280,9 +280,9 @@ test('fsd-ticket CLI end to end: record tray on issue 5 gives TR-5-1, render giv
   assert.ok(own.stdout.startsWith(`Tray (${userInfo().username}, `), own.stdout);
 });
 
-test('fsd-entrega modelo still works and says the new name on stderr', () => {
-  const r = spawnSync(join(BIN, 'fsd-entrega'), ['modelo', 'triagem'], { encoding: 'utf8' });
+test('fsd-deliver modelo still works and says the new name on stderr', () => {
+  const r = spawnSync(join(BIN, 'fsd-deliver'), ['template', 'triage'], { encoding: 'utf8' });
   assert.equal(r.status, 0);
-  assert.equal(r.stdout, readFileSync(join(DIR, 'examples', 'triagem', 'valid.json'), 'utf8')); // stdout igual
-  assert.match(r.stderr, /fsd-entrega modelo is now fsd-ticket model/);
+  assert.equal(r.stdout, readFileSync(join(DIR, 'examples', 'triage', 'valid.json'), 'utf8')); // stdout igual
+  assert.match(r.stderr, /fsd-deliver modelo is now fsd-ticket model/);
 });

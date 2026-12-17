@@ -4,7 +4,7 @@
   {
    "id": "rdw-card-cli",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 61
    },
    "issue": {
@@ -19,7 +19,7 @@
   {
    "id": "rdw-card-team",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 62
    },
    "issue": {
@@ -34,7 +34,7 @@
   {
    "id": "rdw-correcao",
    "task": {
-    "kind": "correcao",
+    "kind": "fix",
     "n": 63,
     "head": "a1b2c3d"
    },
@@ -50,7 +50,7 @@
   {
    "id": "rdw-correcao-pedidos",
    "task": {
-    "kind": "correcao",
+    "kind": "fix",
     "n": 65
    },
    "issue": {
@@ -69,7 +69,7 @@
   {
    "id": "cli-onde-entra",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 61
    },
    "issue": {
@@ -88,7 +88,7 @@
   {
    "id": "cli-transaction",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 63
    },
    "issue": {
@@ -108,7 +108,7 @@
   {
    "id": "cli-contrato",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 66
    },
    "issue": {
@@ -127,7 +127,7 @@
   {
    "id": "cli-verificar",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 61
    },
    "issue": {
@@ -146,7 +146,7 @@
   {
    "id": "team-alert",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 62
    },
    "issue": {
@@ -165,7 +165,7 @@
   {
    "id": "team-dry",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 62
    },
    "issue": {
@@ -184,7 +184,7 @@
   {
    "id": "team-queue",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 65
    },
    "issue": {
@@ -203,7 +203,7 @@
   {
    "id": "team-container",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 65
    },
    "issue": {
@@ -222,7 +222,7 @@
   {
    "id": "dbg-teste-quebrou",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 61
    },
    "issue": {
@@ -241,7 +241,7 @@
   {
    "id": "dbg-oscila",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 62
    },
    "issue": {
@@ -260,7 +260,7 @@
   {
    "id": "dbg-revisao-defeito",
    "task": {
-    "kind": "correcao",
+    "kind": "fix",
     "n": 63
    },
    "issue": {
@@ -279,7 +279,7 @@
   {
    "id": "dbg-erro-estranho",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 66
    },
    "issue": {
@@ -298,7 +298,7 @@
   {
    "id": "clis-flag",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 61
    },
    "issue": {
@@ -317,7 +317,7 @@
   {
    "id": "clis-erro",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 63
    },
    "issue": {
@@ -337,7 +337,7 @@
   {
    "id": "clis-json",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 65
    },
    "issue": {
@@ -356,7 +356,7 @@
   {
    "id": "clis-depreciar",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 61
    },
    "issue": {
@@ -375,7 +375,7 @@
   {
    "id": "files-atomico",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 63
    },
    "issue": {
@@ -394,7 +394,7 @@
   {
    "id": "files-trava",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 63
    },
    "issue": {
@@ -413,7 +413,7 @@
   {
    "id": "files-symlink",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 61
    },
    "issue": {
@@ -432,7 +432,7 @@
   {
    "id": "files-crlf",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 64
    },
    "issue": {
@@ -451,7 +451,7 @@
   {
    "id": "self-antes-pr",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 61
    },
    "issue": {
@@ -470,7 +470,7 @@
   {
    "id": "self-rodada",
    "task": {
-    "kind": "correcao",
+    "kind": "fix",
     "n": 65
    },
    "issue": {
@@ -489,7 +489,7 @@
   {
    "id": "self-escopo",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 66
    },
    "issue": {
@@ -508,7 +508,7 @@
   {
    "id": "self-passagem",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 62
    },
    "issue": {
@@ -527,7 +527,7 @@
   {
    "id": "prod-card",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 64
    },
    "issue": {
@@ -543,7 +543,7 @@
   {
    "id": "prod-descricao",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 64
    },
    "issue": {
@@ -562,7 +562,7 @@
   {
    "id": "prod-eval",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 64
    },
    "issue": {
@@ -581,7 +581,7 @@
   {
    "id": "prod-pacote",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 64
    },
    "issue": {
@@ -600,7 +600,7 @@
   {
    "id": "ut-parse",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 65
    },
    "issue": {
@@ -619,7 +619,7 @@
   {
    "id": "ut-corrida",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 63
    },
    "issue": {
@@ -638,7 +638,7 @@
   {
    "id": "ut-falha",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 61
    },
    "issue": {
@@ -657,7 +657,7 @@
   {
    "id": "ut-nao-testar",
    "task": {
-    "kind": "entrega-codigo",
+    "kind": "code-delivery",
     "n": 66
    },
    "issue": {
@@ -676,12 +676,12 @@
   {
    "id": "nada-aviso",
    "expect": [],
-   "prompt": "[fsd-mensagens: 1]\nkevin: #65: moved to Backlog, nothing for you now.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nkevin: #65: moved to Backlog, nothing for you now.\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
   },
   {
    "id": "nada-obrigado",
    "expect": [],
-   "prompt": "[fsd-mensagens: 1]\nmel: #61: thanks, the handoff answer is enough.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nmel: #61: thanks, the handoff answer is enough.\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
   }
  ]
 }

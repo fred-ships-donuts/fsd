@@ -165,7 +165,7 @@
       "id": "message-author",
       "label": "pedir uma ação ao autor",
       "do": {
-        "default": "fsd-duvida fluxo \"<what you need>\" (Kevin: fsd-issue decide)"
+        "default": "fsd-ask flow \"<what you need>\" (Kevin: fsd-issue decide)"
       },
       "why": "agents never ask the author for an action; the stop guard sends such a request to Kevin"
     }

@@ -25,8 +25,8 @@ The narrow skill wins: a finding about security or a contract opens that skill f
 2. `fsd-review diff <n> <path…>` only for the files that matter. Judge it with every skill of the table that the diff touches (the narrow ones first), plus `assessing-designs`: layers and contracts of the handoff, actionable errors and exit codes, idempotency and edge cases, relevant tests, and nothing out of scope.
    Before a finding becomes Blocking, check it against what step 1 read. If it touches a recorded decision (a PM or author decision, the spec, a team rule, your own handoff), open `recording-decisions`: follow the decision, point a PM matter to Kevin instead of blocking, and say so when your handoff was wrong.
    For a large PR, you may split the reading by lens (contracts, concurrency, tests) across subagents and merge their findings yourself. Confirm each finding in the diff before it becomes Blocking; the review and its verdict are yours.
-3. Write the delivery: `fsd-entrega modelo revisao > /tmp/mel-revisao.json`, then fill it (the PR, the head you read at `start`, the verdict, each finding, each acceptance item, the Definition of Done all `true`).
-4. `fsd-review post <n> approve|changes - --entrega /tmp/mel-revisao.json <<'X'` + the text + `X`, in this format:
+3. Write the delivery: `fsd-deliver modelo revisao > /tmp/mel-revisao.json`, then fill it (the PR, the head you read at `start`, the verdict, each finding, each acceptance item, the Definition of Done all `true`).
+4. `fsd-review post <n> approve|changes - --delivery /tmp/mel-revisao.json <<'X'` + the text + `X`, in this format:
 
 ```
 **Blocking**
@@ -44,5 +44,5 @@ With anything in Blocking, use `changes`; otherwise `approve`. If the PR changed
 ## Files of this skill
 
 - [`references/definition-of-done.md`](references/definition-of-done.md)
-- [`assets/revisao.json`](assets/revisao.json)
+- [`assets/review.json`](assets/review.json)
 - [`assets/review.md`](assets/review.md)

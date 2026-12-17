@@ -7,7 +7,7 @@
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const TOPICS = ['tecnica', 'fluxo', 'autor'];
+export const TOPICS = ['technical', 'flow', 'author'];
 const short = (s, n = 160) =>
   String(s ?? '')
     .replace(/\s+/g, ' ')
@@ -43,15 +43,15 @@ export function route(ev) {
       return [{ type: 'error', text: `tipo de dúvida: ${TOPICS.join(' | ')}` }];
     }
     let topic = ev.topic;
-    if (topic === 'fluxo' && ev.agent === 'kevin') {
-      topic = 'autor';
+    if (topic === 'flow' && ev.agent === 'kevin') {
+      topic = 'author';
     } // o dono do fluxo não pergunta a si mesmo
-    if (topic === 'autor') {
+    if (topic === 'author') {
       return ev.ref
         ? [{ type: 'comment', ref: ev.ref, body: authorComment(ev) }]
         : [{ type: 'error', text: 'dúvida para o autor precisa de --ref #N (o PR ou issue)' }];
     }
-    const to = topic === 'tecnica' ? (ev.agent === 'mel' ? 'kevin' : 'mel') : 'kevin';
+    const to = topic === 'technical' ? (ev.agent === 'mel' ? 'kevin' : 'mel') : 'kevin';
     return [{ type: 'message', to, text: `[dúvida ${topic}] ${ev.text}`, ...(ev.ref ? { ref: ev.ref } : {}) }];
   }
   return [{ type: 'error', text: `evento desconhecido: ${ev.type}` }];

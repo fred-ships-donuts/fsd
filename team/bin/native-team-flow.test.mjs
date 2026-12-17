@@ -38,19 +38,19 @@ test('S2: a large card without size is triaged, gets the plan of Mel and reaches
   });
   x.until(() => done(x, 5)() && done(x, 6)(), 40);
   assert.match(x.gh().issues[5].comments[0].body, /Architect handoff[\s\S]*\*\*Plan:\*\*/);
-  assert.equal(x.turns('kevin', 'triagem'), 1);
+  assert.equal(x.turns('kevin', 'triage'), 1);
   assert.ok(x.gh().issues[6].labels.some((l) => l.name === 'size:S'));
-  assert.equal(x.turns('mel', 'arquitetura'), 1);
+  assert.equal(x.turns('mel', 'architecture'), 1);
 });
 test('S3: Bob asks for a change, Stuart corrects and both review the new head', () => {
   const x = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady }, plan: { bob: ['changes'] } });
   x.until(done(x, 5));
-  assert.equal(x.turns('stuart', 'correcao'), 1);
-  assert.deepEqual([x.turns('mel', 'revisao'), x.turns('bob', 'qa')], [2, 2]);
+  assert.equal(x.turns('stuart', 'fix'), 1);
+  assert.deepEqual([x.turns('mel', 'review'), x.turns('bob', 'qa')], [2, 2]);
   assert.equal(new Set(pr(x, 5).reviews.map((r) => r.commit.oid)).size, 2);
   const m = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady }, plan: { mel: ['changes'] } });
   m.until(done(m, 5));
-  assert.equal(m.turns('stuart', 'correcao'), 1);
+  assert.equal(m.turns('stuart', 'fix'), 1);
 });
 test('S10: a conflict after the approvals goes back to Stuart and the card still reaches Done', () => {
   const x = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady } });
@@ -59,7 +59,7 @@ test('S10: a conflict after the approvals goes back to Stuart and the card still
     Object.values(s.prs)[0].mergeable = 'CONFLICTING';
   });
   x.until(done(x, 5));
-  assert.equal(x.turns('stuart', 'correcao'), 1);
+  assert.equal(x.turns('stuart', 'fix'), 1);
   assert.match(x.prompts('stuart').at(-1), /em conflito com a develop/);
   assert.equal(pr(x, 5).reviews.length, 4);
 });
@@ -124,18 +124,18 @@ test('S17: a message reaches who works, who is idle, who is off and who is stopp
   const y = team({ issues: { 1: issue(1) } });
   y.cmd('fsd-notify', ['bob', 'a'], { FSD_RUNNER: '' });
   y.round();
-  assert.match(y.prompts('bob')[0], /autor: a/);
+  assert.match(y.prompts('bob')[0], /author: a/);
   y.cmd('fsd-notify', ['bob', 'b'], { FSD_RUNNER: '' });
   y.round();
-  assert.match(y.prompts('bob').at(-1), /autor: b/);
+  assert.match(y.prompts('bob').at(-1), /author: b/);
   y.put('stopped.json', { bob: { at: 1 } });
   y.cmd('fsd-notify', ['bob', 'c'], { FSD_RUNNER: '' });
   y.round();
   y.round();
   assert.equal(y.turns('bob'), 2);
-  y.cmd('fsd-stop', ['--religar', 'bob']);
+  y.cmd('fsd-stop', ['--relaunch', 'bob']);
   y.round();
-  assert.match(y.prompts('bob').at(-1), /autor: c/);
+  assert.match(y.prompts('bob').at(-1), /author: c/);
 });
 test('S18: a wait for a PR wakes who waits when it is merged, and when it can no longer be', () => {
   const x = team({

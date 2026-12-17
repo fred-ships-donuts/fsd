@@ -594,7 +594,7 @@ test('turn: a dead row does not block it (no stop); fresh opens a new conversati
         to: 'stuart',
         how: 'wake',
         ...(fresh ? { fresh } : {}),
-        task: { key: 'correcao:#1', kind: 'correcao', n: 1 },
+        task: { key: 'fix:#1', kind: 'fix', n: 1 },
         ids: [],
       },
       {
@@ -888,7 +888,7 @@ const task = {
   type: 'turn',
   to: 'stuart',
   how: 'wake',
-  task: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5 },
+  task: { key: 'code-delivery:#5', kind: 'code-delivery', n: 5 },
   ids: [],
 };
 test('exec turn with a task: the card is saved before the call; a refused turn restores the card of before and the task goes back', () => {
@@ -914,7 +914,7 @@ test('exec turn with a task: the card is saved before the call; a refused turn r
   ok(x.run(['round'], x.fixture()), /1 falharam/);
   assert.deepEqual(T(x), before);
   assert.equal(x.get('tasks.json').stuart, undefined);
-  x.put('tasks.json', { stuart: { key: 'k', kind: 'correcao', n: 4, at: T0 } });
+  x.put('tasks.json', { stuart: { key: 'k', kind: 'fix', n: 4, at: T0 } });
   ok(x.run(['round'], x.fixture({ sessions: { stuart: { state: 'working' } } })));
   assert.equal(x.get('tasks.json').stuart.n, 4); // devolve a anterior
   const none = act(task, { cmds: { 'fsd-session': 'echo aberto' }, issues: { 5: issue(5, { body: 'sem critério' }) } });
@@ -926,7 +926,7 @@ test('exec endofday: marks, asks and counts; a refused turn takes the mark back'
   const a = { type: 'endofday', to: 'mel', id: 'a1' };
   const y = act(a, { cmds: { 'fsd-session': 'exit 0' } });
   assert.equal(y.end.result, 'fim do dia pedido');
-  assert.match(y.x.calls()[0], /turn mel \[fsd-fim-do-dia\]/);
+  assert.match(y.x.calls()[0], /turn mel \[fsd-end-of-day\]/);
   assert.ok(existsSync(join(y.x.st, 'session-state', 'mel.eod')));
   assert.deepEqual(y.x.get('eod.json').mel, { sessionId: null, at: T0, asks: 1 });
   const z = act(a, {
@@ -987,7 +987,7 @@ const retire = (s, o = {}) =>
   });
 test('exec retire: nothing left on the disk → retired; the marks and the task of the role are cleared, the others stay', () => {
   const { x, end } = retire({}, {});
-  assert.equal(end.result, 'aposentado');
+  assert.equal(end.result, 'retired');
   assert.deepEqual(x.calls(), ['fsd-session||retire mel']);
   assert.deepEqual(x.get('eod.json'), { bob: { asks: 1 } });
   assert.deepEqual(Object.keys(x.get('tasks.json')), ['bob']);
@@ -1007,7 +1007,7 @@ test('exec retire: work only on the disk → not retired, asked again (up to 3),
     const { x, end } = retire(s);
     assert.match(end.result, /^não aposentado: /);
     assert.match(end.result, re);
-    assert.match(x.calls().join('\n'), /turn mel \[fsd-fim-do-dia\]/);
+    assert.match(x.calls().join('\n'), /turn mel \[fsd-end-of-day\]/);
     assert.match(x.calls().join('\n'), /Ainda só no disco: /);
     assert.equal(x.get('eod.json').mel.asks, 2);
     assert.ok(x.get('tasks.json').mel);
@@ -1040,7 +1040,7 @@ test('exec retire held (#340): retired with work only on the disk; Kevin hears w
       },
     },
   );
-  assert.equal(end.result, 'aposentado');
+  assert.equal(end.result, 'retired');
   assert.deepEqual(x.calls(), ['fsd-session||retire mel']);
   assert.match(
     x.inbox('kevin')[0],
@@ -1060,7 +1060,7 @@ test('exec retire in the container (R11): the role itself says what is unsaved; 
     x.run(['round'], { ...x.fixture(), FSD_SESSION_VIA: 'sudo', PATH: `${x.w}:${process.env.PATH}` });
     return x;
   };
-  assert.equal(via('echo "[]"').journal().at(-1).result, 'aposentado');
+  assert.equal(via('echo "[]"').journal().at(-1).result, 'retired');
   for (const b of ['echo lixo', 'exit 1']) {
     assert.match(via(b).journal().at(-1).result, /não aposentado: \? \(sem acesso para conferir\)/);
   }
@@ -1372,8 +1372,8 @@ test('exec merge: every exit code from 0 to 255 is an answer (0, 3) or a failure
 
 test('a task with its delivery made does not expire (R44), by the contract of its kind; without it, after the lease, it goes out again', () => {
   for (const [kind, contract] of [
-    ['correcao', 'entrega-codigo'],
-    ['revisao', 'revisao'],
+    ['fix', 'code-delivery'],
+    ['review', 'review'],
   ]) {
     for (const made of [true, false]) {
       const x = world({ decide: 'dump' });
@@ -1403,7 +1403,7 @@ test('exec retire: without FSD_REPO, the clone the team/ lives in', () => {
   const x = world({ decide: [RET], cmds: { 'fsd-session': 'echo feito' } });
   git(x.w, 'init', '-q');
   x.run(['round'], { ...x.fixture(), FSD_REPO: '' });
-  assert.equal(x.journal().at(-1).result, 'aposentado');
+  assert.equal(x.journal().at(-1).result, 'retired');
 });
 test('loop: a round that throws anything (Error, text, nothing) is said in one line and the next one runs', () => {
   for (const [what, re] of [
@@ -1506,7 +1506,7 @@ test('a message left in the box of a role that is not working comes back to the 
   assert.ok(existsSync(join(w.st, 'inbox', 'mel'))); // trabalhando: o hook dela entrega
 });
 test('stuck turn: the session is stopped, the task goes back, Kevin is told; alive ones are left alone', () => {
-  const task = { stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 - 60 * MIN } };
+  const task = { stuart: { key: 'code-delivery:#5', kind: 'code-delivery', n: 5, at: T0 - 60 * MIN } };
   const mk = (at, more = () => {}) => {
     const x = world({ board: { 5: COL.dev }, issues: { 5: issue(5) } });
     x.put('tasks.json', task);
@@ -1522,11 +1522,11 @@ test('stuck turn: the session is stopped, the task goes back, Kevin is told; ali
   assert.equal(x.get('tasks.json').stuart, undefined);
   assert.match(
     x.inbox('kevin')[0],
-    /stuart travou \(sem sinal, 31 min sem sinal\) em entrega-codigo #5.*a tarefa volta/,
+    /stuart travou \(sem sinal, 31 min sem sinal\) em code-delivery #5.*a tarefa volta/,
   );
   assert.deepEqual(alerts(x), []);
   assert.deepEqual(
-    { ...x.get('stuck.json')['entrega-codigo:#5'], last: 0 },
+    { ...x.get('stuck.json')['code-delivery:#5'], last: 0 },
     { n: 1, last: 0, role: 'stuart', card: 5, column: 'dev', head: null, held: false },
   );
   x = mk(ISO(T0 - 30 * MIN));
@@ -1586,9 +1586,9 @@ test('the same task stuck maxUnstick times: author alerted, task held until the 
     issues: { 5: issue(5), 6: issue(6, { labels: [{ name: 'size:M' }] }) },
   });
   x.put('stuck.json', {
-    'entrega-codigo:#5': { n: 2, last: T0, role: 'stuart', card: 5, column: 'dev', head: null, held: false },
+    'code-delivery:#5': { n: 2, last: T0, role: 'stuart', card: 5, column: 'dev', head: null, held: false },
   });
-  x.put('tasks.json', { stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 } });
+  x.put('tasks.json', { stuart: { key: 'code-delivery:#5', kind: 'code-delivery', n: 5, at: T0 } });
   working(x, 'stuart', ISO(T0 - 40 * MIN));
   ok(x.run(['round']));
   assert.equal(alerts(x).length, 1);
@@ -1616,7 +1616,7 @@ test('stuck without a session id, or a stop that fails: a failure that is said, 
   assert.match(u.end.error, /mel travado sem id/);
   const f = act(
     { type: 'unstick', to: 'mel', id: 'naotem', why: 'w', quietMin: 9 },
-    { before: (x) => x.put('tasks.json', { mel: { key: 'k', kind: 'revisao', n: 1, at: T0 } }) },
+    { before: (x) => x.put('tasks.json', { mel: { key: 'k', kind: 'review', n: 1, at: T0 } }) },
   );
   ok(f.r, /1 falharam/);
   assert.ok(f.x.get('tasks.json').mel);
@@ -1659,7 +1659,7 @@ test('a turn that always fails: Kevin at the 3rd, the author at the 10th, with w
       .calls()
       .filter((c) => /turn kevin/.test(c))
       .join() + x.inbox('kevin').join(),
-    /turn stuart entrega-codigo:#5 falhou 3 vezes seguidas: preflight recusou/,
+    /turn stuart code-delivery:#5 falhou 3 vezes seguidas: preflight recusou/,
   );
   const due = () => Object.values(x.get('failures.json')).find((e) => e.role === 'stuart').retryAt;
   for (let i = 0; i < 20 && turns() < 10; i++) {
@@ -1756,12 +1756,12 @@ test('usage: over the limit turns the PAUSE on and alerts once; only the author 
     assert.equal(alerts(x).length, 2); // janela nova, alerta novo
   }
   const m = world({ decide: 'dump' });
-  writeFileSync(join(m.st, 'PAUSE'), 'autor');
+  writeFileSync(join(m.st, 'PAUSE'), 'author');
   use(m, 95, ISO(T0 + 60 * MIN));
   at(m, T0);
   at(m, T0 + 61 * MIN);
   assert.equal(P(m), true);
-  assert.equal(readFileSync(join(m.st, 'PAUSE'), 'utf8'), 'autor');
+  assert.equal(readFileSync(join(m.st, 'PAUSE'), 'utf8'), 'author');
   const n = world({ decide: 'dump' });
   use(n, 95, null);
   at(n, T0);
@@ -1894,11 +1894,8 @@ test('conflict: the card in review or ready to merge goes back to the author of 
     ok(x.run(['round']), /PR #20 em conflito com a develop, volta a stuart/);
     assert.equal(col(x, 2), COL.changes);
     assert.deepEqual(turns(x), ['stuart']);
-    assert.match(
-      x.stub().sessions[0].prompts[0],
-      /correcao · #2[\s\S]*PR #20 está em conflito com a develop: fsd-dev sync/,
-    );
-    assert.equal(x.get('tasks.json').stuart.key, 'correcao:#2@h1!conflito');
+    assert.match(x.stub().sessions[0].prompts[0], /fix · #2[\s\S]*PR #20 está em conflito com a develop: fsd-dev sync/);
+    assert.equal(x.get('tasks.json').stuart.key, 'fix:#2@h1!conflito');
   }
   const d = world({
     decide: 'dump',
@@ -1967,12 +1964,12 @@ test('PR of a reviewer: the other reviewer and Kevin review it, never the author
     return x;
   };
   const kinds = (x) => Object.fromEntries(Object.entries(x.get('tasks.json') || {}).map(([r, t]) => [r, t.kind]));
-  assert.deepEqual(kinds(mk('mel')), { bob: 'qa', kevin: 'revisao' });
-  assert.deepEqual(kinds(mk('bob')), { mel: 'revisao', kevin: 'revisao' });
-  assert.deepEqual(kinds(mk('kevin')), { mel: 'revisao', bob: 'qa' });
-  assert.deepEqual(kinds(mk('stuart')), { mel: 'revisao', bob: 'qa' });
-  assert.deepEqual(kinds(mk('mel', { reviews: [RV('bob')] })), { kevin: 'revisao' });
-  assert.deepEqual(kinds(mk('mel', { reviews: [RV('bob', 'CHANGES_REQUESTED')] }, COL.changes)), { mel: 'correcao' });
+  assert.deepEqual(kinds(mk('mel')), { bob: 'qa', kevin: 'review' });
+  assert.deepEqual(kinds(mk('bob')), { mel: 'review', kevin: 'review' });
+  assert.deepEqual(kinds(mk('kevin')), { mel: 'review', bob: 'qa' });
+  assert.deepEqual(kinds(mk('stuart')), { mel: 'review', bob: 'qa' });
+  assert.deepEqual(kinds(mk('mel', { reviews: [RV('bob')] })), { kevin: 'review' });
+  assert.deepEqual(kinds(mk('mel', { reviews: [RV('bob', 'CHANGES_REQUESTED')] }, COL.changes)), { mel: 'fix' });
   assert.deepEqual(kinds(mk('fred', { reviews: [RV('bob', 'CHANGES_REQUESTED')] }, COL.changes)), {});
 });
 test('a correction of Mel does not hold the new card of Stuart', () => {
@@ -1992,7 +1989,10 @@ test('PR without a card: reviewed by the PR, with one item of acceptance; merged
   ok(x.run(['round']));
   const s = x.stub().sessions[0];
   assert.equal(s.agent, 'mel');
-  assert.match(s.prompts[0], /revisao · #20 \(PR sem issue\) pr 20 · head h1[\s\S]*Aceite \(1 itens[\s\S]*--aceite 1/);
+  assert.match(
+    s.prompts[0],
+    /review · #20 \(PR sem issue\) pr 20 · head h1[\s\S]*Aceite \(1 itens[\s\S]*--acceptance 1/,
+  );
   assert.equal(json(join(x.st, 'session-state', 'mel.task.json')).acceptance, 1);
   const m = world({
     prs: { 20: PR(20, 'mel', { reviews: [RV('bob'), RV('kevin')], statusCheckRollup: GREEN }) },
@@ -2009,7 +2009,7 @@ test('PR without a card: reviewed by the PR, with one item of acceptance; merged
     type: 'turn',
     to: 'mel',
     how: 'wake',
-    task: { key: 'k', kind: 'revisao', n: 99, pr: 99 },
+    task: { key: 'k', kind: 'review', n: 99, pr: 99 },
     ids: [],
   });
   ok(gone.r, /1 falharam/);
@@ -2153,7 +2153,7 @@ test('a quiet message opens no turn and goes with the next one; with a loud one 
   const t = world({ board: { 5: COL.devReady }, issues: { 5: issue(5) } });
   notice(t, { to: 'stuart', text: 'calma', quiet: true });
   ok(t.run(['round']));
-  assert.match(t.stub().sessions[0].prompts[0], /entrega-codigo · #5[\s\S]*calma/);
+  assert.match(t.stub().sessions[0].prompts[0], /code-delivery · #5[\s\S]*calma/);
 });
 test('fsd-restart: idle → retired with nothing left on the disk; off → the next task opens a new conversation; the request is used once', () => {
   const ask = (x, r) => {
@@ -2235,7 +2235,7 @@ test('over the context limit (#342): the guard lets fsd-handoff through, fsd-han
     // (c) o fim do turno: ocioso, nada só no disco → aposentado; a próxima tarefa abre uma sessão nova.
     writeFileSync(join(x.st, 'session-state', `${role}.json`), JSON.stringify({ state: 'idle' }));
     ok(x.run(['round']));
-    assert.equal(x.journal().at(-1).result, 'aposentado', role);
+    assert.equal(x.journal().at(-1).result, 'retired', role);
     assert.equal(x.get('sessions.json')[role].sessionId, undefined, role);
     assert.equal(existsSync(join(x.st, 'session-state', `${role}.restart`)), false, role);
     notice(x, { to: role, text: 'próxima tarefa' });
@@ -2285,7 +2285,7 @@ test('overflow: the blown conversation is retired without asking anything in it,
     blown: true,
     error: 'invalid_request',
   });
-  x.put('tasks.json', { stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 } });
+  x.put('tasks.json', { stuart: { key: 'code-delivery:#5', kind: 'code-delivery', n: 5, at: T0 } });
   ok(x.run(['round']));
   assert.equal(x.stub().sessions[0].alive, false);
   assert.equal(x.get('sessions.json').stuart.sessionId, undefined);
@@ -2296,14 +2296,14 @@ test('overflow: the blown conversation is retired without asking anything in it,
   const s = x.stub().sessions.at(-1);
   assert.equal(s.agent, 'stuart');
   assert.equal(s.copyOf, undefined);
-  assert.match(s.prompts[0], /Sessão nova[\s\S]*entrega-codigo · #5/);
+  assert.match(s.prompts[0], /Sessão nova[\s\S]*code-delivery · #5/);
 });
 test('nudge: an idle role with a task and no delivery gets it again after idleMin, up to maxNudges; a wait, a delivery or a stop hold it', () => {
   const mk = (more = () => {}) => {
     const x = world({ board: { 5: COL.dev }, issues: { 5: issue(5) } });
     working(x, 'stuart', ISO(T0));
     hookState(x, 'stuart', { state: 'idle', at: ISO(T0), session_id: 'id-stuart', error: 'overloaded' });
-    x.put('tasks.json', { stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 } });
+    x.put('tasks.json', { stuart: { key: 'code-delivery:#5', kind: 'code-delivery', n: 5, at: T0 } });
     more(x);
     return x;
   };
@@ -2312,7 +2312,7 @@ test('nudge: an idle role with a task and no delivery gets it again after idleMi
   let x = mk();
   ok(at(x, 4));
   assert.equal(n(x), 0);
-  ok(at(x, 5), /stuart parou sem entregar entrega-codigo #5 \(overloaded\): tarefa de novo \(1ª vez\)/);
+  ok(at(x, 5), /stuart parou sem entregar code-delivery #5 \(overloaded\): tarefa de novo \(1ª vez\)/);
   assert.equal(n(x), 1);
   const idle = (m) =>
     hookState(x, 'stuart', {
@@ -2343,7 +2343,7 @@ test('nudge: an idle role with a task and no delivery gets it again after idleMi
   ok(at(x, 30));
   assert.equal(n(x), 0);
   x = mk((y) => {
-    const d = join(y.st, 'entregas', 'entrega-codigo');
+    const d = join(y.st, 'entregas', 'code-delivery');
     mkdirSync(d, { recursive: true });
     writeFileSync(join(d, '5-a.json'), '{}');
   });

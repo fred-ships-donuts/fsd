@@ -18,7 +18,7 @@ import { replyPlan } from './fsd-reply.mjs';
 const C = await import('./fsd-contract.mjs');
 const { loadTask, acceptanceOf } = await import('./fsd-task.mjs');
 const ENTREGA = (() => {
-  const i = process.argv.indexOf('--entrega');
+  const i = process.argv.indexOf('--delivery');
   return i >= 0 ? process.argv[i + 1] : undefined;
 })();
 import { conflictFiles } from './fsd-conflict.mjs';
@@ -189,15 +189,15 @@ if (!a.length) {
       1,
     );
   }
-  // T3.7.3: na sessão nova o PR sai com o JSON do contrato entrega-codigo (--entrega), conferido com o card, o branch e o HEAD.
+  // T3.7.3: na sessão nova o PR sai com o JSON do contrato code-delivery (--delivery), conferido com o card, o branch e o HEAD.
   // O número do PR o comando preenche depois de criar (sem ele no arquivo, a validação usa um provisório).
   let delivery = null;
-  // Documento sem card (Kevin, Mel): não há entrega de card para cobrar; com --entrega (a correção de um PR sem card), confere.
+  // Documento sem card (Kevin, Mel): não há entrega de card para cobrar; com --delivery (a correção de um PR sem card), confere.
   if (C.sessionRunner() && (issue || !docs || ENTREGA)) {
     const n =
       loadTask(L.ME)?.acceptance ?? (issue ? acceptanceOf(L.issue(issue).body || '').length || undefined : undefined);
     const r = C.requireDelivery({
-      kind: 'entrega-codigo',
+      kind: 'code-delivery',
       file: ENTREGA,
       acceptance: n,
       changed: git('diff', '--name-only', 'origin/develop...HEAD').split('\n').filter(Boolean), // o que o branch muda de fato

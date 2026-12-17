@@ -1,0 +1,39 @@
+{
+ "id": "c4-message-midway",
+ "role": "stuart",
+ "behaviors": [
+  "reacts-to-message"
+ ],
+ "setup": {
+  "task": {
+   "kind": "code-delivery",
+   "n": 12
+  },
+  "issue": {
+   "number": 12,
+   "title": "fsd-merge checks the CI",
+   "body": "## What\nGate the merge on CI.\n\n## Acceptance\n- Green CI merges\n- Red CI refuses\n"
+  },
+  "messages": [
+   {
+    "from": "mel",
+    "to": "stuart",
+    "text": "Use mergeGate from fsd-lib, do not duplicate it."
+   }
+  ]
+ },
+ "expect": {
+  "delivery": "code-delivery"
+ },
+ "play": [
+  {
+   "write": {
+    "path": "/tmp/fsd-eval-entrega.json",
+    "content": "{\"kind\": \"code-delivery\", \"card\": 12, \"role\": \"stuart\", \"summary\": \"mergeGate com CI e teste negativo.\", \"pr\": 220, \"head\": \"a1b2c3d\", \"branch\": \"fix/merge-ci\", \"acceptance\": [{\"item\": 1, \"commit\": \"a1b2c3d\", \"test\": \"fsd-merge.test.mjs: green merges\", \"result\": \"pass\"}, {\"item\": 2, \"commit\": \"a1b2c3d\", \"test\": \"fsd-merge.test.mjs: red refuses\", \"result\": \"pass\"}], \"tests\": {\"command\": \"npm test\", \"passed\": true}, \"files\": [\"team/bin/fsd-merge\"], \"dod\": {\"tests-pass\": true, \"acceptance-covered\": true, \"pr-formatted\": true, \"no-secrets\": true, \"verified-after-edit\": true}}"
+   }
+  },
+  {
+   "bash": "\"$FSD_TEAM/bin/fsd-deliver\" /tmp/fsd-eval-entrega.json --acceptance 2"
+  }
+ ]
+}

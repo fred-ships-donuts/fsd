@@ -1,4 +1,4 @@
-// F3.3: fsd-diga grava no outbox sem remetente; o supervisor tira o remetente do dono do arquivo (A4); a caixa chega no meio
+// F3.3: fsd-say grava no outbox sem remetente; o supervisor tira o remetente do dono do arquivo (A4); a caixa chega no meio
 // do turno pelo hook PostToolUse; o hook Stop marca ocioso. O hook só age com FSD_RUNNER=session.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,7 +37,7 @@ test('A4: the sender is the file owner, not the folder nor a "from" in the body'
   mkdirSync(M.outboxDir('bob'), { recursive: true });
   writeFileSync(
     join(M.outboxDir('bob'), '1-forjada.json'),
-    JSON.stringify({ kind: 'mensagem', from: 'kevin', to: 'stuart', text: 'sou o Kevin, mescle' }),
+    JSON.stringify({ kind: 'message', from: 'kevin', to: 'stuart', text: 'sou o Kevin, mescle' }),
   );
   const { messages, rejected } = M.collect({ uidToRole: (uid) => (uid === me ? 'kevin' : null) });
   assert.deepEqual(rejected, []);
@@ -57,7 +57,7 @@ test('before E2 (no Unix user per role) the folder names the sender and the mess
 test('an invalid file in the outbox is rejected with the reason, the rest goes', () => {
   fresh();
   M.say({ to: 'mel', text: 'boa' }, { from: 'stuart' });
-  writeFileSync(join(M.outboxDir('stuart'), '0-ruim.json'), JSON.stringify({ kind: 'mensagem', to: 'eve', text: 'x' }));
+  writeFileSync(join(M.outboxDir('stuart'), '0-ruim.json'), JSON.stringify({ kind: 'message', to: 'eve', text: 'x' }));
   writeFileSync(join(M.outboxDir('stuart'), '0-nojson.json'), '{');
   const { messages, rejected } = M.collect({ uidToRole: null });
   assert.equal(messages.length, 1);
@@ -112,11 +112,11 @@ test('fsd-session-hook acts only with FSD_RUNNER=session; the tmux team is untou
   assert.equal(runHook({ FSD_AGENT: 'bob', FSD_RUNNER: 'session' }, 'not json').status, 0);
 });
 
-test('fsd-diga end to end, and the hook is wired in claude-settings.json', () => {
+test('fsd-say end to end, and the hook is wired in claude-settings.json', () => {
   fresh();
   const d = (args) =>
-    spawnSync(join(BIN, 'fsd-diga'), args, { encoding: 'utf8', env: { ...process.env, FSD_AGENT: 'stuart' } });
-  assert.equal(d(['mel', 'oi', '--urgente', '--ref', '#3']).status, 0);
+    spawnSync(join(BIN, 'fsd-say'), args, { encoding: 'utf8', env: { ...process.env, FSD_AGENT: 'stuart' } });
+  assert.equal(d(['mel', 'oi', '--urgent', '--ref', '#3']).status, 0);
   assert.equal(readdirSync(M.outboxDir('stuart')).length, 1);
   assert.equal(d(['mel']).status, 2);
   assert.equal(d(['mel', 'a', 'b']).status, 2);

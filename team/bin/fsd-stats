@@ -8,18 +8,18 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 const [sub, ...extra] = process.argv.slice(2);
-if (extra.length || (sub && !['consumo', 'painel'].includes(sub))) {
+if (extra.length || (sub && !['cost', 'dashboard'].includes(sub))) {
   console.log('uso: fsd-stats [consumo|painel]');
   process.exit(2);
 }
 (await import('./fsd-host.mjs')).relay('fsd-stats');
 const { stateDir, clock } = await import('./fsd-lib.mjs');
 if (sub) {
-  const C = await import('./fsd-consumo.mjs');
+  const C = await import('./fsd-cost.mjs');
   const { COLUMNS } = await import('./fsd-stages.mjs');
   const d = C.load(stateDir());
   console.log(
-    sub === 'consumo'
+    sub === 'cost'
       ? C.consumoText(d)
       : C.painelText(d, {
           roles: ['kevin', 'mel', 'stuart', 'bob'],

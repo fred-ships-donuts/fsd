@@ -40,7 +40,7 @@ for (const [role, cmd, expect] of rows('guard-fixtures.tsv')) {
 
 test('the guard blocks Monitor, ListAgents and SendMessage, and fails closed', () => {
   for (const t of ['Monitor', 'ListAgents', 'SendMessage']) {
-    assert.match(decide({ tool_name: t }, []), /fsd-diga/);
+    assert.match(decide({ tool_name: t }, []), /fsd-say/);
   }
   const run = (input, env) =>
     spawnSync(join(BIN, 'fsd-native-guard'), {

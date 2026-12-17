@@ -123,7 +123,7 @@ test('after a simulated container restart, boot brings back each active role wit
 test('a message waiting in the inbox reaches the session through its hooks on the new turn', () => {
   const w = world();
   ses(w, ['start', 'stuart', 'a']);
-  spawnSync(join(BIN, 'fsd-diga'), ['stuart', 'use o mergeGate'], { env: { ...process.env, ...w, FSD_AGENT: 'mel' } });
+  spawnSync(join(BIN, 'fsd-say'), ['stuart', 'use o mergeGate'], { env: { ...process.env, ...w, FSD_AGENT: 'mel' } });
   const M = spawnSync(
     process.execPath,
     [

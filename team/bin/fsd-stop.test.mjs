@@ -191,7 +191,7 @@ test('idle: the closing is asked in a turn, and the session ends only after HAND
   assert.equal(x.eod('mel'), false);
   assert.match(x.prompts().at(-1), /Encerramento pedido pelo autor[\s\S]*memory_handoff_begin/);
 });
-test('no confirmation: the session stays open without new work (exit 1); --force closes; --sem-handoff closes at once', () => {
+test('no confirmation: the session stays open without new work (exit 1); --force closes; --no-handoff closes at once', () => {
   for (const say of ['não deu', 'HANDOFF-OK', undefined]) {
     const x = team({ say });
     const r = x.run('mel');
@@ -206,7 +206,7 @@ test('no confirmation: the session stays open without new work (exit 1); --force
   assert.match(r.stdout, /fechado SEM confirmação de handoff \(--force\)/);
   assert.deepEqual(f.alive(), []);
   const s = team();
-  const q = s.run('mel', '--sem-handoff');
+  const q = s.run('mel', '--no-handoff');
   assert.equal(q.stdout, 'mel: fechado sem handoff (pedido expresso)\n');
   assert.deepEqual(s.alive(), []);
   assert.deepEqual(s.prompts(), []);
@@ -236,7 +236,7 @@ test('working: asked at the next tool; it ends only after it is idle, with a tur
   assert.deepEqual(w.alive(), ['mel']);
   assert.match(readFileSync(join(w.st, 'inbox', 'mel'), 'utf8'), /Encerramento pedido/);
 });
-test('--all, several names, off, --religar, unknown', () => {
+test('--all, several names, off, --relaunch, unknown', () => {
   const x = team({ roles: ['mel', 'bob'], say: 'HANDOFF-OK a1', wait: 20 });
   const r = x.run('--all');
   assert.equal(r.status, 0, r.stdout);
@@ -245,10 +245,10 @@ test('--all, several names, off, --religar, unknown', () => {
   assert.match(r.stdout, /bob: fechado \(a1\)/);
   assert.equal(x.stopped().length, 4);
   assert.equal(
-    x.run('--religar', 'mel,bob').stdout,
+    x.run('--relaunch', 'mel,bob').stdout,
     'mel: religado; o supervisor dá a próxima tarefa\nbob: religado; o supervisor dá a próxima tarefa\n',
   );
-  assert.equal(x.run('--religar', 'mel').stdout, 'mel: não estava parado\n');
+  assert.equal(x.run('--relaunch', 'mel').stdout, 'mel: não estava parado\n');
   assert.deepEqual(x.stopped().sort(), ['kevin', 'stuart']);
   const u = x.run('mel,eve');
   assert.equal(u.status, 2);
@@ -267,7 +267,7 @@ test('a claude that fails: the request, the stop and a session that ends by itse
   assert.match(r.stdout, /mel: não consegui pedir o encerramento \(fsd-session: claude --bg falhou/);
   assert.equal(t.eod('mel'), false);
   const s = team({ more: fail('stop*') });
-  const q = s.run('mel', '--sem-handoff');
+  const q = s.run('mel', '--no-handoff');
   assert.equal(q.status, 4);
   assert.match(q.stdout, /mel: não parou \(fsd-session: mel não parou/);
   assert.deepEqual(s.alive(), ['mel']);

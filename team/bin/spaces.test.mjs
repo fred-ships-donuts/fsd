@@ -40,7 +40,7 @@ test('the commands run from a path with spaces', () => {
     ['fsd-session', 'status'],
     ['fsd-dispatch', 'status'],
     ['fsd-redirects', '--check'],
-    ['fsd-stop', '--religar', 'mel'],
+    ['fsd-stop', '--relaunch', 'mel'],
   ]) {
     const r = run(c, ...a);
     assert.equal(r.status, 0, c + r.stdout + r.stderr);

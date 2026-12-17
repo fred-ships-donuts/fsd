@@ -1,5 +1,5 @@
 ---
-tags: [skill-creator, behavior-revisao, behavior-revisao-com-arquivo-e-linha]
+tags: [skill-creator, behavior-review, behavior-review-with-file-and-line]
 max_turns: 20
 timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]

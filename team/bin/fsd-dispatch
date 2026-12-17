@@ -392,7 +392,7 @@ async function gather() {
   // Consumo e colunas (T6.3.4, T6.5.1): só registro; falhar aqui não derruba a rodada.
   if (!DRY) {
     try {
-      const C = await import('./fsd-consumo.mjs'),
+      const C = await import('./fsd-cost.mjs'),
         state = L.stateDir(),
         cost = (r) => {
           try {
@@ -690,13 +690,13 @@ async function gather() {
     paused: existsSync(L.pausePath()),
     usagePause: existsSync(L.pausePath('PAUSE.usage')),
     budgetOk,
-    // #359: o uso agora, o limite e o custo previsto de cada tipo de Job (fsd-consumo estimate) para não abrir o que não cabe.
+    // #359: o uso agora, o limite e o custo previsto de cada tipo de Job (fsd-cost estimate) para não abrir o que não cabe.
     usage,
     stopPct: usageCfg.stopPct,
     estimates: await (async () => {
-      const C = await import('./fsd-consumo.mjs');
+      const C = await import('./fsd-cost.mjs');
       const lines = C.load(L.stateDir()).consumo;
-      const kinds = ['triagem', 'arquitetura', 'entrega-codigo', 'correcao', 'revisao', 'qa'];
+      const kinds = ['triage', 'architecture', 'code-delivery', 'fix', 'review', 'qa'];
       return Object.fromEntries([...kinds.map((k) => [k, C.estimate(lines, k)]), ['*', C.estimate(lines, '*')]]);
     })(),
     endOfDayAt: Number(cfg.endOfDayAt) || Number(L.CFG.claude_common?.context?.restartAbove) || 0,
@@ -918,7 +918,7 @@ async function exec(a, g) {
     D.saveTasks(t); // a tarefa volta para a sessão nova
     fsMod.rmSync(Msg.eodFile(a.to), { force: true });
     fsMod.rmSync(Msg.restartFile(a.to), { force: true });
-    return 'aposentado';
+    return 'retired';
   }
   if (a.type === 'pull') {
     const { STAGE } = await import('./fsd-stages.mjs');
@@ -970,7 +970,7 @@ async function exec(a, g) {
   throw new Error(`ação desconhecida: ${a.type}`);
 }
 
-// Validação R30: a decisão do autor nos issues com aguardando-autor (fsd-admit, 0 token) a cada dispatch.admitEveryMin (padrão 5).
+// Validação R30: a decisão do autor nos issues com awaiting-author (fsd-admit, 0 token) a cada dispatch.admitEveryMin (padrão 5).
 function admit() {
   if (DRY || process.env.FSD_DISPATCH_FIXTURE) {
     return;

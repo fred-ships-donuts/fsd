@@ -22,17 +22,17 @@ kevin	fsd-dev start - spec --docs	allow	PR de documento (o próprio comando recu
 mel	fsd-dev start - arq --docs	allow	PR de documento
 kevin	fsd-review post 7 approve f	allow	PR de revisor (o próprio comando recusa os outros)
 bob	fsd-review post 7 approve f	allow	PR sem card (o próprio comando recusa o que fecha issue)
-mel	fsd-issue new t --area x --size S f	allow	issue fica aguardando-autor
+mel	fsd-issue new t --area x --size S f	allow	issue fica awaiting-author
 kevin	fsd-qa prep 7	deny	comando do Bob
 mel	fsd-qa run 1 x	deny	comando do Bob
 mel	fsd-issue decide 3 x	deny	comando do Kevin
 stuart	fsd-review post 7 approve f	deny	comando dos revisores
-stuart	fsd-arq start 5	deny	comando da Mel
+stuart	fsd-arch start 5	deny	comando da Mel
 bob	fsd-pr open t -C /w	deny	comando do Stuart
 bob	fsd-dev start 9	deny	comando do Stuart
 stuart	tool:Monitor	deny	sem Monitor
 mel	tool:ListAgents	deny	sem ListAgents
-kevin	tool:SendMessage	deny	mensagem só por fsd-diga
+kevin	tool:SendMessage	deny	mensagem só por fsd-say
 stuart	head -50 src/a.ts	allow	leitura
 stuart	grep -rn foo src	allow	leitura
 stuart	npm test	allow	teste
@@ -46,8 +46,8 @@ mel	fsd-review post 7 approve f	allow	o próprio comando
 bob	fsd-qa run 1 x	allow	o próprio comando
 kevin	fsd-issue decide 3 x	allow	o próprio comando
 kevin	gh pr view 7	allow	leitura do GitHub
-mel	fsd-diga stuart oi	allow	mensagem
-bob	fsd-entrega e.json --aceite 2	allow	entrega
+mel	fsd-say stuart oi	allow	mensagem
+bob	fsd-deliver e.json --acceptance 2	allow	entrega
 mel	fsd-ticket record tray e.json	allow	ticket
 kevin	fsd-ticket model tray	allow	ticket
 stuart	git status	allow	leitura

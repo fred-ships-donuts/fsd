@@ -64,12 +64,12 @@ export const WRAP_BASH = Object.freeze([
   /^fsd-restart(\s|$)/,
   /^fsd-notify(\s|$)/,
   // Sessão nativa: sem a entrega do card o turno não acaba; a entrega e o recado fazem parte do fechamento.
-  /^fsd-entrega(\s|$)/,
+  /^fsd-deliver(\s|$)/,
   /^fsd-ticket(\s|$)/,
-  /^fsd-arq\s+publish(\s|$)/,
+  /^fsd-arch\s+publish(\s|$)/,
   /^fsd-issue\s+triage(\s|$)/,
-  /^fsd-diga(\s|$)/,
-  /^fsd-espera(\s|$)/,
+  /^fsd-say(\s|$)/,
+  /^fsd-await(\s|$)/,
 ]);
 const WRAP_TOOLS = [/^mcp__ai-memory__memory_handoff_/];
 /**

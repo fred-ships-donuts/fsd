@@ -1,0 +1,92 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "entrega arquitetura (mel)",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "kind",
+  "card",
+  "role",
+  "summary",
+  "plan",
+  "acceptance",
+  "files",
+  "risks",
+  "dod"
+ ],
+ "properties": {
+  "kind": {
+   "type": "string",
+   "const": "architecture"
+  },
+  "card": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "role": {
+   "type": "string",
+   "const": "mel"
+  },
+  "summary": {
+   "type": "string",
+   "minLength": 10
+  },
+  "plan": {
+   "type": "string",
+   "minLength": 30
+  },
+  "acceptance": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "string",
+    "minLength": 5
+   }
+  },
+  "files": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "risks": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 5
+   }
+  },
+  "dod": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "plan-on-card",
+    "numbered-acceptance",
+    "files-listed",
+    "risks-assessed"
+   ],
+   "properties": {
+    "plan-on-card": {
+     "type": "boolean"
+    },
+    "numbered-acceptance": {
+     "type": "boolean"
+    },
+    "files-listed": {
+     "type": "boolean"
+    },
+    "risks-assessed": {
+     "type": "boolean"
+    }
+   }
+  }
+ },
+ "x-dod": [
+  "plan-on-card",
+  "numbered-acceptance",
+  "files-listed",
+  "risks-assessed"
+ ]
+}

@@ -1,5 +1,5 @@
 ---
-tags: [skill-creator, behavior-triagem, behavior-entrega-no-contrato, behavior-so-a-tarefa]
+tags: [skill-creator, behavior-triage, behavior-delivery-in-contract, behavior-only-the-task]
 max_turns: 20
 timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]

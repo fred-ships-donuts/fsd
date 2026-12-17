@@ -21,8 +21,8 @@ export const COLUMNS = {
 export const TRANSITIONS = [
   { from: 'backlog', to: 'archReady', by: 'fsd-dispatch' },
   { from: 'backlog', to: 'devReady', by: 'fsd-dispatch' },
-  { from: 'archReady', to: 'arch', by: 'fsd-arq' },
-  { from: 'arch', to: 'devReady', by: 'fsd-arq' },
+  { from: 'archReady', to: 'arch', by: 'fsd-arch' },
+  { from: 'arch', to: 'devReady', by: 'fsd-arch' },
   { from: 'devReady', to: 'dev', by: 'fsd-dev' },
   { from: 'dev', to: 'review', by: 'fsd-pr' },
   { from: 'changes', to: 'review', by: 'fsd-pr' },

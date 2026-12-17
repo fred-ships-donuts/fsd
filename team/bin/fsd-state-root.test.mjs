@@ -47,7 +47,7 @@ test('a message goes from the sender folder to the destination folder; a box the
   mkdirSync(join(root, 'stuart', 'outbox', 'kevin'), { recursive: true });
   writeFileSync(
     join(root, 'stuart', 'outbox', 'kevin', '1-aaaaaa.json'),
-    JSON.stringify({ kind: 'mensagem', to: 'mel', text: 'forjada' }),
+    JSON.stringify({ kind: 'message', to: 'mel', text: 'forjada' }),
   );
   const { messages } = M.collect({ uidToRole: () => 'stuart' });
   assert.deepEqual(

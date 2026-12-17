@@ -51,7 +51,7 @@ test('a supervisor that dies in the middle of the call (intent without end) does
   mkdirSync(D.dispatchDir(), { recursive: true });
   writeFileSync(
     join(D.dispatchDir(), 'tasks.json'),
-    JSON.stringify({ stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 } }),
+    JSON.stringify({ stuart: { key: 'code-delivery:#5', kind: 'code-delivery', n: 5, at: T0 } }),
   );
   writeFileSync(
     join(D.dispatchDir(), 'journal.jsonl'),
@@ -168,7 +168,7 @@ test('fsd-dispatch round --dry with a fixture prints the actions and executes no
   assert.equal(r.status, 0, r.stderr);
   assert.match(
     r.stdout,
-    /\[dry\] \{"type":"turn","to":"stuart","how":"wake","task":\{"key":"correcao:#9","kind":"correcao","n":9\}/,
+    /\[dry\] \{"type":"turn","to":"stuart","how":"wake","task":\{"key":"fix:#9","kind":"fix","n":9\}/,
   );
   assert.equal(cli(['nada']).status, 2);
 });
@@ -314,7 +314,7 @@ test('the supervisor reads the board as in the container (FSD_RUNNER=session, no
 
 test('a task taken away in the middle of a round (retire, unstick) is not brought back by the turn that follows', async () => {
   fresh();
-  D.saveTasks({ mel: { key: 'revisao:#1', kind: 'revisao', n: 1, at: T0 } });
+  D.saveTasks({ mel: { key: 'review:#1', kind: 'review', n: 1, at: T0 } });
   const exec = async (a) => {
     if (a.type === 'retire') {
       const t = D.loadTasks();
@@ -335,7 +335,7 @@ test('a task taken away in the middle of a round (retire, unstick) is not brough
 });
 test('a task whose lease ended leaves tasks.json even if no turn opens in the round', async () => {
   fresh();
-  D.saveTasks({ stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 } });
+  D.saveTasks({ stuart: { key: 'code-delivery:#5', kind: 'code-delivery', n: 5, at: T0 } });
   await D.round({ gather: g(), exec: async () => {}, now: T0 + 121 * MIN });
   assert.deepEqual(D.loadTasks(), {});
 });
@@ -377,7 +377,7 @@ test('heldTasks: kept only while the card has the same column and head', () => {
 });
 
 test('nudgeTasks: who is nudged and who is not', () => {
-  const t = { mel: { key: 'k', kind: 'revisao', n: 1, at: T0 } },
+  const t = { mel: { key: 'k', kind: 'review', n: 1, at: T0 } },
     N = { idleMin: 5, maxNudges: 2 },
     go = (g2 = {}, n = {}, cfg = {}, now = T0 + 6 * MIN) =>
       D.nudgeTasks(t, { sessions: { mel: { state: 'idle', idleAt: T0 - MIN } }, nudge: N, ...g2 }, now, cfg, n);

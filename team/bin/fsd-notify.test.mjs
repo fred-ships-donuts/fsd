@@ -138,7 +138,7 @@ test('from the author and from the supervisor: the queue of notices, with who se
       .map((n) => [n.from, n.to, n.text])
       .sort(),
     [
-      ['autor', 'mel', 'a'],
+      ['author', 'mel', 'a'],
       ['supervisor', 'bob', 'c'],
       ['supervisor', 'kevin', 'b'],
     ],
@@ -203,7 +203,7 @@ test('fsd-inbox: append to a colleague from a session goes by the outbox; the ow
   const e = x.run('fsd-inbox', ['append', 'eve', 'a', 'b']);
   assert.equal(e.status, 1);
   assert.match(e.stderr, /fsd-inbox: /);
-  assert.equal(x.run('fsd-inbox', ['append', 'mel', 'autor', 'fora'], { FSD_AGENT: '', FSD_RUNNER: '' }).status, 0);
+  assert.equal(x.run('fsd-inbox', ['append', 'mel', 'author', 'fora'], { FSD_AGENT: '', FSD_RUNNER: '' }).status, 0);
   assert.match(readFileSync(join(x.st, 'inbox', 'mel'), 'utf8'), /fora/);
   assert.equal(x.run('fsd-inbox', ['count'], { FSD_AGENT: 'bob' }).stdout, '0\n');
 });

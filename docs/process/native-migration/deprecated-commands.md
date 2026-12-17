@@ -36,7 +36,7 @@ The command stays for the supervisor and for the author.
 ## `fsd-issue ask`
 **Contexto:** recorded a question to the author in an issue, with the `decision` label.
 **Motivo:** it already refused since the team stopped asking the author.
-A decision that is the author's goes through `fsd-duvida autor`.
+A decision that is the author's goes through `fsd-ask author`.
 
 ## `fsd-usage.mjs refresh` through the endpoint
 **Contexto:** fetched the account usage from the API with the team's token, with a cache, a lock and retry-after.

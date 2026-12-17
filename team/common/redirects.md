@@ -14,5 +14,5 @@ Gerado de `team/redirects.json` por `fsd-redirects --write`; não edite à mão.
 | `git switch <ref>` | `fsd-dev start <n>` | agents never switch branch in place (git switch is denied everywhere); each piece of work lives in its own worktree |
 | `gh issue create` | `fsd-issue new` | issues are created through fsd-issue, which sets the labels, the type and the board |
 | Bash read-only search refused (`grep -r`, `rg`, `cat $(…)`, `fsd-map grep`) | `the full literal path, with no cd before it, or the Read tool (Grep and Glob do not exist in the native session)` | Claude Code's path check on file-reading Bash commands can refuse a search that touches a path named by a Read deny rule (e.g. another agent's folder under ~/.config/fsd-agents); the team's guard did not refuse it, and the deny rules stay as they are |
-| pedir uma ação ao autor | `fsd-duvida fluxo "<what you need>" (Kevin: fsd-issue decide)` | agents never ask the author for an action; the stop guard sends such a request to Kevin |
+| pedir uma ação ao autor | `fsd-ask flow "<what you need>" (Kevin: fsd-issue decide)` | agents never ask the author for an action; the stop guard sends such a request to Kevin |
 <!-- redirects:end -->

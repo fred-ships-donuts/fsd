@@ -1,4 +1,4 @@
-// Comandos do time por processo, caso a caso: fsd-review, fsd-issue, fsd-arq, fsd-dev, fsd-progress, fsd-alert, fsd-admit, fsd-audit, fsd-diga…
+// Comandos do time por processo, caso a caso: fsd-review, fsd-issue, fsd-arch, fsd-dev, fsd-progress, fsd-alert, fsd-admit, fsd-audit, fsd-say…
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -93,16 +93,16 @@ test('fsd-review in the session: the delivery must be of this PR, this head, thi
         'approve',
         t,
         ...(o
-          ? ['--entrega', x.put('e.json', { ...ex('revisao'), card: 9, pr: 20, head: A, verdict: 'approve', ...o })]
+          ? ['--delivery', x.put('e.json', { ...ex('review'), card: 9, pr: 20, head: A, verdict: 'approve', ...o })]
           : []),
       ]);
-  is(post(null), 1, /falta --entrega/);
+  is(post(null), 1, /falta --delivery/);
   for (const bad of [{ pr: 21 }, { head: 'b'.repeat(40) }, { verdict: 'changes' }, { role: 'bob' }, { dod: {} }]) {
     is(post(bad), 1, /entrega inválida: nada foi publicado/);
   }
   assert.equal(x.gh().prs[20].reviews.length, 0);
   is(post({}), 0);
-  assert.equal(x.deliveries('revisao').length, 1);
+  assert.equal(x.deliveries('review').length, 1);
 });
 test('fsd-issue show: short, whole, the handoff and the decisions', () => {
   const x = world({
@@ -173,24 +173,24 @@ test('fsd-issue decide and triage: only Kevin; each decision of the contract; in
     is(x.run('fsd-issue', c, { FSD_AGENT: 'mel' }), 1, /só o kevin/);
   }
   const t = (o) =>
-    x.run('fsd-issue', ['triage', '9', '--entrega', x.put('e.json', { ...ex('triagem'), card: 9, ...o })]);
+    x.run('fsd-issue', ['triage', '9', '--delivery', x.put('e.json', { ...ex('triage'), card: 9, ...o })]);
   is(x.run('fsd-issue', ['triage']), 2);
-  is(x.run('fsd-issue', ['triage', '9']), 1, /falta --entrega/);
+  is(x.run('fsd-issue', ['triage', '9']), 1, /falta --delivery/);
   is(t({ dod: {} }), 1, /nada mudou/);
   is(t({ card: 8 }), 1);
-  is(t({}), 0, /#9 triado: aceitar \| size:S/);
+  is(t({}), 0, /#9 triado: accept \| size:S/);
   assert.deepEqual(
     x.gh().issues[9].labels.map((l) => l.name),
     ['size:S'],
   );
   assert.equal(x.col(9), COL.devReady);
-  is(t({ decision: 'decisao-do-autor' }), 0, /aguardando a decisão do autor/);
+  is(t({ decision: 'author-decision' }), 0, /aguardando a decisão do autor/);
   assert.match(x.gh().issues[9].comments.at(-1).body, /^Deadlock: author decision needed/);
-  is(t({ decision: 'duplicado' }), 0, /fechado como duplicado/);
-  is(t({ decision: 'recusar' }), 0, /recusado e fechado/);
+  is(t({ decision: 'duplicate' }), 0, /fechado como duplicado/);
+  is(t({ decision: 'reject' }), 0, /recusado e fechado/);
   assert.equal(x.gh().issues[9].state, 'CLOSED');
 });
-test('fsd-arq: sections by size, the handoff once, the plan of the delivery, refusals', () => {
+test('fsd-arch: sections by size, the handoff once, the plan of the delivery, refusals', () => {
   const full = ['What to do', 'Files', 'Contracts', 'Risks', 'Out of scope', 'Verification']
       .map((h) => `**${h}:** x`)
       .join('\n'),
@@ -202,8 +202,8 @@ test('fsd-arq: sections by size, the handoff once, the plan of the delivery, ref
         board: { 9: COL.archReady },
       });
   let x = mk();
-  const pub = (body, ...a) => x.run('fsd-arq', ['publish', '9', '-', ...a], {}, body);
-  is(x.run('fsd-arq', ['start', '9']), 0, /\[size:L: What to do, Files/);
+  const pub = (body, ...a) => x.run('fsd-arch', ['publish', '9', '-', ...a], {}, body);
+  is(x.run('fsd-arch', ['start', '9']), 0, /\[size:L: What to do, Files/);
   assert.equal(x.col(9), COL.arch);
   is(pub('**What to do:** x'), 1, /faltam seções: Files/);
   is(pub(full), 0, /passagem publicada/);
@@ -212,21 +212,21 @@ test('fsd-arq: sections by size, the handoff once, the plan of the delivery, ref
   is(pub(full), 1, /já tem Architect handoff/);
   is(pub(`**Architect handoff**\n${full}`, '--again'), 0);
   x = mk({ labels: labels('size:M'), body: 'sem', state: 'CLOSED' });
-  is(x.run('fsd-arq', ['start', '9']), 0, /\[CLOSED\][\s\S]*issue sem seção Acceptance/);
+  is(x.run('fsd-arch', ['start', '9']), 0, /\[CLOSED\][\s\S]*issue sem seção Acceptance/);
   is(pub('**What to do** a **Files** b **Verification** c'), 0);
-  is(mk({ labels: [] }).run('fsd-arq', ['start', '9']), 1, /sem size:S\|M\|L/);
-  is(mk({ labels: labels('size:S') }).run('fsd-arq', ['start', '9']), 1, /é size:S: não tem passagem/);
+  is(mk({ labels: [] }).run('fsd-arch', ['start', '9']), 1, /sem size:S\|M\|L/);
+  is(mk({ labels: labels('size:S') }).run('fsd-arch', ['start', '9']), 1, /é size:S: não tem passagem/);
   for (const a of [[], ['start'], ['nada', '9']]) {
-    is(mk().run('fsd-arq', a), 2);
+    is(mk().run('fsd-arch', a), 2);
   }
   x = mk({}, 'session');
-  is(pub(full), 1, /falta --entrega/);
-  const e = (o) => x.put('e.json', { ...ex('arquitetura'), card: 9, acceptance: ['item um', 'item dois'], ...o });
-  is(pub(full, '--entrega', e({ card: 8 })), 1, /nada foi publicado/);
-  is(pub(full, '--entrega', e({})), 0);
+  is(pub(full), 1, /falta --delivery/);
+  const e = (o) => x.put('e.json', { ...ex('architecture'), card: 9, acceptance: ['item um', 'item dois'], ...o });
+  is(pub(full, '--delivery', e({ card: 8 })), 1, /nada foi publicado/);
+  is(pub(full, '--delivery', e({})), 0);
   assert.match(x.gh().issues[9].comments[0].body, /\*\*Plan:\*\* mergeGate/);
   x = mk({}, 'session');
-  is(pub(`**Plan:** o meu\n${full}`, '--entrega', e({})), 0);
+  is(pub(`**Plan:** o meu\n${full}`, '--delivery', e({})), 0);
   assert.doesNotMatch(x.gh().issues[9].comments[0].body, /mergeGate/);
 });
 test('fsd-dev: start in and out of the session, one card at a time, a correction sends the other back, sync', () => {
@@ -335,16 +335,16 @@ test('fsd-alert: toast, notify-send, file and the issue, in this order; what fai
   m = mk({ gh: 'exit 1' });
   assert.match(m.run(['mel', 'x', 'y'], { FSD_STATE: '/dev/null/x' }).stdout, /nenhum canal entregou/);
 });
-test('fsd-admit, fsd-audit, fsd-diga, fsd-duvida, fsd-espera and fsd-entrega: use, success and refusal', () => {
+test('fsd-admit, fsd-audit, fsd-say, fsd-ask, fsd-await and fsd-deliver: use, success and refusal', () => {
   const x = world({
     agent: 'kevin',
     issues: {
       1: issue(1, {
-        labels: labels('aguardando-autor'),
+        labels: labels('awaiting-author'),
         comments: [{ author: { login: 'fredericojacobi' }, body: 'Decision (author, 2026): aceito' }],
       }),
       2: issue(2, {
-        labels: labels('aguardando-autor'),
+        labels: labels('awaiting-author'),
         comments: [{ author: { login: 'fredericojacobi' }, body: 'Decision (author, 2026): recuso' }],
       }),
     },
@@ -353,16 +353,16 @@ test('fsd-admit, fsd-audit, fsd-diga, fsd-duvida, fsd-espera and fsd-entrega: us
   assert.equal(x.gh().issues[2].state, 'CLOSED');
   is(world({ agent: 'kevin' }).run('fsd-admit'), 0, /nada a fazer/);
   is(x.run('fsd-admit', [], { FSD_ADMIT_FIXTURE: x.put('a.json', '[]') }), 0, /nada a fazer/);
-  const t = x.put('t.jsonl', readFileSync(join(TEAM, 'docs', 'audit-fixtures', 'comando-proibido.jsonl'), 'utf8'));
-  is(x.run('fsd-audit', [t, '--role', 'stuart', '--card', '5']), 1, /turno \d+ · comando-proibido/);
+  const t = x.put('t.jsonl', readFileSync(join(TEAM, 'docs', 'audit-fixtures', 'forbidden-command.jsonl'), 'utf8'));
+  is(x.run('fsd-audit', [t, '--role', 'stuart', '--card', '5']), 1, /turno \d+ · forbidden-command/);
   is(x.run('fsd-audit', [t, '--role', 'stuart', '--json']), 1, /"total":/);
   is(x.run('fsd-audit', [x.put('v.jsonl', ''), '--role', 'mel']), 0);
   for (const a of [[], [t], [t, '--role', 'mel', '--card', 'x'], ['/nada', '--role', 'mel']]) {
     is(x.run('fsd-audit', a), 2);
   }
-  is(x.run('fsd-diga', ['mel', 'oi', '--urgente', '--ref', '#5']), 0, /para mel \(urgente\)/);
+  is(x.run('fsd-say', ['mel', 'oi', '--urgent', '--ref', '#5']), 0, /para mel \(urgente\)/);
   for (const a of [[], ['mel'], ['mel', 'a', 'b'], ['mel', 'a', '--ref']]) {
-    is(x.run('fsd-diga', a), 2);
+    is(x.run('fsd-say', a), 2);
   }
   for (const a of [
     ['eve', 'oi'],
@@ -370,36 +370,36 @@ test('fsd-admit, fsd-audit, fsd-diga, fsd-duvida, fsd-espera and fsd-entrega: us
     ['mel', ''],
     ['mel', 'x', '--ref', '5'],
   ]) {
-    is(x.run('fsd-diga', a), 1, /não gravada/);
+    is(x.run('fsd-say', a), 1, /não gravada/);
   }
-  is(x.run('fsd-diga', ['mel', 'a'], { FSD_AGENT: '' }), 1, /não é um agente/);
-  is(x.run('fsd-duvida', ['tecnica', 'como?', '--ref', '#5']), 0, /para mel/);
-  is(x.run('fsd-duvida', ['tecnica', 'como?'], { FSD_AGENT: 'mel' }), 0, /para kevin/);
-  is(x.run('fsd-duvida', ['fluxo', 'x'], { FSD_AGENT: 'bob' }), 0, /para kevin/);
-  is(x.run('fsd-duvida', ['fluxo', 'x']), 1, /precisa de --ref/);
-  is(x.run('fsd-duvida', ['autor', 'x', '--ref', '#1']), 0, /comentário no #1/);
+  is(x.run('fsd-say', ['mel', 'a'], { FSD_AGENT: '' }), 1, /não é um agente/);
+  is(x.run('fsd-ask', ['technical', 'como?', '--ref', '#5']), 0, /para mel/);
+  is(x.run('fsd-ask', ['technical', 'como?'], { FSD_AGENT: 'mel' }), 0, /para kevin/);
+  is(x.run('fsd-ask', ['flow', 'x'], { FSD_AGENT: 'bob' }), 0, /para kevin/);
+  is(x.run('fsd-ask', ['flow', 'x']), 1, /precisa de --ref/);
+  is(x.run('fsd-ask', ['author', 'x', '--ref', '#1']), 0, /comentário no #1/);
   assert.match(x.gh().issues[1].comments.at(-1).body, /Deadlock: author decision needed/);
-  is(x.run('fsd-duvida', ['outra', 'x']), 1, /erro: tipo de dúvida/);
-  for (const a of [[], ['fluxo'], ['fluxo', 'x', '--ref', 'y'], ['fluxo', 'a', 'b']]) {
-    is(x.run('fsd-duvida', a), 2);
+  is(x.run('fsd-ask', ['outra', 'x']), 1, /erro: tipo de dúvida/);
+  for (const a of [[], ['flow'], ['flow', 'x', '--ref', 'y'], ['flow', 'a', 'b']]) {
+    is(x.run('fsd-ask', a), 2);
   }
-  is(x.run('fsd-espera', ['mel', 'x', '--ref', '#5', '--min', '9']), 0, /kevin espera mel em #5/);
-  is(x.run('fsd-espera', ['fim']), 0, /encerrada/);
-  is(x.run('fsd-espera', ['fim']), 0, /nenhuma espera/);
-  is(x.run('fsd-espera', ['kevin', 'x', '--ref', '#5']), 1);
-  is(x.run('fsd-espera', ['mel', 'x']), 2);
-  is(x.run('fsd-entrega', ['modelo', 'qa']), 0, /"kind"/);
-  is(x.run('fsd-entrega', ['modelo', 'x']), 2);
-  is(x.run('fsd-entrega', []), 2);
-  is(x.run('fsd-entrega', [x.put('e.json', ex('qa')), '--aceite', '2']), 0, /entrega qa #12 válida/);
-  is(x.run('fsd-entrega', [x.put('e.json', ex('qa')), '--aceite', 'x']), 2);
+  is(x.run('fsd-await', ['mel', 'x', '--ref', '#5', '--min', '9']), 0, /kevin espera mel em #5/);
+  is(x.run('fsd-await', ['end']), 0, /encerrada/);
+  is(x.run('fsd-await', ['end']), 0, /nenhuma espera/);
+  is(x.run('fsd-await', ['kevin', 'x', '--ref', '#5']), 1);
+  is(x.run('fsd-await', ['mel', 'x']), 2);
+  is(x.run('fsd-deliver', ['template', 'qa']), 0, /"kind"/);
+  is(x.run('fsd-deliver', ['template', 'x']), 2);
+  is(x.run('fsd-deliver', []), 2);
+  is(x.run('fsd-deliver', [x.put('e.json', ex('qa')), '--acceptance', '2']), 0, /entrega qa #12 válida/);
+  is(x.run('fsd-deliver', [x.put('e.json', ex('qa')), '--acceptance', 'x']), 2);
   is(
-    x.run('fsd-entrega', [x.put('e.json', ex('qa')), '--aceite', '3']),
+    x.run('fsd-deliver', [x.put('e.json', ex('qa')), '--acceptance', '3']),
     1,
-    /falta o item 3[\s\S]*rode de novo: fsd-entrega .* --aceite 3/,
+    /falta o item 3[\s\S]*rode de novo: fsd-deliver .* --acceptance 3/,
   );
-  is(x.run('fsd-entrega', [x.put('e.json', '{')]), 1, /não é JSON/);
-  is(x.run('fsd-entrega', [x.put('e.json', {})]), 1, /sem kind/);
+  is(x.run('fsd-deliver', [x.put('e.json', '{')]), 1, /não é JSON/);
+  is(x.run('fsd-deliver', [x.put('e.json', {})]), 1, /sem kind/);
 });
 test('the red CI after two approvals wakes the author from the review itself', () => {
   const x = world({

@@ -1,6 +1,6 @@
 # Contratos de entrega (F3.7)
 
-Cada tarefa do time termina com uma entrega em JSON, validada por `fsd-entrega <arquivo.json> [--aceite N]`. O supervisor só
+Cada tarefa do time termina com uma entrega em JSON, validada por `fsd-deliver <arquivo.json> [--acceptance N]`. O supervisor só
 avança o card com uma entrega válida gravada em `$FSD_STATE/entregas/<kind>/`. Uma entrega inválida não é gravada. O agente
 recebe a lista de erros e o comando para rodar de novo. A validação não gasta token.
 
@@ -8,13 +8,13 @@ recebe a lista de erros e o comando para rodar de novo. A validação não gasta
 
 | Contrato | Papel | Tarefa do `decide()` | Rastreia o aceite |
 |---|---|---|---|
-| `triagem` | Kevin | Backlog | não |
-| `arquitetura` | Mel | `arquitetura` (Ready for Architecture) | não; escreve o aceite numerado |
-| `revisao` | Mel | `revisao` (In Review) | sim |
-| `entrega-codigo` | Stuart | `entrega-codigo` e `correcao` | sim |
+| `triage` | Kevin | Backlog | não |
+| `architecture` | Mel | `architecture` (Ready for Architecture) | não; escreve o aceite numerado |
+| `review` | Mel | `review` (In Review) | sim |
+| `code-delivery` | Stuart | `code-delivery` e `fix` | sim |
 | `qa` | Bob | `qa` (In Review) | sim |
-| `veredito` | juiz | impasse | não; é o `JUDGE_SCHEMA` do `fsd-judge.mjs` |
-| `mensagem` | todos | `fsd-diga` | não |
+| `verdict` | juiz | impasse | não; é o `JUDGE_SCHEMA` do `fsd-judge.mjs` |
+| `message` | todos | `fsd-say` | não |
 
 ## Regras
 
@@ -24,26 +24,26 @@ recebe a lista de erros e o comando para rodar de novo. A validação não gasta
 - **Definition of Done:** `x-dod` lista o que é "pronto" para o tipo. A entrega traz `dod: { <item>: true }` para cada item, e
   um item faltando ou `false` invalida a entrega.
 - **Rastreabilidade:** com `x-trace`, a entrega cita em `acceptance[].item` cada item numerado do aceite do card, de 1 a N
-  (`--aceite N`), sem faltar nenhum e sem inventar item. Assim aceite → commit → teste → resultado de QA fica ligado.
+  (`--acceptance N`), sem faltar nenhum e sem inventar item. Assim aceite → commit → teste → resultado de QA fica ligado.
 - **Campo obrigatório por arquivo:** `x-when-files` (`{ "<campo>": ["<prefixo>", …] }`) torna o campo obrigatório quando a
   entrega muda um arquivo sob um dos prefixos: os de `files` e, no `fsd-pr open`, os do diff do branch contra a develop. Hoje só o
-  `entrega-codigo` usa: `wizard` (o que mudou no assistente, em que passo) quando o branch muda `src/cli/wizard/` ou `src/cli/ui/`.
+  `code-delivery` usa: `wizard` (o que mudou no assistente, em que passo) quando o branch muda `src/cli/wizard/` ou `src/cli/ui/`.
   O `fsd-pr` põe o texto na seção `## Wizard` do PR, e o `fsd-qa prep` mostra essa seção ao Bob.
 - **Exemplos:** `examples/<kind>/` tem um `valid.json` e pelo menos dois `invalid-*.json`, no formato
   `{ "_why": "<trecho do erro esperado>", "data": {…} }`. O `bin/fsd-contract.test.mjs` confere todos.
 
 ## Nos comandos do time (T3.7.3 e T3.7.6)
 
-Na sessão nova (`FSD_RUNNER=session`), três comandos exigem `--entrega <arquivo.json>`:
+Na sessão nova (`FSD_RUNNER=session`), três comandos exigem `--delivery <arquivo.json>`:
 
 | Comando | Contrato | O que precisa bater com a entrega |
 |---|---|---|
-| `fsd-pr open` | `entrega-codigo` | card, branch e HEAD. O número do PR o comando preenche ao criar |
-| `fsd-review post <n> approve\|changes` | `revisao` | PR, head da revisão e veredito |
+| `fsd-pr open` | `code-delivery` | card, branch e HEAD. O número do PR o comando preenche ao criar |
+| `fsd-review post <n> approve\|changes` | `review` | PR, head da revisão e veredito |
 | `fsd-qa finish` | `qa` | PR, head e veredito (pass/fail) |
 
-Sem a entrega, ou com ela inválida, nada é publicado. A entrega válida fica gravada como no `fsd-entrega`.
-`fsd-entrega modelo <kind>` imprime um exemplo que já valida, para usar como ponto de partida.
+Sem a entrega, ou com ela inválida, nada é publicado. A entrega válida fica gravada como no `fsd-deliver`.
+`fsd-deliver modelo <kind>` imprime um exemplo que já valida, para usar como ponto de partida.
 
 **Tickets** (`fsd-ticket`): `model <kind> [--ref '#N']` imprime a entrada (campos do Baker vazios; as regras em stderr);
 `record <kind> <arquivo> [--ref '#N']` valida a entrada, preenche `kind`, `v`, `id` (`<x-prefix>-<issue>-<seq>`), `by` (o

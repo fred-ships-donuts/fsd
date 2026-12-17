@@ -20,12 +20,12 @@ const TABLE = [
     ['message:kevin', 'log:denials.jsonl'],
   ],
   [{ type: 'denial', agent: 'kevin', command: 'rm -rf /' }, ['log:denials.jsonl']],
-  [{ type: 'doubt', agent: 'stuart', topic: 'tecnica', text: 'mergeGate ou fsd-merge?' }, ['message:mel']],
-  [{ type: 'doubt', agent: 'mel', topic: 'tecnica', text: 'x' }, ['message:kevin']],
-  [{ type: 'doubt', agent: 'bob', topic: 'fluxo', text: 'pego o #7 ou o #8?' }, ['message:kevin']],
-  [{ type: 'doubt', agent: 'kevin', topic: 'fluxo', text: 'release agora?', ref: '#40' }, ['comment:#40']],
-  [{ type: 'doubt', agent: 'stuart', topic: 'autor', text: 'pode mudar a main?', ref: '#12' }, ['comment:#12']],
-  [{ type: 'doubt', agent: 'stuart', topic: 'autor', text: 'sem ref' }, ['error:']],
+  [{ type: 'doubt', agent: 'stuart', topic: 'technical', text: 'mergeGate ou fsd-merge?' }, ['message:mel']],
+  [{ type: 'doubt', agent: 'mel', topic: 'technical', text: 'x' }, ['message:kevin']],
+  [{ type: 'doubt', agent: 'bob', topic: 'flow', text: 'pego o #7 ou o #8?' }, ['message:kevin']],
+  [{ type: 'doubt', agent: 'kevin', topic: 'flow', text: 'release agora?', ref: '#40' }, ['comment:#40']],
+  [{ type: 'doubt', agent: 'stuart', topic: 'author', text: 'pode mudar a main?', ref: '#12' }, ['comment:#12']],
+  [{ type: 'doubt', agent: 'stuart', topic: 'author', text: 'sem ref' }, ['error:']],
   [{ type: 'doubt', agent: 'stuart', topic: 'outro', text: 'x' }, ['error:']],
   [{ type: 'nada' }, ['error:']],
 ];
@@ -53,22 +53,22 @@ test('apply: the message goes out through the messenger with the asker as sender
 });
 
 const duvida = (args, env = {}) =>
-  spawnSync(join(BIN, 'fsd-duvida'), args, {
+  spawnSync(join(BIN, 'fsd-ask'), args, {
     encoding: 'utf8',
     env: { ...process.env, FSD_AGENT: 'bob', FSD_DRY: '1', ...env },
   });
-test('fsd-duvida end to end (dry): fluxo → Kevin outbox; autor → the gh comment; bad usage → 2', () => {
+test('fsd-ask end to end (dry): fluxo → Kevin outbox; autor → the gh comment; bad usage → 2', () => {
   process.env.FSD_STATE = mkdtempSync(join(tmpdir(), 'route-'));
-  const r = duvida(['fluxo', 'pego o #7?', '--ref', '#7'], { FSD_STATE: process.env.FSD_STATE });
+  const r = duvida(['flow', 'pego o #7?', '--ref', '#7'], { FSD_STATE: process.env.FSD_STATE });
   assert.equal(r.status, 0, r.stdout);
   assert.match(r.stdout, /para kevin/);
   assert.equal(readdirSync(M.outboxDir('bob')).length, 1);
-  const a = duvida(['autor', 'pode mudar a main?', '--ref', '#12']);
+  const a = duvida(['author', 'pode mudar a main?', '--ref', '#12']);
   assert.equal(a.status, 0);
   assert.match(a.stdout, /\[dry\] gh issue comment 12 --body-file -/);
-  assert.equal(duvida(['autor', 'sem ref']).status, 1);
-  assert.equal(duvida(['tecnica']).status, 2);
-  assert.equal(duvida(['tecnica', 'x', '--ref', '12']).status, 2);
+  assert.equal(duvida(['author', 'sem ref']).status, 1);
+  assert.equal(duvida(['technical']).status, 2);
+  assert.equal(duvida(['technical', 'x', '--ref', '12']).status, 2);
 });
 
 test('fsd-denied-hook tells Kevin only in a session runner', () => {

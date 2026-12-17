@@ -293,7 +293,7 @@ export async function round({ gather, exec, now = Date.now(), cfg = {}, notify =
     journal({ t: now, id, phase: 'intent', action: a });
     const prev = loadTasks()[a.to];
     if (a.type === 'turn' && a.task) {
-      // #359: o uso quando o turno abriu; no fim do turno o fsd-consumo grava quantos pontos da janela ele gastou (pp).
+      // #359: o uso quando o turno abriu; no fim do turno o fsd-cost grava quantos pontos da janela ele gastou (pp).
       const u = g.usage
         ? Object.fromEntries(
             ['five_hour', 'seven_day']

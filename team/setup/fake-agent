@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // fake-agent — um claude que "age" como os papéis do time, para os testes de integração do supervisor (0 token, sem rede). Entra pelo FSD_CLAUDE.
 // Por baixo é o stub-claude (sessões, cópias, stop). No --bg, lê o cartão do prompt e faz o trabalho do papel com os comandos de verdade do
-// time (fsd-dev, fsd-pr, fsd-arq, fsd-review, fsd-issue, fsd-entrega), num repositório git de verdade, e roda os hooks da sessão.
+// time (fsd-dev, fsd-pr, fsd-arch, fsd-review, fsd-issue, fsd-deliver), num repositório git de verdade, e roda os hooks da sessão.
 // $FAKE_AGENT_DIR/plan.json: { "<papel>": ["<jeito>", …] }, um por turno; acabou a lista, "ok". Jeitos:
 //   ok · changes (a revisão pede mudança) · hang (o turno não acaba) · nodeliver (para sem entregar) · error (StopFailure) · limit (StopFailure
 //   rate_limit) · blow (estoura o contexto) · die (a sessão some) · refuse (o --bg falha) · bad (entrega inválida) · talk:<papel> (só manda
@@ -100,7 +100,7 @@ const m = /\[fsd-cartão\] ([a-z-]+) · #(\d+)[^\n]*?(?: · head ([0-9a-f]{7,40}
   kind = m?.[1],
   n = Number(m?.[2]),
   items = Number(/Aceite \((\d+) itens/.exec(prompt)?.[1] || 1);
-log(`${role} turno ${kind ? `${kind} #${n}` : 'mensagem'} (${how})`);
+log(`${role} turno ${kind ? `${kind} #${n}` : 'message'} (${how})`);
 const ex = (k) => json(join(TEAM, 'contracts', 'examples', k, 'valid.json')),
   deliver = (o) => {
     const f = join(DIR, `e-${role}.json`);
@@ -109,7 +109,7 @@ const ex = (k) => json(join(TEAM, 'contracts', 'examples', k, 'valid.json')),
   };
 // A entrega deste turno leva a hora do relógio simulado do supervisor, que está à frente do de verdade; as anteriores ficam como estão.
 const all = () =>
-    ['entrega-codigo', 'arquitetura', 'revisao', 'qa', 'triagem'].flatMap((d) => {
+    ['code-delivery', 'architecture', 'review', 'qa', 'triage'].flatMap((d) => {
       const p = join(process.env.FSD_STATE, 'entregas', d);
       try {
         return readdirSync(p).map((f) => join(p, f));
@@ -140,13 +140,13 @@ const GREEN = REQUIRED_CI.map((name) => ({
       )?.number,
     );
 if (how.startsWith('talk:')) {
-  run('fsd-diga', [how.slice(5), 'preciso de você', '--urgente']);
+  run('fsd-say', [how.slice(5), 'preciso de você', '--urgent']);
   stamp();
   end('Stop');
 }
 if (how.startsWith('wait:')) {
   const [, who, ref] = how.split(':');
-  run('fsd-espera', [who, 'a resposta', '--ref', `#${ref}`, ...(gh().prs[ref] ? ['--quando', 'merged'] : [])]);
+  run('fsd-await', [who, 'a resposta', '--ref', `#${ref}`, ...(gh().prs[ref] ? ['--when', 'merged'] : [])]);
   end('Stop');
 }
 if (how === 'garbage') {
@@ -191,11 +191,11 @@ if (how === 'nodeliver') {
   }
   process.exit(0);
 }
-if (how === 'handoff' || /Encerramento pedido pelo autor|fsd-fim-do-dia|fsd-pausa-por-uso/.test(prompt)) {
+if (how === 'handoff' || /Encerramento pedido pelo autor|fsd-end-of-day|fsd-pausa-por-uso/.test(prompt)) {
   say(how === 'handoff' ? 'Feito.\nHANDOFF-OK h-1' : 'feito');
   end('Stop');
 }
-if (kind === 'entrega-codigo' || kind === 'correcao') {
+if (kind === 'code-delivery' || kind === 'fix') {
   const own = Object.values(gh().prs).find(
     (p) => p.state === 'OPEN' && (p.number === n || new RegExp(`Closes #${n}\\b`).test(p.body)),
   );
@@ -214,7 +214,7 @@ if (kind === 'entrega-codigo' || kind === 'correcao') {
     writeFileSync(join(dir, 'sobra'), 'x');
   }
   const head = git(dir, 'rev-parse', 'HEAD');
-  const e = ex('entrega-codigo'),
+  const e = ex('code-delivery'),
     f = deliver({
       ...e,
       card: n,
@@ -228,7 +228,7 @@ if (kind === 'entrega-codigo' || kind === 'correcao') {
         commit: head.slice(0, 7),
       })),
     });
-  run('fsd-pr', ['open', 'fix: tarefa', '-C', dir, '--verified', '-', '--entrega', f], {
+  run('fsd-pr', ['open', 'fix: tarefa', '-C', dir, '--verified', '-', '--delivery', f], {
     input: 'rodei',
     env: { FAKE_GH_HEAD: head },
   });
@@ -240,25 +240,25 @@ if (kind === 'entrega-codigo' || kind === 'correcao') {
     p.statusCheckRollup = GREEN;
     put(GH, g);
   }
-} else if (kind === 'arquitetura') {
-  run('fsd-arq', ['start', String(n)]);
+} else if (kind === 'architecture') {
+  run('fsd-arch', ['start', String(n)]);
   const f = deliver({
-    ...ex('arquitetura'),
+    ...ex('architecture'),
     card: n,
     acceptance: Array.from({ length: items }, (_, i) => `item ${i + 1}`),
   });
-  run('fsd-arq', ['publish', String(n), '-', '--entrega', f], {
+  run('fsd-arch', ['publish', String(n), '-', '--delivery', f], {
     input: ['What to do', 'Files', 'Contracts', 'Risks', 'Out of scope', 'Verification']
       .map((h) => `**${h}:** x`)
       .join('\n'),
   });
-} else if (kind === 'triagem') {
-  run('fsd-issue', ['triage', String(n), '--entrega', deliver({ ...ex('triagem'), card: n })]);
-} else if (kind === 'revisao') {
+} else if (kind === 'triage') {
+  run('fsd-issue', ['triage', String(n), '--delivery', deliver({ ...ex('triage'), card: n })]);
+} else if (kind === 'review') {
   const pr = prNo(),
     p = gh().prs[pr],
     ok = how !== 'changes',
-    e = ex('revisao');
+    e = ex('review');
   run('fsd-review', ['start', String(pr)]);
   const f = deliver({
     ...e,
@@ -270,12 +270,12 @@ if (kind === 'entrega-codigo' || kind === 'correcao') {
     findings: ok ? [] : [{ ...(e.findings?.[0] || {}), file: 'f', line: 1, severity: 'blocking', text: 'arrume' }],
     acceptance: Array.from({ length: items }, (_, i) => ({ ...e.acceptance[0], item: i + 1 })),
   });
-  let x = run('fsd-review', ['post', String(pr), ok ? 'approve' : 'changes', '-', '--entrega', f], {
+  let x = run('fsd-review', ['post', String(pr), ok ? 'approve' : 'changes', '-', '--delivery', f], {
     input: 'li tudo',
   });
   if (!ok && x.status) {
     put(f, { ...json(f), findings: e.findings });
-    x = run('fsd-review', ['post', String(pr), 'changes', '-', '--entrega', f], { input: 'li tudo' });
+    x = run('fsd-review', ['post', String(pr), 'changes', '-', '--delivery', f], { input: 'li tudo' });
   }
 } else if (kind === 'qa') {
   // O fsd-qa tem testes próprios (terminal, fsd-run); aqui o veredito sai pela mesma API, com a entrega do contrato.
@@ -295,7 +295,7 @@ if (kind === 'entrega-codigo' || kind === 'correcao') {
         result: ok ? 'pass' : 'fail',
       })),
     });
-  if (run('fsd-entrega', [f, '--aceite', String(items)]).status === 0) {
+  if (run('fsd-deliver', [f, '--acceptance', String(items)]).status === 0) {
     spawnSync(
       process.env.FSD_GH,
       [

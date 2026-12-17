@@ -27,7 +27,7 @@ export function take(agent, { for: who, what, ref, min, cond, now = Date.now() }
     throw new Error('ref: #N');
   }
   if (cond !== undefined && !validCond(cond)) {
-    throw new Error(`condição: --quando ${CONDITIONS.join('|')} com --ref #<PR>`);
+    throw new Error(`condição: --when ${CONDITIONS.join('|')} com --ref #<PR>`);
   }
   const m = Number(min) > 0 ? Number(min) : Number(timing().waits.expireMin);
   const l = {

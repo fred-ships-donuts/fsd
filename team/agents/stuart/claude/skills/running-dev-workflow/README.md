@@ -10,13 +10,13 @@ Starts the worktree, implements within the handoff, opens the PR with the delive
 |---|---|
 | **Who and when** | **Stuart**, with a card in his turn |
 | **Input** | the card, the handoff, the issue acceptance |
-| **Output** | the PR (`fsd-pr open --entrega`, contract `entrega-codigo`) |
+| **Output** | the PR (`fsd-pr open --delivery`, contract `code-delivery`) |
 | **Never** | two cards at once, a push to develop or main, a merge |
 
 ## Files
 
 - [`SKILL.md`](SKILL.md) — the behavior
 - [`references/definition-of-done.md`](references/definition-of-done.md) — read when needed
-- [`assets/entrega-codigo.json`](assets/entrega-codigo.json) — the shape of what this skill produces
+- [`assets/code-delivery.json`](assets/code-delivery.json) — the shape of what this skill produces
 - [`assets/pr-body.md`](assets/pr-body.md) — the shape of what this skill produces
 - [`evals/`](evals/) — 7 test cases (`prompt.md`, `case.yaml`, `graders/`), including what it must NOT do

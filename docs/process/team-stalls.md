@@ -148,7 +148,7 @@ Finding numbers F1–F10 are the ones in #124; M1–M11 are the extra modes it a
 - **Tokens:** 0. **Slice:** S12.
 
 ### M11. The machine sleeps or reboots; `/tmp` is wiped (drafts and live registry gone)
-- **Evidence:** the live registry (`liveDir`) is under `/tmp`; the drafts of `fsd-arq`/`fsd-review` and the QA workspace as well. A reboot kills tmux and every session; the watcher's `start` path recreates sessions, and `kick` tells them to re-check the worktree.
+- **Evidence:** the live registry (`liveDir`) is under `/tmp`; the drafts of `fsd-arch`/`fsd-review` and the QA workspace as well. A reboot kills tmux and every session; the watcher's `start` path recreates sessions, and `kick` tells them to re-check the worktree.
 - **Detect:** the supervisor from S8 starts the watcher after boot; the watcher sees "no session" for all four. **Resolve:** keep the existing `start`; add to `kick` a hint to rebuild a lost draft from the worktree and the issue; and move the drafts that matter from `/tmp` to `$FSD_STATE/drafts/`. After a wake from sleep the next `classify` round sees stale timestamps: ignore a gap in the watcher's own heartbeat longer than a round (do not read "everyone idle 3 hours" as a stall).
 - **Tokens:** 0. **Slice:** S12.
 

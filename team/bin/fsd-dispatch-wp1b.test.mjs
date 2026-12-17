@@ -143,9 +143,9 @@ test('R12: a rate limit in a role session asks for the pause in its own folder; 
 
 test('R23: snapshot and restore give back the card and the task of before (and remove what did not exist)', () => {
   fresh();
-  T.saveCard('stuart', 'cartão velho', { kind: 'correcao', n: 4 });
+  T.saveCard('stuart', 'cartão velho', { kind: 'fix', n: 4 });
   const snap = T.snapshot('stuart');
-  T.saveCard('stuart', 'cartão novo', { kind: 'entrega-codigo', n: 8 });
+  T.saveCard('stuart', 'cartão novo', { kind: 'code-delivery', n: 8 });
   T.restore('stuart', snap);
   assert.equal(T.loadCard('stuart'), 'cartão velho');
   assert.equal(T.loadTask('stuart').n, 4);

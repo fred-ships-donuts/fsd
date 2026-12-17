@@ -92,7 +92,7 @@ export function promptOf(c, skillText = () => '') {
 // (separados por ;, &&, || e |) são todos comandos de leitura, sem redirecionar para arquivo.
 const READ_TOOLS = new Set(['Read', 'Grep', 'Glob']);
 const READ_CMD =
-  /^(fsd-issue show|fsd-review (diff|read)|fsd-pr( --todo| \d+)?$|fsd-pr --todo|fsd-board list|fsd-queue|fsd-entrega modelo|fsd-map|gh (issue|pr) (view|diff|list)|git (log|diff|show|status|blame)|cat|head|tail|sed -n|grep|rg|ls|wc)(\s|$)/;
+  /^(fsd-issue show|fsd-review (diff|read)|fsd-pr( --todo| \d+)?$|fsd-pr --todo|fsd-board list|fsd-queue|fsd-deliver modelo|fsd-map|gh (issue|pr) (view|diff|list)|git (log|diff|show|status|blame)|cat|head|tail|sed -n|grep|rg|ls|wc)(\s|$)/;
 export function isRead(name, input = {}) {
   if (READ_TOOLS.has(name)) {
     return true;

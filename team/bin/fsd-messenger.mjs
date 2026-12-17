@@ -1,5 +1,5 @@
 // fsd-messenger.mjs — mensagens entre agentes (F3.3). O remetente é o dono Unix do arquivo no outbox, nunca o texto (A4).
-//   say(msg, { from })            fsd-diga: grava $FSD_STATE/outbox/<from>/<id>.json (0600). O from só escolhe a pasta
+//   say(msg, { from })            fsd-say: grava $FSD_STATE/outbox/<from>/<id>.json (0600). O from só escolhe a pasta
 //   collect({ uidToRole })        o supervisor lê os outboxes: { messages, rejected }. from = uidToRole(dono do arquivo);
 //                                 sem usuário Unix por papel (antes da E2), cai no nome da pasta e marca trusted: false
 //   deliver(m)                    põe na caixa do destino ($FSD_STATE/inbox/<to>, a mesma do fsd-inbox) e tira do outbox
@@ -48,7 +48,7 @@ const atomic = (f, data) => {
 // quiet: não abre turno; vai junto do próximo (avisos dos comandos, que o supervisor já cobre com a tarefa).
 export function say({ to, text, urgent = false, quiet = false, ref }, { from }) {
   const m = {
-    kind: 'mensagem',
+    kind: 'message',
     from,
     to,
     text,
@@ -125,7 +125,7 @@ export function collect({ uidToRole = defaultUidToRole() } = {}) {
         continue;
       }
       const from = uidToRole ? uidToRole(st.uid) : AGENTS.includes(dirRole) ? dirRole : null;
-      const m = { kind: 'mensagem', ...body, from };
+      const m = { kind: 'message', ...body, from };
       delete m.at;
       const errors = from ? checkDelivery(m).errors : [`remetente desconhecido (uid ${st.uid})`];
       if (from && m.to === from) {
@@ -225,7 +225,7 @@ export function hook(event, input = {}, agent = process.env.FSD_AGENT) {
   const parts = [card, n.length ? `[fsd-mensagens: ${n.length}]\n${n.map(noticeLine).join('\n')}` : ''].filter(Boolean);
   return parts.length ? { hookSpecificOutput: { hookEventName: event, additionalContext: parts.join('\n\n') } } : null;
 }
-// T3.7.6: com tarefa ativa, o turno só termina com a entrega válida do card (fsd-entrega grava em entregas/<contrato>/<card>-*.json)
+// T3.7.6: com tarefa ativa, o turno só termina com a entrega válida do card (fsd-deliver grava em entregas/<contrato>/<card>-*.json)
 // feita depois do início da tarefa. Sem ela: bloqueia com "continue: falta …", no máximo MAX_BLOCKS vezes por tarefa (contador
 // próprio: stop_hook_active fica true depois de qualquer bloqueio); na última, deixa parar e avisa o Kevin.
 export const MAX_BLOCKS = 3;
@@ -330,7 +330,7 @@ function stopGate(agent) {
   saveTask(agent, { ...t, blocks: (t.blocks || 0) + 1 });
   return {
     decision: 'block',
-    reason: `continue: falta a entrega válida de ${t.kind} #${t.n}. Escreva o JSON do contrato team/contracts/${t.contract}.schema.json com a Definition of Done e rode fsd-entrega <arquivo.json>${t.acceptance ? ` --aceite ${t.acceptance}` : ''}. Sem entrega válida o card não anda.`,
+    reason: `continue: falta a entrega válida de ${t.kind} #${t.n}. Escreva o JSON do contrato team/contracts/${t.contract}.schema.json com a Definition of Done e rode fsd-deliver <arquivo.json>${t.acceptance ? ` --acceptance ${t.acceptance}` : ''}. Sem entrega válida o card não anda.`,
   };
 }
 export const _test = { stateFile, existsSync };

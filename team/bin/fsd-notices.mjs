@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { AGENTS, stateDir, inboxCount, inboxDrain } from './fsd-lib.mjs';
 
-export const SENDERS = ['supervisor', 'autor'];
+export const SENDERS = ['supervisor', 'author'];
 export const noticesDir = () => join(stateDir(), 'dispatch', 'notices');
 const valid = (n) =>
   n &&

@@ -20,12 +20,12 @@ Rodam da sua máquina (pelo `docker exec` no container `fsd`, ou `FSD_CONTAINER`
 | Comando | O que faz |
 |---|---|
 | `fsd-watch [--loop [s]] [--fix]` | estado, último sinal, contexto, tarefa e o que está errado em cada papel; o supervisor, o PAUSE e a fila de avisos. `--fix`: uma rodada do supervisor, se o laço não está no ar |
-| `fsd-stats` | contexto de cada conversa, chamadas e tarefa atual. `consumo`: custo por papel e card. `painel`: retrabalho, desvios e tempo por coluna |
+| `fsd-stats` | contexto de cada conversa, chamadas e tarefa atual. `cost`: custo por papel e card. `dashboard`: retrabalho, desvios e tempo por coluna |
 | `fsd-agent <papel> claude` | abre a conversa do papel neste terminal (← volta, Ctrl+Z sai; ela segue viva) |
 | `fsd-agent <papel> claude "texto"` | manda o texto como autor; papel parado é religado |
 | `fsd-agent <papel> [comando…]` | shell ou comando com a identidade do papel |
 | `fsd-notify <papel[,papel…]> "texto"` | aviso do autor (`--quiet`: só no próximo turno) |
-| `fsd-stop <papel…\|--all>` | pede o encerramento com handoff, espera `HANDOFF-OK` e para; `--force`, `--sem-handoff`, `--religar` |
+| `fsd-stop <papel…\|--all>` | pede o encerramento com handoff, espera `HANDOFF-OK` e para; `--force`, `--no-handoff`, `--relaunch` |
 | `fsd-progress`, `fsd-cleanup --dry`, `fsd-usage.mjs status`, `fsd-session status`, `fsd-dispatch status` | o que está parado, o que seria limpo, o uso da conta, as sessões e o estado do supervisor |
 
 `bin/` inteira não entra no seu PATH, porque o `gh` dela passaria por cima do seu: ligue só os comandos acima em `~/.local/bin`.
@@ -35,7 +35,7 @@ Rodam da sua máquina (pelo `docker exec` no container `fsd`, ou `FSD_CONTAINER`
 - **Tarefas:** correção primeiro, depois revisão, Ready for Development, arquitetura e triagem, sempre pela posição no quadro. Puxa o Backlog (`dispatch.readyMin` cards em cada fila Ready).
 - **PR:** quem revisa depende do autor (Stuart ou gente: Mel e Bob; Mel: Bob e Kevin; Bob: Mel e Kevin; Kevin: Mel e Bob). PR sem card é trabalho pelo número. Conflito com a develop e CI vermelho voltam ao autor do PR. Com 2 aprovações no último commit, CI verde e sem conflito, mescla.
 - **Mensagens:** quem trabalha recebe na próxima ferramenta; ocioso ou desligado, num turno. Avisos dos comandos são silenciosos (vão no próximo turno). O que ficou na caixa de quem parou volta para a fila.
-- **Esperas** (`fsd-espera`, `fsd-wait`): leases com prazo. Com `--quando`, acorda quem espera quando a condição acontece ou não pode mais acontecer. Ciclo no mesmo ref, quieto há `deadlock.cycleMin`, vai ao juiz; todos esperando há `deadlock.stallMin`, ao Kevin.
+- **Esperas** (`fsd-await`, `fsd-wait`): leases com prazo. Com `--when`, acorda quem espera quando a condição acontece ou não pode mais acontecer. Ciclo no mesmo ref, quieto há `deadlock.cycleMin`, vai ao juiz; todos esperando há `deadlock.stallMin`, ao Kevin.
 - **Turno travado:** sem sinal (hook, ferramenta em andamento, statusline) além de `timing.turn`, a sessão é parada e a tarefa volta; a mesma tarefa travada `maxUnstick` vezes fica retida até o card mudar, e o autor é avisado.
 - **Ocioso com tarefa aberta** (um erro da API acabou o turno): recebe a tarefa de novo depois de `turn.idleMin`, até `turn.maxNudges` vezes.
 - **Conversa cheia:** acima de `dispatch.endOfDayAt`, pede o fechamento e abre outra; estourada, aposenta sem pedir nada.
@@ -43,7 +43,7 @@ Rodam da sua máquina (pelo `docker exec` no container `fsd`, ou `FSD_CONTAINER`
 - **Time ou card parado**, PAUSE velho, `blocked` resolvido e label `decision` nova: aviso a quem resolve.
 - **Uso da conta:** vem da statusline das sessões. A partir de `usage.stopPct`, liga `PAUSE` e `PAUSE.usage` e comenta na issue de alerta; sai quando a janela reinicia. `PAUSE` feito à mão fica. `StopFailure` por limite pausa na hora.
 - **Limpeza:** a cada `cleanup.loopSeconds`, tira worktree e branch mesclados há `cleanup.mergedMin`, como cada papel, e o branch remoto. Sujo ou com commit fora da develop fica.
-- **Juiz, fim do dia e issue aguardando-autor** (`fsd-judge`, `fsd-eod`, `fsd-admit`).
+- **Juiz, fim do dia e issue awaiting-author** (`fsd-judge`, `fsd-eod`, `fsd-admit`).
 
 Roda de uma cópia fixada (`fsd-dispatch pin`): um PR mesclado não muda o supervisor sem fixar a cópia nova. Diário em `dispatch/journal.jsonl`, log em `/var/log/fsd/dispatch.log`.
 
@@ -157,7 +157,7 @@ O time roda no container, com um usuário Linux por papel (`fsd-kevin`, `fsd-mel
 
 ## Segredos
 
-- **Outra máquina:** os mesmos segredos vão cifrados em `secrets.tar.age`. Na matriz: `bin/fsd-secrets pack` e commit; na remota: `bin/fsd-secrets unpack`. Passo a passo do container em `team/docs/CONTAINER-PASSO-A-PASSO.md`; valores da sua instalação em `setup/team.env.example`.
+- **Outra máquina:** os mesmos segredos vão cifrados em `secrets.tar.age`. Na matriz: `bin/fsd-secrets pack` e commit; na remota: `bin/fsd-secrets unpack`. Passo a passo do container em `team/docs/CONTAINER-STEP-BY-STEP.md`; valores da sua instalação em `setup/team.env.example`.
 - **Depois de mover ou renomear arquivos:** `setup/check-paths` (ou `npm run check:paths`) lista todo link, âncora, caminho de script e link simbólico quebrado, com `arquivo:linha`, e sai 1 se houver algum. Só lê; `--root <pasta>` confere outra árvore.
 - **Antes do commit:** `setup/format` (ou `npm run format`) formata com o prettier todo o JS/TS versionado, inclusive os executáveis de node sem extensão (escolhidos pelo shebang), com chaves em todo `if`, `for` e `while`; `--check` só confere, e é o que o CI roda.
 - **Documentação do código:** `setup/check-docs` (ou `npm run check:docs`) confere o JSDoc do que a branch mexeu (o exportado com uma linha tocada) e os tipos do JSDoc nessas linhas; a regra está no [CONTRIBUTING](../CONTRIBUTING.md#code-documentation). Com arquivos na linha de comando, confere só esses.

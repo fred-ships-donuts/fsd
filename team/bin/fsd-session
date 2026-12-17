@@ -159,7 +159,7 @@ if (cmd === 'status') {
   stopAll(role);
   stored[role] = { active: false, retiredAt: new Date().toISOString(), lastSessionId: stored[role]?.sessionId || null };
   S.saveRole(role, stored[role]);
-  console.log(`fsd-session: ${role} aposentado (fim do dia); a próxima tarefa abre uma sessão nova`);
+  console.log(`fsd-session: ${role} retired (end of day); the next task opens a new session`);
 } else if (cmd === 'boot') {
   const b = S.planBoot({ stored, st: st(), interrupted: (r) => sessionState(r)?.state !== 'idle' });
   for (const x of b) {

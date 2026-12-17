@@ -25,10 +25,10 @@ test('acceptanceOf reads the numbered items of "## Acceptance" only', () => {
 });
 
 const EXPECT = {
-  archReady: ['mel', 'arquitetura', 'arquitetura'],
-  devReady: ['stuart', 'entrega-codigo', 'entrega-codigo'],
-  changes: ['stuart', 'correcao', 'entrega-codigo'],
-  review: ['mel', 'revisao', 'revisao'],
+  archReady: ['mel', 'architecture', 'architecture'],
+  devReady: ['stuart', 'code-delivery', 'code-delivery'],
+  changes: ['stuart', 'fix', 'code-delivery'],
+  review: ['mel', 'review', 'review'],
 };
 for (const [column, [role, kind, contract]] of Object.entries(EXPECT)) {
   test(`column ${column} → ${role} gets a ${kind} card with the ${contract} contract`, () => {
@@ -41,7 +41,7 @@ for (const [column, [role, kind, contract]] of Object.entries(EXPECT)) {
     assert.match(p, /1\. CI verde mescla\n2\. CI vermelho recusa\n3\. Pendente recusa/);
     assert.match(p, new RegExp(`team/contracts/${contract}\\.schema\\.json`));
     assert.match(p, /Definition of Done \(todos true em "dod"\): /);
-    assert.match(p, /fsd-entrega <arquivo\.json> --aceite 3/);
+    assert.match(p, /fsd-deliver <arquivo\.json> --acceptance 3/);
   });
 }
 test('review with maxConcurrent 2 → Bob gets the qa card too', () => {
@@ -61,7 +61,7 @@ test('the turn carries the messages; a card without acceptance tells to ask Kevi
     /Pedidos a atender:\n- nome da variável[\s\S]*\[fsd-mensagens: 1\]\nmel: \[urgente\] #12: use o mergeGate/,
   );
   assert.match(
-    T.taskCard({ task: { kind: 'entrega-codigo' }, issue: { number: 3, body: '' } }),
+    T.taskCard({ task: { kind: 'code-delivery' }, issue: { number: 3, body: '' } }),
     /não tem a seção "## Acceptance"/,
   );
   const [only] = decide({
@@ -88,7 +88,7 @@ test('T3.4.5: the saved card comes back on SessionStart and UserPromptSubmit, no
 });
 
 test('validation R4: the triage card asks for fsd-issue triage, not the issue acceptance', () => {
-  const card = T.taskCard({ task: { kind: 'triagem' }, issue: { number: 30, body: '## Acceptance\n1. x\n' } });
-  assert.match(card, /fsd-issue triage 30 --entrega/);
+  const card = T.taskCard({ task: { kind: 'triage' }, issue: { number: 30, body: '## Acceptance\n1. x\n' } });
+  assert.match(card, /fsd-issue triage 30 --delivery/);
   assert.doesNotMatch(card, /Aceite|não tem a seção/);
 });

@@ -70,8 +70,8 @@ const ACTS = [
   [/fsd-dev start (\d+)/, (n) => `desenvolve #${n}`],
   [/fsd-dev start - (\S+)/, (n) => `documento ${n}`],
   [/fsd-dev sync/, () => 'sincroniza a branch'],
-  [/fsd-arq start (\d+)/, (n) => `passagem #${n}`],
-  [/fsd-arq publish (\d+)/, (n) => `publicou passagem #${n}`],
+  [/fsd-arch start (\d+)/, (n) => `passagem #${n}`],
+  [/fsd-arch publish (\d+)/, (n) => `publicou passagem #${n}`],
   [/fsd-review start (\d+)/, (n) => `revisa PR #${n}`],
   [/fsd-review post (\d+)/, (n) => `revisou PR #${n}`],
   [/fsd-review read (\d+)/, (n) => `lê revisão do PR #${n}`],
@@ -82,8 +82,8 @@ const ACTS = [
   [/fsd-issue triage (\d+)/, (n) => `triou #${n}`],
   [/fsd-issue decide (\d+)/, (n) => `decidiu #${n}`],
   [/fsd-issue new/, () => 'criou issue'],
-  [/fsd-espera (?!fim)(\w+)/, (n) => `espera ${n}`],
-  [/fsd-entrega /, () => 'entregou'],
+  [/fsd-await (?!fim)(\w+)/, (n) => `espera ${n}`],
+  [/fsd-deliver /, () => 'entregou'],
   [/fsd-board move "[^"]+" ([\d ]+)/, (n) => `moveu #${n.trim().split(/\s+/).join(' #')}`],
 ];
 const VERB = new RegExp(`(?:^|[\\s;&|(])(${ACTS.map(([r]) => r.source.replace(/\((?!\?)/g, '(?:')).join('|')})`, 'g');

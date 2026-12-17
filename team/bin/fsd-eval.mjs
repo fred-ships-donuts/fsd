@@ -87,7 +87,7 @@ export async function run(sc, { mode = 'stub', claude, play = sc.play } = {}) {
     stub = mkdtempSync(join(tmpdir(), 'eval-stub-')),
     repo = mkdtempSync(join(tmpdir(), 'eval-repo-'));
   spawnSync('git', ['init', '-q', repo]);
-  // GitHub falso (setup/fake-gh) com o issue e os PRs do cenário, e o quadro num JSON: os comandos de verdade (fsd-arq, fsd-issue triage,
+  // GitHub falso (setup/fake-gh) com o issue e os PRs do cenário, e o quadro num JSON: os comandos de verdade (fsd-arch, fsd-issue triage,
   // fsd-qa…) leem o que precisam; as escritas seguem só impressas (FSD_DRY). Nos dois modos, nenhuma eval toca o GitHub.
   const ghState = join(st, 'gh.json'),
     iss = sc.setup?.issue;

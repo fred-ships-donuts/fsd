@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// fsd-stop <agente[,agente…]|--all> [--sem-handoff] [--force] | --religar <agente…|--all> — para papéis do time sem perder onde pararam.
+// fsd-stop <agente[,agente…]|--all> [--no-handoff] [--force] | --relaunch <agente…|--all> — para papéis do time sem perder onde pararam.
 //   Padrão: o papel deixa de receber turno, recebe o pedido de encerramento (registrar o que está pronto, commit, push e
 //   memory_handoff_begin) e a sessão só fecha depois que ele responde "HANDOFF-OK <id>". Sem resposta em timing.stop.waitSeconds
 //   (FSD_STOP_WAIT passa por cima), a sessão fica aberta, sem trabalho novo, e o comando diz.
-//   --force        fecha mesmo sem a confirmação   --sem-handoff  fecha na hora, só quando o autor pedir expressamente
-//   --religar      o papel volta a receber turnos (a tarefa dele volta com a próxima rodada)
+//   --force        fecha mesmo sem a confirmação   --no-handoff  fecha na hora, só quando o autor pedir expressamente
+//   --relaunch      o papel volta a receber turnos (a tarefa dele volta com a próxima rodada)
 // O que ficou só no disco é listado, nunca apagado. Roda como o supervisor, da sua máquina ou do container.
 // Saída: 0 · 1 algum papel sem confirmação · 2 uso · 4 container fora do ar ou sessão que não para.
 import { spawnSync } from 'node:child_process';
@@ -12,9 +12,9 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { rmSync, writeFileSync, mkdirSync } from 'node:fs';
 const USE =
-  'uso: fsd-stop <agente[,agente…]|--all> [--sem-handoff] [--force] | fsd-stop --religar <agente[,agente…]|--all>';
+  'uso: fsd-stop <agente[,agente…]|--all> [--no-handoff] [--force] | fsd-stop --relaunch <agente[,agente…]|--all>';
 const raw = process.argv.slice(2),
-  FLAGS = ['--all', '--sem-handoff', '--force', '--religar'];
+  FLAGS = ['--all', '--no-handoff', '--force', '--relaunch'];
 const bad = raw.find((x) => x.startsWith('-') && !FLAGS.includes(x));
 if (bad) {
   console.log(`opção desconhecida: ${bad}\n${USE}`);
@@ -52,7 +52,7 @@ const stateOf = (r) =>
   S.status({ agents: S.liveAgents({ claude: CLAUDE }), stored: S.loadStored(), hookState: M.sessionState })[r];
 const ses = (...a) => spawnSync(join(BIN, 'fsd-session'), a, { encoding: 'utf8', env: process.env });
 const line = (r) => (r.stdout || r.stderr || '').trim().split('\n')[0];
-if (on('--religar')) {
+if (on('--relaunch')) {
   for (const r of who) {
     const s = D.loadStopped(),
       was = s[r];
@@ -114,7 +114,7 @@ for (const r of who) {
     console.log(`${r}: não estava no ar`);
     continue;
   }
-  if (on('--sem-handoff')) {
+  if (on('--no-handoff')) {
     close(r, 'fechado sem handoff (pedido expresso)');
     continue;
   }
@@ -122,7 +122,7 @@ for (const r of who) {
   const mark = `fsd-stop:${L.clock()}:${r}`,
     text = `${MSG}\n(${mark})`;
   if (st.state === 'working') {
-    L.inboxAppend(r, 'autor', text);
+    L.inboxAppend(r, 'author', text);
     pend.set(r, { mark, text, turned: false });
     console.log(`${r}: trabalhando; encerramento pedido na próxima ferramenta`);
   } else {
@@ -170,7 +170,7 @@ for (const r of pend.keys()) {
     continue;
   }
   console.log(
-    `${r}: sem HANDOFF-OK em ${wait / 1000}s; a sessão fica aberta, sem trabalho novo (fsd-agent ${r} claude para ver, fsd-stop ${r} --force para fechar, fsd-stop --religar ${r} para voltar)`,
+    `${r}: sem HANDOFF-OK em ${wait / 1000}s; a sessão fica aberta, sem trabalho novo (fsd-agent ${r} claude para ver, fsd-stop ${r} --force para fechar, fsd-stop --relaunch ${r} para voltar)`,
   );
   failed ||= 1;
 }

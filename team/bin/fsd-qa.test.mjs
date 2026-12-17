@@ -98,7 +98,7 @@ test(
       is(m.q('bug', 'quebra', 'não quebra'), 0, /bug https.*#100→Backlog.*avisados: kevin/);
       assert.match(m.x.gh().issues[100].body, /## Steps\n1\. `sleep 17; echo fim`/);
       is(m.q('bug', 'x'), 2);
-      is(m.q('finish'), 1, /falta --entrega/);
+      is(m.q('finish'), 1, /falta --delivery/);
       const e = m.x.put('e.json', {
         ...ex,
         card: 9,
@@ -110,11 +110,11 @@ test(
       m.x.setGh((s) => {
         s.prs[20].headRefOid = 'b'.repeat(40);
       });
-      is(m.q('finish', '--entrega', e), 1, /o PR mudou \(bbbbbbb ≠ aaaaaaa\)/);
+      is(m.q('finish', '--delivery', e), 1, /o PR mudou \(bbbbbbb ≠ aaaaaaa\)/);
       m.x.setGh((s) => {
         s.prs[20].headRefOid = A;
       });
-      is(m.q('finish', '--entrega', e), 0, /#20 aprovado/);
+      is(m.q('finish', '--delivery', e), 0, /#20 aprovado/);
       const r = m.x.gh().prs[20].reviews[0];
       assert.equal(r.state, 'APPROVED');
       assert.match(r.body, /## Repeated items\n- Item 1: the 1st attempt failed \(exit 0[\s\S]*The result oscillated/);
@@ -122,7 +122,7 @@ test(
       // Publicado o relatório, nada mais roda neste PR: o finish fecha o terminal e o worktree.
       assert.equal(existsSync(join(m.x.st, 'qa', 'state.json')), false);
       assert.match(m.log(), /^clean qa-bob-20$/m);
-      is(m.q('finish', '--entrega', e), 1, /nenhuma verificação em andamento/);
+      is(m.q('finish', '--delivery', e), 1, /nenhuma verificação em andamento/);
       is(m.q('run', '1', 'echo de novo'), 1, /nenhuma verificação em andamento/);
       is(m.q('bug', 'sai com 3', 'sai com 0', '1'), 1, /nenhuma verificação em andamento/);
       assert.equal(m.x.gh().prs[20].reviews.length, 1);
@@ -171,7 +171,7 @@ test(
         verdict: 'fail',
         acceptance: [1, 2].map((item) => ({ item, command: 'echo', exit: 1, result: 'fail' })),
       });
-      is(m.q('finish', '--entrega', e), 0, /mudanças pedidas \(itens 1,2\)/);
+      is(m.q('finish', '--delivery', e), 0, /mudanças pedidas \(itens 1,2\)/);
       const r = m.x.gh().prs[20].reviews[0];
       assert.equal(r.state, 'CHANGES_REQUESTED');
       assert.match(r.body, /## Steps to reproduce\n1\. `echo ruim; exit 1`/);
@@ -189,8 +189,8 @@ test(
         verdict: 'fail',
         acceptance: [1, 2].map((item) => ({ item, command: 'npm ci', exit: 1, result: 'fail' })),
       });
-      is(b.run(['finish', '--entrega', e], { FSD_DRY: '1' }), 0, /\[dry\]/);
-      is(b.q('finish', '--entrega', e), 0, /mudanças pedidas \(itens 1\)/);
+      is(b.run(['finish', '--delivery', e], { FSD_DRY: '1' }), 0, /\[dry\]/);
+      is(b.q('finish', '--delivery', e), 0, /mudanças pedidas \(itens 1\)/);
       // build quebrado: o finish limpa, como em todo PR
       assert.equal(existsSync(join(b.x.st, 'qa', 'state.json')), false);
       assert.match(b.log(), /^clean qa-bob-20$/m);

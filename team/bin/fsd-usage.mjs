@@ -241,7 +241,7 @@ export function statusline(input, t = now()) {
       renameSync(`${f}.tmp`, f);
     } catch {}
   }
-  // Custo acumulado da sessão (T6.3.4): o supervisor tira daí o custo de cada turno (fsd-consumo).
+  // Custo acumulado da sessão (T6.3.4): o supervisor tira daí o custo de cada turno (fsd-cost).
   const usd = Number(j?.cost?.total_cost_usd ?? NaN);
   if (j?.session_id && Number.isFinite(usd)) {
     const f = P('cost.json');

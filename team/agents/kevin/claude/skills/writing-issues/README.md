@@ -10,7 +10,7 @@ Writes issues whose documentation scales with the size, with acceptance anyone c
 |---|---|
 | **Who and when** | **Kevin**, when a request becomes work |
 | **Input** | the request, the spec, the open issues |
-| **Output** | the issue, created by `fsd-issue new` (in the new session it waits with `aguardando-autor` until the author admits it) |
+| **Output** | the issue, created by `fsd-issue new` (in the new session it waits with `awaiting-author` until the author admits it) |
 
 ## Files
 

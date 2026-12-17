@@ -17,16 +17,16 @@ const ROLES = ['kevin', 'mel', 'stuart', 'bob'],
 // ── Oráculo: uma tabela por regra, e um passo por vez sobre uma fila de candidatos.
 const ORDER = { changes: 0, review: 1, dev: 2, devReady: 3, arch: 4, archReady: 5, backlog: 6 };
 const WHO = {
-  changes: [['stuart', 'correcao']],
+  changes: [['stuart', 'fix']],
   review: [
-    ['mel', 'revisao'],
+    ['mel', 'review'],
     ['bob', 'qa'],
   ],
-  dev: [['stuart', 'entrega-codigo']],
-  devReady: [['stuart', 'entrega-codigo']],
-  arch: [['mel', 'arquitetura']],
-  archReady: [['mel', 'arquitetura']],
-  backlog: [['kevin', 'triagem']],
+  dev: [['stuart', 'code-delivery']],
+  devReady: [['stuart', 'code-delivery']],
+  arch: [['mel', 'architecture']],
+  archReady: [['mel', 'architecture']],
+  backlog: [['kevin', 'triage']],
 };
 function oracle(i) {
   const s = {
@@ -391,7 +391,7 @@ test('decide: 150000 whole random states (fixed seed) agree with the oracle; eve
             ctx: pick([0, 50, 100, 200]),
             eod: rnd(4) === 0,
             eodHold: rnd(5) === 0,
-            task: pick([undefined, { key: 'correcao:#1' }, { key: 'triagem:#2' }]),
+            task: pick([undefined, { key: 'fix:#1' }, { key: 'triage:#2' }]),
           },
         ]),
       ),
@@ -523,7 +523,7 @@ test('reconcile: every way an intent can end; what has no end becomes abandoned 
 test('lease: before, at and after taskLeaseMin × the state of the role × delivered, with and without cfg', async () => {
   for (const s of product({ age: [0, 119, 120, 121], st: [...STATES, 'missing'], del: [undefined, ...B] })) {
     fresh();
-    D.saveTasks({ stuart: { key: 'correcao:#1', kind: 'correcao', n: 1, at: T0 } });
+    D.saveTasks({ stuart: { key: 'fix:#1', kind: 'fix', n: 1, at: T0 } });
     const sessions = s.st === 'missing' ? {} : team({ stuart: { state: s.st } });
     let saw;
     await D.round({
@@ -586,7 +586,7 @@ test('round: each action × done, failed with Error, with a string and with noth
         assert.deepEqual(
           D.loadTasks(),
           k === 'turnTask' && fine
-            ? { stuart: { key: 'correcao:#1', kind: 'correcao', n: 1, at: T0 } }
+            ? { stuart: { key: 'fix:#1', kind: 'fix', n: 1, at: T0 } }
             : prev
               ? { stuart: prev }
               : {},

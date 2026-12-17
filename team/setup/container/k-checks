@@ -197,7 +197,7 @@ if [ -x /usr/local/sbin/fsd-session-exec ] && [ -n "${FSD_SIM_TEAM:-}" ] && comm
   KD=/home/fsd-dispatch/k18; rm -rf "$KD"; install -d -o fsd-dispatch -g fsd-dispatch -m 0700 "$KD"
   echo '{}' > "$KD/gh.json"; echo '{}' > "$KD/board.json"; chown fsd-dispatch: "$KD/gh.json" "$KD/board.json"
   disp() { su -s /bin/bash fsd-dispatch -c "cd ~ && FSD_SESSION_VIA=sudo FSD_STATE_ROOT=$SR FSD_STATE=$KD/st FSD_GH=$FSD_SIM_TEAM/setup/fake-gh FAKE_GH_STATE=$KD/gh.json FSD_BOARD_FAKE=$KD/board.json FSD_RUNNER=session node $T/fsd-dispatch round" 2>&1; }
-  diga() { su -s /bin/bash fsd-stuart -c "FSD_AGENT=stuart FSD_STATE=$SR/stuart FSD_STATE_ROOT=$SR node $T/fsd-diga mel '$1' --urgente" >/dev/null 2>&1; }
+  diga() { su -s /bin/bash fsd-stuart -c "FSD_AGENT=stuart FSD_STATE=$SR/stuart FSD_STATE_ROOT=$SR node $T/fsd-say mel '$1' --urgent" >/dev/null 2>&1; }
   stubenv() { local d; d=/tmp/stub-claude-$(id -u fsd-mel); install -d -o fsd-mel -g fsd-mel -m 0700 "$d"; echo "$1" > "$d/env.json"; chmod 644 "$d/env.json"; }
   sjm=/tmp/stub-claude-$(id -u fsd-mel)/state.json
   stubenv '{"STUB_RUN_HOOKS":"1"}'
@@ -258,8 +258,8 @@ if [ -x /usr/local/sbin/fsd-session-exec ] && [ -n "${FSD_SIM_TEAM:-}" ] && comm
   check K18 "R28: a resposta do juiz chega ao Kevin (comentário do autor) e o ref fica julgado só depois dela" judge_reported
   # R31: o fsd-eval --real como o supervisor: a situação vai para a pasta da Mel, a sessão sobe pelo wrapper, o eval espera o Stop da
   # conversa nova, lê a transcrição pelo verbo transcript e as mensagens pela pasta dela (o stub faz o papel do claude).
-  printf '[{"bash":"fsd-diga kevin k18-eval-real"}]' > /tmp/k18-play.json; chmod 644 /tmp/k18-play.json
-  printf '{"id":"k18-real","role":"mel","behaviors":[],"setup":{"prompt":"diga ao kevin"},"expect":{"messages":[{"to":"kevin","match":"k18-eval-real"}],"commands":{"must":["fsd-diga kevin"]}}}' > /tmp/k18-sc.json; chmod 644 /tmp/k18-sc.json
+  printf '[{"bash":"fsd-say kevin k18-eval-real"}]' > /tmp/k18-play.json; chmod 644 /tmp/k18-play.json
+  printf '{"id":"k18-real","role":"mel","behaviors":[],"setup":{"prompt":"diga ao kevin"},"expect":{"messages":[{"to":"kevin","match":"k18-eval-real"}],"commands":{"must":["fsd-say kevin"]}}}' > /tmp/k18-sc.json; chmod 644 /tmp/k18-sc.json
   stubenv '{"STUB_RUN_HOOKS":"1","STUB_PLAY":"/tmp/k18-play.json","STUB_HOME_TRANSCRIPT":"1"}'
   eout=$(su -s /bin/bash fsd-dispatch -c "cd ~ && FSD_STATE_ROOT=$SR FSD_EVAL_POLL_MS=200 FSD_EVAL_TIMEOUT_S=30 node $T/fsd-eval run /tmp/k18-sc.json --real" 2>&1)
   eval_real_ok() { grep -q '^PASS mel' <<<"$1" && ! compgen -G "$SR/mel/outbox/mel/*.json" >/dev/null; }

@@ -153,8 +153,8 @@ test('lastAct: the last team command of the line; nothing for the rest', () => {
     'fsd-dev start 6': 'desenvolve #6',
     'fsd-dev start - spec --docs': 'documento spec',
     'fsd-dev sync -C x': 'sincroniza a branch',
-    'fsd-arq start 1': 'passagem #1',
-    'fsd-arq publish 1 -': 'publicou passagem #1',
+    'fsd-arch start 1': 'passagem #1',
+    'fsd-arch publish 1 -': 'publicou passagem #1',
     'fsd-review start 2': 'revisa PR #2',
     'fsd-review post 2 approve f': 'revisou PR #2',
     'fsd-review read 2': 'lê revisão do PR #2',
@@ -162,18 +162,18 @@ test('lastAct: the last team command of the line; nothing for the rest', () => {
     'fsd-qa finish': 'fechou verificação',
     'fsd-qa bug "a"': 'abriu bug',
     'fsd-pr open "t"': 'abriu/atualizou PR',
-    'fsd-issue triage 4 --entrega f': 'triou #4',
+    'fsd-issue triage 4 --delivery f': 'triou #4',
     'fsd-issue decide 4 "x"': 'decidiu #4',
     'fsd-issue new "x"': 'criou issue',
-    'fsd-espera mel "x" --ref #1': 'espera mel',
-    'fsd-entrega e.json': 'entregou',
+    'fsd-await mel "x" --ref #1': 'espera mel',
+    'fsd-deliver e.json': 'entregou',
     'fsd-board move "Ready" 1 2': 'moveu #1 #2',
     'fsd-dev start 1; fsd-qa prep 2': 'verifica PR #2',
   };
   for (const [c, w] of Object.entries(C)) {
     assert.equal(T.lastAct(c), w, c);
   }
-  for (const c of ['', null, 'ls', 'fsd-espera fim', 'xfsd-dev start 1']) {
+  for (const c of ['', null, 'ls', 'fsd-await fim', 'xfsd-dev start 1']) {
     assert.equal(T.lastAct(c), null, String(c));
   }
 });
@@ -222,21 +222,21 @@ test('fsd-watch: the table with state, signal, context, task and what is wrong; 
     hooks: { kevin: { state: 'idle', at: AGO(90), ctx: 41000 }, stuart: { state: 'working', at: AGO(3) } },
     dispatch: {
       'sessions.json': { kevin: { sessionId: 'sk' }, stuart: { sessionId: 'ss' } },
-      'tasks.json': { stuart: { key: 'k', kind: 'correcao', n: 5 } },
+      'tasks.json': { stuart: { key: 'k', kind: 'fix', n: 5 } },
       'failures.json': { 'turn|mel|': { n: 4, role: 'mel', retryAt: NOW + 61000, last: NOW } },
       'stopped.json': { bob: { at: 1 } },
-      'stuck.json': { 'correcao:#5': { n: 3, role: 'stuart', held: true }, z: { role: 'stuart', n: 'x' } },
+      'stuck.json': { 'fix:#5': { n: 3, role: 'stuart', held: true }, z: { role: 'stuart', n: 'x' } },
     },
     files: { 'inbox/kevin': '{}\n{}\n', 'dispatch/notices/1.json': '{}', PAUSE: '', 'PAUSE.usage': '{}' },
   });
   const o = x.run('fsd-watch').stdout;
-  assert.match(o, /│ Kevin  │ ocioso      │ 90 min       │ 41k      │ -           │ 2 na caixa/);
-  assert.match(o, /│ Stuart │ trabalhando │ 3 min        │ -        │ correcao #5 │ travou 3x/);
-  assert.match(o, /│ Mel    │ desligado   │ -            │ -        │ -           │ falhando: tenta de novo em 2 min/);
+  assert.match(o, /│ Kevin  │ ocioso      │ 90 min       │ 41k      │ -      │ 2 na caixa/);
+  assert.match(o, /│ Stuart │ trabalhando │ 3 min        │ -        │ fix #5 │ travou 3x/);
+  assert.match(o, /│ Mel    │ desligado   │ -            │ -        │ -      │ falhando: tenta de novo em 2 min/);
   assert.match(o, /│ Bob .*parado pelo autor/);
   assert.match(
     o,
-    /supervisor: PARADO · PAUSE ligado \(uso da conta\) · 1 aviso\(s\) na fila · 1 falha\(s\) em aberto · retidas: correcao:#5/,
+    /supervisor: PARADO · PAUSE ligado \(uso da conta\) · 1 aviso\(s\) na fila · 1 falha\(s\) em aberto · retidas: fix:#5/,
   );
 });
 test('fsd-watch: empty team, sessions that cannot be read, --fix with and without the supervisor, --loop, local config broken', () => {
@@ -277,7 +277,7 @@ test('fsd-stats: context from the transcript, else from the hook; blown, fresh, 
     hooks: { bob: { state: 'idle', ctx: 21800 } },
     dispatch: {
       'sessions.json': { stuart: { sessionId: 'ss' }, mel: { sessionId: 'sm' }, bob: { sessionId: 'sb' } },
-      'tasks.json': { stuart: { kind: 'entrega-codigo', n: 5 } },
+      'tasks.json': { stuart: { kind: 'code-delivery', n: 5 } },
     },
     files: {
       '.claude/projects/p/ss.jsonl': tr,
@@ -291,13 +291,13 @@ test('fsd-stats: context from the transcript, else from the hook; blown, fresh, 
   const o = x.run('fsd-stats').stdout;
   assert.match(
     o,
-    /│ Stuart │ ocioso    │ 109,0k         │ 50%\s+│ 1 .*\(acabou de abrir\) │ entrega-codigo #5 · abriu\/atualizou PR · fix\/1/,
+    /│ Stuart │ ocioso    │ 109,0k         │ 50%\s+│ 1 .*\(acabou de abrir\) │ code-delivery #5 · abriu\/atualizou PR · fix\/1/,
   );
   assert.match(o, /│ Mel .*│ ESTOUROU/);
   assert.match(o, /│ Bob .*│ 21,8k .*│ 10% .*│ - /);
   assert.match(o, /│ Kevin .*sem conversa/);
   assert.match(o, /desvios \(fsd-audit\): bob 0 · mel x 2/);
-  for (const s of ['consumo', 'painel']) {
+  for (const s of ['cost', 'dashboard']) {
     assert.equal(x.run('fsd-stats', [s]).status, 0, s);
   }
   assert.match(x.run('fsd-stats', [], { FSD_CLAUDE: '/nada' }).stdout, /sessões não lidas/);

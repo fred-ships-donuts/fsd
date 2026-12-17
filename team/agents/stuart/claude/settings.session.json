@@ -40,7 +40,7 @@
       "Bash(fsd-review post*)",
       "Bash(fsd-qa*)",
       "Bash(fsd-issue decide*)",
-      "Bash(fsd-arq*)",
+      "Bash(fsd-arch*)",
       "Edit(//srv/fsd/repo/**)",
       "Write(//srv/fsd/repo/**)"
     ]

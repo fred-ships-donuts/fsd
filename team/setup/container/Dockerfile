@@ -4,7 +4,7 @@
 #
 # UM arquivo só. Ele traz as ferramentas, os serviços e o assistente de configuração (`fsd-setup`).
 # Funciona em Linux, Windows e Mac, com processador Intel/AMD (amd64) ou ARM (arm64, como Apple M1-M4).
-# Tutorial para quem nunca usou Docker: docs/CONTAINER-PASSO-A-PASSO.md
+# Tutorial para quem nunca usou Docker: docs/CONTAINER-STEP-BY-STEP.md
 #
 # ── O que o host precisa ─────────────────────────────────────────────────────────────────────────────────
 #   Windows e Mac: Docker Desktop (já traz o BuildKit).
@@ -35,7 +35,7 @@
 #     (provado: sem cada uma, o sandbox não sobe e a sessão falha fechado, sem rodar comando). Elas afrouxam o confinamento do
 #     container em relação ao host; o sandbox.enableWeakerNestedSandbox não evita nenhuma das três.
 #   * Opcionais no docker run: -e TS_AUTHKEY=tskey-… (entra na Tailscale sem abrir link),
-#     -e FSD_GIT_NAME=… -e FSD_GIT_EMAIL=… (senão vêm da conta do GitHub), -e FSD_MATRIZ=<ip>.
+#     -e FSD_GIT_NAME=… -e FSD_GIT_EMAIL=… (senão vêm da conta do GitHub), -e FSD_HUB=<ip>.
 #
 # ── O que o fsd-setup faz sozinho, e o que só você pode fazer ────────────────────────────────────────
 #   Sozinho: Tailscale; git config; clone do fsd e do fsd-agents; atalhos (fsd-sync-pair,
@@ -43,7 +43,7 @@
 #   registro do MCP do ai-memory; npm ci, build e fsd-map build; conferência.
 #   Você: (1) o login do GitHub (`gh auth login`, que o setup abre); (2) o login do Claude (`/login`);
 #   (3) a senha do secrets.tar.age; (4) aprovar a máquina na Tailscale (um link, ou o TS_AUTHKEY);
-#   (5) colar, na matriz, a linha `fsd-aceitar …` que o setup mostra. Ela autoriza a chave do túnel e
+#   (5) colar, na matriz, a linha `fsd-accept …` que o setup mostra. Ela autoriza a chave do túnel e
 #   pareia o Syncthing do lado da matriz. A matriz tem de confiar na máquina nova, e só ela pode dizer isso.
 #   Nenhum segredo está na imagem: as chaves, os tokens e os logins ficam só no volume fsd-home.
 #
@@ -264,13 +264,13 @@ case "${1:-}" in
   tunnel)
     # Túnel 127.0.0.1:49374 -> ai-memory da matriz. Espera a chave (~/.ssh/id_matriz) e a Tailscale; tenta de novo a cada 5 s.
     # ConnectTimeout: a 1ª tentativa sai antes de a Tailscale subir, pela rota errada; sem ele, ficava presa por mais de 2 min.
-    M="${FSD_MATRIZ:?defina FSD_MATRIZ (team.env)}"; P=()
+    M="${FSD_HUB:?defina FSD_HUB (team.env)}"; P=()
     [ "$MODE" = userspace ] && P=(-o "ProxyCommand=nc -X 5 -x 127.0.0.1:1055 %h %p")
     while true; do
       if [ -f "$H/.ssh/id_matriz" ]; then
         ssh -NT -i "$H/.ssh/id_matriz" "${P[@]}" -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
             -o ConnectTimeout=10 -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=2 \
-            -L 127.0.0.1:49374:127.0.0.1:49374 "${FSD_MATRIZ_USER:?defina FSD_MATRIZ_USER (team.env)}@$M"
+            -L 127.0.0.1:49374:127.0.0.1:49374 "${FSD_HUB_USER:?defina FSD_HUB_USER (team.env)}@$M"
       fi
       sleep 5
     done ;;
@@ -351,7 +351,7 @@ H=/home/fsd
 REPO=/media/fsd/Projects/projetos/fred-ships-donuts
 AG="$H/.config/fsd-agents"; TEAM="$REPO/team"
 [ -f "${FSD_TEAM_ENV:-$H/.config/fsd-agents/team.env}" ] && . "${FSD_TEAM_ENV:-$H/.config/fsd-agents/team.env}"
-M="${FSD_MATRIZ:?defina FSD_MATRIZ no team.env (docker run --env-file team.env)}"; MSID="${FSD_MATRIZ_SYNC_ID:?defina FSD_MATRIZ_SYNC_ID no team.env}"
+M="${FSD_HUB:?defina FSD_HUB no team.env (docker run --env-file team.env)}"; MSID="${FSD_HUB_SYNC_ID:?defina FSD_HUB_SYNC_ID no team.env}"
 : "${FSD_AGENTS_URL:?defina FSD_AGENTS_URL (cofre privado) no team.env}"; FSD_AGENTS_BRANCH="${FSD_AGENTS_BRANCH:-main}"
 MODE="$(cat /run/fsd-net-mode 2>/dev/null || echo tun)"
 NOME="$(hostname)"

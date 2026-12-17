@@ -18,7 +18,7 @@ import * as L from './fsd-lib.mjs';
 const C = await import('./fsd-contract.mjs');
 const { loadTask } = await import('./fsd-task.mjs');
 const ENTREGA = (() => {
-  const i = process.argv.indexOf('--entrega');
+  const i = process.argv.indexOf('--delivery');
   return i >= 0 ? process.argv[i + 1] : undefined;
 })();
 import { rmSync, readdirSync, readFileSync } from 'node:fs';
@@ -414,7 +414,7 @@ if (cmd === 'prep') {
     L.die(`o PR mudou (${p.headRefOid.slice(0, 7)} ≠ ${s.sha.slice(0, 7)}): rode fsd-qa prep ${s.n} de novo`, 1);
   }
   const fails = rows.filter((r) => r.verdict === 'FAIL');
-  // T3.7.3: na sessão nova a qa sai com o JSON do contrato (--entrega), conferido com o que este comando entrega.
+  // T3.7.3: na sessão nova a qa sai com o JSON do contrato (--delivery), conferido com o que este comando entrega.
   let delivery = null;
   if (C.sessionRunner()) {
     const r = C.requireDelivery({

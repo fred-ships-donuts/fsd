@@ -18,7 +18,7 @@ if (!ROLES.includes(role)) {
   out(`uso: fsd-agent <${ROLES.join('|')}> [comando…] | fsd-agent <papel> claude ["texto"]`, 2);
 }
 if (ROLES.includes(process.env.FSD_AGENT)) {
-  out('fsd-agent: é do autor; de uma sessão de papel, fale com o colega por fsd-diga', 2);
+  out('fsd-agent: é do autor; de uma sessão de papel, fale com o colega por fsd-say', 2);
 }
 const user = `fsd-${role}`,
   env = H.roleEnv(role),
@@ -46,7 +46,7 @@ if (cmd[0] === 'claude') {
     );
   }
   if (text) {
-    const back = team('fsd-stop', '--religar', role);
+    const back = team('fsd-stop', '--relaunch', role);
     if (/religado/.test(back.stdout)) {
       console.log(back.stdout.trim());
     }

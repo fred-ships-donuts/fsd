@@ -65,7 +65,7 @@ test('R29: the real guards called by Claude in parallel stay quiet on Stop in th
 
 test('R26: no block while the role waits for a colleague (active lease) or in the end-of-day turn', () => {
   fresh();
-  T.saveCard('stuart', 'c', { kind: 'entrega-codigo', n: 5 });
+  T.saveCard('stuart', 'c', { kind: 'code-delivery', n: 5 });
   assert.equal(M.hook('Stop', {}, 'stuart').decision, 'block');
   Ls.take('stuart', { for: 'mel', what: 'plano', ref: '#5', min: 30 });
   assert.equal(M.hook('Stop', {}, 'stuart'), null);

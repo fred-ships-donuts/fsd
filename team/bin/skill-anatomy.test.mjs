@@ -167,7 +167,7 @@ for (const [d] of skills) {
 
 test('F4.10: the eval scenarios of the skills cover every behavior of the catalog (the judge has no skill)', () => {
   const cat = JSON.parse(readFileSync(join(TEAM, 'evals', 'catalog.json'), 'utf8')).behaviors.filter(
-    (b) => b.role !== 'juiz',
+    (b) => b.role !== 'judge',
   );
   const known = new Set(cat.map((b) => b.id));
   const covered = new Map(); // comportamento → papéis cujas skills o cobrem
@@ -180,7 +180,7 @@ test('F4.10: the eval scenarios of the skills cover every behavior of the catalo
     }
   }
   const miss = cat
-    .filter((b) => !(covered.get(b.id) && (b.role === 'comum' || covered.get(b.id).has(b.role))))
+    .filter((b) => !(covered.get(b.id) && (b.role === 'common' || covered.get(b.id).has(b.role))))
     .map((b) => `${b.role}/${b.id}`);
   assert.deepEqual(miss, []);
 });

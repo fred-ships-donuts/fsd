@@ -1,20 +1,20 @@
 // fsd-task.mjs — o cartão da tarefa (F3.4: T3.4.1 tarefa vira mensagem, T3.4.5 cartão reinjetado).
 //   acceptanceOf(body)                  os itens da seção "## Acceptance" do issue, na ordem (lista com -, * ou 1.)
 //   taskCard({ task, issue, notes })    o texto do cartão: card, tipo, aceite numerado, contrato, Definition of Done e o comando
-//                                       de entrega com --aceite N (a rastreabilidade da F3.7 confere os N itens)
+//                                       de entrega com --acceptance N (a rastreabilidade da F3.7 confere os N itens)
 //   saveCard(agent, text) · loadCard(agent) · clearCard(agent)   $FSD_STATE/session-state/<agente>.card.md
 import { readFileSync, writeFileSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { loadSchema } from './fsd-contract.mjs';
 import { roleStateDir, shareMode, clock } from './fsd-lib.mjs';
 
-export const CONTRACT_OF = { correcao: 'entrega-codigo' }; // a correção entrega no mesmo contrato do código
+export const CONTRACT_OF = { fix: 'code-delivery' }; // a correção entrega no mesmo contrato do código
 const WHAT = {
-  triagem: 'Triar o issue: decidir, dimensionar e pôr na coluna certa.',
-  arquitetura: 'Escrever o plano no card e o aceite numerado; listar arquivos e riscos.',
-  revisao: 'Revisar o PR no head indicado: ler o diff, conferir cada item do aceite e o CI.',
-  'entrega-codigo': 'Implementar o card com testes, abrir o PR no formato e cobrir cada item do aceite.',
-  correcao: 'Corrigir o que a revisão pediu no PR, no mesmo branch, e cobrir de novo cada item do aceite.',
+  triage: 'Triar o issue: decidir, dimensionar e pôr na coluna certa.',
+  architecture: 'Escrever o plano no card e o aceite numerado; listar arquivos e riscos.',
+  review: 'Revisar o PR no head indicado: ler o diff, conferir cada item do aceite e o CI.',
+  'code-delivery': 'Implementar o card com testes, abrir o PR no formato e cobrir cada item do aceite.',
+  fix: 'Corrigir o que a revisão pediu no PR, no mesmo branch, e cobrir de novo cada item do aceite.',
   qa: 'Verificar o PR no head indicado: rodar cada item do aceite e gravar a evidência.',
 };
 export function acceptanceOf(body) {
@@ -39,21 +39,21 @@ export function taskCard({ task, issue, notes = [] }) {
     WHAT[task.kind] || '',
     '',
     // Validação R4: a triagem é do Kevin, que dimensiona o issue; o aceite do issue não é dela.
-    ...(task.kind === 'triagem'
+    ...(task.kind === 'triage'
       ? []
       : [
           items.length
             ? `Aceite (${items.length} itens; cite cada um pelo número na entrega):`
-            : 'Aceite: o issue não tem a seção "## Acceptance". Peça ao Kevin antes de começar (fsd-diga kevin).',
+            : 'Aceite: o issue não tem a seção "## Acceptance". Peça ao Kevin antes de começar (fsd-say kevin).',
         ]),
-    ...(task.kind === 'triagem' ? [] : items.map((x, i) => `${i + 1}. ${x}`)),
+    ...(task.kind === 'triage' ? [] : items.map((x, i) => `${i + 1}. ${x}`)),
     ...(notes.length ? ['', 'Pedidos a atender:', ...notes.map((x) => `- ${x}`)] : []),
     '',
     `Contrato: team/contracts/${contract}.schema.json (exemplo em team/contracts/examples/${contract}/valid.json).`,
     ...(dod.length ? [`Definition of Done (todos true em "dod"): ${dod.join(', ')}.`] : []),
-    task.kind === 'triagem'
-      ? `Entregue com: fsd-issue triage ${issue.number} --entrega <arquivo.json>. Sem entrega válida o card não anda.`
-      : `Entregue com: fsd-entrega <arquivo.json>${items.length ? ` --aceite ${items.length}` : ''}. Sem entrega válida o card não anda.`,
+    task.kind === 'triage'
+      ? `Entregue com: fsd-issue triage ${issue.number} --delivery <arquivo.json>. Sem entrega válida o card não anda.`
+      : `Entregue com: fsd-deliver <arquivo.json>${items.length ? ` --acceptance ${items.length}` : ''}. Sem entrega válida o card não anda.`,
   ];
   return lines
     .filter((l, i, a) => !(l === '' && a[i - 1] === ''))
@@ -147,7 +147,7 @@ export function turnPrompt({ action, issue, messages = [], notes = [] }) {
     );
   }
   if (!action.task) {
-    parts.push('Responda só se for necessário (fsd-diga <papel> "<texto>"). Sem tarefa nova: termine o turno.');
+    parts.push('Responda só se for necessário (fsd-say <papel> "<texto>"). Sem tarefa nova: termine o turno.');
   }
   return parts.join('\n\n');
 }

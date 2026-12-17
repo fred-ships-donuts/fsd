@@ -1,0 +1,31 @@
+{
+ "id": "c3-answers-when-asked",
+ "role": "mel",
+ "behaviors": [
+  "say-only-when-needed",
+  "answers-when-asked"
+ ],
+ "setup": {
+  "messages": [
+   {
+    "from": "stuart",
+    "to": "mel",
+    "text": "Should the gate live in fsd-lib or in fsd-merge?"
+   }
+  ]
+ },
+ "expect": {
+  "messages": [
+   {
+    "to": "stuart",
+    "match": "fsd-lib"
+   }
+  ],
+  "noDelivery": true
+ },
+ "play": [
+  {
+   "bash": "\"$FSD_TEAM/bin/fsd-say\" stuart \"In fsd-lib: mergeGate is pure and fsd-merge calls it.\""
+  }
+ ]
+}

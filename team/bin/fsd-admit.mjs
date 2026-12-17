@@ -1,9 +1,9 @@
-// fsd-admit.mjs — entrada de issues do time (F3.5, T3.5.2; D8). Issue criado por agente fica com a label aguardando-autor e fora
+// fsd-admit.mjs — entrada de issues do time (F3.5, T3.5.2; D8). Issue criado por agente fica com a label awaiting-author e fora
 // do quadro. Só a decisão do autor o libera: um comentário do autor que começa com "Decision (author, …)".
-//   decision(text)               'aceitar' | 'recusar' | null (a decisão não diz)
+//   decision(text)               'accept' | 'reject' | null (a decisão não diz)
 //   admission(issues, { author }) → ações: { type: 'admit', n } (tira a label e põe no Backlog) · { type: 'close', n, reason }
 // issues: [{ number, labels: [{ name }], comments: [{ author: { login }, body }] }]. A última decisão do autor vale.
-export const HELD = 'aguardando-autor';
+export const HELD = 'awaiting-author';
 const norm = (l) =>
   String(l || '')
     .replace(/^app\//, '')
@@ -17,7 +17,7 @@ export function decision(text) {
   const t = m[1].toLowerCase();
   const no = /\b(recus\w*|reject\w*|n[ãa]o\b|no\b|descart\w*|fecha\w*|close\w*)/.test(t),
     yes = /\b(aceit\w*|accept\w*|aprov\w*|approv\w*|sim\b|yes\b|ok\b|go\b|entra\b)/.test(t);
-  return yes === no ? null : yes ? 'aceitar' : 'recusar';
+  return yes === no ? null : yes ? 'accept' : 'reject';
 }
 export function admission(issues, { author }) {
   const out = [];
@@ -30,9 +30,9 @@ export function admission(issues, { author }) {
       .map((c) => decision(c.body))
       .filter(Boolean);
     const d = mine.at(-1);
-    if (d === 'aceitar') {
+    if (d === 'accept') {
       out.push({ type: 'admit', n: i.number });
-    } else if (d === 'recusar') {
+    } else if (d === 'reject') {
       out.push({ type: 'close', n: i.number, reason: 'not planned' });
     }
   }

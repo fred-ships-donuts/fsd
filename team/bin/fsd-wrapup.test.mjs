@@ -37,12 +37,12 @@ test('wrap-up set: git add/commit/status/diff, fsd-handoff, read-only checks, fs
     'fsd-qa finish',
     'fsd-qa clean',
     'fsd-review post 3 approve -',
-    'fsd-entrega e.json --aceite 2',
+    'fsd-deliver e.json --acceptance 2',
     'fsd-ticket record tray e.json',
-    'fsd-arq publish 3 f',
-    'fsd-issue triage 3 --entrega e.json',
-    'fsd-diga mel "x"',
-    'fsd-espera fim',
+    'fsd-arch publish 3 f',
+    'fsd-issue triage 3 --delivery e.json',
+    'fsd-say mel "x"',
+    'fsd-await fim',
   ]) {
     assert.equal(bash(c), true, c);
   }
@@ -61,7 +61,7 @@ test('wrap-up set: anything else is denied, including git push and chains with a
     'git reset --hard',
     'sed -n 1,5p f',
     'fsd-entregax',
-    'fsd-arq start 3',
+    'fsd-arch start 3',
     'fsd-qa run x "fsd init"',
     'fsd-issue new x',
     'git push',
@@ -116,12 +116,12 @@ const SAMPLES = [
   'fsd-qa finish',
   'fsd-restart',
   'fsd-notify kevin "x"',
-  'fsd-entrega e.json --aceite 2',
+  'fsd-deliver e.json --acceptance 2',
   'fsd-ticket record tray e.json',
-  'fsd-arq publish 3 f',
-  'fsd-issue triage 3 --entrega e.json',
-  'fsd-diga mel "x"',
-  'fsd-espera fim',
+  'fsd-arch publish 3 f',
+  'fsd-issue triage 3 --delivery e.json',
+  'fsd-say mel "x"',
+  'fsd-await fim',
 ];
 const ROLES = ['kevin', 'mel', 'stuart', 'bob'];
 // O que um papel não tem por desenho (deny das settings dele); o resto do conjunto passa para todos.
@@ -129,7 +129,7 @@ const NOT_FOR = {
   'fsd-pr open "t" -C /w --verified -': ['bob'],
   'fsd-review post 3 approve -': ['stuart'],
   'fsd-qa finish': ['kevin', 'mel', 'stuart'],
-  'fsd-arq publish 3 f': ['kevin', 'stuart', 'bob'],
+  'fsd-arch publish 3 f': ['kevin', 'stuart', 'bob'],
 };
 // O caminho de salvar e as conferências valem para todo papel: nunca entram em NOT_FOR.
 const EVERY_ROLE = [
@@ -141,10 +141,10 @@ const EVERY_ROLE = [
   'fsd-review read 12',
   'fsd-queue',
   'fsd-restart',
-  'fsd-entrega e.json --aceite 2',
+  'fsd-deliver e.json --acceptance 2',
   'fsd-ticket record tray e.json',
-  'fsd-diga mel "x"',
-  'fsd-espera fim',
+  'fsd-say mel "x"',
+  'fsd-await fim',
 ];
 
 test('wrap-up set: every WRAP_BASH entry has a sample in SAMPLES, matched by that entry', () => {

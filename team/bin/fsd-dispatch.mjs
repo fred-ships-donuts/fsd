@@ -21,7 +21,7 @@
 //   judged: [ref]                                                          refs que já foram ao juiz
 //   usage: { five_hour?: { utilization }, seven_day?: { utilization } }    uso da conta agora (teamCache); null = sem leitura
 //   stopPct                                 o limite da pausa por uso (agents.json → claude_common.usage.stopPct)
-//   estimates: { <kind>: pp }               custo previsto de cada tipo de Job em pontos da janela (fsd-consumo estimate); null = sem amostra
+//   estimates: { <kind>: pp }               custo previsto de cada tipo de Job em pontos da janela (fsd-cost estimate); null = sem amostra
 //   restartAbove                            acima disso o guard nega tudo menos o fechamento (agents.json → context.restartAbove)
 //   usagePause                              o PAUSE é por uso (PAUSE.usage): cada conversa aberta recebe um turno de fechamento
 // }
@@ -50,19 +50,19 @@ import { COLUMNS } from './fsd-stages.mjs';
 
 export const TASK_OF = {
   // coluna → tarefas (papel e tipo do contrato da F3.7)
-  archReady: [{ role: 'mel', kind: 'arquitetura' }],
-  devReady: [{ role: 'stuart', kind: 'entrega-codigo' }],
-  changes: [{ role: 'stuart', kind: 'correcao' }],
+  archReady: [{ role: 'mel', kind: 'architecture' }],
+  devReady: [{ role: 'stuart', kind: 'code-delivery' }],
+  changes: [{ role: 'stuart', kind: 'fix' }],
   review: [
-    { role: 'mel', kind: 'revisao' },
+    { role: 'mel', kind: 'review' },
     { role: 'bob', kind: 'qa' },
   ],
   // Validação R4: card já em andamento (Developing, Architecting) continua com a mesma chave da tarefa, então só volta depois que a
   // tarefa anterior terminou sem entrega (turno acabou, lease vencido, fim do dia): o card não fica parado.
-  dev: [{ role: 'stuart', kind: 'entrega-codigo' }],
-  arch: [{ role: 'mel', kind: 'arquitetura' }],
-  // Validação R4 (decisão do autor): card no Backlog sem size: ganha um turno de triagem do Kevin (fsd-issue triage --entrega).
-  backlog: [{ role: 'kevin', kind: 'triagem' }],
+  dev: [{ role: 'stuart', kind: 'code-delivery' }],
+  arch: [{ role: 'mel', kind: 'architecture' }],
+  // Validação R4 (decisão do autor): card no Backlog sem size: ganha um turno de triagem do Kevin (fsd-issue triage --delivery).
+  backlog: [{ role: 'kevin', kind: 'triage' }],
 };
 const PRIORITY = ['changes', 'review', 'dev', 'devReady', 'arch', 'archReady', 'backlog']; // correção primeiro; terminar antes de começar
 // O conflito volta no mesmo head: a marca separa a tarefa dele da correção que já foi feita nesse head.
@@ -72,14 +72,14 @@ export const taskKey = (card, kind) =>
 // um PR que não é dele; sem isso, ele revisa.
 export function tasksOf(col, c) {
   if (col === 'changes') {
-    return c.author === null ? [] : [{ role: c.author || 'stuart', kind: 'correcao' }];
+    return c.author === null ? [] : [{ role: c.author || 'stuart', kind: 'fix' }];
   }
   if (col !== 'review') {
     return TASK_OF[col];
   }
   return (c.reviewers || TASK_OF.review.map((t) => t.role)).map((role) => ({
     role,
-    kind: role === 'bob' && !c.noCard ? 'qa' : 'revisao',
+    kind: role === 'bob' && !c.noCard ? 'qa' : 'review',
   }));
 }
 

@@ -105,43 +105,43 @@ test('a three-way cycle is found and the expired lease breaks it', () => {
   );
 });
 
-test('fsd-espera end to end', () => {
+test('fsd-await end to end', () => {
   fresh();
   const run = (args, agent = 'stuart') =>
-    spawnSync(join(BIN, 'fsd-espera'), args, { encoding: 'utf8', env: { ...process.env, FSD_AGENT: agent } });
+    spawnSync(join(BIN, 'fsd-await'), args, { encoding: 'utf8', env: { ...process.env, FSD_AGENT: agent } });
   assert.equal(run(['mel', 'o plano', '--ref', '#7', '--min', '20']).status, 0);
   assert.deepEqual(
     Ls.list().map((l) => `${l.agent}>${l.for}@${l.ref}`),
     ['stuart>mel@#7'],
   );
-  assert.equal(run(['fim']).status, 0);
+  assert.equal(run(['end']).status, 0);
   assert.deepEqual(Ls.list(), []);
   assert.equal(run(['mel', 'x']).status, 2);
   assert.equal(run(['eve', 'x', '--ref', '#1']).status, 1);
 });
 
-test('a wait with a condition: stored and listed; a bad one is refused; fsd-espera --quando reads the head of the PR', () => {
+test('a wait with a condition: stored and listed; a bad one is refused; fsd-await --when reads the head of the PR', () => {
   fresh();
   const { cond } = Ls.take('mel', { for: 'stuart', what: 'x', ref: '#9', cond: { pr: 9, on: 'merged' }, now: T0 });
   assert.deepEqual(Ls.list(T0)[0].cond, cond);
   for (const bad of [{ pr: 9, on: 'x' }, { pr: 9, on: 'new-head' }, null]) {
     assert.throws(
       () => Ls.take('mel', { for: 'stuart', what: 'x', ref: '#9', cond: bad }),
-      /condição: --quando merged\|closed/,
+      /condição: --when merged\|closed/,
     );
   }
   const gh = join(process.env.FSD_STATE, 'gh.json');
   writeFileSync(gh, JSON.stringify({ prs: { 9: { number: 9, headRefOid: 'abc', reviews: [] } } }));
   const run = (...args) =>
-    spawnSync(join(BIN, 'fsd-espera'), args, {
+    spawnSync(join(BIN, 'fsd-await'), args, {
       encoding: 'utf8',
       env: { ...process.env, FSD_AGENT: 'stuart', FSD_GH: join(BIN, '..', 'setup', 'fake-gh'), FAKE_GH_STATE: gh },
     });
-  assert.match(run('mel', 'x', '--ref', '#9', '--quando', 'new-head').stdout, /stuart espera mel em #9 \(new-head\)/);
+  assert.match(run('mel', 'x', '--ref', '#9', '--when', 'new-head').stdout, /stuart espera mel em #9 \(new-head\)/);
   assert.deepEqual(Ls.list().find((x) => x.agent === 'stuart').cond, { pr: 9, on: 'new-head', head: 'abc' });
-  assert.equal(run('mel', 'x', '--ref', '#9', '--quando').status, 2);
-  assert.equal(run('mel', 'x', '--ref', '#9', '--quando', 'x').status, 1);
-  const no = run('mel', 'x', '--ref', '#8', '--quando', 'new-head');
+  assert.equal(run('mel', 'x', '--ref', '#9', '--when').status, 2);
+  assert.equal(run('mel', 'x', '--ref', '#9', '--when', 'x').status, 1);
+  const no = run('mel', 'x', '--ref', '#8', '--when', 'new-head');
   assert.equal(no.status, 1);
   assert.match(no.stdout, /PR #8 não encontrado/);
 });

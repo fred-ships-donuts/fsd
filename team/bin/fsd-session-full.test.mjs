@@ -217,7 +217,7 @@ test('stop, retire, boot and status by the wrapper; a new day reads the handoff 
   });
   r.stored({ mel: { sessionId: U(1), active: true } });
   r.live('mel');
-  ok(r.run(['retire', 'mel']), /aposentado/);
+  ok(r.run(['retire', 'mel']), /retired/);
   assert.equal(r.stored().mel.lastSessionId, U(1));
   assert.equal(r.stored().mel.sessionId, undefined);
   off(r);

@@ -1,4 +1,4 @@
-// F3.5: o merge pelo supervisor registra o motivo de cada recusa (T3.5.1); issue de agente fica fora do quadro com aguardando-autor
+// F3.5: o merge pelo supervisor registra o motivo de cada recusa (T3.5.1); issue de agente fica fora do quadro com awaiting-author
 // e só entra no Backlog com a decisão do autor (T3.5.2, D8).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,8 +20,8 @@ const iss = (number, comments, held = true) => ({
 });
 
 test('decision reads only "Decision (author, …)" and says yes, no or nothing', () => {
-  assert.equal(decision('Decision (author, 2026-11-21): aceito, pode entrar'), 'aceitar');
-  assert.equal(decision('**Decision (author, 2026-11-21)**: recusado, fora do escopo'), 'recusar');
+  assert.equal(decision('Decision (author, 2026-11-21): aceito, pode entrar'), 'accept');
+  assert.equal(decision('**Decision (author, 2026-11-21)**: recusado, fora do escopo'), 'reject');
   assert.equal(decision('Decision (author, 2026-11-21): vou pensar'), null);
   assert.equal(decision('Decision (PM, 2026-11-21): aceito'), null);
   assert.equal(decision('aceito'), null);
@@ -68,7 +68,7 @@ test('fsd-admit (dry, fixture) removes the label and puts it in Backlog, or clos
     env: { ...process.env, FSD_DRY: '1', FSD_ADMIT_FIXTURE: f, FSD_AGENT: 'kevin', FSD_AUTHOR: AUTHOR },
   });
   assert.equal(r.status, 0, r.stdout);
-  assert.match(r.stdout, /\[dry\] gh issue edit 11 --remove-label aguardando-autor/);
+  assert.match(r.stdout, /\[dry\] gh issue edit 11 --remove-label awaiting-author/);
   assert.match(r.stdout, /\[dry\] fsd-board move "Backlog \(Kevin\)" 11/);
   assert.match(r.stdout, /\[dry\] gh issue close 12 --reason "not planned"/);
   assert.doesNotMatch(r.stdout, /\b13\b/);
@@ -83,13 +83,13 @@ const issueNew = (runner) => {
     env: { ...process.env, FSD_DRY: '1', FSD_AGENT: 'kevin', FSD_RUNNER: runner, FSD_STATE: d },
   }).stdout;
 };
-test('fsd-issue new in a session runner: label aguardando-autor and no board; the tmux team is unchanged', () => {
+test('fsd-issue new in a session runner: label awaiting-author and no board; the tmux team is unchanged', () => {
   const s = issueNew('session');
-  assert.match(s, /--label area:process,size:S,aguardando-autor/);
+  assert.match(s, /--label area:process,size:S,awaiting-author/);
   assert.match(s, /fora do quadro até a decisão do autor/);
   assert.doesNotMatch(s, /fsd-board move/);
   const t = issueNew('');
-  assert.doesNotMatch(t, /aguardando-autor/);
+  assert.doesNotMatch(t, /awaiting-author/);
   assert.match(t, /fsd-board move "Backlog \(Kevin\)"/);
 });
 

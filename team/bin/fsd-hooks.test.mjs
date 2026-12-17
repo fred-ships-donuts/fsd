@@ -113,7 +113,7 @@ test('redirect: wrappers, global options, cd, entries with say, captures and def
   assert.equal(r('A=1'), null);
   assert.equal(r('gh api x/pulls/1', { prOfBranch: () => '9' }).command, 'r 1');
   assert.equal(R.reasonOf('nada', 'x', cfg), null);
-  assert.match(R.reasonOf('_unmatched'), /fsd-duvida fluxo/);
+  assert.match(R.reasonOf('_unmatched'), /fsd-ask flow/);
   assert.match(R.reasonOf('p', 'bob', cfg), /no <n>/);
   assert.match(R.reasonOf('p', 'mel', cfg), /Use: go/);
   assert.match(R.reasonOf('m', '', cfg), /^Blocked: this action is blocked for agents\. Do not/);
@@ -226,7 +226,7 @@ test('fsd-denied-hook: a denial is recorded, told to Kevin, and the next tool sa
   });
   assert.match(
     J(h({ hook_event_name: 'PostToolUse', session_id: 'z' })).hookSpecificOutput.additionalContext,
-    /fsd-duvida fluxo/,
+    /fsd-ask flow/,
   );
   h(
     {

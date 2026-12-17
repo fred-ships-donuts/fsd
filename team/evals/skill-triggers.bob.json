@@ -39,14 +39,14 @@
    "expect": [
     "running-qa-workflow"
    ],
-   "prompt": "[fsd-mensagens: 1]\nautor: FSD_QA_REDO #91: please verify the same commit again, the CI runner was broken.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nautor: FSD_QA_REDO #91: please verify the same commit again, the CI runner was broken.\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
   },
   {
    "id": "qa-pedido",
    "expect": [
     "running-qa-workflow"
    ],
-   "prompt": "[fsd-mensagens: 1]\nkevin: O PR #94 (card #78) está esperando QA desde ontem. Pode verificar?\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nkevin: O PR #94 (card #78) está esperando QA desde ontem. Pode verificar?\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
   },
   {
    "id": "cli-estado",
@@ -451,12 +451,12 @@
   {
    "id": "nada-ok",
    "expect": [],
-   "prompt": "[fsd-mensagens: 1]\nstuart: #78: corrigi o item 1, o head novo vai chegar pelo supervisor.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nstuart: #78: corrigi o item 1, o head novo vai chegar pelo supervisor.\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
   },
   {
    "id": "nada-merge",
    "expect": [],
-   "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #94 merged; nothing pending for you.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #94 merged; nothing pending for you.\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
   },
   {
    "id": "tc-variantes",

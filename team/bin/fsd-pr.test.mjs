@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { world, gitRepo, PR, RV, GREEN, issue, json, TEAM, exe } from '../setup/cmd-world.mjs';
 const { STAGE: COL } = await import('./fsd-stages.mjs');
-const ex = json(join(TEAM, 'contracts', 'examples', 'entrega-codigo', 'valid.json'));
+const ex = json(join(TEAM, 'contracts', 'examples', 'code-delivery', 'valid.json'));
 
 test('listing: one line per PR with reviews, stale, changes, conflict, draft, closes and who you are; closed and missing', () => {
   const x = world({
@@ -175,7 +175,7 @@ test('open in the session: the delivery is required and checked for a task; a do
   let d = mk();
   let r = d.open(['fix: x', '--verified', '-'], env(d), 'x');
   assert.equal(r.status, 1);
-  assert.match(r.stdout, /entrega inválida: nada foi enviado\.\n- falta --entrega/);
+  assert.match(r.stdout, /entrega inválida: nada foi enviado\.\n- falta --delivery/);
   assert.equal(d.remote('fix/9-x'), '');
   d = mk();
   const good = (o = {}) =>
@@ -187,10 +187,10 @@ test('open in the session: the delivery is required and checked for a task; a do
       acceptance: [1, 2].map((item) => ({ ...ex.acceptance[0], item })),
       ...o,
     });
-  r = d.open(['fix: x', '--verified', '-', '--entrega', good()], env(d), 'x');
+  r = d.open(['fix: x', '--verified', '-', '--delivery', good()], env(d), 'x');
   assert.equal(r.status, 0, r.stdout);
   assert.match(r.stdout, /entrega 9-/);
-  assert.equal(d.x.deliveries('entrega-codigo')[0].pr, 100);
+  assert.equal(d.x.deliveries('code-delivery')[0].pr, 100);
   for (const bad of [
     { card: 8 },
     { head: 'b'.repeat(40) },
@@ -199,7 +199,7 @@ test('open in the session: the delivery is required and checked for a task; a do
     { acceptance: [ex.acceptance[0]] },
   ]) {
     d = mk();
-    r = d.open(['fix: x', '--verified', '-', '--entrega', good(bad)], env(d), 'x');
+    r = d.open(['fix: x', '--verified', '-', '--delivery', good(bad)], env(d), 'x');
     assert.equal(r.status, 1, JSON.stringify(bad));
     assert.equal(d.remote('fix/9-x'), '');
   }
@@ -222,7 +222,7 @@ test('open in the session: a branch that changes the wizard needs entrega.wizard
       acceptance: [1, 2].map((item) => ({ ...ex.acceptance[0], item })),
       ...o,
     });
-  const open = (o) => d.open(['fix: x', '--verified', '-', '--entrega', e(o)], { FSD_AGENT: 'stuart' }, 'x');
+  const open = (o) => d.open(['fix: x', '--verified', '-', '--delivery', e(o)], { FSD_AGENT: 'stuart' }, 'x');
   let r = open(); // files não cita o assistente, mas o diff do branch muda
   assert.equal(r.status, 1);
   assert.match(r.stdout, /\$\.wizard: obrigatório porque a entrega muda src\/cli\/wizard\/steps\.ts/);
