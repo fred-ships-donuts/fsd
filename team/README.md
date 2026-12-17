@@ -103,7 +103,7 @@ Todos em `agents.json` → `timing`, lidos pelo `bin/fsd-timing.mjs`. Campo falt
 | `progress.everyMin` · `pauseMin` · `inboxMin` | ping, prazo (min) | `fsd-progress` · PAUSE velho · aviso velho na caixa |
 | `stop.pollSeconds` · `waitSeconds` | ping, prazo (s) | `fsd-stop` confere a resposta · desiste |
 
-Fluxo novo (`maquinas.md` §8): obrigatórios já, cada Batch da sua regra os usa. Valor que não é número conta como faltando.
+Fluxo novo (`maquinas.md` §8; `turn.maxRetries`, §4.4): obrigatórios já, cada Batch da sua regra os usa. Valor que não é número conta como faltando.
 
 | campo | tipo | valor |
 |---|---|---|
@@ -112,7 +112,7 @@ Fluxo novo (`maquinas.md` §8): obrigatórios já, cada Batch da sua regra os us
 | `gate.timeoutMin` · `maxRounds` | prazo (min), contagem | 3 · 2 |
 | `step.maxMin` · `normalMin` · `mergeHintMin` · `splitHintMin` | min | 30 · 12 · 5 · 20 |
 | `stepReview.maxMin` · `fix.maxMin` | teto (min) | 10 · 10 |
-| `message.prepMin` | prazo (min) | 30 |
+| `call.fireMin` | prazo (min) de um `fire` | 30 |
 | `tray.maxItems` · `recommendedItems` | contagem | 7 · 4 |
 
 `FSD_READY_GRACE` e `FSD_STOP_WAIT` passam por cima num comando só. Os do supervisor (`loopSeconds`, `taskLeaseMin`, `admitEveryMin`, `triggersEveryMin`) ficam em `agents.json` → `dispatch`.

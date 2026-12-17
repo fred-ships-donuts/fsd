@@ -33,7 +33,7 @@ const REQUIRED = [
   'progress.stallMin',
   'progress.pauseMin',
   'progress.inboxMin',
-  // Fluxo novo (maquinas.md §8).
+  // Fluxo novo (maquinas.md §8; turn.maxRetries vem do §4.4).
   'turn.maxRetries',
   'query.answerMin',
   'query.judgeMin',
@@ -47,7 +47,7 @@ const REQUIRED = [
   'step.splitHintMin',
   'stepReview.maxMin',
   'fix.maxMin',
-  'message.prepMin',
+  'call.fireMin',
   'tray.maxItems',
   'tray.recommendedItems',
 ];

@@ -50,5 +50,9 @@ Sem a entrega, ou com ela inválida, nada é publicado. A entrega válida fica g
 dono Unix do processo) e `at`, valida o Ticket e o acrescenta a `$FSD_STATE/tickets/journal.jsonl`; `render <id>` imprime o
 Markdown. Chaves do schema: `x-prefix` (obrigatória), `x-v`, `x-label`, `x-ref: "required"`.
 
+`oneOf` com `x-discriminator`: um ramo fechado (`additionalProperties: false`) é a lista completa do que vale, e só ele
+recusa campo desconhecido. Com o ramo aberto, o nó fechado conhece também os campos do ramo. Campo declarado no nó e no ramo
+dá cada erro uma vez.
+
 O hook `Stop` só deixa terminar o turno de uma tarefa com a entrega válida dela, gravada depois do início da tarefa. Ele bloqueia
 no máximo 3 vezes; depois disso o turno termina e o Kevin é avisado.

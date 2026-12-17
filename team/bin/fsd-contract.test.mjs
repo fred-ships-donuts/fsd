@@ -282,3 +282,49 @@ test('oneOf by discriminator', () => {
   assert.deepEqual(validate(msg, {}), ['$.type: um de up, down, act (veio nada)']);
   assert.deepEqual(validate({ oneOf: [{}] }, {}), ['$: schema inválido: oneOf exige x-discriminator']);
 });
+
+test('oneOf: a closed node knows the fields of an open branch, a closed branch is the whole list, no error twice', () => {
+  const branches = (closed) => [
+    {
+      ...(closed ? { additionalProperties: false } : {}),
+      properties: { type: { const: 'fire' }, action: { type: 'string', minLength: 3 } },
+    },
+  ];
+  // nó fechado, campo só no ramo: aceito e validado pelo ramo
+  const closedNode = {
+    type: 'object',
+    additionalProperties: false,
+    'x-discriminator': 'type',
+    properties: { type: { type: 'string' }, ref: { type: 'string' } },
+    oneOf: branches(false),
+  };
+  assert.deepEqual(validate(closedNode, { type: 'fire', action: 'do it', ref: '#5' }), []);
+  assert.deepEqual(validate(closedNode, { type: 'fire', action: 'x' }), ['$.action: vazio ou curto demais (mínimo 3)']);
+  assert.deepEqual(validate(closedNode, { type: 'fire', other: 1 }), [
+    '$.other: campo desconhecido (permitidos: type, ref, action)',
+  ]);
+  // sem ramo escolhido: só o erro do discriminador, os campos dos ramos não viram "desconhecido"
+  assert.deepEqual(validate(closedNode, { type: 'nada', action: 'do it' }), ['$.type: um de fire (veio "nada")']);
+  // ramo fechado é a lista completa: campo só do nó é recusado pelo ramo, uma vez
+  const closedBranch = { ...closedNode, oneOf: branches(true) };
+  assert.deepEqual(validate(closedBranch, { type: 'fire', action: 'do it' }), []);
+  assert.deepEqual(validate(closedBranch, { type: 'fire', action: 'do it', ref: '#5' }), [
+    '$.ref: campo desconhecido (permitidos: type, action)',
+  ]);
+  // o estilo dos rascunhos (o nó declara todos os campos, cada ramo fechado lista os seus): o ramo restringe, e um campo
+  // declarado nos dois dá o erro uma vez
+  const draft = {
+    type: 'object',
+    additionalProperties: false,
+    'x-discriminator': 'type',
+    properties: { type: { type: 'string' }, action: { type: 'string', minLength: 3 }, text: { type: 'string' } },
+    oneOf: [
+      ...branches(true),
+      { additionalProperties: false, properties: { type: { const: 'up' }, text: { type: 'string' } } },
+    ],
+  };
+  assert.deepEqual(validate(draft, { type: 'fire', action: 'x' }), ['$.action: vazio ou curto demais (mínimo 3)']);
+  assert.deepEqual(validate(draft, { type: 'up', text: 'ok', action: 'merge' }), [
+    '$.action: campo desconhecido (permitidos: type, text)',
+  ]);
+});
