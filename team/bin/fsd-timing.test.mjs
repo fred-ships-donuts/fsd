@@ -110,7 +110,7 @@ test('the new flow keys come from the shipped agents.json', () => {
     'query.adversaryRetryMin',
   ];
   keys.push('gate.timeoutMin', 'gate.maxRounds', 'step.maxMin', 'step.normalMin', 'step.mergeHintMin');
-  keys.push('step.splitHintMin', 'stepReview.maxMin', 'fix.maxMin', 'message.prepMin', 'tray.maxItems');
+  keys.push('step.splitHintMin', 'stepReview.maxMin', 'fix.maxMin', 'call.fireMin', 'tray.maxItems');
   keys.push('tray.recommendedItems');
   const r = run(undefined, keys);
   assert.equal(r.code, 0);
