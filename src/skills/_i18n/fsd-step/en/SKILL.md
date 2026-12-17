@@ -27,7 +27,7 @@ Read ONLY one Tray item, `tray.md#<n>-<title-slug>` (in `plan.md`). Never the wh
 1. Look at `templates/step.example.md` to see the expected size and tone.
 2. Create the step ONLY with `fsd task step add <task> "<title>" --description "<text>"`. The text carries `Source`, `Do` and `Done when`, as in `templates/step.example.md`. Never write the yaml by hand and never edit `status` (use `start`, `done` or `skip`).
 3. Keep to the size limit: 30 lines, counted without the header block.
-4. Build the step with its tests. A test that proves a Flavor item is named after it (`A1 …`), as the Tray's `## Proofs` expects.
+4. Build the step with its tests, following `fsd-coding` (ask before you assume, the least code, only what the Step names, a goal you can check). A test that proves a Flavor item is named after it (`A1 …`), as the Tray's `## Proofs` expects.
 5. One commit per Step. Before `git commit`, run `fsd check step --message "<the message>"` from the project root. Fix every refusal in the code: never delete, skip or weaken a test to pass it. A test that leaves with its requirement is named in the message: `Test deleted: <path> - <why>`.
 
 ## Source
