@@ -9,11 +9,11 @@
 
 ### 5.4 `fsd link skill [nome]`
 
-- Cria o link `.claude/skills/<nome>` → `.fsd/skills/<nome>` das skills instaladas **sem link** (registradas com `linked: false`, ou com o link apagado à mão). Sem `nome`, trata todas as que estão nessa situação; com `nome`, só aquela. Lê o registro global e, se existir, o do projeto, como o `update skill`; não abre o assistente nem exige TTY.
-- Se o caminho do link está livre, cria o link e grava `linked: true`. Se há uma original no lugar (conflito), **sem `--force`** nada é alterado, sai `skill <nome>: <caminho> exists and is not managed by fsd (use --force to replace)` e o exit é 1.
-- Com `--force` / `-f`, a original é substituída pelo link, tudo ou nada (a original só some depois do sucesso, 6.2 regra 9), e o registro passa a `linked: true`.
-- Skill já com link correto: `skip (already linked)`. `nome` não instalado: `skill <nome> is not installed`, exit 1.
-- Não cria a estrutura base nem instala skills: só trabalha sobre o que o registro já tem.
+- Creates the link `.claude/skills/<nome>` → `.fsd/skills/<nome>` for installed skills **without a link** (registered with `linked: false`, or with the link deleted by hand). Without `nome`, handles all skills in that situation; with `nome`, only that one. Reads the global registry and, if it exists, the project one, like `update skill`; does not open the wizard or require a TTY.
+- If the link path is free, creates the link and writes `linked: true`. If an original is in place (conflict), **without `--force`** nothing is changed, it prints `skill <nome>: <caminho> exists and is not managed by fsd (use --force to replace)` and the exit is 1.
+- With `--force` / `-f`, the original is replaced by the link, all or nothing (the original only goes away after success, 6.2 rule 9), and the registry becomes `linked: true`.
+- Skill that already has the correct link: `skip (already linked)`. `nome` not installed: `skill <nome> is not installed`, exit 1.
+- Does not create the base structure or install skills: it only works on what the registry already has.
 
 ## Inputs
 
@@ -29,4 +29,4 @@ None
 
 ## Acceptance
 
-### A1 12.28 `fsd link skill [nome]` cria o link das skills sem link e grava `linked: true`; com original no lugar, só substitui com `--force`/`-f` (exit 1 sem ele).
+### A1 12.28 `fsd link skill [nome]` creates the link of skills without a link and writes `linked: true`; with an original in place, it only replaces it with `--force`/`-f` (exit 1 without it).

@@ -7,42 +7,42 @@
 
 ## Behavior
 
-### 4.1 Destinos das skills
+### 4.1 Skill destinations
 
-| Escopo | Caminho | Quando |
+| Scope | Path | When |
 |---|---|---|
-| Global | `~/.fsd/skills/<nome>` | escolha "Global" no passo Escopo |
-| Projeto | `<cwd>/.fsd/skills/<nome>` | escolha "Local" no passo Escopo |
+| Global | `~/.fsd/skills/<nome>` | "Global" chosen in the Scope step |
+| Project | `<cwd>/.fsd/skills/<nome>` | "Local" chosen in the Scope step |
 
-Para o Claude Code enxergar a skill, a CLI cria um **link simbólico** `<raiz>/.claude/skills/<nome>` → `<raiz>/.fsd/skills/<nome>` (no Windows, junction). Se já existe uma skill de mesmo nome nesse caminho (e não é um link para a nossa), é um **conflito** (regra 3 da instalação). O `Apagar` remove o link só quando ele aponta para a skill registrada. **Falhar ao criar o link falha a instalação daquela skill e desfaz tudo o que a tentativa fez** (regra 9).
+For Claude Code to see the skill, the CLI creates a **symbolic link** `<raiz>/.claude/skills/<nome>` → `<raiz>/.fsd/skills/<nome>` (on Windows, a junction). If a skill with the same name already exists at that path (and it is not a link to ours), it is a **conflict** (rule 3 of the installation). `Apagar` removes the link only when it points to the registered skill. **Failing to create the link fails the installation of that skill and undoes everything the attempt did** (rule 9).
 
-`~` é o `os.homedir()` (no Windows, `%USERPROFILE%`). `<cwd>` é o diretório de onde o comando foi executado; a CLI não procura a raiz do git.
+`~` is `os.homedir()` (on Windows, `%USERPROFILE%`). `<cwd>` is the directory the command was run from; the CLI does not look for the git root.
 
-### 4.2 Estrutura de diretórios da CLI
+### 4.2 CLI directory structure
 
-Segue `docs/FSD-ARCHITECTURE.md`. Em cada escopo há um diretório de sistema `.fsd/` e um workspace `nook/`, na raiz do escopo. As skills ficam dentro de `.fsd/`, em `.fsd/skills/`:
+Follows `docs/FSD-ARCHITECTURE.md`. Each scope has a system directory `.fsd/` and a workspace `nook/`, at the root of the scope. Skills live inside `.fsd/`, in `.fsd/skills/`:
 
-| Escopo | Raiz | Conteúdo |
+| Scope | Root | Content |
 |---|---|---|
-| Global | `~` | `~/.fsd/` e `~/nook/` |
-| Projeto | `<cwd>` | `<cwd>/.fsd/` e `<cwd>/nook/` |
+| Global | `~` | `~/.fsd/` and `~/nook/` |
+| Project | `<cwd>` | `<cwd>/.fsd/` and `<cwd>/nook/` |
 
-| Diretório | Conteúdo |
+| Directory | Content |
 |---|---|
-| `.fsd/installed.json` | skills instaladas no escopo (4.3) |
-| `~/.fsd/config.json` | preferências (8.2); só no escopo global |
-| `.fsd/oven/`, `.fsd/cache/`, `.fsd/logs/` | sistema interno da CLI, criados vazios |
-| `nook/kitchen/`, `nook/bakers/` | workspace do usuário, criados vazios |
+| `.fsd/installed.json` | skills installed in the scope (4.3) |
+| `~/.fsd/config.json` | preferences (8.2); global scope only |
+| `.fsd/oven/`, `.fsd/cache/`, `.fsd/logs/` | internal CLI system, created empty |
+| `nook/kitchen/`, `nook/bakers/` | user workspace, created empty |
 
-**Estrutura base.** Ao confirmar o resumo do fluxo Instalar (como uma instalação de software qualquer), a CLI cria, no escopo escolhido e se ainda não existirem, `nook/kitchen/`, `nook/bakers/`, `.fsd/oven/`, `.fsd/cache/` e `.fsd/logs/`. Os demais diretórios de `nook/` (`bench/`, `cookbook/`, `rack/`, `fridge/`) não são criados. Cancelar não cria nada, e o fluxo Apagar não cria nem remove a estrutura. `fsd init` ao abrir não grava nada.
+**Base structure.** When the summary of the Install flow is confirmed (like any software installation), the CLI creates, in the chosen scope and if they do not exist yet, `nook/kitchen/`, `nook/bakers/`, `.fsd/oven/`, `.fsd/cache/` and `.fsd/logs/`. The other `nook/` directories (`bench/`, `cookbook/`, `rack/`, `fridge/`) are not created. Cancelling creates nothing, and the Delete flow neither creates nor removes the structure. `fsd init` writes nothing when it opens.
 
-Os caminhos são calculados só a partir de `os.homedir()` e do `cwd`: a CLI não procura nem lê outros diretórios para decidir onde `.fsd/` e `nook/` ficam. No escopo de projeto, `.fsd/installed.json`, `.fsd/oven/` e `nook/` são versionáveis junto com o repositório, a critério do usuário.
+Paths are computed only from `os.homedir()` and the `cwd`: the CLI does not search or read other directories to decide where `.fsd/` and `nook/` live. In the project scope, `.fsd/installed.json`, `.fsd/oven/` and `nook/` can be versioned with the repository, at the user's discretion.
 
-**`.gitignore`.** No escopo de projeto, junto com a estrutura base (ao confirmar o fluxo Instalar), a CLI garante que `<cwd>/.gitignore` tenha as linhas `.fsd/cache/` e `.fsd/logs/`: acrescenta ao fim só as que faltam (comparação por linha exata, sem interpretar padrões) e cria o arquivo se ele não existir. Nada mais do arquivo é alterado, e uma segunda instalação não muda nada. O escopo global nunca toca em `.gitignore`. A gravação entra na fase Aplicar (6.9), com backup (gravação de texto, não de JSON), e é desfeita junto com o resto. Se o arquivo não termina em quebra de linha, uma quebra vem antes das linhas acrescentadas; o fim de linha existente (LF ou CRLF) é mantido; a comparação ignora espaços nas pontas e o BOM. A verificação do plano passa a aceitar esse caminho, que fica fora de `.fsd/` e de `nook/`.
+**`.gitignore`.** In the project scope, together with the base structure (when the Install flow is confirmed), the CLI ensures that `<cwd>/.gitignore` has the lines `.fsd/cache/` and `.fsd/logs/`: it appends at the end only the missing ones (exact line comparison, without interpreting patterns) and creates the file if it does not exist. Nothing else in the file changes, and a second installation changes nothing. The global scope never touches `.gitignore`. The write is part of the Apply phase (6.9), with a backup (a text write, not a JSON write), and is undone with the rest. If the file does not end in a line break, a line break comes before the appended lines; the existing line ending (LF or CRLF) is kept; the comparison ignores spaces at the ends and the BOM. The plan check accepts this path, which is outside `.fsd/` and `nook/`.
 
-Toda gravação em `.fsd/` é atômica (escreve em arquivo temporário e renomeia).
+Every write in `.fsd/` is atomic (writes to a temporary file and renames it).
 
-### 4.3 Registro `installed.json`
+### 4.3 `installed.json` registry
 
 ```json
 {
@@ -59,22 +59,22 @@ Toda gravação em `.fsd/` é atômica (escreve em arquivo temporário e renomei
 }
 ```
 
-Campo opcional `"linked": false`: a skill foi instalada em `.fsd/skills/<nome>` **sem** o link em `.claude/skills/<nome>`, porque lá já existe uma original que o usuário quis manter (6.2, regra 3). Ausente equivale a `true`.
+Optional field `"linked": false`: the skill was installed in `.fsd/skills/<nome>` **without** the link in `.claude/skills/<nome>`, because an original that the user chose to keep already exists there (6.2, rule 3). Absent means `true`.
 
-**O registro é a fonte da verdade.** A CLI sabe o que instalou e onde olhando o `installed.json`, e não procurando em `.fsd/skills/`. O estado exibido nos passos de skills, a atualização e o `Apagar` nunca varrem o diretório do Claude: leem o registro e agem no `path` gravado (absoluto, definido na instalação).
+**The registry is the source of truth.** The CLI knows what it installed and where by looking at `installed.json`, not by searching `.fsd/skills/`. The state shown in the skill steps, the update and `Apagar` never scan the Claude directory: they read the registry and act on the stored `path` (absolute, set at installation).
 
-### 4.4 Estado de uma skill
+### 4.4 Skill state
 
-O estado vem da comparação entre a versão registrada e o `metadata.version` do catálogo, pela precedência do semver 2.0.0 (seção 11 da especificação em semver.org): `1.0.0-alpha.2 < 1.0.0-alpha.10 < 1.0.0-beta < 1.0.0`. O comparador é implementado em `src/cli/core/semver.ts`, sem dependência extra; metadados de build (`+...`) são ignorados.
+The state comes from comparing the registered version with the catalog's `metadata.version`, by semver 2.0.0 precedence (section 11 of the specification at semver.org): `1.0.0-alpha.2 < 1.0.0-alpha.10 < 1.0.0-beta < 1.0.0`. The comparator is implemented in `src/cli/core/semver.ts`, with no extra dependency; build metadata (`+...`) is ignored.
 
-| Estado | Condição |
+| State | Condition |
 |---|---|
-| `not installed` | não consta em `installed.json` |
-| `up to date` | versão registrada >= catálogo |
-| `outdated` | versão registrada < catálogo |
-| `missing` | consta em `installed.json` mas a pasta do `path` gravado não existe mais (foi apagada à mão) |
+| `not installed` | not in `installed.json` |
+| `up to date` | registered version >= catalog |
+| `outdated` | registered version < catalog |
+| `missing` | in `installed.json` but the folder of the stored `path` no longer exists (deleted by hand) |
 
-`missing` é resolvido por `Instalar` (reinstala e atualiza o registro) ou por `Apagar` (só limpa a entrada). Se `installed.json` estiver ausente ou ilegível, o estado de todas as skills é `not installed`; nada é descoberto nem apagado no diretório do Claude.
+`missing` is resolved by `Instalar` (reinstalls and updates the registry) or by `Apagar` (only clears the entry). If `installed.json` is absent or unreadable, the state of every skill is `not installed`; nothing is discovered or deleted in the Claude directory.
 
 ## Inputs
 
@@ -90,11 +90,11 @@ None
 
 ## Acceptance
 
-### A1 12.4 Instalar todas as skills em um `HOME` vazio cria cada uma com a árvore idêntica à do catálogo (menos `evals/` e `README.md`), em `<destino>/<name>/`, e as registra no `installed.json`.
-### A2 12.6 Removido (#404).
-### A3 12.7 No escopo de projeto, o assistente escreve só em `./.fsd` (incluindo `./.fsd/skills`), `./.claude/skills` (apenas os links) e `./nook`, e não toca em `~/.claude`, `~/.fsd` nem `~/nook`, exceto o `config.json` (8.2).
-### A4 12.8 Instalar uma skill registrada com versão menor que a do catálogo faz `upgrade` e mantém o registro coerente.
-### A5 12.11 Apagar a pasta de uma skill à mão faz o assistente mostrar `missing`; instalar a restaura e `Apagar` limpa a entrada.
-### A6 12.20 Confirmar o fluxo Instalar cria `nook/kitchen`, `nook/bakers`, `.fsd/oven`, `.fsd/cache` e `.fsd/logs` no escopo escolhido (em `~` no global); cancelar, `fsd init` ao abrir e o fluxo Apagar não criam nada.
-### A7 12.21 Cada skill instalada tem o link `.claude/skills/<nome>` → `.fsd/skills/<nome>`; o `Apagar` remove o link junto com a pasta.
-### A8 12.38 Ao confirmar o Instalar no escopo de projeto, o `.gitignore` passa a ter `.fsd/cache/` e `.fsd/logs/` sem duplicar linhas nem alterar o resto; no escopo global, nenhum `.gitignore` é tocado.
+### A1 12.4 Installing all skills in an empty `HOME` creates each one with a tree identical to the catalog's (minus `evals/` and `README.md`), in `<destino>/<name>/`, and registers them in `installed.json`.
+### A2 12.6 Removed (#404).
+### A3 12.7 In the project scope, the wizard writes only in `./.fsd` (including `./.fsd/skills`), `./.claude/skills` (only the links) and `./nook`, and does not touch `~/.claude`, `~/.fsd` or `~/nook`, except `config.json` (8.2).
+### A4 12.8 Installing a registered skill whose version is lower than the catalog's does an `upgrade` and keeps the registry consistent.
+### A5 12.11 Deleting a skill's folder by hand makes the wizard show `missing`; installing restores it and `Apagar` clears the entry.
+### A6 12.20 Confirming the Install flow creates `nook/kitchen`, `nook/bakers`, `.fsd/oven`, `.fsd/cache` and `.fsd/logs` in the chosen scope (in `~` for global); cancelling, `fsd init` when it opens and the Delete flow create nothing.
+### A7 12.21 Each installed skill has the link `.claude/skills/<nome>` → `.fsd/skills/<nome>`; `Apagar` removes the link together with the folder.
+### A8 12.38 When the Install flow is confirmed in the project scope, `.gitignore` gets `.fsd/cache/` and `.fsd/logs/` without duplicating lines or changing the rest; in the global scope, no `.gitignore` is touched.

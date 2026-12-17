@@ -7,75 +7,75 @@
 
 ## Behavior
 
-Decisão do autor (PM, 2026-11-15). Só no escopo de projeto (`<cwd>/nook/kitchen/`); o escopo global não tem `nook/`.
+Author's decision (PM, 2026-11-15). Project scope only (`<cwd>/nook/kitchen/`); the global scope has no `nook/`.
 
-**Arquivos.** Diretamente em `nook/kitchen/` podem existir exatamente três arquivos, todos opcionais, em Markdown simples, sem frontmatter nem títulos obrigatórios:
+**Files.** Directly in `nook/kitchen/` there can be exactly three files, all optional, in plain Markdown, with no frontmatter and no required headings:
 
-| Arquivo | Formato | Propósito | Autor |
+| File | Format | Purpose | Author |
 |---|---|---|---|
-| `rules.md` | Markdown | regras do projeto | usuário |
-| `settings.md` | Markdown | preferências | usuário |
-| `context.md` | Markdown | contexto do projeto | usuário |
+| `rules.md` | Markdown | project rules | user |
+| `settings.md` | Markdown | preferences | user |
+| `context.md` | Markdown | project context | user |
 
-**Só o usuário escreve.** A CLI nunca cria, edita, move nem valida esses arquivos. Não existe comando `fsd` para o Kitchen.
+**Only the user writes.** The CLI never creates, edits, moves or validates these files. There is no `fsd` command for the Kitchen.
 
-**Instalação não cria nada.** O fluxo Instalar (e `fsd init`) não cria nenhum deles: `nook/kitchen/` continua vazio, como diz `docs/spec/state/flavor.md` (linhas 35 e 37: "`nook/kitchen/`, `nook/bakers/` | workspace do usuário, criados vazios") e como confirma o critério A6 12.20 desse Flavor.
+**Installation creates nothing.** The Install flow (and `fsd init`) creates none of them: `nook/kitchen/` stays empty, as `docs/spec/state/flavor.md` says (lines 35 and 37: "`nook/kitchen/`, `nook/bakers/` | user workspace, created empty") and as criterion A6 12.20 of that Flavor confirms.
 
-**Qualquer outra coisa é ignorada.** Qualquer outro arquivo ou pasta solto diretamente em `nook/kitchen/` é ignorado pela skill. As pastas `<slug>/` (Craving, Flavor, Rise; ver `docs/FSD-DIRECTORY-STRUCTURE.md`) são outra coisa e continuam como estão.
+**Anything else is ignored.** Any other loose file or folder directly in `nook/kitchen/` is ignored by the skill. The `<slug>/` folders (Craving, Flavor, Rise; see `docs/FSD-DIRECTORY-STRUCTURE.md`) are something else and stay as they are.
 
-**Leitura pela skill `fsd-nook-tasks`.**
-1. Lê cada arquivo que existe quando planeja uma task (passo "Plan", antes de propor os passos). Só nesse momento; nunca para executar um passo.
-2. Ordem fixa: `rules.md`, `settings.md`, `context.md`.
-3. Lê no máximo 200 linhas por arquivo. Um arquivo maior é lido até a linha 200 e a skill avisa o usuário que cortou.
-4. Arquivo ausente ou vazio é pulado em silêncio: sem erro, sem menção, e a skill não pede ao usuário que o crie.
+**Reading by the `fsd-nook-tasks` skill.**
+1. Reads each file that exists when it plans a task ("Plan" step, before proposing the steps). Only at that moment; never to run a step.
+2. Fixed order: `rules.md`, `settings.md`, `context.md`.
+3. Reads at most 200 lines per file. A larger file is read up to line 200 and the skill warns the user that it cut it.
+4. A missing or empty file is skipped silently: no error, no mention, and the skill does not ask the user to create it.
 
 ## Inputs
 
-- Os três nomes exatos, em minúsculas: `rules.md`, `settings.md`, `context.md`.
-- Local: `<cwd>/nook/kitchen/`, só escopo de projeto.
-- Limite: 200 linhas por arquivo, contadas por quebras de linha (a última linha sem quebra final conta).
-- "Vazio" = zero bytes ou só espaço em branco.
+- The three exact names, in lowercase: `rules.md`, `settings.md`, `context.md`.
+- Location: `<cwd>/nook/kitchen/`, project scope only.
+- Limit: 200 lines per file, counted by line breaks (the last line without a final line break counts).
+- "Empty" = zero bytes or only whitespace.
 
 ## Outputs and messages
 
-Um aviso por arquivo cortado, mostrado ao usuário uma vez por planejamento (não por passo):
+One warning per cut file, shown to the user once per planning (not per step):
 
 - `rules.md: only the first 200 lines were read.`
 
-O nome do arquivo muda conforme o caso (`settings.md`, `context.md`). Nenhuma outra mensagem e nenhum código de saída novo: a leitura é da skill, não da CLI.
+The file name changes with the case (`settings.md`, `context.md`). No other message and no new exit code: the reading belongs to the skill, not to the CLI.
 
 ## Edge cases
 
-- Arquivo ausente ou vazio: pulado em silêncio.
-- Arquivo com exatamente 200 linhas: lido inteiro, sem aviso.
-- Uma pasta chamada `rules.md` (ou outro dos três nomes) não é arquivo: ignorada como qualquer entrada fora da lista.
-- Link simbólico: a skill lê o que o usuário colocou. Lê através de um link para arquivo regular; ignora, sem mensagem, um link para pasta ou um link quebrado (mesma regra das pastas de task, 4.5).
-- Arquivo binário ou fora de UTF-8: é lido como texto e pode virar lixo; o conteúdo é responsabilidade do usuário, sem validação.
-- `notes.md`, ou qualquer nome fora dos três, solto em `nook/kitchen/`: ignorado.
-- Os comandos `fsd task` não leem nem alteram esses arquivos.
+- Missing or empty file: skipped silently.
+- File with exactly 200 lines: read in full, without a warning.
+- A folder named `rules.md` (or another of the three names) is not a file: ignored like any entry outside the list.
+- Symbolic link: the skill reads what the user put there. It reads through a link to a regular file; it ignores, without a message, a link to a folder or a broken link (same rule as the task folders, 4.5).
+- Binary file or file not in UTF-8: it is read as text and may come out as garbage; the content is the user's responsibility, without validation.
+- `notes.md`, or any name outside the three, loose in `nook/kitchen/`: ignored.
+- The `fsd task` commands neither read nor change these files.
 
 ## Acceptance
 
-### A1 `fsd init` em um projeto vazio deixa `nook/kitchen/` vazio
+### A1 `fsd init` in an empty project leaves `nook/kitchen/` empty
 
-Confirmar o fluxo Instalar no escopo de projeto e rodar `ls -A nook/kitchen`: não lista nada.
+Confirm the Install flow in the project scope and run `ls -A nook/kitchen`: it lists nothing.
 
-### A2 Com os três arquivos presentes, a skill os lê em ordem antes de propor os passos
+### A2 With the three files present, the skill reads them in order before proposing the steps
 
-Criar `rules.md`, `settings.md` e `context.md` com uma linha distinta cada, pedir à skill `fsd-nook-tasks` que planeje uma task: ela lê `rules.md`, `settings.md` e `context.md`, nessa ordem, antes de propor os passos.
+Create `rules.md`, `settings.md` and `context.md` with one distinct line each, ask the `fsd-nook-tasks` skill to plan a task: it reads `rules.md`, `settings.md` and `context.md`, in that order, before proposing the steps.
 
-### A3 Um `rules.md` de 250 linhas é lido até a linha 200 e o usuário é avisado
+### A3 A 250-line `rules.md` is read up to line 200 and the user is warned
 
-Criar `rules.md` com 250 linhas numeradas e pedir o planejamento de uma task: a skill usa até a linha 200, não a 201, e mostra `rules.md: only the first 200 lines were read.` uma vez.
+Create `rules.md` with 250 numbered lines and ask for the planning of a task: the skill uses up to line 200, not 201, and shows `rules.md: only the first 200 lines were read.` once.
 
-### A4 Arquivo ausente ou vazio não gera erro nem mensagem
+### A4 A missing or empty file produces no error and no message
 
-Deixar `settings.md` ausente e `context.md` com zero bytes, planejar uma task: nenhum erro, nenhuma menção a esses arquivos, nenhum pedido para criá-los.
+Leave `settings.md` missing and `context.md` with zero bytes, plan a task: no error, no mention of these files, no request to create them.
 
-### A5 Um `notes.md` solto é ignorado
+### A5 A loose `notes.md` is ignored
 
-Criar `nook/kitchen/notes.md` com uma linha única e planejar uma task: a skill não usa essa linha.
+Create `nook/kitchen/notes.md` with a single line and plan a task: the skill does not use that line.
 
-### A6 `fsd task list` e os outros comandos `fsd task` não tocam nesses arquivos
+### A6 `fsd task list` and the other `fsd task` commands do not touch these files
 
-Rodar `sha256sum nook/kitchen/*.md` antes e depois de `fsd task list`, `fsd task new` e `fsd task done`: as somas são iguais.
+Run `sha256sum nook/kitchen/*.md` before and after `fsd task list`, `fsd task new` and `fsd task done`: the sums are equal.

@@ -7,38 +7,38 @@
 
 ## Behavior
 
-### 6.10 A rosquinha e o nome no cabeçalho
+### 6.10 The donut and the name in the header
 
-> **Histórico.** Substituída pela 6.12 (`docs/spec/wizard-screen/flavor.md`). Os arquivos e testes citados nesta seção (`Chrome.tsx`, `donutArt.ts`, `emojiDonut.ts`, `wordArt.ts`, `shadowFont.ts`, `pixelFont.ts` e os seus testes) foram removidos na reorganização de 2026-11-07; o cabeçalho atual está em `src/cli/ui/art/donut.ts` e `src/cli/ui/art/words.ts`.
+> **History.** Superseded by 6.12 (`docs/spec/wizard-screen/flavor.md`). The files and tests cited in this section (`Chrome.tsx`, `donutArt.ts`, `emojiDonut.ts`, `wordArt.ts`, `shadowFont.ts`, `pixelFont.ts` and their tests) were removed in the 2026-11-07 reorganization; the current header is in `src/cli/ui/art/donut.ts` and `src/cli/ui/art/words.ts`.
 
-O cabeçalho da tela inicial (6.1) é a rosquinha 🍩 e o nome `FRED` / `SHIPS` / `DONUTS`. Esta seção é a referência de como ele é feito e do que ficou decidido; a versão aprovada pelo autor está no backup `~/Backups/fred-ships-donuts-responsive-FINAL-2026-11-02`.
+The header of the start screen (6.1) is the 🍩 donut and the name `FRED` / `SHIPS` / `DONUTS`. This section is the reference for how it is made and what was decided; the version approved by the author is in the backup `~/Backups/fred-ships-donuts-responsive-FINAL-2026-11-02`.
 
-**Regras do autor**
+**Author's rules**
 
-- O conteúdo da moldura fica alinhado à esquerda.
-- A moldura (o conteúdo mais a borda de 2 linhas) ocupa **no máximo 35% da altura da janela**.
-- As três palavras, **na vertical**, são o mínimo que o cabeçalho tem de mostrar e têm de ficar legíveis: quando brigam com o teto de 35%, elas vencem.
-- O tamanho de partida é **80 × 24**.
-- A rosquinha adotada é a do backup `…-responsive-FINAL` (o autor a chamou de perfeita); o limite nos tamanhos pequenos é o que um terminal de blocos consegue desenhar (abaixo).
+- The content of the frame is left-aligned.
+- The frame (the content plus the 2-line border) takes **at most 35% of the window height**.
+- The three words, **stacked vertically**, are the minimum the header must show and must stay legible: when they conflict with the 35% cap, they win.
+- The starting size is **80 × 24**.
+- The adopted donut is the one from the `…-responsive-FINAL` backup (the author called it perfect); the limit at small sizes is what a block terminal can draw (below).
 
-**A origem da rosquinha**
+**The origin of the donut**
 
-- `emojiDonut.ts` guarda o emoji 🍩 da fonte Noto Color Emoji como uma grade de 192 × 96 sub-pixels, gerada uma vez; a CLI não lê a fonte em tempo de execução.
-- O terminal do autor (gnome-terminal, VTE 0.76) não anuncia sixel (resposta a DA1 `61;1;21;22`) e não tem protocolo gráfico, então a rosquinha é sempre **blocos de caractere** com duas cores por célula. O emoji de uma linha parece perfeito porque o terminal o desenha com pixels de verdade; a rosquinha de blocos não alcança isso.
+- `emojiDonut.ts` stores the 🍩 emoji from the Noto Color Emoji font as a grid of 192 × 96 sub-pixels, generated once; the CLI does not read the font at runtime.
+- The author's terminal (gnome-terminal, VTE 0.76) does not advertise sixel (DA1 response `61;1;21;22`) and has no graphics protocol, so the donut is always **character blocks** with two colors per cell. The one-line emoji looks perfect because the terminal draws it with real pixels; the block donut cannot reach that.
 
-**O algoritmo** (`donutArt.ts`)
+**The algorithm** (`donutArt.ts`)
 
-1. O emoji é recortado pela caixa dos seus pixels opacos (`BOX`) e encaixado inteiro na grade: nada é cortado e nenhuma máscara é imposta (o topo de chocolate, a lateral dourada e o confeito do topo ficam como no ícone). Máscaras de elipse e de superelipse foram testadas e descartadas (a elipse afina as pontas, a superelipse fica quadrada).
-2. As colunas seguem a proporção do emoji: `emojiCols(linhas)` = 12 (5 linhas), 15 (6), 22 (9), 25 (10), 30 (12), 35 (14), 65 (26).
-3. Cada célula é uma grade de 8 × 8 amostras (`SUB`), cada uma a média de área da fonte; uma amostra com menos de 70% de opacidade (`OPAQUE_SHARE`) é transparente. Limiares menores criam fiapos nas bordas.
-4. `fit` escolhe, por célula, o bloco e as duas cores que melhor representam as amostras. Candidatos: os 15 quadrantes, os oitavos inferiores `▁▂▃▅▆▇`, os oitavos à esquerda `▏▎▍▋▊▉` e `▔`. O custo é a dispersão das cores em torno da média, de cada lado, mais 15 000 por amostra do lado errado da transparência. O fundo só fica transparente quando metade ou mais das amostras de trás é transparente; uma célula de cor única vira `█`.
-5. Lascas soltas de um oitavo na vertical (`▏` `▕`), sem nada acima nem abaixo, são apagadas.
-6. Um bloco de primeiro plano nunca fica sem cor (o terminal usaria a cor padrão); só o fundo pode ficar transparente.
-7. O desenho é guardado em cache por tamanho (64 entradas), porque arrastar a janela passa por um tamanho a cada passo.
+1. The emoji is cropped to the box of its opaque pixels (`BOX`) and fitted whole into the grid: nothing is cut off and no mask is imposed (the chocolate top, the golden side and the sprinkle on top stay as in the icon). Ellipse and superellipse masks were tested and discarded (the ellipse thins the ends, the superellipse looks square).
+2. The columns follow the emoji's aspect ratio: `emojiCols(linhas)` = 12 (5 rows), 15 (6), 22 (9), 25 (10), 30 (12), 35 (14), 65 (26).
+3. Each cell is a grid of 8 × 8 samples (`SUB`), each one the area average of the source; a sample with less than 70% opacity (`OPAQUE_SHARE`) is transparent. Lower thresholds create wisps at the edges.
+4. `fit` chooses, per cell, the block and the two colors that best represent the samples. Candidates: the 15 quadrants, the lower eighths `▁▂▃▅▆▇`, the left eighths `▏▎▍▋▊▉` and `▔`. The cost is the spread of the colors around the mean, on each side, plus 15 000 per sample on the wrong side of transparency. The background is transparent only when half or more of the back samples are transparent; a single-color cell becomes `█`.
+5. Loose vertical one-eighth slivers (`▏` `▕`), with nothing above or below, are erased.
+6. A foreground block is never left without a color (the terminal would use the default color); only the background can be transparent.
+7. The drawing is cached by size (64 entries), because dragging the window passes through one size at each step.
 
-**Versão no código (não confirmada como a boa: o autor a rejeitou no fim da sessão de 2026-11-02, e a versão boa está por identificar).** É a do backup `…-responsive-FINAL`, que ele havia chamado de perfeita: quadrantes e oitavos, sem mais nada, em todos os tamanhos (a impressão digital sha256 do 35 × 14 está nos testes). Erro de cor contra o emoji (menor é melhor) e sobreposição da silhueta, medidos nesta versão:
+**Version in the code (not confirmed as the good one: the author rejected it at the end of the 2026-11-02 session, and the good version is yet to be identified).** It is the one from the `…-responsive-FINAL` backup, which he had called perfect: quadrants and eighths, nothing else, at all sizes (the sha256 fingerprint of the 35 × 14 is in the tests). Color error against the emoji (lower is better) and silhouette overlap, measured on this version:
 
-| Linhas | Erro | Silhueta |
+| Rows | Error | Silhouette |
 |---|---|---|
 | 5 | 920 | 0,933 |
 | 6 | 802 | 0,943 |
@@ -47,50 +47,50 @@ O cabeçalho da tela inicial (6.1) é a rosquinha 🍩 e o nome `FRED` / `SHIPS`
 | 9 | 527 | 0,963 |
 | 10 | 439 | 0,968 |
 
-Em 6 linhas são 15 × 6 células, no máximo uns 30 × 12 pixels de cor: o serrilhado é do meio (blocos), não do algoritmo. Só uma imagem real ou mais linhas resolveriam; a segunda passa do teto de 35%.
+At 6 rows there are 15 × 6 cells, at most about 30 × 12 color pixels: the jaggedness comes from the medium (blocks), not from the algorithm. Only a real image or more rows would solve it; the second exceeds the 35% cap.
 
-**Tentativa descartada: sextantes.** Até 9 linhas, os 60 sextantes de 2 × 3 pixels (U+1FB00…) como candidatos, mais uma penalização de 3 vezes para perder cor onde a imagem tem cor (um pontinho do fundo no meio do chocolate), baixaram o erro (6 linhas: 737; 8: 433; 9: 387) e deixaram o furo e os confeitos mais nítidos, mas o autor voltou à versão do backup. O código e o teste dessa versão estão guardados fora do projeto (`scratchpad/parked/donutArt.with-sextants.ts` e `donutQuality.with-sextants.test.ts`). Também foram testados e descartados o preenchimento de amostras transparentes isoladas e a cor dominante da amostra em vez da média (as manchas cinza-arroxeadas, de um granulado misturado ao chocolate dentro da mesma célula, continuam: vêm de a célula ter só duas cores).
+**Discarded attempt: sextants.** Up to 9 rows, the 60 sextants of 2 × 3 pixels (U+1FB00…) as candidates, plus a 3× penalty for losing color where the image has color (a dot of background in the middle of the chocolate), lowered the error (6 rows: 737; 8: 433; 9: 387) and made the hole and the sprinkles sharper, but the author went back to the backup version. The code and the test of that version are kept outside the project (`scratchpad/parked/donutArt.with-sextants.ts` and `donutQuality.with-sextants.test.ts`). Also tested and discarded: filling isolated transparent samples, and using the dominant color of the sample instead of the mean (the grayish-purple smudges, from a sprinkle mixed with the chocolate inside the same cell, remain: they come from the cell having only two colors).
 
-**O nome** (`wordArt.ts`, `shadowFont.ts`, `pixelFont.ts`)
+**The name** (`wordArt.ts`, `shadowFont.ts`, `pixelFont.ts`)
 
-As palavras só são desenhadas em tamanhos que têm letras nítidas; a fonte `ANSI Shadow` (a do banner do GSD) só é nítida no seu tamanho de 6 linhas e, espremida em 3, 4 ou 5, vira papa (a perna do `R` e a barra do `E` se fundem, sobram fiapos sob as letras). Por isso há uma fonte para cada tamanho:
+The words are drawn only at sizes that have sharp letters; the `ANSI Shadow` font (the one in the GSD banner) is sharp only at its 6-row size and, squeezed into 3, 4 or 5, turns to mush (the leg of the `R` and the bar of the `E` merge, wisps remain under the letters). That is why there is one font for each size:
 
-| Linhas por palavra | Fonte | Células por palavra (`FRED` / `SHIPS` / `DONUTS`) |
+| Rows per word | Font | Cells per word (`FRED` / `SHIPS` / `DONUTS`) |
 |---|---|---|
-| 6 | `ANSI Shadow` no tamanho nativo (`shadowFont.ts`, reamostrada por `wordArt.ts`); sombra de `╗ ║ ╝` como faixa cheia | 32 / 35 / 53 |
-| 4 | fonte de pixels em quadrantes: letras de 10 × 7 pixels, curvas e diagonais, sombra de 2 pixels à direita e 1 abaixo; a sombra não é desenhada dentro do vazio da própria letra | 24 / 28 / 36 |
-| 2 | fonte de pixels em sextantes (2 × 3 por célula): letras de 8 × 5 pixels, hastes de 2 pixels, **sem sombra** (ela pesava tanto quanto a letra e virava um xadrez cinza) e uma linha de pixels de folga entre as palavras | 20 / 24 / 30 |
+| 6 | `ANSI Shadow` at native size (`shadowFont.ts`, resampled by `wordArt.ts`); shadow of `╗ ║ ╝` as a solid band | 32 / 35 / 53 |
+| 4 | quadrant pixel font: letters of 10 × 7 pixels, curves and diagonals, shadow of 2 pixels to the right and 1 below; the shadow is not drawn inside the letter's own hollow | 24 / 28 / 36 |
+| 2 | sextant pixel font (2 × 3 per cell): letters of 8 × 5 pixels, 2-pixel stems, **no shadow** (it weighed as much as the letter and became a gray checkerboard) and one row of pixels of spacing between the words | 20 / 24 / 30 |
 
-Cores: corpo `#f5e6c8` (bege claro); sombra `#9c9076` em 6 linhas e `#6a624e` em 4 (escura o bastante para o corpo ser o que o olho lê); a moldura usa a cor de cabeçalho do tema.
+Colors: body `#f5e6c8` (light beige); shadow `#9c9076` at 6 rows and `#6a624e` at 4 (dark enough for the body to be what the eye reads); the frame uses the theme's header color.
 
-**O layout** (`heroLayout` em `Chrome.tsx`)
+**The layout** (`heroLayout` in `Chrome.tsx`)
 
-- A moldura toma a largura da janela menos 2 (o padding da raiz); `heroShareRows(linhas)` = `floor(linhas × 0,35) − 2` é o máximo de linhas de conteúdo dentro dos 35%, e `HERO_RESERVED_ROWS = 11` é o que o menu ocupa abaixo do conteúdo da moldura (borda 2, margem 1, título 2, três opções, rodapé 3).
-- Ordem de escolha: (1) as maiores palavras (6, 4 ou 2 linhas) que cabem dentro dos 35%, com a maior rosquinha ao lado (até 26 linhas, no máximo a altura permitida); (2) as mesmas palavras sozinhas, se a rosquinha não cabe na largura; (3) passando dos 35% só o necessário, as palavras de 2 linhas (6 linhas de conteúdo) com a rosquinha não mais alta que elas; (4) essas palavras sozinhas; (5) só a rosquinha, a maior dentro dos 35%; (6) o cabeçalho de uma linha.
-- Com 6 a 11 linhas de conteúdo dentro dos 35% as palavras têm 2 linhas, de 12 a 17 têm 4, e de 18 em diante têm 6; o teto manda, mesmo com espaço sobrando na janela.
-- Menores janelas: as palavras (de 2 linhas) cabem a partir de 17 linhas e 36 colunas (com a rosquinha, a partir de 51 colunas); só a rosquinha, a partir de 20 linhas e 18 colunas; abaixo disso, o cabeçalho de uma linha.
+- The frame takes the window width minus 2 (the root padding); `heroShareRows(linhas)` = `floor(linhas × 0,35) − 2` is the maximum number of content rows within the 35%, and `HERO_RESERVED_ROWS = 11` is what the menu takes below the frame content (border 2, margin 1, title 2, three options, footer 3).
+- Order of choice: (1) the largest words (6, 4 or 2 rows) that fit within the 35%, with the largest donut beside them (up to 26 rows, at most the allowed height); (2) the same words alone, if the donut does not fit in the width; (3) exceeding the 35% only as much as needed, the 2-row words (6 content rows) with the donut no taller than them; (4) those words alone; (5) only the donut, the largest within the 35%; (6) the one-line header.
+- With 6 to 11 content rows within the 35% the words have 2 rows, from 12 to 17 they have 4, and from 18 on they have 6; the cap rules, even with space left over in the window.
+- Smallest windows: the (2-row) words fit from 17 rows and 36 columns (with the donut, from 51 columns); only the donut, from 20 rows and 18 columns; below that, the one-line header.
 
-| Janela | Palavras (linhas) | Rosquinha (linhas × colunas) | Moldura |
+| Window | Words (rows) | Donut (rows × columns) | Frame |
 |---|---|---|---|
-| 80 × 24 | 2 | 6 × 15 | 8 linhas (33%) |
+| 80 × 24 | 2 | 6 × 15 | 8 rows (33%) |
 | 100 × 28 | 2 | 7 × 17 | 9 (32%) |
 | 120 × 30 | 2 | 8 × 20 | 10 (33%) |
 | 120 × 35 | 2 | 10 × 25 | 12 (34%) |
 | 120 × 40 | 4 | 12 × 30 | 14 (35%) |
 | 150 × 60 | 6 | 19 × 47 | 21 (35%) |
-| 80 × 20 | 2 | 6 × 15 | 8 (40%, passa do teto: as palavras vencem) |
+| 80 × 20 | 2 | 6 × 15 | 8 (40%, exceeds the cap: the words win) |
 | 80 × 17 | 2 | 6 × 15 | 8 (47%) |
-| 80 × 16 | uma linha | — | — |
-| 38 × 40 | 2 | — (sem espaço) | 8 |
+| 80 × 16 | one line | — | — |
+| 38 × 40 | 2 | — (no space) | 8 |
 | 20 × 40 | — | 5 × 12 | 7 |
 
-**Arquivos** (histórico: removidos na reorganização de 2026-11-07, ver 6.12 e 9): `Chrome.tsx` (layout e desenho), `donutArt.ts`, `emojiDonut.ts`, `wordArt.ts`, `shadowFont.ts`, `pixelFont.ts`, `sextant.ts` (só as letras de 2 linhas usam os sextantes).
+**Files** (history: removed in the 2026-11-07 reorganization, see 6.12 and 9): `Chrome.tsx` (layout and drawing), `donutArt.ts`, `emojiDonut.ts`, `wordArt.ts`, `shadowFont.ts`, `pixelFont.ts`, `sextant.ts` (only the 2-row letters use the sextants).
 
-**Testes**
+**Tests**
 
-- `donutQuality.test.ts`: contra o próprio emoji, em todas as alturas de 5 a 40 linhas (erro abaixo da curva `7200 / linhas^1,15`, sobreposição da silhueta acima de um piso, sem queda de mais de 10% ao subir uma linha), limites próprios em 8 tamanhos (erro máximo 870, 640, 475, 375, 340, 255, 190 e 148 em 6, 8, 10, 12, 14, 18, 22 e 28 linhas), larguras de metade ao dobro da proporção, proporção, sem corte, furo no meio, cores, sem células soltas e a impressão digital do 35 × 14.
-- `heroLayout.test.ts`: em toda janela de 20 a 200 colunas por 10 a 60 linhas, nada passa da janela, a proporção do emoji se mantém, a moldura tem no máximo 35% (a única exceção são as palavras de 2 linhas, e então a moldura é só as palavras), as palavras aparecem onde cabem e nunca encolhem quando a janela cresce (exceto quando a rosquinha entra ao lado); o 80 × 24 como caso explícito.
-- `pixelFont.test.ts`: cada letra do nome nos tamanhos de 2 e 4 linhas, só blocos de quadrante (4 linhas) e de sextante (2 linhas), numeração dos sextantes como no Unicode, o vazio de um `O` sem sombra, a linha de folga vazia e o contraste da sombra.
+- `donutQuality.test.ts`: against the emoji itself, at all heights from 5 to 40 rows (error below the curve `7200 / linhas^1,15`, silhouette overlap above a floor, no drop of more than 10% when going up one row), specific limits at 8 sizes (maximum error 870, 640, 475, 375, 340, 255, 190 and 148 at 6, 8, 10, 12, 14, 18, 22 and 28 rows), widths from half to double the aspect ratio, aspect ratio, no cropping, hole in the middle, colors, no loose cells and the fingerprint of the 35 × 14.
+- `heroLayout.test.ts`: in every window from 20 to 200 columns by 10 to 60 rows, nothing exceeds the window, the emoji's aspect ratio is kept, the frame takes at most 35% (the only exception is the 2-row words, and then the frame is only the words), the words appear where they fit and never shrink when the window grows (except when the donut comes in beside them); the 80 × 24 as an explicit case.
+- `pixelFont.test.ts`: each letter of the name at the 2- and 4-row sizes, only quadrant blocks (4 rows) and sextant blocks (2 rows), sextant numbering as in Unicode, the hollow of an `O` without shadow, the empty spacing row and the shadow contrast.
 
 ## Inputs
 

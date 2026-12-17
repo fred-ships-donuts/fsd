@@ -1,64 +1,64 @@
-# Comandos depreciados na migração para o nativo
+# Commands deprecated in the migration to native
 
-Comandos da era do tmux que não fazem mais sentido. Cada entrada tem nome, contexto (até 3 linhas) e motivo (até 3 linhas). Comandos que só mudaram de forma não entram aqui: estão na [SPEC](SPEC.md). O teste `deprecated.test.mjs` confere o formato e que cada peça sumiu.
+Commands from the tmux era that no longer make sense. Each entry has a name, a context (up to 3 lines) and a reason (up to 3 lines). Commands that only changed form are not listed here: they are in the [SPEC](SPEC.md). The test `deprecated.test.mjs` checks the format and that each piece is gone.
 
 ## `fsd-agent fred claude`
-**Contexto:** abria uma sessão do autor com a pasta `sessions/` em comum com as do time.
-Servia para o autor e os agentes trocarem mensagem por SendMessage e ListAgents.
-**Motivo:** cada papel é um usuário Unix com a própria home, e SendMessage é negado.
-O autor fala com um papel por `fsd-agent <papel> claude "texto"` ou `fsd-notify`.
+**Contexto:** opened an author session sharing the `sessions/` folder with the team's sessions.
+It let the author and the agents exchange messages through SendMessage and ListAgents.
+**Motivo:** each role is a Unix user with its own home, and SendMessage is denied.
+The author talks to a role through `fsd-agent <papel> claude "texto"` or `fsd-notify`.
 
 ## `fsd-agent <papel> claude --model|--effort`
-**Contexto:** subia uma sessão só com outro modelo ou esforço.
-**Motivo:** as opções da sessão são fixas no perfil do root: o papel e quem chama não mudam a própria configuração (D6).
-Modelo e esforço se trocam em `agents.json`, para todos os turnos do papel.
+**Contexto:** started one session with a different model or effort.
+**Motivo:** the session options are fixed in the root's profile: the role and the caller do not change their own configuration (D6).
+Model and effort are changed in `agents.json`, for every turn of the role.
 
-## `fsd-wait` dentro do `Monitor`
-**Contexto:** a sessão ficava parada num processo que consultava o GitHub até algo novo acontecer.
-Acordava o agente com uma linha; era assim que o time esperava trabalho.
-**Motivo:** a sessão nativa não espera dormindo, e o supervisor acorda quem precisa, sem token.
-O `fsd-wait` segue: mostra o que há agora ou registra a espera e sai.
+## `fsd-wait` inside the `Monitor`
+**Contexto:** the session sat in a process that polled GitHub until something new happened.
+It woke the agent with one line; that was how the team waited for work.
+**Motivo:** the native session does not wait asleep, and the supervisor wakes whoever needs it, with no tokens.
+`fsd-wait` stays: it shows what there is now or registers the wait and exits.
 
 ## `FSD_WAIT_SECONDS`
-**Contexto:** trocava o intervalo de consulta do `fsd-wait` numa sessão.
-**Motivo:** não há mais consulta em laço.
+**Contexto:** changed the polling interval of `fsd-wait` in a session.
+**Motivo:** there is no more polling in a loop.
 
-## `fsd-watch --fix --loop` como vigia
-**Contexto:** um laço que lia os painéis do tmux, subia, reiniciava e empurrava sessões, e mantinha a limpeza de pé.
-**Motivo:** sem painel não há o que ler; quem vigia é o supervisor, com os mesmos gatilhos (`triggers.json`).
-O `fsd-watch` segue como a tabela do time, e o `--fix` roda uma rodada do supervisor.
+## `fsd-watch --fix --loop` as the watcher
+**Contexto:** a loop that read the tmux panes, started, restarted and nudged sessions, and kept the cleanup running.
+**Motivo:** with no pane there is nothing to read; the supervisor watches, with the same triggers (`triggers.json`).
+`fsd-watch` stays as the team's table, and `--fix` runs one supervisor round.
 
-## `fsd-merge` para os papéis
-**Contexto:** o autor do PR mesclava com `fsd-merge <n>`, e o Kevin, os prontos e parados.
-**Motivo:** decisão D2 do autor: quem mescla é o supervisor, com o CI verde e as aprovações.
-O comando segue para o supervisor e para o autor.
+## `fsd-merge` for the roles
+**Contexto:** the PR author merged with `fsd-merge <n>`, and Kevin merged the ready and stalled ones.
+**Motivo:** the author's decision D2: the supervisor merges, with green CI and the approvals.
+The command stays for the supervisor and for the author.
 
 ## `fsd-issue ask`
-**Contexto:** registrava num issue uma pergunta ao autor, com a label `decision`.
-**Motivo:** já recusava desde que o time parou de perguntar ao autor.
-A decisão que é dele vai por `fsd-duvida autor`.
+**Contexto:** recorded a question to the author in an issue, with the `decision` label.
+**Motivo:** it already refused since the team stopped asking the author.
+A decision that is the author's goes through `fsd-duvida autor`.
 
-## `fsd-usage.mjs refresh` pelo endpoint
-**Contexto:** buscava o uso da conta na API com o token do time, com cache, trava e retry-after.
-**Motivo:** o endpoint recusa o token do time (#214); o uso vem da statusline das sessões.
-O `refresh` segue: aplica o PAUSE por uso com o cache do time.
+## `fsd-usage.mjs refresh` through the endpoint
+**Contexto:** fetched the account usage from the API with the team's token, with a cache, a lock and retry-after.
+**Motivo:** the endpoint refuses the team's token (#214); usage comes from the sessions' statusline.
+`refresh` stays: it applies the PAUSE for usage with the team's cache.
 
 ## `fsd-revive.mjs`
-**Contexto:** qualquer agente, ao subir ou a cada ferramenta, religava o vigia morto.
-**Motivo:** o supervisor é um serviço do container, e o supervisord o religa.
+**Contexto:** any agent, on start or on each tool call, turned the dead watcher back on.
+**Motivo:** the supervisor is a container service, and supervisord restarts it.
 
 ## `fsd-loops.mjs kill`
-**Contexto:** encerrava laços `fsd-watch` e `fsd-cleanup` esquecidos por testes.
-**Motivo:** nenhum comando sobe mais laço destacado; o `fsd-cleanup` recusa um segundo processo.
+**Contexto:** ended `fsd-watch` and `fsd-cleanup` loops left behind by tests.
+**Motivo:** no command starts a detached loop anymore; `fsd-cleanup` refuses a second process.
 
 ## `fsd-reload.mjs hash`
-**Contexto:** gravava o hash da configuração com que a sessão subiu, para o vigia reiniciar a que ficou velha.
-**Motivo:** cada turno já sobe com o perfil atual do root, e o supervisor roda de uma cópia fixada.
+**Contexto:** wrote the hash of the configuration the session started with, so the watcher could restart one that went stale.
+**Motivo:** each turn already starts with the root's current profile, and the supervisor runs from a pinned copy.
 
-## `fsd-redirects` das entradas de tmux
-**Contexto:** trocavam `tmux kill-server` e `tmux kill-session` soltos por `fsd-qa clean`.
-**Motivo:** não há servidor tmux do time para proteger; o terminal de teste do `fsd-qa` tem socket próprio.
+## `fsd-redirects` for the tmux entries
+**Contexto:** replaced a bare `tmux kill-server` and `tmux kill-session` with `fsd-qa clean`.
+**Motivo:** there is no team tmux server to protect; the `fsd-qa` test terminal has its own socket.
 
-## `fsd-watch.timer` e `fsd-cleanup.timer`
-**Contexto:** timers do systemd e serviços do container que mantinham o vigia e a limpeza de pé.
-**Motivo:** o supervisor faz os dois papéis; no container, os dois serviços nunca rodaram.
+## `fsd-watch.timer` and `fsd-cleanup.timer`
+**Contexto:** systemd timers and container services that kept the watcher and the cleanup running.
+**Motivo:** the supervisor does both jobs; in the container, the two services never ran.

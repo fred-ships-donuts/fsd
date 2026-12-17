@@ -1,78 +1,78 @@
-# Contribuindo com o fsd
+# Contributing to fsd
 
-Fluxo de trabalho do projeto, seguindo o modelo do GitHub: **issue → branch → pull request → merge**. A `develop` é a branch de integração da equipe e a branch padrão do repositório: todo branch de issue sai dela e todo PR volta para ela. A `main` recebe só o PR `develop → main`, mesclado pelo autor. O desenho do produto fica na [`docs/spec/MAP.md`](docs/spec/MAP.md); o que fazer, por quê e em que estado está fica nos issues.
+The project's workflow follows the GitHub model: **issue → branch → pull request → merge**. `develop` is the team's integration branch and the repository's default branch: every issue branch starts from it and every PR goes back to it. `main` receives only the `develop → main` PR, merged by the author. The product design lives in [`docs/spec/MAP.md`](docs/spec/MAP.md); what to do, why, and its current state live in the issues.
 
-## Papéis
+## Roles
 
-| Papel | Quem | Conta no GitHub | O que faz |
+| Role | Who | GitHub account | What they do |
 |---|---|---|---|
-| Autor | Frederico Jacobi | `fredericojacobi` | Dono do produto e o único que faz o merge na `main`. Os agentes não interagem com ele: o que ele escreve por conta própria no GitHub vale, e o Kevin decide no lugar dele. |
-| Product Manager | Kevin (agente) | `fsd-kevin[bot]` | Mantém issues, milestones, labels e o Project; decide produto, escopo e aceite e registra a decisão no issue; mantém `docs/spec/`, `docs/DECISIONS.md` e este arquivo. Revisa os PRs da Mel e do Bob quanto ao escopo e ao aceite. |
-| Arquiteta | Mel (agente) | `fsd-mel[bot]` | Prepara cada issue para o desenvolvimento (comentário **Arquiteto: passagem**) e revisa o código dos PRs. Mantém o `docs/ARQUITETURA.md`. |
-| Desenvolvedor | Stuart (agente) | `fsd-stuart[bot]` | Implementa o issue num branch, abre o PR e responde às revisões. |
-| QA | Bob (agente) | `fsd-bob[bot]` | Verifica o PR rodando o app real contra o aceite do issue. Aprova ou pede mudanças, e abre issue de bug para o que estiver fora do escopo. Não corrige código. |
+| Author | Frederico Jacobi | `fredericojacobi` | Owns the product and is the only one who merges into `main`. The agents do not interact with him: what he writes on GitHub on his own counts, and Kevin decides in his place. |
+| Product Manager | Kevin (agent) | `fsd-kevin[bot]` | Maintains issues, milestones, labels and the Project; decides product, scope and acceptance and records the decision in the issue; maintains `docs/spec/`, `docs/DECISIONS.md` and this file. Reviews Mel's and Bob's PRs for scope and acceptance. |
+| Architect | Mel (agent) | `fsd-mel[bot]` | Prepares each issue for development (**Arquiteto: passagem** comment) and reviews the code of the PRs. Maintains `docs/ARQUITETURA.md`. |
+| Developer | Stuart (agent) | `fsd-stuart[bot]` | Implements the issue in a branch, opens the PR and answers the reviews. |
+| QA | Bob (agent) | `fsd-bob[bot]` | Verifies the PR by running the real app against the issue's acceptance. Approves or requests changes, and opens a bug issue for whatever is out of scope. Does not fix code. |
 
-Cada agente é um GitHub App com conta própria. Os comentários, as revisões e os commits saem assinados por quem os fez, e por isso não começam com o nome do papel. Duas marcas continuam:
-- o título **Arquiteto: passagem** na passagem;
-- o prefixo `Decision (PM, <YYYY-MM-DD>): …` quando o Kevin registra uma decisão (`fsd-issue decide`).
+Each agent is a GitHub App with its own account. Comments, reviews and commits are signed by whoever made them, so they do not start with the role name. Two markers remain:
+- the title **Arquiteto: passagem** on the handoff;
+- the prefix `Decision (PM, <YYYY-MM-DD>): …` when Kevin records a decision (`fsd-issue decide`).
 
-Ninguém aprova o próprio PR.
+Nobody approves their own PR.
 
 ## 1. Issue
 
-Todo trabalho começa num issue: uma task, um bug, uma ideia, uma decisão pendente.
+All work starts in an issue: a task, a bug, an idea, a pending decision.
 
-- **Corpo**: o que fazer, por quê, como verificar (aceite) e as referências à `docs/spec/MAP.md`. Uma task fica completa no corpo do issue.
-- **Comentários**: a discussão e as decisões. Uma decisão vira um comentário `Decision (PM, <data>): …`, por `fsd-issue decide`. Se ela muda o desenho, a `docs/spec/` (ou `docs/DECISIONS.md`) é atualizada no mesmo PR que implementa a mudança, ou num PR de documentação.
+- **Body**: what to do, why, how to verify (acceptance) and the references to `docs/spec/MAP.md`. A task is complete in the issue body.
+- **Comments**: the discussion and the decisions. A decision becomes a `Decision (PM, <data>): …` comment, via `fsd-issue decide`. If it changes the design, `docs/spec/` (or `docs/DECISIONS.md`) is updated in the same PR that implements the change, or in a documentation PR.
 - **Labels**:
-  - `area:*` diz a parte do produto;
-  - `size:S|M|L` dá a estimativa;
-  - `decision` marca o que precisa de uma decisão do Kevin antes de virar task (#39 e #40 são reservadas pelo autor e ficam no Backlog, intocadas);
-  - `bug` marca um defeito.
-- **Milestone**: a fase, por exemplo [Fase 6 — tasks do nook/](https://github.com/fredericojacobi/fred-ships-donuts/milestone/1). O progresso da fase é o do milestone.
+  - `area:*` gives the part of the product;
+  - `size:S|M|L` gives the estimate;
+  - `decision` marks what needs a decision from Kevin before it becomes a task (#39 and #40 are reserved by the author and stay in the Backlog, untouched);
+  - `bug` marks a defect.
+- **Milestone**: the phase, for example [Fase 6 — tasks do nook/](https://github.com/fredericojacobi/fred-ships-donuts/milestone/1). The progress of the phase is the progress of the milestone.
 
-### 1.1 A cadeia de documentos
+### 1.1 The document chain
 
-Cada entrega percorre documentos em cadeia, na medida do tamanho do issue. Os nomes das etapas estão no [`docs/GLOSSARY.md`](docs/GLOSSARY.md) e ficam sem tradução. Os modelos, os exemplos, os limites de tamanho e a regra de `Source:` estão em [`docs/templates/README.md`](docs/templates/README.md); aqui só se aponta para eles.
+Each delivery goes through a chain of documents, scaled to the size of the issue. The stage names are in [`docs/GLOSSARY.md`](docs/GLOSSARY.md) and are not translated. The templates, the examples, the size limits and the `Source:` rule are in [`docs/templates/README.md`](docs/templates/README.md); this file only points to them.
 
-| Etapa | Quem | Modelo | Exemplo |
+| Stage | Who | Template | Example |
 |---|---|---|---|
-| Craving (ideia) | Kevin | [`craving.md`](docs/templates/craving.md) | [`examples/craving.md`](docs/templates/examples/craving.md) |
-| Flavor (o issue: What + Acceptance) | Kevin | [`flavor.md`](docs/templates/flavor.md) | [`examples/flavor.md`](docs/templates/examples/flavor.md) |
+| Craving (idea) | Kevin | [`craving.md`](docs/templates/craving.md) | [`examples/craving.md`](docs/templates/examples/craving.md) |
+| Flavor (the issue: What + Acceptance) | Kevin | [`flavor.md`](docs/templates/flavor.md) | [`examples/flavor.md`](docs/templates/examples/flavor.md) |
 | Rise (TECH REVIEW) | Mel | [`rise.md`](docs/templates/rise.md) | [`examples/rise.md`](docs/templates/examples/rise.md) |
 | Tray (PLAN) | Mel | [`tray.md`](docs/templates/tray.md) | [`examples/tray.md`](docs/templates/examples/tray.md) |
 | Step (TASK) | Stuart | [`step.md`](docs/templates/step.md) | [`examples/step.md`](docs/templates/examples/step.md) |
 | Taste (QA REVIEW) | Bob | [`taste.md`](docs/templates/taste.md) | [`examples/taste.md`](docs/templates/examples/taste.md) |
 
-Todo issue leva uma label `size:`, e ela diz quanto da cadeia a entrega usa:
+Every issue carries a `size:` label, and it says how much of the chain the delivery uses:
 
-- **size:L**: os seis documentos (Craving, Flavor, Rise, Tray, Step, Taste). A passagem do Arquiteto é um comentário com dois títulos, `## TECH REVIEW` e depois `## PLAN`.
-- **size:M**: o issue (What + Acceptance), uma passagem curta do Arquiteto (`What to do`, `Files`, `Verification`) e um Taste.
-- **size:S**: o issue (What + Acceptance) e um Taste. Não há passagem: o issue vai direto para Ready for Development (Stuart).
+- **size:L**: all six documents (Craving, Flavor, Rise, Tray, Step, Taste). The Architect's handoff is a comment with two headings, `## TECH REVIEW` and then `## PLAN`.
+- **size:M**: the issue (What + Acceptance), a short Architect handoff (`What to do`, `Files`, `Verification`) and a Taste.
+- **size:S**: the issue (What + Acceptance) and a Taste. There is no handoff: the issue goes straight to Ready for Development (Stuart).
 
-O relatório da seção 5 segue o Taste em todos os tamanhos: `Result` (`pass` ou `fail`) e uma linha por item de aceite do issue, numerados `A1…`, com o comando, o esperado e o obtido.
+The report in section 5 follows the Taste for every size: `Result` (`pass` or `fail`) and one line per acceptance item of the issue, numbered `A1…`, with the command, the expected result and the actual result.
 
-As skills do time que produzem e consomem esses documentos ficam em `team/agents/<agente>/claude/skills/`, na pasta do agente que as usa: as de processo, as de projeto e as técnicas. Não há cópia nem link em outro lugar: a fonte é a própria skill. O mapa completo está em `team/README.md`. Elas são escritas em inglês, com nome no padrão oficial (gerúndio); o prefixo `fsd-` fica reservado às skills que o produto entrega.
+The team skills that produce and consume these documents live in `team/agents/<agente>/claude/skills/`, in the folder of the agent that uses them: the process skills, the project skills and the technical skills. There is no copy or link anywhere else: the source is the skill itself. The full map is in `team/README.md`. They are written in English, named in the official pattern (gerund); the `fsd-` prefix is reserved for the skills the product ships.
 
-## 2. Project (quadro)
+## 2. Project (board)
 
-O Project da organização (`agents.json` → `board`), campo **Status**:
+The organization's Project (`agents.json` → `board`), **Status** field:
 
-*Ready* é a fila que o papel puxa; *-ing* é alguém trabalhando. Entre parênteses, o responsável pela coluna. Os comandos `fsd-*` movem o card e aceitam o nome com ou sem o responsável.
+*Ready* is the queue the role pulls from; *-ing* means someone is working. In parentheses, the owner of the column. The `fsd-*` commands move the card and accept the name with or without the owner.
 
-| Coluna | Significa |
+| Column | Meaning |
 |---|---|
-| Backlog (Kevin) | Fora da fase atual. |
-| Ready for Architecture (Mel) | Planejado, na fila do Arquiteto. |
-| Architecting (Mel) | O Arquiteto prepara a passagem, num comentário **Arquiteto: passagem** com o que fazer, os arquivos, os riscos e a verificação. |
-| Ready for Development (Stuart) | Preparado, na fila do desenvolvedor. |
-| Developing (Stuart) | Branch aberto, em implementação de trabalho **novo**. |
-| In Review (Mel, Bob) | PR aberto. A revisão pede **2 aprovações** no último commit, nunca do autor: PR do Stuart, Mel e Bob; da Mel, Bob e Kevin; do Bob, Mel e Kevin; do Kevin, Mel e Bob. Um pedido de mudança leva o issue para Changes Requested. |
-| Changes Requested (Stuart) | A revisão pediu mudanças: o autor corrige antes de qualquer card novo. O `fsd-pr open` com a correção devolve o issue para In Review. |
-| Ready to Merge (Kevin) | O PR tem 2 aprovações no último commit, CI verde e nenhum pedido de mudança: o supervisor mescla. |
-| Done | PR mesclado na `develop`; o issue foi fechado pelo `Closes #N` (a `develop` é a branch padrão). |
+| Backlog (Kevin) | Outside the current phase. |
+| Ready for Architecture (Mel) | Planned, in the Architect's queue. |
+| Architecting (Mel) | The Architect prepares the handoff, in an **Arquiteto: passagem** comment with what to do, the files, the risks and the verification. |
+| Ready for Development (Stuart) | Prepared, in the developer's queue. |
+| Developing (Stuart) | Branch open, implementing **new** work. |
+| In Review (Mel, Bob) | PR open. The review needs **2 approvals** on the last commit, never from the PR author: a PR from Stuart, Mel and Bob; from Mel, Bob and Kevin; from Bob, Mel and Kevin; from Kevin, Mel and Bob. A change request takes the issue to Changes Requested. |
+| Changes Requested (Stuart) | The review requested changes: the author fixes them before any new card. `fsd-pr open` with the fix takes the issue back to In Review. |
+| Ready to Merge (Kevin) | The PR has 2 approvals on the last commit, green CI and no change request: the supervisor merges. |
+| Done | PR merged into `develop`; the issue was closed by `Closes #N` (`develop` is the default branch). |
 
-O caminho do card e os desvios, gerado por `team/bin/fsd-flow`; não edite à mão (`fsd-flow --write` atualiza; o `npm test` confere):
+The card's path and its detours, generated by `team/bin/fsd-flow`; do not edit by hand (`fsd-flow --write` updates it; `npm test` checks it):
 
 <!-- flow:start -->
 ```mermaid
@@ -127,97 +127,97 @@ flowchart TD
 
 ## 3. Branch
 
-- Um branch por trabalho, num worktree próprio criado a partir da `develop` por `fsd-dev start <n>` (com tarefa: grava o issue no branch) ou `fsd-dev start - <slug>` (sem tarefa). Ninguém troca de branch na pasta principal.
-- Git só com os comandos simples: `checkout`, `branch`, `commit`, `pull`, `push` e `merge`. Sem rebase, squash, cherry-pick nem `reset --hard`.
-- **Um commit por contexto:** cada commit é assertivo, sucinto e independente, e faz sentido sozinho. Código e a documentação que o acompanha vão no mesmo commit. Um PR pode ter quantos commits precisar (por exemplo, quando o trabalho se divide em etapas ou momentos diferentes), sem limite; o que não pode é um commit por alteração mínima do mesmo contexto. Nada de `wip`, `fix typo` ou `checkpoint`: junte esses no commit do contexto antes do push.
-- **Um card por vez:** o `fsd-dev start` recusa com outro card em Developing. Pedido de mudança: card → Changes Requested → `fsd-pr open` com a correção → In Review; esperar revisão não impede o próximo card. Impedimento real leva a label `blocked` e um comentário `Blocked by #<m>: <o que destrava>`.
-- Branch mesclado há mais de 1 h some sozinho (worktree, branch local e remoto): o supervisor roda o `fsd-cleanup`, e nenhum agente apaga branch. O que não está limpo ou não foi enviado fica.
-- Kevin e Mel abrem branch só de documento, sem card: `fsd-dev start - <slug> --docs`.
-- `fsd-dev sync` (traz a `develop` para o branch, por merge) só quando o PR está em conflito. O último passo do desenvolvedor é o PR aberto sem conflito com a `develop` (o `fsd-pr open` recusa um branch em conflito; revisão e QA recusam PR em conflito); o conflito que surge depois de outro merge também é dele: o supervisor devolve o card a Changes Requested.
-- Nome: `<tipo>/<número>-<slug>` com tarefa (`feature/6-transaction-core`) e `<tipo>/<slug>` sem (`chore/docs-cleanup`), com o slug em minúsculas e hífens. O tipo é um dos tipos de commit (abaixo) ou `feature`; o `fsd-dev start` usa `feature` por padrão e `--fix`, `--docs` ou `--chore`.
-- As branches antigas (`feat/nook-tasks`, `plan/nook-tasks`) não são renomeadas.
-- **Mensagens de commit:** [Conventional Commits](https://www.conventionalcommits.org/), `<tipo>[(escopo)][!]: <resumo>`; com tarefa, o cabeçalho termina com o issue: `fix: wizard exits 1 after a failed run (#76)`. A regra completa (tipos, tamanhos, `!` e `BREAKING CHANGE:`) é a do `commitlint.config.mjs`, a única fonte: o `fsd-pr open` confere os commits novos antes do push e o CI (`.github/workflows/commits.yml`) confere os do PR; os dois recusam o que foge dela.
-- Ninguém dá push direto na `develop` nem na `main`, e ninguém faz force-push.
+- One branch per piece of work, in its own worktree created from `develop` by `fsd-dev start <n>` (with a task: records the issue in the branch) or `fsd-dev start - <slug>` (without a task). Nobody switches branches in the main folder.
+- Git only with the simple commands: `checkout`, `branch`, `commit`, `pull`, `push` and `merge`. No rebase, squash, cherry-pick or `reset --hard`.
+- **One commit per context:** each commit is assertive, concise and independent, and makes sense on its own. Code and the documentation that goes with it go in the same commit. A PR can have as many commits as it needs (for example, when the work splits into stages or different moments), with no limit; what is not allowed is one commit per minimal change of the same context. No `wip`, `fix typo` or `checkpoint`: fold those into the context's commit before the push.
+- **One card at a time:** `fsd-dev start` refuses while another card is in Developing. Change request: card → Changes Requested → `fsd-pr open` with the fix → In Review; waiting for a review does not prevent the next card. A real impediment gets the `blocked` label and a `Blocked by #<m>: <o que destrava>` comment.
+- A branch merged more than 1 h ago disappears on its own (worktree, local and remote branch): the supervisor runs `fsd-cleanup`, and no agent deletes a branch. Whatever is not clean or was not pushed stays.
+- Kevin and Mel open documentation-only branches, without a card: `fsd-dev start - <slug> --docs`.
+- `fsd-dev sync` (brings `develop` into the branch, by merge) only when the PR is in conflict. The developer's last step is the PR open with no conflict with `develop` (`fsd-pr open` refuses a branch in conflict; review and QA refuse a PR in conflict); a conflict that shows up after another merge is also the developer's: the supervisor sends the card back to Changes Requested.
+- Name: `<tipo>/<número>-<slug>` with a task (`feature/6-transaction-core`) and `<tipo>/<slug>` without one (`chore/docs-cleanup`), with the slug in lowercase and hyphens. The type is one of the commit types (below) or `feature`; `fsd-dev start` uses `feature` by default and `--fix`, `--docs` or `--chore`.
+- The old branches (`feat/nook-tasks`, `plan/nook-tasks`) are not renamed.
+- **Commit messages:** [Conventional Commits](https://www.conventionalcommits.org/), `<tipo>[(escopo)][!]: <resumo>`; with a task, the header ends with the issue: `fix: wizard exits 1 after a failed run (#76)`. The full rule (types, lengths, `!` and `BREAKING CHANGE:`) is the one in `commitlint.config.mjs`, the single source: `fsd-pr open` checks the new commits before the push and CI (`.github/workflows/commits.yml`) checks the PR's commits; both refuse whatever breaks it.
+- Nobody pushes directly to `develop` or `main`, and nobody force-pushes.
 
 ## 4. Pull request
 
-- Um PR por trabalho, com base na `develop` (`fsd-pr open`). Com tarefa, o corpo traz `Closes #N`; sempre traz como foi verificado e os desvios da `docs/spec/MAP.md` (de preferência nenhum).
-- O Arquiteto revisa no PR. A revisão separa **bloqueia** de **melhoria** e é publicada como revisão do PR.
-- O QA verifica e publica uma revisão: aprova se tudo passou, ou pede mudanças com o passo a passo para reproduzir.
-- O Stuart responde com um commit novo por rodada de correção, sem force-push.
-- Com 2 aprovações no último commit, CI verde e sem conflito, o supervisor mescla na `develop` (merge comum). O merge fecha o issue, e o card vai para Done.
-- PR sem issue também é revisado e mesclado, pelo número.
-- Mudanças só de documentação (`CONTRIBUTING.md`, `docs/`) também entram por PR.
+- One PR per piece of work, based on `develop` (`fsd-pr open`). With a task, the body carries `Closes #N`; it always says how it was verified and the deviations from `docs/spec/MAP.md` (preferably none).
+- The Architect reviews in the PR. The review separates **blocks** from **improvement** and is published as a PR review.
+- QA verifies and publishes a review: approves if everything passed, or requests changes with the steps to reproduce.
+- Stuart answers with a new commit per round of fixes, without force-push.
+- With 2 approvals on the last commit, green CI and no conflict, the supervisor merges into `develop` (regular merge). The merge closes the issue, and the card goes to Done.
+- A PR without an issue is also reviewed and merged, by its number.
+- Documentation-only changes (`CONTRIBUTING.md`, `docs/`) also go in through a PR.
 
-Regras da `develop`:
-- o merge é um **merge comum** (merge commit), sem squash nem rebase: assim um branch que saiu de outro continua reconhecendo os commits já mesclados e não dá conflito à toa;
-- precisa de **2 aprovações** de colegas, nunca do autor do PR;
-- um push novo derruba as aprovações, e a aprovação tem que vir depois do último push. Depois de uma correção, quem aprovou aprova de novo;
-- todas as conversas da revisão precisam estar resolvidas, sem nenhum pedido de mudança em aberto;
-- entra só por PR, via `fsd-merge`. Ninguém dá push direto.
+Rules of `develop`:
+- the merge is a **regular merge** (merge commit), without squash or rebase: this way a branch that started from another one still recognizes the commits already merged and does not conflict for no reason;
+- it needs **2 approvals** from peers, never from the PR author;
+- a new push dismisses the approvals, and the approval must come after the last push. After a fix, whoever approved approves again;
+- all review conversations must be resolved, with no open change request;
+- changes go in only through a PR, via `fsd-merge`. Nobody pushes directly.
 
-A `main` é do autor e é protegida pelo ruleset `ProtMain`:
-- ela recebe só o PR `develop → main`, e só o autor o mescla;
-- o merge é um **merge comum** (merge commit), sem squash nem rebase;
-- precisa de **1 aprovação**, de alguém que não é o autor do PR, vinda depois do último push;
-- todas as conversas da revisão precisam estar resolvidas;
-- ninguém dá push direto nem apaga a `main`.
+`main` belongs to the author and is protected by the `ProtMain` ruleset:
+- it receives only the `develop → main` PR, and only the author merges it;
+- the merge is a **regular merge** (merge commit), without squash or rebase;
+- it needs **1 approval**, from someone who is not the PR author, given after the last push;
+- all review conversations must be resolved;
+- nobody pushes directly to or deletes `main`.
 
 ### Changelog
 
-O `CHANGELOG.md` (raiz, em inglês) segue o [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) e o [SemVer](https://semver.org/spec/v2.0.0.html), e vai no pacote npm.
-- **Quem e quando:** quem faz o PR (o dev) escreve a linha no mesmo PR, em `## [Unreleased]`, para todo `feat`, `fix` ou mudança incompatível (`!`) que mexe no produto (`src/cli/`, `src/skills/`, `package.json`).
-- **Como:** uma linha para quem usa a CLI, não o cabeçalho do commit, no grupo certo (`Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`, nessa ordem), terminando com os links do PR e do issue: `([#108](https://github.com/fred-ships-donuts/fsd/pull/108), [#103](https://github.com/fred-ships-donuts/fsd/issues/103))`. Mudança incompatível começa com **BREAKING** e traz a nota de migração.
-- **O que fica de fora:** `team/`, só docs, CI e refactors sem efeito visível. Esses PRs levam o label `no-changelog`, posto por quem abre o PR ou pelo Kevin.
-- **CI:** o check `changelog` falha um PR `feat`/`fix`/`!` que mexe em `src/cli/`, `src/skills/` ou `package.json`, não toca o `CHANGELOG.md` e não tem o label `no-changelog`. Ele só confere que o arquivo foi tocado; o texto é revisado pela Mel e pelo Bob.
-- **CI de regressão:** o workflow `regression` roda em todo PR para a `develop` e mostra seis checks, cada um o seu: `build` (`npm run build`), `test` (`npm test`: testes do CLI e de `team/bin/*.test.mjs`), `paths` (`npm run check:paths`), `format` (`npm run format:check`: o prettier de `.prettierrc.json` sobre todo o JS/TS, incluindo os executáveis de node sem extensão, com chaves em todo `if`, `for` e `while`; `npm run format` corrige), `docs` (`npm run check:docs`: a documentação do que o PR mexeu, ver [Documentação do código](#documentação-do-código)) e `shellcheck` (os scripts bash de `team/bin` e `team/setup`, escolhidos pelo shebang, severidade `warning`). Não gasta token: sem Claude, sem chave de App, sem secret. O `simulate-envs` não roda aí: é o passo do Bob na verificação (#153). Rode os mesmos comandos antes de abrir o PR.
-- **Release** (quem faz está em aberto: decisão do autor): renomeia `## [Unreleased]` para `## [x.y.z] - AAAA-MM-DD`, abre um `Unreleased` novo e vazio, atualiza os links de comparação no fim, sobe o `version` do `package.json`, cria a tag `vX.Y.Z` e publica a Release com o texto da seção: `gh release create vX.Y.Z --notes-file <arquivo>`.
+`CHANGELOG.md` (root, in English) follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and [SemVer](https://semver.org/spec/v2.0.0.html), and ships in the npm package.
+- **Who and when:** whoever makes the PR (the dev) writes the line in the same PR, under `## [Unreleased]`, for every `feat`, `fix` or breaking change (`!`) that touches the product (`src/cli/`, `src/skills/`, `package.json`).
+- **How:** one line for whoever uses the CLI, not the commit header, in the right group (`Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`, in that order), ending with the links to the PR and the issue: `([#108](https://github.com/fred-ships-donuts/fsd/pull/108), [#103](https://github.com/fred-ships-donuts/fsd/issues/103))`. A breaking change starts with **BREAKING** and carries the migration note.
+- **What is left out:** `team/`, docs only, CI and refactors with no visible effect. These PRs get the `no-changelog` label, added by whoever opens the PR or by Kevin.
+- **CI:** the `changelog` check fails a `feat`/`fix`/`!` PR that touches `src/cli/`, `src/skills/` or `package.json`, does not touch `CHANGELOG.md` and does not have the `no-changelog` label. It only checks that the file was touched; the text is reviewed by Mel and Bob.
+- **Regression CI:** the `regression` workflow runs on every PR to `develop` and shows six checks, each its own: `build` (`npm run build`), `test` (`npm test`: tests of the CLI and of `team/bin/*.test.mjs`), `paths` (`npm run check:paths`), `format` (`npm run format:check`: prettier from `.prettierrc.json` over all JS/TS, including node executables without an extension, with braces on every `if`, `for` and `while`; `npm run format` fixes it), `docs` (`npm run check:docs`: the documentation of what the PR touched, see [Code documentation](#code-documentation)) and `shellcheck` (the bash scripts in `team/bin` and `team/setup`, picked by the shebang, severity `warning`). It spends no tokens: no Claude, no App key, no secret. `simulate-envs` does not run there: it is Bob's step in the verification (#153). Run the same commands before opening the PR.
+- **Release** (who does it is open: the author's decision): renames `## [Unreleased]` to `## [x.y.z] - AAAA-MM-DD`, opens a new, empty `Unreleased`, updates the comparison links at the end, bumps the `version` in `package.json`, creates the `vX.Y.Z` tag and publishes the Release with the section's text: `gh release create vX.Y.Z --notes-file <arquivo>`.
 
-## 5. Verificação
+## 5. Verification
 
-Testes unitários são regra do projeto para o que é relevante (`docs/ARQUITETURA.md#tests`): o PR traz os testes do comportamento que mudou, e `npm test` passa. Cada issue traz em "Como verificar (aceite)" a verificação manual. O PR relata o que foi rodado e o que saiu.
+Unit tests are a project rule for what is relevant (`docs/ARQUITETURA.md#tests`): the PR brings the tests for the behavior that changed, and `npm test` passes. Each issue carries the manual verification in "Como verificar (aceite)". The PR reports what was run and what came out.
 
-A verificação do PR é do QA (Bob):
-- **Ambiente próprio:** ele baixa o branch do PR num worktree só dele, compila e roda o fsd num tmux de 80x24, com `HOME` e pastas temporárias, sem tocar na janela nem nos arquivos do autor.
-- **O que confere:** cada item do aceite, mais os casos de borda óbvios da passagem. Anota o comando, o esperado e o obtido.
-- **Resultado:**
-  - tudo passou: aprova o PR com a lista do que rodou;
-  - falhou no escopo do PR: pede mudanças e o issue vai para Changes Requested (Stuart);
-  - bug fora do escopo: abre um issue `bug` com passos, esperado, obtido e ambiente (commit, versão do Node, terminal).
-- **Fora do QA:** o cabeçalho (a rosquinha) é conferido pelo autor; o QA não faz testes visuais dele.
+The PR's verification belongs to QA (Bob):
+- **Own environment:** he fetches the PR branch into a worktree of his own, builds and runs fsd in an 80x24 tmux, with `HOME` and temporary folders, without touching the author's window or files.
+- **What he checks:** each acceptance item, plus the obvious edge cases from the handoff. He writes down the command, the expected result and the actual result.
+- **Result:**
+  - everything passed: approves the PR with the list of what was run;
+  - failed within the PR's scope: requests changes and the issue goes to Changes Requested (Stuart);
+  - bug outside the scope: opens a `bug` issue with steps, expected, actual and environment (commit, Node version, terminal).
+- **Outside QA:** the header (the donut) is checked by the author; QA does not run visual tests on it.
 
-**Antes de um PR que move ou renomeia arquivos**, rode `npm run check:paths` (`team/setup/check-paths`). Ele confere os links Markdown e âncoras, os caminhos dos scripts do time e da instalação, os links simbólicos e os caminhos do produto (`package.json`, `tsconfig.json`, imports de `src/`). Cada problema sai como `arquivo:linha`, e a saída é 1 se houver algum. Corrija a referência no mesmo PR.
+**Before a PR that moves or renames files**, run `npm run check:paths` (`team/setup/check-paths`). It checks Markdown links and anchors, the paths of the team and installation scripts, the symbolic links and the product paths (`package.json`, `tsconfig.json`, imports from `src/`). Each problem comes out as `arquivo:linha`, and the exit code is 1 if there is any. Fix the reference in the same PR.
 
-### Documentação do código
+### Code documentation
 
-Todo símbolo exportado (função, classe, método, interface, tipo, constante) tem um JSDoc no padrão do `@types/node`:
+Every exported symbol (function, class, method, interface, type, constant) has a JSDoc in the `@types/node` style:
 
-- **descrição**: o que faz e quando usar, não o nome repetido;
-- **`@param`** de cada parâmetro, com o que ele significa (o tipo sozinho não basta);
-- **`@returns`** com o que volta, inclusive os casos especiais (`undefined`, o mesmo texto quando nada muda);
-- **`@throws`** quando lança, com a classe e quando;
-- **`@example`** quando o uso não é óbvio, com a saída de verdade (rode o exemplo antes de escrever o resultado).
+- **description**: what it does and when to use it, not the name repeated;
+- **`@param`** for each parameter, with what it means (the type alone is not enough);
+- **`@returns`** with what comes back, including the special cases (`undefined`, the same text when nothing changes);
+- **`@throws`** when it throws, with the class and when;
+- **`@example`** when the usage is not obvious, with the real output (run the example before writing the result).
 
-Em TS os tipos vêm do código e não se repetem no JSDoc. Em JS (`team/`), eles vão no JSDoc (`@param {string} file`) e o tsc os confere (`checkJs`, sem `strict`). Os comentários seguem a língua do código em volta: inglês em `src/`, português em `team/`. O modelo é [`src/cli/core/taskFiles.ts`](src/cli/core/taskFiles.ts).
+In TS the types come from the code and are not repeated in the JSDoc. In JS (`team/`), they go in the JSDoc (`@param {string} file`) and tsc checks them (`checkJs`, without `strict`). Comments follow the language of the surrounding code: English in `src/`, Portuguese in `team/`. The model is [`src/cli/core/taskFiles.ts`](src/cli/core/taskFiles.ts).
 
-A regra vale para todo o código, mas é cobrada **só no que uma tarefa mexe**: o exportado que tem uma linha tocada pela branch precisa estar documentado, e o resto do arquivo pode esperar a sua vez. `npm run check:docs` (`team/setup/check-docs`) confere isso pelo `git blame`. Linhas que vieram por merge, commits só de formatação (`.git-blame-ignore-revs`) e o código anterior à regra não contam. O mesmo check roda no CI (job `docs`, obrigatório para o merge) e no hook de verificação do Stuart, logo depois de cada edição. Os executáveis sem extensão ficam de fora: o cabeçalho de uso deles já é a documentação.
+The rule applies to all the code, but it is enforced **only on what a task touches**: an exported symbol with a line touched by the branch must be documented, and the rest of the file can wait its turn. `npm run check:docs` (`team/setup/check-docs`) checks this through `git blame`. Lines that came in by merge, formatting-only commits (`.git-blame-ignore-revs`) and the code older than the rule do not count. The same check runs in CI (`docs` job, required for the merge) and in Stuart's verification hook, right after each edit. Executables without an extension are left out: their usage header is already the documentation.
 
-## 6. Coordenação entre as sessões
+## 6. Coordination between sessions
 
-- Uma tarefa é referenciada pelo número do issue, nunca pelo número do PR. O PR vem depois, entre parênteses: `#142 (PR #140)`. Vale para o quadro, os comentários, as passagens e as mensagens entre as sessões.
-- Toda mensagem entre as sessões cita o commit ou o PR de onde ler.
-- Hashes são copiados do `git`, nunca escritos de memória.
-- Nenhum agente pergunta, avisa, menciona ou espera o autor, por nenhum meio. Dúvida técnica: a Mel decide. Produto, escopo e aceite: o Kevin decide e registra no issue.
-- O que é oficial (decisão, passagem, revisão, resultado de QA, bug) fica num comentário ou numa revisão no GitHub. Mensagem direta entre as sessões serve só para conversa rápida.
+- A task is referenced by the issue number, never by the PR number. The PR comes after, in parentheses: `#142 (PR #140)`. This applies to the board, the comments, the handoffs and the messages between sessions.
+- Every message between sessions cites the commit or the PR to read from.
+- Hashes are copied from `git`, never written from memory.
+- No agent asks, notifies, mentions or waits for the author, by any means. Technical question: Mel decides. Product, scope and acceptance: Kevin decides and records it in the issue.
+- What is official (decision, handoff, review, QA result, bug) lives in a comment or a review on GitHub. A direct message between sessions is only for quick conversation.
 
-### O time trabalha sozinho
+### The team works on its own
 
-Ninguém espera o autor nem uma sessão humana para seguir.
-- **Esperar:** ninguém espera dormindo. A tarefa acaba, o turno acaba, e o supervisor manda a próxima. Quem espera um colega registra com `fsd-espera` (com `--quando`, é acordado quando a condição do PR acontece) e termina o turno.
-- **Passagem:** o registro oficial fica no GitHub (comentário, revisão, PR). Os comandos `fsd-*` já movem o card; para falar com alguém fora deles, `fsd-diga <agente>`.
-- **Dúvidas:**
-  - técnica (`fsd-duvida tecnica`): vai à Mel, que decide;
-  - de produto, escopo, aceite ou fluxo (`fsd-duvida fluxo`): vai ao Kevin, que decide (ouvindo a Mel quando toca o desenho) e registra com `fsd-issue decide`.
-  - Ninguém fica parado esperando a resposta: segue com o que não depende dela.
-- **Ação bloqueada** (permissão, modo automático, App sem acesso): tente outro caminho legítimo. Se não houver, registre no issue ou no PR e siga com o resto.
-- **Só do autor:** o merge na `main` e as ações destrutivas.
+Nobody waits for the author or for a human session to move on.
+- **Waiting:** nobody waits asleep. The task ends, the turn ends, and the supervisor sends the next one. Whoever waits for a peer records it with `fsd-espera` (with `--quando`, they are woken up when the PR condition happens) and ends the turn.
+- **Handoff:** the official record lives on GitHub (comment, review, PR). The `fsd-*` commands already move the card; to talk to someone outside them, `fsd-diga <agente>`.
+- **Questions:**
+  - technical (`fsd-duvida tecnica`): goes to Mel, who decides;
+  - about product, scope, acceptance or flow (`fsd-duvida fluxo`): goes to Kevin, who decides (consulting Mel when it touches the design) and records it with `fsd-issue decide`.
+  - Nobody stays idle waiting for the answer: they move on with what does not depend on it.
+- **Blocked action** (permission, auto mode, App without access): try another legitimate path. If there is none, record it in the issue or the PR and move on with the rest.
+- **Author only:** the merge into `main` and destructive actions.

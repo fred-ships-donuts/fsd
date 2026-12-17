@@ -7,21 +7,21 @@
 
 ## Behavior
 
-"Atualização" aqui é a da **própria CLI**. A das skills é o `Instalar` do assistente e o `fsd update skill` (5.3).
+"Update" here means updating the **CLI itself**. Updating the skills is the wizard's `Instalar` and `fsd update skill` (5.3).
 
-Há dois gatilhos:
+There are two triggers:
 
-- **`fsd update`** (5.2): atualiza a CLI quando o usuário manda, sempre.
-- **`fsd init`**: atualiza a CLI automaticamente antes de abrir o menu, se `autoUpdate` estiver ligado. Para não atualizar ao usar `fsd init`, o usuário desliga `autoUpdate` (passo 4 do assistente, 8.2).
+- **`fsd update`** (5.2): updates the CLI when the user asks, always.
+- **`fsd init`**: updates the CLI automatically before opening the menu, if `autoUpdate` is on. To not update when using `fsd init`, the user turns `autoUpdate` off (step 4 of the wizard, 8.2).
 
-Regras comuns:
+Common rules:
 
-- `autoUpdate: true | false` e `updateSkills: true | false` ficam na configuração (8.2). Padrões sugeridos no passo 4: `autoUpdate` ligado e `updateSkills` desligado.
-- A CLI consulta o registro do npm pela última versão publicada de si mesma. Se houver versão maior que a instalada, atualiza.
-- No auto-update (`fsd init`), a consulta é limitada: timeout curto (2 s), no máximo uma vez a cada 24 h (a hora da última checagem fica na configuração), e qualquer falha de rede é ignorada em silêncio. Nunca bloqueia nem quebra o assistente. A hora da checagem (`lastUpdateCheck`) **não é gravada na hora**: o `fsd init` a mantém em memória e a grava na fase Registrar junto com o `config.json`, se o usuário confirmar o Instalar, ou de imediato apenas se o `config.json` já existir. Assim o `fsd init` ao abrir nunca cria arquivo (4.2); se o usuário não confirmar nada em uma primeira execução, a próxima volta a consultar o npm. No `fsd update` explícito não há limite de 24 h, e a falha de rede é reportada com exit 1.
-- Só atualiza quando a CLI está instalada globalmente (`npm i -g`). Rodando via `npx`, não faz nada, pois `npx -p fred-ships-donuts@latest fsd` já traz a versão nova.
-- Com `autoUpdate` desligado, `fsd init` não consulta o registro. `fsd -v`, `fsd -h` e `fsd update skill` nunca consultam.
-- Após atualizar no `fsd init`, a execução atual continua com a versão antiga e avisa que a nova vale a partir da próxima.
+- `autoUpdate: true | false` and `updateSkills: true | false` live in the configuration (8.2). Defaults suggested in step 4: `autoUpdate` on and `updateSkills` off.
+- The CLI queries the npm registry for the latest published version of itself. If there is a version higher than the installed one, it updates.
+- In auto-update (`fsd init`), the query is limited: short timeout (2 s), at most once every 24 h (the time of the last check lives in the configuration), and any network failure is silently ignored. It never blocks or breaks the wizard. The check time (`lastUpdateCheck`) **is not written right away**: `fsd init` keeps it in memory and writes it in the Register phase together with `config.json`, if the user confirms Install, or immediately only if `config.json` already exists. This way `fsd init` never creates a file on opening (4.2); if the user confirms nothing on a first run, the next one queries npm again. In an explicit `fsd update` there is no 24 h limit, and a network failure is reported with exit 1.
+- It only updates when the CLI is installed globally (`npm i -g`). When run via `npx`, it does nothing, because `npx -p fred-ships-donuts@latest fsd` already brings the new version.
+- With `autoUpdate` off, `fsd init` does not query the registry. `fsd -v`, `fsd -h` and `fsd update skill` never query it.
+- After updating in `fsd init`, the current run continues with the old version and warns that the new one applies from the next run.
 
 ## Inputs
 
@@ -37,5 +37,5 @@ None
 
 ## Acceptance
 
-### A1 12.15 Com `autoUpdate: false`, `fsd init` não faz nenhuma consulta de rede; `fsd update` continua atualizando a CLI.
-### A2 12.33 `fsd init` ao abrir, com `autoUpdate` ligado e CLI instalada globalmente, não cria nenhum arquivo ou diretório.
+### A1 12.15 With `autoUpdate: false`, `fsd init` makes no network query; `fsd update` keeps updating the CLI.
+### A2 12.33 `fsd init` on opening, with `autoUpdate` on and the CLI installed globally, creates no file or directory.

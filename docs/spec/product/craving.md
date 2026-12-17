@@ -15,19 +15,19 @@ None
 
 ## Expected result
 
-Dado um catálogo de skills versionado neste repositório (`src/skills/`), permitir que qualquer máquina instale uma ou mais skills em `~/.fsd/skills` (global) ou `./.fsd/skills` (projeto) com um único comando, e manter um registro próprio do que foi instalado.
+Given a catalog of skills versioned in this repository (`src/skills/`), let any machine install one or more skills in `~/.fsd/skills` (global) or `./.fsd/skills` (project) with a single command, and keep its own registry of what was installed.
 
-A CLI tem **um único binário, `fsd`**, com poucos comandos:
+The CLI has **a single binary, `fsd`**, with few commands:
 
-- `fsd init` abre o assistente interativo, onde se instala e apaga skills e se escolhe escopo, tema e atualização.
-- `fsd update` atualiza a própria CLI; `fsd update skill [nome]` atualiza as skills instaladas.
-- `fsd task ...` cria e acompanha as tasks do projeto em `nook/` (bench → rack → fridge, 4.5 e 5.5).
-- `fsd -h`/`--help` mostra a ajuda (também mostrada quando `fsd` é chamado sem argumentos) e `fsd -v`/`--version` mostra a versão.
+- `fsd init` opens the interactive wizard, where skills are installed and removed and the scope, theme and update are chosen.
+- `fsd update` updates the CLI itself; `fsd update skill [nome]` updates the installed skills.
+- `fsd task ...` creates and tracks the project tasks in `nook/` (bench → rack → fridge, 4.5 and 5.5).
+- `fsd -h`/`--help` shows the help (also shown when `fsd` is called without arguments) and `fsd -v`/`--version` shows the version.
 
-Instalar e apagar skills só existe dentro do assistente: não há `fsd install` nem `fsd uninstall`.
+Installing and removing skills only exists inside the wizard: there is no `fsd install` or `fsd uninstall`.
 
 ## Out of scope
 
-- Criar/editar skills (o autoramento continua manual).
-- Instalar skills de terceiros ou de repositórios arbitrários.
-- Publicar skills em um registry próprio.
+- Creating/editing skills (authoring stays manual).
+- Installing third-party skills or skills from arbitrary repositories.
+- Publishing skills to a registry of our own.

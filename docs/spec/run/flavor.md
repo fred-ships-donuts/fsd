@@ -7,28 +7,28 @@
 
 ## Behavior
 
-### 6.9 Execução depois da confirmação (fases)
+### 6.9 Run after confirmation (phases)
 
-Ao confirmar o resumo, a CLI não sai gravando: monta um **plano** (o que fazer com cada skill, já com as escolhas de conflito) e o executa em fases, mostradas na tela com o estado de cada uma (pendente, em andamento, concluída, falhou). Vale para o fluxo Instalar e, com as mesmas fases, para o Apagar (6.8), o `update skill` (5.3) e o `link skill` (5.4).
+When the summary is confirmed, the CLI does not start writing right away: it builds a **plan** (what to do with each skill, with the conflict choices already made) and runs it in phases, shown on screen with the state of each one (pending, in progress, done, failed). This applies to the Install flow and, with the same phases, to Delete (6.8), `update skill` (5.3) and `link skill` (5.4).
 
-| Fase | O que faz | Altera o que o usuário vê? |
+| Phase | What it does | Does it change what the user sees? |
 |---|---|---|
-| 1. Verificar | Só lê. Relê registro e disco (podem ter mudado desde o resumo), recalcula os conflitos e compara com as escolhas do usuário; confere permissão de escrita nos destinos e que o catálogo está válido; recupera sobras de uma execução anterior (abaixo). | Não |
-| 2. Preparar | Abre o diário da execução (abaixo), cria a estrutura base que faltar (4.2) e copia cada skill para uma pasta de preparo `<destino>.fsd-new-<id>`. | Só diretórios novos e pastas de preparo |
-| 3. Aplicar | Por skill: desloca o que existe (versão anterior ou original substituída) para a área de apoio, renomeia a pasta de preparo para o destino e cria o link. | Sim |
-| 4. Registrar | Grava o `installed.json` de uma vez (todas as skills da execução) e, no fluxo Instalar, o `config.json`, ambos de forma atômica. É o **ponto de não retorno**. | Sim |
-| 5. Concluir | Descarta a área de apoio e o diário e mostra o resultado. Uma falha aqui é só aviso: o resultado já vale. | Não |
+| 1. Verify | Read only. Rereads the registry and the disk (they may have changed since the summary), recomputes the conflicts and compares them with the user's choices; checks write permission on the destinations and that the catalog is valid; recovers leftovers of a previous run (below). | No |
+| 2. Prepare | Opens the run journal (below), creates any missing base structure (4.2) and copies each skill to a staging folder `<destino>.fsd-new-<id>`. | Only new directories and staging folders |
+| 3. Apply | Per skill: moves what exists (previous version or replaced original) to the backup area, renames the staging folder to the destination and creates the link. | Yes |
+| 4. Register | Writes `installed.json` at once (all skills of the run) and, in the Install flow, `config.json`, both atomically. This is the **point of no return**. | Yes |
+| 5. Finish | Discards the backup area and the journal and shows the result. A failure here is only a warning: the result already holds. | No |
 
-Regras:
+Rules:
 
-1. **Falha em qualquer fase 1 a 4 desfaz a execução inteira** (não só a skill que falhou): remove o que foi criado, devolve o que foi deslocado e apaga o diário. Exit 1, com a fase, a skill e o motivo. Depois da fase 4 nada é desfeito.
-2. **Verificar muda o plano?** Se a releitura achar um conflito que o usuário não decidiu (algo apareceu desde o resumo), a CLI não grava nada e volta ao resumo com o aviso `state changed since the summary`. Em `update skill` e `link skill`, que não têm resumo, é erro com exit 1.
-3. **Diário da execução.** Antes da primeira alteração, a CLI cria `.fsd/cache/run-<id>/` com `journal.json` (cada caminho criado e cada caminho deslocado, com o endereço do apoio) e a área de apoio onde ficam os deslocados. Cada alteração é anotada no diário *antes* de ser feita. Esse diretório é da execução: criado sob demanda (inclusive por `update skill` e `link skill`, que não criam a estrutura base) e removido na fase 5 (ou no desfazer); se não existia `.fsd/cache`, ele é removido também.
-4. **Recuperação.** Na fase 1 de qualquer execução, se houver `run-<id>/` de uma execução que não está viva (o `id` guarda o pid e a hora de início), a CLI desfaz pelo diário (devolve o deslocado, remove o criado, apaga o `run-<id>/`) e avisa `recovered an interrupted run`. Antes de tudo, no escopo de projeto, a execução toma `.fsd/cache/lock` (`O_EXCL`, `{pid, startedAt}`; a mesma trava dos comandos `task new` e `task step`, 5.5) e a solta no fim, depois do desfazer ou do Concluir; com a trava de um processo vivo, termina com `another fsd run is in progress` e exit 1. Se a execução anterior ainda está viva, esta termina com `another fsd run is in progress` e exit 1; nada é alterado. A checagem de execução viva vem **antes** de qualquer recuperação: com uma viva, nem as mortas são desfeitas (o código anterior à F-38 podia desfazer as mortas e só então parar).
-5. **Cancelar durante as fases.** `ctrl+c` (ou `SIGINT`/`SIGTERM`) não corta uma operação no meio: marca o cancelamento, a operação atual termina, a CLI desfaz as anteriores e sai com `cancelled (changes undone)` e exit 130. Um segundo `ctrl+c` durante o desfazer é ignorado. Depois da fase 4, o cancelamento só pula a fase 5 (a próxima execução limpa o apoio).
-6. **A tela de execução** lista as fases e, na fase 3, cada skill com seu estado. A barra do rodapé não conta as fases (os passos 1 a 7 já estão concluídos). Falha mostra a fase, o motivo e `undone`.
-7. **Nada fora do plano.** A execução só escreve nos caminhos do plano, no diário e no `installed.json`/`config.json`. Verificar falha se o plano apontar para fora de `<raiz>/.fsd`, `<raiz>/nook` ou `<raiz>/.claude/skills`.
-8. **Ponto de injeção de falha** (seção 9): cada operação (copiar, mover, criar link, gravar registro, gravar config) passa por um conjunto de operações que os testes substituem para forçar a falha em qualquer fase.
+1. **A failure in any phase 1 to 4 undoes the whole run** (not only the skill that failed): removes what was created, puts back what was moved and deletes the journal. Exit 1, with the phase, the skill and the reason. After phase 4 nothing is undone.
+2. **Does Verify change the plan?** If the reread finds a conflict that the user did not decide (something appeared since the summary), the CLI writes nothing and goes back to the summary with the warning `state changed since the summary`. In `update skill` and `link skill`, which have no summary, it is an error with exit 1.
+3. **Run journal.** Before the first change, the CLI creates `.fsd/cache/run-<id>/` with `journal.json` (each path created and each path moved, with the backup address) and the backup area where moved items go. Each change is recorded in the journal *before* it is made. This directory belongs to the run: created on demand (including by `update skill` and `link skill`, which do not create the base structure) and removed in phase 5 (or on undo); if `.fsd/cache` did not exist, it is removed too.
+4. **Recovery.** In phase 1 of any run, if there is a `run-<id>/` of a run that is not alive (the `id` holds the pid and the start time), the CLI undoes it through the journal (puts back what was moved, removes what was created, deletes `run-<id>/`) and warns `recovered an interrupted run`. Before anything else, in the project scope, the run takes `.fsd/cache/lock` (`O_EXCL`, `{pid, startedAt}`; the same lock as the `task new` and `task step` commands, 5.5) and releases it at the end, after the undo or Finish; with the lock of a live process, it ends with `another fsd run is in progress` and exit 1. If the previous run is still alive, this one ends with `another fsd run is in progress` and exit 1; nothing is changed. The live-run check comes **before** any recovery: with a live one, not even the dead ones are undone (the code before F-38 could undo the dead ones and only then stop).
+5. **Cancelling during the phases.** `ctrl+c` (or `SIGINT`/`SIGTERM`) does not cut an operation in the middle: it marks the cancellation, the current operation finishes, the CLI undoes the previous ones and exits with `cancelled (changes undone)` and exit 130. A second `ctrl+c` during the undo is ignored. After phase 4, cancelling only skips phase 5 (the next run cleans up the backup).
+6. **The run screen** lists the phases and, in phase 3, each skill with its state. The footer bar does not count the phases (steps 1 to 7 are already done). A failure shows the phase, the reason and `undone`.
+7. **Nothing outside the plan.** The run only writes to the plan's paths, the journal and `installed.json`/`config.json`. Verify fails if the plan points outside `<raiz>/.fsd`, `<raiz>/nook` or `<raiz>/.claude/skills`.
+8. **Failure injection point** (section 9): each operation (copy, move, create link, write registry, write config) goes through a set of operations that the tests replace to force a failure in any phase.
 
 ## Inputs
 
@@ -44,9 +44,9 @@ None
 
 ## Acceptance
 
-### A1 12.5 Instalar de novo uma skill já em dia não altera nada e termina com exit 0 (`skip (up to date)`).
-### A2 12.22 Se copiar, criar o link ou registrar falhar, nada da tentativa permanece: pasta nova, link e entrada somem, e o que foi deslocado (versão anterior ou original) volta ao lugar. Exit 1.
-### A3 12.26 `ctrl+c` em qualquer passo antes de confirmar o resumo não grava nada, e uma instalação logo em seguida termina sem erro, sem pasta ou link duplicado e sem link faltando.
-### A4 12.30 Depois de uma morte no meio da execução (sobras `*.fsd-new-*`/`*.fsd-old-*`), a instalação seguinte recupera sem falso conflito.
-### A5 12.31 Depois do `enter` no resumo, a execução passa pelas fases Verificar, Preparar, Aplicar, Registrar e Concluir, visíveis na tela; falha em qualquer uma das quatro primeiras deixa o disco como estava antes da confirmação, e as skills já aplicadas na mesma execução também são desfeitas.
-### A6 12.32 `ctrl+c` durante as fases desfaz e sai com 130; um processo morto no meio é recuperado pelo diário na execução seguinte; duas execuções ao mesmo tempo não se atropelam.
+### A1 12.5 Installing again a skill that is already up to date changes nothing and ends with exit 0 (`skip (up to date)`).
+### A2 12.22 If copying, creating the link or registering fails, nothing of the attempt remains: the new folder, the link and the entry disappear, and what was moved (previous version or original) goes back in place. Exit 1.
+### A3 12.26 `ctrl+c` at any step before the summary is confirmed writes nothing, and an installation right after it ends without error, with no duplicated folder or link and no missing link.
+### A4 12.30 After a crash in the middle of the run (leftovers `*.fsd-new-*`/`*.fsd-old-*`), the next installation recovers without a false conflict.
+### A5 12.31 After `enter` on the summary, the run goes through the phases Verify, Prepare, Apply, Register and Finish, visible on screen; a failure in any of the first four leaves the disk as it was before the confirmation, and the skills already applied in the same run are also undone.
+### A6 12.32 `ctrl+c` during the phases undoes and exits with 130; a process that died in the middle is recovered through the journal in the next run; two runs at the same time do not collide.

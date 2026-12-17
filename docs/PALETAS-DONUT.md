@@ -1,33 +1,33 @@
-# Paletas Donut
+# Donut palettes
 
-Referência das paletas testadas para a CLI. Os valores são os campos de `Palette` em `src/cli/ui/theme.ts`.
+Reference for the palettes tested for the CLI. The values are the fields of `Palette` in `src/cli/ui/theme.ts`.
 
-## 1. Donut (versão atual)
+## 1. Donut (current version)
 
-As cores exatas da rosquinha feita à mão (`DONUT_MAP_22X9` em `src/cli/ui/art/donut.ts`), aplicadas a toda a identidade visual: a CLI, as palavras e a própria rosquinha usam os mesmos tons.
+The exact colors of the hand-made donut (`DONUT_MAP_22X9` in `src/cli/ui/art/donut.ts`), applied to the whole visual identity: the CLI, the words and the donut itself use the same shades.
 
-| Campo | Hex | Cor de origem |
+| Field | Hex | Source color |
 |---|---|---|
-| `header` | `#f5b03e` | massa |
-| `title` | `#fcb702` | granulado amarelo |
-| `focus` | `#f57ba8` | granulado rosa |
-| `checked` | `#fca8a6` | granulado rosa claro |
-| `hint` | `#b79279` | risco claro |
-| `barFull` | `#de8013` | borda do furo |
-| `barEmpty` | `#875b4f` | cobertura de chocolate |
-| `success` | `#fcb702` | granulado amarelo |
-| `warning` | `#de8013` | borda do furo |
-| `error` | `#fc5e5b` | granulado vermelho |
+| `header` | `#f5b03e` | dough |
+| `title` | `#fcb702` | yellow sprinkle |
+| `focus` | `#f57ba8` | pink sprinkle |
+| `checked` | `#fca8a6` | light pink sprinkle |
+| `hint` | `#b79279` | light streak |
+| `barFull` | `#de8013` | hole edge |
+| `barEmpty` | `#875b4f` | chocolate glaze |
+| `success` | `#fcb702` | yellow sprinkle |
+| `warning` | `#de8013` | hole edge |
+| `error` | `#fc5e5b` | red sprinkle |
 
-Palavras `FRED` / `SHIPS` / `DONUTS` (`src/cli/ui/art/words.ts`): corpo na massa `#f5b03e`, sombra na cobertura `#875b4f`.
+Words `FRED` / `SHIPS` / `DONUTS` (`src/cli/ui/art/words.ts`): body in the dough `#f5b03e`, shadow in the glaze `#875b4f`.
 
-A paleta anterior (cores aproximadas do emoji, com o azul `#90c0e0` no cabeçalho, letras em bege `#f5e6c8` e sombra `#4a4538`) foi substituída.
+The previous palette (colors close to the emoji, with the blue `#90c0e0` in the header, letters in beige `#f5e6c8` and shadow `#4a4538`) was replaced.
 
-## 2. Alternativa A: Morango
+## 2. Alternative A: Strawberry
 
-Cobertura rosa dominante, com mel no título. Mais clara que a atual, para ganhar contraste no texto.
+Dominant pink glaze, with honey in the title. Lighter than the current one, to gain contrast in the text.
 
-| Campo | Hex |
+| Field | Hex |
 |---|---|
 | `header` | `#ff8fb8` |
 | `title` | `#ffd27a` |
@@ -40,11 +40,11 @@ Cobertura rosa dominante, com mel no título. Mais clara que a atual, para ganha
 | `warning` | `#ffb020` |
 | `error` | `#ff5b5b` |
 
-## 3. Alternativa B: Chocolate ao leite
+## 3. Alternative B: Milk chocolate
 
-Glacê castanho-claro e creme, com azul do granulado só para sucesso. Tons mais suaves, pensada para um terminal escuro sem fadiga.
+Light brown icing and cream, with the sprinkle blue only for success. Softer shades, meant for a dark terminal without fatigue.
 
-| Campo | Hex |
+| Field | Hex |
 |---|---|
 | `header` | `#e8c39e` |
 | `title` | `#d9a25f` |
@@ -57,25 +57,25 @@ Glacê castanho-claro e creme, com azul do granulado só para sucesso. Tons mais
 | `warning` | `#f0c040` |
 | `error` | `#e8604c` |
 
-## 4. Alternativa C: Granulado
+## 4. Alternative C: Sprinkles
 
-Versão mais colorida: cada elemento usa uma cor de granulado diferente. Azul, rosa, amarelo e vermelho vêm do emoji. Verde e laranja não aparecem no emoji e foram acrescentados de propósito, para ganhar mais cor.
+The most colorful version: each element uses a different sprinkle color. Blue, pink, yellow and red come from the emoji. Green and orange do not appear in the emoji and were added on purpose, to gain more color.
 
-| Campo | Hex | Origem |
+| Field | Hex | Source |
 |---|---|---|
-| `header` | `#90c0e0` | granulado azul |
-| `title` | `#f070a0` | granulado rosa |
-| `focus` | `#f0b030` | granulado amarelo |
-| `checked` | `#ff6464` | granulado vermelho |
-| `hint` | `#a8a0b8` | lilás apagado (acrescentado) |
-| `barFull` | `#f070a0` | granulado rosa |
-| `barEmpty` | `#3c2a22` | cobertura escura |
-| `success` | `#7ed8a0` | verde (acrescentado) |
-| `warning` | `#ff9a4c` | laranja (acrescentado) |
-| `error` | `#ff4f4f` | vermelho |
+| `header` | `#90c0e0` | blue sprinkle |
+| `title` | `#f070a0` | pink sprinkle |
+| `focus` | `#f0b030` | yellow sprinkle |
+| `checked` | `#ff6464` | red sprinkle |
+| `hint` | `#a8a0b8` | faded lilac (added) |
+| `barFull` | `#f070a0` | pink sprinkle |
+| `barEmpty` | `#3c2a22` | dark glaze |
+| `success` | `#7ed8a0` | green (added) |
+| `warning` | `#ff9a4c` | orange (added) |
+| `error` | `#ff4f4f` | red |
 
 ## Status
 
-- Paleta 1 guardada aqui. Em `src/cli/ui/theme.ts` ela é o tema `donut`, o padrão.
-- Alternativas A, B e C estão em `theme.ts` como `morango`, `chocolate` e `granulado`, para comparar.
-- O passo **Tema** do assistente (6 de 7 no fluxo Instalar) escolhe entre os quatro. Também dá para trocar direto no campo `theme` de `~/.fsd/config.json`.
+- Palette 1 is kept here. In `src/cli/ui/theme.ts` it is the `donut` theme, the default.
+- Alternatives A, B and C are in `theme.ts` as `morango`, `chocolate` and `granulado`, for comparison.
+- The **Theme** step of the wizard (6 of 7 in the Install flow) chooses between the four. It can also be changed directly in the `theme` field of `~/.fsd/config.json`.
