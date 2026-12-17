@@ -19,6 +19,10 @@ First public version (v1.0.0, [#12](https://github.com/fred-ships-donuts/fsd/iss
 - Skills catalog with one skill per document of the work chain (Craving, Rise, Flavor, Taste, Tray, Step), the code-standard and UI-approval skills, and `fsd-nook-tasks`, which plans tasks and reads `nook/kitchen/`. ([#66](https://github.com/fred-ships-donuts/fsd/pull/66), [#52](https://github.com/fred-ships-donuts/fsd/issues/52), [#46](https://github.com/fred-ships-donuts/fsd/pull/46), [#9](https://github.com/fred-ships-donuts/fsd/issues/9), [#106](https://github.com/fred-ships-donuts/fsd/pull/106), [#97](https://github.com/fred-ships-donuts/fsd/issues/97))
 - Install adds `nook/` entries to the project `.gitignore`. ([#49](https://github.com/fred-ships-donuts/fsd/pull/49), [#8](https://github.com/fred-ships-donuts/fsd/issues/8))
 
+### Changed
+
+- fsd is proprietary: use requires a paid license from the author (`LICENSE`). It replaces the ISC license of `package.json` and the `UNLICENSED` of the skills. ([#401](https://github.com/fred-ships-donuts/fsd/issues/401))
+
 ### Fixed
 
 - A lock file (`O_EXCL`) stops two `fsd task` commands or runs from writing the same project at once. ([#69](https://github.com/fred-ships-donuts/fsd/pull/69), [#19](https://github.com/fred-ships-donuts/fsd/issues/19))

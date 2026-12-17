@@ -11,7 +11,7 @@ description: >
   arquivos da task à mão; qualquer coisa fora do escopo de projeto.
   Triggers: "task", "tasks", "trabalhar na task", "próximo passo da task", "planejar a task", "concluir a task",
   "nook/bench", "bench".
-license: UNLICENSED
+license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
   version: "1.0.0-alpha.2"
