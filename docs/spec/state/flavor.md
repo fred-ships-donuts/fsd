@@ -48,11 +48,11 @@ Toda gravação em `.fsd/` é atômica (escreve em arquivo temporário e renomei
 {
   "schema": 1,
   "skills": {
-    "fsd-csharp-code-standard": {
+    "fsd-flavor": {
       "scope": "global",
-      "lang": "pt-BR",
+      "lang": "en",
       "version": "1.0.0-alpha.2",
-      "path": "/home/fulano/.fsd/skills/fsd-csharp-code-standard",
+      "path": "/home/fulano/.fsd/skills/fsd-flavor",
       "installedAt": "2026-10-31T12:00:00.000Z",
       "updatedAt": "2026-10-31T12:00:00.000Z"
     }
