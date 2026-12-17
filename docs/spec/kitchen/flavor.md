@@ -38,10 +38,9 @@ Decisão do autor (PM, 2026-11-15). Só no escopo de projeto (`<cwd>/nook/kitche
 
 ## Outputs and messages
 
-Um aviso por arquivo cortado, mostrado ao usuário uma vez por planejamento (não por passo), no idioma da skill:
+Um aviso por arquivo cortado, mostrado ao usuário uma vez por planejamento (não por passo):
 
-- en: `rules.md: only the first 200 lines were read.`
-- pt-BR: `rules.md: só as primeiras 200 linhas foram lidas.`
+- `rules.md: only the first 200 lines were read.`
 
 O nome do arquivo muda conforme o caso (`settings.md`, `context.md`). Nenhuma outra mensagem e nenhum código de saída novo: a leitura é da skill, não da CLI.
 

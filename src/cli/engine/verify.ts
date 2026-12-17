@@ -11,7 +11,13 @@ import { Stop } from './recovery.js';
 
 const CHANGED = 'state changed since the summary';
 
-// The Verify phase (SPEC 6.9): read-only checks before anything is written. Throws when the plan cannot run as planned.
+/**
+ * The Verify phase (SPEC 6.9): read-only checks before anything is written.
+ *
+ * @param plan The plan about to run.
+ * @param paths The folders of the plan's scope.
+ * @throws Error when the plan cannot run as planned (a source folder gone, a new conflict, a changed entry).
+ */
 export function verifyPlan(plan: Plan, paths: ScopePaths): void {
   const allowed = [paths.fsd, paths.nook, paths.skills];
   const inScope = (path: string) => {
@@ -50,7 +56,7 @@ export function verifyPlan(plan: Plan, paths: ScopePaths): void {
     if (item.kind !== 'remove') {
       writable(claudeLinkPath(plan.scope, item.name, plan.env));
     }
-    if (item.kind === 'install' && !existsSync(item.variantDir)) {
+    if (item.kind === 'install' && !existsSync(item.sourceDir)) {
       throw new Error(`catalog files of ${item.name} not found`);
     }
 

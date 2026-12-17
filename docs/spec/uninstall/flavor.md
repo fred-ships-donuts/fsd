@@ -12,7 +12,7 @@
 | # | Passo | Conteúdo | Observação |
 |---|---|---|---|
 | 1 | Escopo | Global ou local | |
-| 2 | Skills | Skills que constam no `installed.json` do escopo, com versão, idioma e estado (`missing` incluído) | Lê só o registro; nada é descoberto em `.fsd/skills/`. Escolha individual ou `Selecionar todas`. |
+| 2 | Skills | Skills que constam no `installed.json` do escopo, com versão e estado (`missing` incluído) | Lê só o registro; nada é descoberto em `.fsd/skills/`. Escolha individual ou `Selecionar todas`. |
 | 3 | Resumo | Skills a apagar + confirmar | Último passo. Ao confirmar, apaga. |
 
 - Remove a pasta registrada (campo `path`) e a entrada do registro. Skill `missing`: só limpa a entrada.

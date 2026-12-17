@@ -10,7 +10,7 @@
 ### 6.4 Barra de progresso do rodapé
 
 - No fluxo Instalar a barra representa os passos 1 a 7 (o menu não conta); no fluxo Apagar (6.8), os passos 1 a 3. Cada passo concluído preenche sua fração: `passos concluídos / total de passos`.
-- Os passos 3 (idioma) e 4 (conflitos) são condicionais. Cada um que não se aplica tira 1 do total (7, 6 ou 5) e a barra é recalculada. Mudar a seleção de skills ou o escopo muda o total.
+- O passo Conflitos é condicional. Quando não se aplica, tira 1 do total (6 ou 5) e a barra é recalculada. Mudar a seleção de skills ou o escopo muda o total.
 - A barra fica **cheia ao concluir o último passo** (o resumo). Em um passo ainda em andamento ela mostra só os passos já concluídos.
 - Voltar com `←` diminui a barra.
 - Com `NO_COLOR` ou terminal sem cor, a barra usa só os símbolos, sem cor.
@@ -27,7 +27,6 @@
 ### 6.7 Pendências do layout
 
 1. ~~**Logotipo e itens do cabeçalho**~~: decidido, e descrito por inteiro em 6.10 (a rosquinha, o nome, o layout responsivo e os testes). O emoji 🍩 é gerado uma vez a partir da fonte Noto Color Emoji e guardado em `emojiDonut.ts`, removido em 2026-11-07: hoje a rosquinha é o mapa de pixels da 6.12. O destino (`~/.fsd/skills`) saiu do cabeçalho.
-2. ~~**Posição do idioma**~~: decidido (2026-11-09, #16): o passo de idioma fica logo após o passo 2, porque depende das skills escolhidas.
 3. ~~**Símbolos**~~: decidido (2026-11-09, #14): o conjunto Unicode único é o definitivo; sem alternativa ASCII na v1.
 4. ~~**Largura do terminal**~~: decidido em 6.10 e 6.11: o cabeçalho segue a janela a partir de 17 linhas e 18 colunas (os mínimos exatos estão em 6.10; abaixo deles, o cabeçalho de uma linha), e o corpo corta o que não cabe em vez de comprimir.
 5. ~~**Paleta final**~~: decidido (2026-11-09, #15): os quatro temas continuam no passo Tema, com Donut como padrão (6.5).
@@ -67,6 +66,6 @@ None
 
 ## Acceptance
 
-### A1 12.13 A barra de progresso chega a 100% somente ao concluir o resumo, e usa 5 passos no fluxo Instalar quando nem o idioma nem os conflitos se aplicam (6 se só um deles se aplica, 7 se os dois).
+### A1 12.13 A barra de progresso chega a 100% somente ao concluir o resumo, e usa 5 passos no fluxo Instalar quando os conflitos não se aplicam (6 quando se aplicam).
 ### A2 12.14 Tema e auto-update escolhidos aparecem pré-selecionados e valem desde as primeiras telas na execução seguinte.
 ### A3 12.29 O passo Conflitos só aparece quando há conflito, e o total de passos acompanha escolhas de escopo e de skills (7, 6 ou 5).

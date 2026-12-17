@@ -17,7 +17,7 @@
 ### 5.3 `fsd update skill [nome]`
 
 - Sem `nome`, atualiza todas as skills instaladas; com `nome`, só aquela.
-- Lê o `installed.json` do escopo global e, se existir, o do projeto (`<cwd>/.fsd/`). Age no `path` e no idioma gravados; não varre `.fsd/skills/`.
+- Lê o `installed.json` do escopo global e, se existir, o do projeto (`<cwd>/.fsd/`). Age no `path` gravado; não varre `.fsd/skills/`.
 - Uma skill registrada com versão menor que a do catálogo recebe `upgrade` (mesmas regras de 6.2). Em dia vira `skip (up to date)`. `missing` é reinstalada.
 - Não instala skills novas (isso é o `Instalar` do assistente).
 - **Conflito.** Se, no caminho do link (`.claude/skills/<nome>`) de uma skill registrada com link, existir algo que não é o link da nossa skill, a skill está em conflito. Como o comando não é interativo, **sem `--force` a original é mantida**: a skill não é tocada, sai `skill <nome>: <caminho> exists and is not managed by fsd (use --force to replace)` e o comando termina com **exit 1** depois de processar as demais skills.

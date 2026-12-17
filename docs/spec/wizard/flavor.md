@@ -40,8 +40,7 @@ O menu (passo 0) escolhe o fluxo. Fora da contagem da barra. `Sair` encerra com 
 | # | Passo | Conteúdo | Observação |
 |---|---|---|---|
 | 1 | Escopo | Global (`~/.fsd/skills`) ou local (`./.fsd/skills`) | |
-| 2 | Skills | `Selecionar todas` ou escolha individual | **Começa com todas marcadas.** Marcar ou desmarcar muda o total de passos (o idioma só entra se alguma escolhida tem mais de um idioma). Cada item mostra nome, versão, idiomas disponíveis e o estado no escopo (4.4). |
-| 3 | Idioma | Idiomas das skills escolhidas | **Condicional**: só aparece se alguma skill escolhida tem mais de um idioma. |
+| 2 | Skills | `Selecionar todas` ou escolha individual | **Começa com todas marcadas.** Cada item mostra nome, versão e o estado no escopo (4.4). |
 | 4 | Conflitos | Para cada skill escolhida que tem uma de mesmo nome que não é nossa (regra 3), os caminhos em conflito e a escolha entre as três opções | **Condicional**: só aparece se houver conflito no escopo escolhido. |
 | 5 | Atualização | Duas opções: atualizar a CLI ao abrir `fsd init` (`autoUpdate`) e fazer o `fsd update` atualizar também as skills (`updateSkills`) | Seção 7. |
 | 6 | Tema | Donut (padrão), Morango, Chocolate ao leite, Granulado | O usuário escolhe as cores; a pré-visualização aparece na própria tela. |
@@ -58,8 +57,8 @@ Regras da instalação, aplicadas ao confirmar o resumo:
    O resumo mostra a escolha feita em cada conflito. Essas são as únicas checagens fora do registro, feitas no momento de gravar.
 4. Instalar por cima remove a pasta registrada e copia de novo (substituição completa, sem merge, para não deixar arquivos órfãos).
 5. Cria o diretório de destino se não existir. Preserva o bit de execução dos scripts (`scripts/*.py`).
-6. Registra a skill em `.fsd/installed.json` do escopo (idioma, versão, caminho e datas). Nada é gravado dentro da pasta da skill. O registro é o último passo, gravado só depois da cópia e do link (quando há link) terem dado certo.
-7. Skill com um único idioma pula o passo de idioma (3) e instala esse idioma. Sem conflito algum, o passo Conflitos (4) também é pulado.
+6. Registra a skill em `.fsd/installed.json` do escopo (versão, caminho e datas). Nada é gravado dentro da pasta da skill. O registro é o último passo, gravado só depois da cópia e do link (quando há link) terem dado certo.
+7. Sem conflito algum, o passo Conflitos é pulado.
 8. A estrutura base (4.2) é criada pelo assistente na fase Preparar (6.9), depois da confirmação do resumo. `plan/install.ts` **não** a cria (só o destino da skill e o `installed.json`), para que `fsd update skill` nunca a crie.
 9. **Tudo ou nada:** a execução depois da confirmação acontece em fases (6.9). Se qualquer fase falhar, a CLI desfaz tudo o que a tentativa fez e devolve o que deslocou, reporta `<ação> failed and was undone (<fase>: <motivo>)`, onde `<ação>` é `install`, `upgrade`, `remove` ou `enable` (a ação do plano; num plano misto vale a primeira que se aplica: install > upgrade > enable), e sai com exit 1. Se o desfazer também falhar, acrescenta `; undo failed (<motivo>); run fsd again to recover`.
 10. **Interrupção antes de confirmar.** Enquanto o resumo não é confirmado, nada é gravado: `ctrl+c` em qualquer passo (inclusive na tela do resumo, antes do `enter`) sai com 130 e deixa o disco idêntico ao de antes (sem `nook/`, `.fsd/`, `.claude/` nem `config.json` novos). Uma instalação feita logo em seguida, no fluxo normal, termina sem erro e sem sobras: uma pasta por skill em `.fsd/skills`, um único link por skill em `.claude/skills` apontando para ela, uma entrada por skill no registro, sem arquivos temporários nem cópias duplicadas, e as demais execuções (`skip (up to date)`) não mudam nada.
@@ -71,7 +70,7 @@ Implementação: cada passo é um componente Ink em `.tsx`; `useInput` trata as 
 
 ### 6.3 Resultado
 
-Depois de confirmar o resumo, cada skill mostra uma linha de resultado (`install`, `upgrade`, `remove` ou `skip`, com versão, idioma e destino; o resultado de `unlinked` é `install` com a nota `original kept, not linked`), na paleta da CLI. A CLI termina com exit 0, ou 1 se houve falha de I/O. A confirmação do fluxo Instalar também grava as preferências (8.2).
+Depois de confirmar o resumo, cada skill mostra uma linha de resultado (`install`, `upgrade`, `remove` ou `skip`, com versão e destino; o resultado de `unlinked` é `install` com a nota `original kept, not linked`), na paleta da CLI. A CLI termina com exit 0, ou 1 se houve falha de I/O. A confirmação do fluxo Instalar também grava as preferências (8.2).
 
 ### 6.6 Entrada sem terminal
 
@@ -91,7 +90,7 @@ None
 
 ## Acceptance
 
-### A1 12.3 O passo Skills do assistente mostra exatamente as skills de `src/skills/_i18n/` que têm ao menos uma variante com `SKILL.md`, com o estado de cada uma.
+### A1 12.3 O passo Skills do assistente mostra exatamente as skills de `src/skills/` que têm `SKILL.md`, com o estado de cada uma.
 ### A2 12.10 Uma skill de mesmo nome que não é nossa (pasta em `.fsd/skills` fora do registro, ou qualquer coisa em `.claude/skills/<nome>`) nunca é alterada sem que o usuário escolha substituir no resumo, e nunca é removida pelo `Apagar`.
 ### A3 12.12 No assistente, `ctrl+c` não grava nada em `~/.fsd`; `←` volta ao passo anterior mantendo as escolhas.
 ### A4 12.19 O menu do assistente não tem "Atualizar": `Instalar` atualiza as skills desatualizadas.

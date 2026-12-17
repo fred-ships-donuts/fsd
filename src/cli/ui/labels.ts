@@ -7,7 +7,6 @@ import type { StepId } from '../wizard/steps.js';
 export const STEP_TITLE: Record<StepId, string> = {
   scope: 'Scope',
   skills: 'Skills',
-  language: 'Language',
   update: 'Updates',
   conflicts: 'Conflicts',
   theme: 'Theme',

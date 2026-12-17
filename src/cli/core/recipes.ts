@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { markdownFiles, readBakers, skillNotInstalled, type BakerLang, type BakerReport } from './bakers.js';
+import { markdownFiles, readBakers, skillNotInstalled, type BakerReport } from './bakers.js';
 import { nookPaths } from './nook.js';
 import { readRegistry } from './registry.js';
 import type { Env } from './scope.js';
@@ -158,49 +158,32 @@ export function readRecipes(env: Env, bakers: BakerReport = readBakers(env)): Re
   return report;
 }
 
-const REASON: Record<BakerLang, (reason: RecipeReason) => string> = {
-  en: (r) => {
-    switch (r.kind) {
-      case 'name-differs':
-        return `name "${r.name}" differs from the file name`;
-      case 'missing-field':
-        return `missing field ${r.field}`;
-      case 'wrong-type':
-        return `field ${r.field} has the wrong type`;
-      case 'bad-file-name':
-        return 'invalid file name';
-      case 'bad-yaml':
-        return `invalid YAML: ${r.parser}`;
-      case 'baker-missing':
-        return `step ${r.step}: Baker ${r.baker} not found or invalid`;
-    }
-  },
-  'pt-BR': (r) => {
-    switch (r.kind) {
-      case 'name-differs':
-        return `name "${r.name}" difere do nome do arquivo`;
-      case 'missing-field':
-        return `falta o campo ${r.field}`;
-      case 'wrong-type':
-        return `o campo ${r.field} tem o tipo errado`;
-      case 'bad-file-name':
-        return 'nome de arquivo inválido';
-      case 'bad-yaml':
-        return `YAML inválido: ${r.parser}`;
-      case 'baker-missing':
-        return `passo ${r.step}: Baker ${r.baker} ausente ou inválido`;
-    }
-  },
-};
-
-/** The text of an invalid Recipe or of a skill note, in `lang`. */
-export function recipeMessage(item: InvalidRecipe | RecipeSkillNote, lang: BakerLang): string {
-  if ('reason' in item) {
-    return lang === 'en'
-      ? `Recipe ${item.file} is invalid: ${REASON.en(item.reason)}`
-      : `Recipe ${item.file} é inválida: ${REASON['pt-BR'](item.reason)}`;
+function reasonText(r: RecipeReason): string {
+  switch (r.kind) {
+    case 'name-differs':
+      return `name "${r.name}" differs from the file name`;
+    case 'missing-field':
+      return `missing field ${r.field}`;
+    case 'wrong-type':
+      return `field ${r.field} has the wrong type`;
+    case 'bad-file-name':
+      return 'invalid file name';
+    case 'bad-yaml':
+      return `invalid YAML: ${r.parser}`;
+    case 'baker-missing':
+      return `step ${r.step}: Baker ${r.baker} not found or invalid`;
   }
-  return lang === 'en'
-    ? `Recipe ${item.recipe}: skill ${item.skill} is not installed (run fsd init, Install flow)`
-    : `Recipe ${item.recipe}: a skill ${item.skill} não está instalada (rode fsd init, fluxo Instalar)`;
+}
+
+/**
+ * The text of an invalid Recipe or of a skill note.
+ *
+ * @param item The invalid Recipe, or the note about a skill it needs.
+ * @returns One line, in English.
+ */
+export function recipeMessage(item: InvalidRecipe | RecipeSkillNote): string {
+  if ('reason' in item) {
+    return `Recipe ${item.file} is invalid: ${reasonText(item.reason)}`;
+  }
+  return `Recipe ${item.recipe}: skill ${item.skill} is not installed (run fsd init, Install flow)`;
 }

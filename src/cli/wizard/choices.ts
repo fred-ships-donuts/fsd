@@ -7,7 +7,6 @@ import type { ConflictChoice } from '../plan/types.js';
 export interface InstallChoices {
   scope: Scope;
   skills: string[];
-  lang: string;
   autoUpdate: boolean;
   updateSkills: boolean;
   theme: string;
@@ -20,7 +19,6 @@ export function initialChoices(config: Config, skills: string[]): InstallChoices
   return {
     scope: 'global',
     skills,
-    lang: '',
     autoUpdate: config.autoUpdate,
     updateSkills: config.updateSkills,
     theme: config.theme,

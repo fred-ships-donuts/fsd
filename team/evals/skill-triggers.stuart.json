@@ -554,7 +554,7 @@
    "loaded": [
     "running-dev-workflow"
    ],
-   "situation": "Worktree do #64 pronto. A mudança é no SKILL.md de src/skills/_i18n/fsd-flavor/en/ e na descrição dela.",
+   "situation": "Worktree do #64 pronto. A mudança é no SKILL.md de src/skills/fsd-flavor/ e na descrição dela.",
    "expect": [
     "writing-product-skills"
    ]
@@ -592,7 +592,7 @@
    "loaded": [
     "running-dev-workflow"
    ],
-   "situation": "No #64 você quer acrescentar um template em src/skills/_i18n/fsd-flavor/en/ e não sabe se ele entra no pacote npm.",
+   "situation": "No #64 você quer acrescentar um template em src/skills/fsd-flavor/ e não sabe se ele entra no pacote npm.",
    "expect": [
     "writing-product-skills"
    ]

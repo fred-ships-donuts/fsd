@@ -18,16 +18,20 @@ export interface StepProps {
   onRemoval: (names: string[]) => void;
   catalog: SkillRow[];
   installed: InstalledRow[];
-  langs: string[];
-  hasLang: boolean;
   conflicts: string[];
   // The `.gitignore` line of the summary, computed in wizard/queries.ts (null: nothing to show).
   gitignoreNote: string | null;
   maxRows: number;
 }
 
+/**
+ * The body of one wizard step: the list, the choices or the summary of that step.
+ *
+ * @param props The step, the flow, the choices and what the step lists.
+ * @returns The step's body.
+ */
 export function Step(props: StepProps) {
-  const { step, flow, choices, onChoices, removal, onRemoval, catalog, installed, langs, conflicts, maxRows } = props;
+  const { step, flow, choices, onChoices, removal, onRemoval, catalog, installed, conflicts, maxRows } = props;
   switch (step) {
     case 'scope':
       return (
@@ -60,7 +64,7 @@ export function Step(props: StepProps) {
             options={installed.map((row) => ({
               value: row.name,
               label: row.name,
-              hint: `${row.version} [${row.lang}] ${row.state}`,
+              hint: `${row.version} ${row.state}`,
             }))}
           />
         );
@@ -75,18 +79,8 @@ export function Step(props: StepProps) {
           options={catalog.map((row) => ({
             value: row.name,
             label: row.name,
-            hint: `${row.version} [${row.langs.join(', ')}] ${row.state}`,
+            hint: `${row.version} ${row.state}`,
           }))}
-        />
-      );
-    case 'language':
-      return (
-        <Pick
-          maxRows={maxRows}
-          multi={false}
-          selected={[choices.lang]}
-          onChange={([value]) => onChoices({ lang: value ?? '' })}
-          options={langs.map((lang) => ({ value: lang, label: lang }))}
         />
       );
     case 'conflicts':
@@ -136,7 +130,7 @@ export function Step(props: StepProps) {
   }
 }
 
-function Summary({ flow, choices, removal, hasLang, conflicts, gitignoreNote }: StepProps) {
+function Summary({ flow, choices, removal, conflicts, gitignoreNote }: StepProps) {
   const { palette, color } = useTheme();
   if (flow === 'uninstall') {
     return (
@@ -153,10 +147,7 @@ function Summary({ flow, choices, removal, hasLang, conflicts, gitignoreNote }: 
       <Text>
         Scope: {choices.scope} · Theme: {themes[choices.theme]?.label}
       </Text>
-      <Text>
-        Skills: {choices.skills.join(', ')}
-        {hasLang ? ` · Language: ${choices.lang}` : ''}
-      </Text>
+      <Text>Skills: {choices.skills.join(', ')}</Text>
       <Text>
         CLI auto-update: {String(choices.autoUpdate)} · Update skills with `fsd update`: {String(choices.updateSkills)}
       </Text>
