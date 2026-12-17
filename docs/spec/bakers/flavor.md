@@ -9,13 +9,13 @@
 
 Author's decision (PM, 2026-11-15). Project scope only (`<cwd>/nook/bakers/`); the global scope has no `nook/`.
 
-**File.** A Baker is `nook/bakers/<name>.md`. `<name>` is a slug (rule in `docs/spec/task-files/flavor.md#45-tasks-no-nook`) and is the id a Recipe (#21) uses. The user writes it; the CLI does not create, edit or validate these files in this version, and nothing runs a Baker.
+**File.** A Baker is `nook/bakers/<name>.md`. `<name>` is a slug (rule in `docs/spec/task-files/flavor.md#45-tasks-in-nook`) and is the id a Recipe (#21) uses. The user writes it; the CLI does not create, edit or validate these files in this version, and nothing runs a Baker.
 
 **Format.** Markdown with YAML frontmatter. The Markdown body is optional and free, for people only: nothing reads it.
 
 **Invalid Baker.** It is reported with the reason and ignored entirely (never partly used) when: the YAML cannot be read; a required field is missing or has the wrong type; the file name is not a valid slug (uppercase letters included); `name` differs from the file name without `.md`. This last rule is what guarantees that `name` is unique.
 
-**Skill resolution.** Each name in `skills` is looked up in `.fsd/installed.json`, which is the source of truth (`docs/spec/state/flavor.md#43-registro-installedjson`), first in the project scope and then in the global one. `.fsd/skills/` is never scanned (this corrects the text of issue #22, which cited that folder). The states of `docs/spec/state/flavor.md#44-estado-de-uma-skill` are used. A skill that is `not installed` or `missing` does not invalidate the Baker: it is reported as not installed, with the command that fixes it (`fsd init`, Install flow). `installed.json` absent or unreadable: every skill is `not installed`.
+**Skill resolution.** Each name in `skills` is looked up in `.fsd/installed.json`, which is the source of truth (`docs/spec/state/flavor.md#43-installedjson-registry`), first in the project scope and then in the global one. `.fsd/skills/` is never scanned (this corrects the text of issue #22, which cited that folder). The states of `docs/spec/state/flavor.md#44-skill-state` are used. A skill that is `not installed` or `missing` does not invalidate the Baker: it is reported as not installed, with the command that fixes it (`fsd init`, Install flow). `installed.json` absent or unreadable: every skill is `not installed`.
 
 **Installation does not create a Baker.** `nook/bakers/` stays empty (`docs/spec/state/flavor.md`, lines 35 and 37, and A6 12.20).
 

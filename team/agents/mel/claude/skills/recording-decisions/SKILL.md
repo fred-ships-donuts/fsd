@@ -28,7 +28,7 @@ Write for someone who arrives later and never saw the conversation: no shorthand
 
 ## Where
 
-- Technical decisions (yours): `docs/ARQUITETURA.md` for the standing rule, with the ADR entry in `docs/DECISIONS.md`.
+- Technical decisions (yours): `docs/ARCHITECTURE.md` for the standing rule, with the ADR entry in `docs/DECISIONS.md`.
 - Product, scope and acceptance decisions are Kevin's (`fsd-issue decide`). Author decisions are the author's. Do not record either as yours.
 - Handoffs and reviews link to the record; they do not repeat it.
 

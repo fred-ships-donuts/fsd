@@ -9,7 +9,7 @@
 
 Author's decision (PM, 2026-11-15). Project scope only (`<cwd>/nook/cookbook/`); the global scope has no `nook/`.
 
-**File.** A Recipe is `nook/cookbook/<name>.md`. `<name>` is a slug (rule in `docs/spec/task-files/flavor.md#45-tasks-no-nook`) equal to the `name` field. If `name` differs from the file name, the Recipe is reported as invalid and ignored, like a Baker (`docs/spec/bakers/flavor.md`). The user writes it; the CLI does not create, edit or validate Recipes in this version, and nothing runs them (the Oven is conceptual, #23): the agent follows them.
+**File.** A Recipe is `nook/cookbook/<name>.md`. `<name>` is a slug (rule in `docs/spec/task-files/flavor.md#45-tasks-in-nook`) equal to the `name` field. If `name` differs from the file name, the Recipe is reported as invalid and ignored, like a Baker (`docs/spec/bakers/flavor.md`). The user writes it; the CLI does not create, edit or validate Recipes in this version, and nothing runs them (the Oven is conceptual, #23): the agent follows them.
 
 **Format.** Markdown with YAML frontmatter. The order of the `steps` list is the run order. The Markdown body is optional and free, for people only: nothing reads it.
 

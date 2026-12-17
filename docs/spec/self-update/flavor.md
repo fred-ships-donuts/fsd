@@ -7,7 +7,7 @@
 
 ## Behavior
 
-"Update" here means updating the **CLI itself**. Updating the skills is the wizard's `Instalar` and `fsd update skill` (5.3).
+"Update" here means updating the **CLI itself**. Updating the skills is the wizard's `Install` and `fsd update skill` (5.3).
 
 There are two triggers:
 

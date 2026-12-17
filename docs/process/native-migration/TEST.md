@@ -11,7 +11,7 @@
 ## 2. Coverage (R13)
 A floor of 95% in statements, lines, branches and functions, the four equal, checked in CI. The measure is global: `team/` and `src/` count together, as a single number. An executable file or module that no test loads counts as 0%.
 
-The UI art and layout stay outside the measure, because the project rule is not to test them ([ARQUITETURA](../../ARQUITETURA.md#tests), `writing-unit-tests`): `src/cli/ui/art/`, `src/cli/ui/hero/`, `src/cli/ui/components/`, `src/cli/ui/screens/`, `src/cli/ui/App.tsx`, `src/cli/ui/layout.ts` and `src/cli/ui/theme.ts`. The exclusion is the list of paths in `test:coverage` (`--test-coverage-exclude`), never a comment in the code. The rest of `src/cli/ui/` (`run.ts`, `labels.ts`, `terminal/`) is still counted. Author's decision of 2026-11-30.
+The UI art and layout stay outside the measure, because the project rule is not to test them ([ARCHITECTURE](../../ARCHITECTURE.md#tests), `writing-unit-tests`): `src/cli/ui/art/`, `src/cli/ui/hero/`, `src/cli/ui/components/`, `src/cli/ui/screens/`, `src/cli/ui/App.tsx`, `src/cli/ui/layout.ts` and `src/cli/ui/theme.ts`. The exclusion is the list of paths in `test:coverage` (`--test-coverage-exclude`), never a comment in the code. The rest of `src/cli/ui/` (`run.ts`, `labels.ts`, `terminal/`) is still counted. Author's decision of 2026-11-30.
 
 A comment that tells coverage to ignore a block (`node:coverage ignore`, `c8 ignore`, `istanbul ignore`) is forbidden, and CI fails if one appears. Code that no entry point reaches is deleted, and the rest is tested. Author's decisions of 2026-11-29: the 95% floor equal for the four metrics, statements included, `src/` inside the rule, the global measure and the ban.
 

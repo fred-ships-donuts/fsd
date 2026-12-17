@@ -13,7 +13,7 @@ Right after `fsd-dev start` (step 1), before any code, read what already decided
 
 1. What `fsd-dev start` prints (`fsd-issue show`): the issue, the handoff and every `Decision (PM, …)` and `Decision (author, …)`. It prints only the first line of each decision: when one touches the work, read it whole with `gh issue view <n> --comments`.
 2. The spec the issue and the handoff cite, in `docs/spec/<area>/` (`docs/spec/MAP.md` resolves "SPEC x.y").
-3. `docs/DECISIONS.md` and `docs/ARQUITETURA.md` for the area you touch.
+3. `docs/DECISIONS.md` and `docs/ARCHITECTURE.md` for the area you touch.
 4. The team rules in `CONTRIBUTING.md` and the planning documents the issue cites (`docs/process/<topic>/PRD.md`, `SPEC.md`, `TASK.md`, `TEST.md`).
 
 The handoff contradicts a decision or the spec, or a decision leaves a gap: `fsd-duvida tecnica` (Mel) or `fsd-duvida fluxo` (Kevin) before coding that part.

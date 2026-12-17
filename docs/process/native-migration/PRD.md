@@ -31,7 +31,7 @@ Every command the team used in tmux works in native, with the same purpose. What
 | R12 | No tmux-only piece remains in the repository | matrix, "DESCARTAR" |
 | R13 | Test coverage of 95% or more in statements, lines, branches and functions, all four equal, measured over the whole project (`team/` and `src/` together), excluding the UI art and layout, with every executable file counted and no comment telling coverage to ignore a section | author's request (95%, statements, `src/`, global measurement and the ban: 2026-11-29; art and layout out of the measurement: 2026-11-30) |
 | R14 | Integration tests simulate the agents working in the real supervisor, with the errors that can happen | author's request |
-| R15 | Every error that shows up during the implementation becomes a test, listed in [TEST](TEST.md#4-erros-da-implementação-r15) | author's request |
+| R15 | Every error that shows up during the implementation becomes a test, listed in [TEST](TEST.md#4-implementation-errors-r15) | author's request |
 
 ## Out of scope
 

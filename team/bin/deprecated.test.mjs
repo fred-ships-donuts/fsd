@@ -61,7 +61,7 @@ test('no command of the team drives tmux: only the test terminal of fsd-qa does'
 });
 test('every command of the team is in the inventory of the SPEC', () => {
   const spec = readFileSync(join(TEAM, '..', 'docs', 'process', 'native-migration', 'SPEC.md'), 'utf8'),
-    inv = spec.slice(spec.indexOf('## 2. Inventário'));
+    inv = spec.slice(spec.indexOf('## 2. Inventory'));
   for (const f of readdirSync(BIN).filter((x) => !x.includes('.'))) {
     assert.ok(new RegExp(`\\b${f}\\b`).test(inv), f);
   }

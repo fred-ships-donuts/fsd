@@ -8,7 +8,7 @@ The project's workflow follows the GitHub model: **issue → branch → pull req
 |---|---|---|---|
 | Author | Frederico Jacobi | `fredericojacobi` | Owns the product and is the only one who merges into `main`. The agents do not interact with him: what he writes on GitHub on his own counts, and Kevin decides in his place. |
 | Product Manager | Kevin (agent) | `fsd-kevin[bot]` | Maintains issues, milestones, labels and the Project; decides product, scope and acceptance and records the decision in the issue; maintains `docs/spec/`, `docs/DECISIONS.md` and this file. Reviews Mel's and Bob's PRs for scope and acceptance. |
-| Architect | Mel (agent) | `fsd-mel[bot]` | Prepares each issue for development (**Arquiteto: passagem** comment) and reviews the code of the PRs. Maintains `docs/ARQUITETURA.md`. |
+| Architect | Mel (agent) | `fsd-mel[bot]` | Prepares each issue for development (**Arquiteto: passagem** comment) and reviews the code of the PRs. Maintains `docs/ARCHITECTURE.md`. |
 | Developer | Stuart (agent) | `fsd-stuart[bot]` | Implements the issue in a branch, opens the PR and answers the reviews. |
 | QA | Bob (agent) | `fsd-bob[bot]` | Verifies the PR by running the real app against the issue's acceptance. Approves or requests changes, and opens a bug issue for whatever is out of scope. Does not fix code. |
 
@@ -175,7 +175,7 @@ Rules of `develop`:
 
 ## 5. Verification
 
-Unit tests are a project rule for what is relevant (`docs/ARQUITETURA.md#tests`): the PR brings the tests for the behavior that changed, and `npm test` passes. Each issue carries the manual verification in "Como verificar (aceite)". The PR reports what was run and what came out.
+Unit tests are a project rule for what is relevant (`docs/ARCHITECTURE.md#tests`): the PR brings the tests for the behavior that changed, and `npm test` passes. Each issue carries the manual verification in "Como verificar (aceite)". The PR reports what was run and what came out.
 
 The PR's verification belongs to QA (Bob):
 - **Own environment:** he fetches the PR branch into a worktree of his own, builds and runs fsd in an 80x24 tmux, with `HOME` and temporary folders, without touching the author's window or files.

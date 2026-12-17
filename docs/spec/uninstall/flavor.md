@@ -1,4 +1,4 @@
-# Wizard Apagar flow
+# Wizard Uninstall flow
 
 - Stage: Flavor
 - Owner: PM + Architect
@@ -7,12 +7,12 @@
 
 ## Behavior
 
-### 6.8 Delete flow
+### 6.8 Uninstall flow
 
 | # | Step | Content | Note |
 |---|---|---|---|
 | 1 | Scope | Global or local | |
-| 2 | Skills | Skills listed in the scope's `installed.json`, with version and state (`missing` included) | Reads only the registry; nothing is discovered in `.fsd/skills/`. Individual choice or `Selecionar todas`. |
+| 2 | Skills | Skills listed in the scope's `installed.json`, with version and state (`missing` included) | Reads only the registry; nothing is discovered in `.fsd/skills/`. Individual choice or `Select all`. |
 | 3 | Summary | Skills to delete + confirm | Last step. On confirm, it deletes. |
 
 - Removes the registered folder (`path` field) and the registry entry. `missing` skill: only clears the entry.
@@ -35,4 +35,4 @@ None
 
 ## Acceptance
 
-### A1 12.9 `Apagar` removes only the chosen skills and their entries in the registry.
+### A1 12.9 `Uninstall` removes only the chosen skills and their entries in the registry.

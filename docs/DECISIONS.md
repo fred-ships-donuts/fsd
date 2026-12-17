@@ -1,6 +1,6 @@
 # Decisions
 
-Decisions that came from `SPEC.md` §13 "Decididos" (#56). Text is verbatim, in Portuguese. Entries already described in a Flavor link to it; the Flavor is the current behavior, this file keeps when and why it was decided. New decisions are added at the top of their date with `fsd-issue decide`.
+Decisions that came from `SPEC.md` §13 "Decididos" (#56). The text was translated to English (#405); section names of the old SPEC stay in Portuguese. Entries already described in a Flavor link to it; the Flavor is the current behavior, this file keeps when and why it was decided. New decisions are added at the top of their date with `fsd-issue decide`.
 
 ## 2026-11-07
 
@@ -11,7 +11,7 @@ Decisions that came from `SPEC.md` §13 "Decididos" (#56). Text is verbatim, in 
 
 - **Distribution**: npm, package `fred-ships-donuts`, command `fsd`; the catalog ships inside the package. Use through `npx -p fred-ships-donuts fsd init`. See `docs/spec/packaging/flavor.md`.
 - **Commands**: single `fsd` binary with `init`, `update`, `update skill [nome]`, `-h`/`--help` and `-v`/`--version`, in `commander`. Shortcuts: `-u` = `update`, `-u -s [nome]` = `update skill [nome]`. `fsd` without arguments shows the help. Install and remove only in the wizard. See `docs/spec/commands/flavor.md`.
-- **Updates**: `fsd update` updates the CLI; `fsd update skill [nome]` updates the skills; `fsd init` updates the CLI if `autoUpdate` is on; `updateSkills` makes `fsd update` also update the skills. `Instalar` already updates outdated skills. See `docs/spec/update/flavor.md`.
+- **Updates**: `fsd update` updates the CLI; `fsd update skill [nome]` updates the skills; `fsd init` updates the CLI if `autoUpdate` is on; `updateSkills` makes `fsd update` also update the skills. `Install` already updates outdated skills. See `docs/spec/update/flavor.md`.
 - **Catalog**: one folder per skill, `src/skills/<nome>/`, English only (#404). See `docs/spec/catalog/flavor.md`.
 - **Version**: `metadata.version` in the frontmatter, semver with pre-release. See `docs/spec/catalog/flavor.md`.
 - **Installed files**: without `evals/` or `README.md`. See `docs/spec/catalog/flavor.md`.

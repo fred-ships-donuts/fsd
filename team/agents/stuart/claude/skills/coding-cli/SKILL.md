@@ -5,7 +5,7 @@ description: Explains how the fsd CLI code under src/cli is organized and how to
 
 # Coding the fsd CLI (src/cli)
 
-The layout and the reasons behind it live in `docs/ARQUITETURA.md` (section "Code layout"). Read it there; this skill tells you how to work inside it.
+The layout and the reasons behind it live in `docs/ARCHITECTURE.md` (section "Code layout"). Read it there; this skill tells you how to work inside it.
 
 ## Where a change goes
 

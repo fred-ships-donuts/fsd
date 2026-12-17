@@ -19,7 +19,7 @@
 - Without `nome`, updates all installed skills; with `nome`, only that one.
 - Reads the `installed.json` of the global scope and, if it exists, the project one (`<cwd>/.fsd/`). Acts on the stored `path`; does not scan `.fsd/skills/`.
 - A registered skill whose version is lower than the catalog's gets an `upgrade` (same rules as 6.2). Up to date becomes `skip (up to date)`. `missing` is reinstalled.
-- Does not install new skills (that is the wizard's `Instalar`).
+- Does not install new skills (that is the wizard's `Install`).
 - **Conflict.** If, at the link path (`.claude/skills/<nome>`) of a skill registered with a link, there is something that is not our skill's link, the skill is in conflict. Since the command is not interactive, **without `--force` the original is kept**: the skill is not touched, it prints `skill <nome>: <caminho> exists and is not managed by fsd (use --force to replace)` and the command ends with **exit 1** after processing the other skills.
 - **`--force` / `-f`.** Resolves the conflicts by choosing **replace**: the original is swapped for ours and the link is created (all or nothing, 6.2 rule 9). Applies to one skill (`fsd update skill <nome> -f`) or to all skills in conflict (`fsd update skill -f`), without asking for confirmation; each replaced original shows in the output (`install <nome> ... replaced the original`). **It only resolves conflicts**: it does not reinstall an up-to-date skill and has no effect where there is no conflict.
 - A skill registered with `linked: false` (4.3) has no conflict here: `update skill` only updates the folder in `.fsd/skills` and never touches the link. To link it, use `fsd link skill` (5.4).

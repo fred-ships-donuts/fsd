@@ -590,7 +590,7 @@
   },
   {
    "id": "rot-docs",
-   "prompt": "[fsd-mensagens: 1]\nkevin: O docs/ARQUITETURA.md ainda diz que plan/ pode ler o disco, mas desde o #69 não pode. Você atualiza?\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
+   "prompt": "[fsd-mensagens: 1]\nkevin: O docs/ARCHITECTURE.md ainda diz que plan/ pode ler o disco, mas desde o #69 não pode. Você atualiza?\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
    "loaded": [
     "running-architect-workflow"
    ],

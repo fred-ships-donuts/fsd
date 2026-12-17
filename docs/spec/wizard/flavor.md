@@ -10,40 +10,40 @@
 ### 6.1 Structure of every screen
 
 ```
-┌─ cabeçalho ─────────────────────────────────────────────┐
-│  <logotipo>                                             │
-│  <nome da CLI>  v<versão>   <outros itens do cabeçalho> │
+┌─ header ────────────────────────────────────────────────┐
+│  <logo>                                                 │
+│  <CLI name>  v<version>   <other header items>          │
 └─────────────────────────────────────────────────────────┘
 
-  <título do passo>
-  <conteúdo do passo: menu, lista, seleção ou resumo>
+  <step title>
+  <step content: menu, list, selection or summary>
 
-  [██████░░░░░░░░░░░░░░░░░░]  passo 3 de 7        <rodapé>
+  [██████░░░░░░░░░░░░░░░░░░]  step 3 of 7        <footer>
 ```
 
 - **Header**: on the start screen, the 🍩 emoji in character blocks and the name `FRED` / `SHIPS` / `DONUTS` in pixel letters, stacked to the right of the donut, inside a frame that takes the window width and at most 35% of the height (the content is left-aligned). Everything follows the window size, with 80 × 24 as the starting size; the rules, the sizes and the origin of the images are in 6.10. In the steps, the header is a small frame (or one line, in a short window) with the CLI name, the version (the one in `package.json`), the scope and the current step. Without color, the one-line logo comes back.
 - **Body**: one step per screen. The wizard takes the whole terminal (width and height, following resizes) and runs in the terminal's alternate screen; on exit, the terminal returns to what it was before.
-- **Footer**: progress bar (6.4) and the step's key hint (e.g. `↑↓ mover · espaço marcar · enter confirmar · ← voltar`).
+- **Footer**: progress bar (6.4) and the step's key hint (e.g. `↑↓ move · space mark · enter confirm · ← back`).
 
 ### 6.2 Flows and steps
 
-The menu (step 0) chooses the flow. It is not counted by the bar. `Sair` exits with 0.
+The menu (step 0) chooses the flow. It is not counted by the bar. `Exit` exits with 0.
 
 | Menu | Effect |
 |---|---|
-| `Instalar` | Install flow (below). It also updates the skills: a registered skill with a lower version than the catalog's is installed over. There is no "Update" item in the menu. |
-| `Apagar` | Removal flow (6.8). |
-| `Sair` | Exits with 0. |
+| `Install` | Install flow (below). It also updates the skills: a registered skill with a lower version than the catalog's is installed over. There is no "Update" item in the menu. |
+| `Uninstall` | Uninstall flow (6.8). |
+| `Exit` | Exits with 0. |
 
 **Install flow**
 
 | # | Step | Content | Note |
 |---|---|---|---|
 | 1 | Scope | Global (`~/.fsd/skills`) or local (`./.fsd/skills`) | |
-| 2 | Skills | `Selecionar todas` or individual choice | **Starts with all checked.** Each item shows name, version and the state in the scope (4.4). |
+| 2 | Skills | `Select all` or individual choice | **Starts with all checked.** Each item shows name, version and the state in the scope (4.4). |
 | 4 | Conflicts | For each chosen skill that has one with the same name that is not ours (rule 3), the conflicting paths and the choice among the three options | **Conditional**: only appears if there is a conflict in the chosen scope. |
 | 5 | Update | Two options: update the CLI when opening `fsd init` (`autoUpdate`) and make `fsd update` also update the skills (`updateSkills`) | Section 7. |
-| 6 | Theme | Donut (default), Morango, Chocolate ao leite, Granulado | The user chooses the colors; the preview appears on the screen itself. |
+| 6 | Theme | Donut (default), Strawberry, Milk chocolate, Sprinkles | The user chooses the colors; the preview appears on the screen itself. |
 | 7 | Summary | Everything that was chosen + confirm and install | Last step. On confirmation, it creates the base structure (4.2), runs the installation and shows the result for each skill. |
 
 Installation rules, applied when the summary is confirmed:
@@ -91,8 +91,8 @@ None
 ## Acceptance
 
 ### A1 12.3 The wizard's Skills step shows exactly the skills in `src/skills/` that have a `SKILL.md`, with the state of each one.
-### A2 12.10 A skill with the same name that is not ours (a folder in `.fsd/skills` outside the registry, or anything in `.claude/skills/<nome>`) is never changed unless the user chooses to replace it in the summary, and is never removed by `Apagar`.
+### A2 12.10 A skill with the same name that is not ours (a folder in `.fsd/skills` outside the registry, or anything in `.claude/skills/<nome>`) is never changed unless the user chooses to replace it in the summary, and is never removed by `Uninstall`.
 ### A3 12.12 In the wizard, `ctrl+c` writes nothing to `~/.fsd`; `←` goes back to the previous step keeping the choices.
-### A4 12.19 The wizard menu has no "Update": `Instalar` updates the outdated skills.
+### A4 12.19 The wizard menu has no "Update": `Install` updates the outdated skills.
 ### A5 12.23 In a same-name skill conflict, the Conflicts step offers `keep` (default), `unlinked` and `replace`; with `keep` nothing changes on disk; with `replace` the original disappears only after success and the link is ours.
-### A6 12.24 With `unlinked`, the original stays intact and loaded by Claude Code, ours exists in `.fsd/skills/<nome>` with `linked: false` and no link, and `Apagar` of ours does not touch the original.
+### A6 12.24 With `unlinked`, the original stays intact and loaded by Claude Code, ours exists in `.fsd/skills/<nome>` with `linked: false` and no link, and `Uninstall` of ours does not touch the original.

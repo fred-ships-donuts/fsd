@@ -9,7 +9,7 @@ Every turn of Mel starts here: it says which skill the turn needs (handoff, revi
 | | |
 |---|---|
 | **Who and when** | **Mel**, at the start of every turn: a task card, a message or a technical question |
-| **Input** | the card or the message; `fsd-issue show`, the spec, `docs/DECISIONS.md`, `docs/ARQUITETURA.md`, `CONTRIBUTING.md` |
+| **Input** | the card or the message; `fsd-issue show`, the spec, `docs/DECISIONS.md`, `docs/ARCHITECTURE.md`, `CONTRIBUTING.md` |
 | **Output** | the next skill opened (or the turn ended), never a handoff or a review by itself |
 | **Refuses** | to start work before reading the decisions; to reply to a message that asks nothing |
 
