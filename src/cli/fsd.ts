@@ -2,6 +2,7 @@
 import './env.js';
 import { Command } from 'commander';
 import { normalizeArgs } from './args.js';
+import { checkStepCommand, checkTasteCommand } from './commands/check.js';
 import { initCommand } from './commands/init.js';
 import { linkSkillsCommand } from './commands/link.js';
 import {
@@ -113,6 +114,28 @@ function buildProgram(done: (code: number) => void): Command {
       .description(what)
       .action((name: string, n: string) => done(taskStepStatusCommand(name, n, status)));
   }
+
+  const check = program.command('check').description('check a stage of the document chain with a script (Unix only)');
+  check
+    .command('taste')
+    .argument('<task>', 'the task slug (nook/bench)')
+    .description('run the proofs of plan.md against the acceptance items of the Flavor and write proofs.md')
+    .action((name: string) => done(checkTasteCommand(name)));
+  check
+    .command('step')
+    .description('refuse a commit that deletes, skips or weakens a test, against HEAD')
+    .option('--staged', 'check only the staged changes (for a pre-commit hook)')
+    .option('--message <text>', 'the commit message (read for "Test deleted: <path> - <why>")')
+    .option('--message-file <path>', 'the commit message file (as git passes it to a commit-msg hook)')
+    .action((options: { staged?: boolean; message?: string; messageFile?: string }) =>
+      done(
+        checkStepCommand({
+          staged: options.staged === true,
+          ...(options.message !== undefined ? { message: options.message } : {}),
+          ...(options.messageFile !== undefined ? { messageFile: options.messageFile } : {}),
+        }),
+      ),
+    );
 
   return program;
 }
