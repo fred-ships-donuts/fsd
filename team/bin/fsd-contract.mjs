@@ -178,13 +178,23 @@ function walk(schema, data, path, ctx) {
         e.push(`${path}: exatamente um de ${r.fields.join(', ')} (veio ${n})${r.if ? ` ${when(r.if)}` : ''}`);
       }
     }
+    // oneOf: um ramo fechado (additionalProperties: false) é a lista completa do que vale, e só ele recusa campo
+    // desconhecido; com o ramo aberto, o nó fechado conhece também os campos do ramo. Sem ramo escolhido, vale só o erro do
+    // discriminador (os campos dos ramos não viram "desconhecido").
+    const branch = schema.oneOf ? pick(schema, data).branch : undefined;
+    const closedHere =
+      schema.additionalProperties === false && !(schema.oneOf && (!branch || branch.additionalProperties === false));
+    const known = (k) => has(schema.properties, k) || (branch && has(branch.properties, k));
+    const names = () => [
+      ...new Set([...Object.keys(schema.properties || {}), ...Object.keys(branch?.properties || {})]),
+    ];
     for (const [k, v] of Object.entries(data)) {
       if (byScript(k)) {
         continue; // já recusado no nó que declara o x-script
       } else if (has(schema.properties, k)) {
         e.push(...walk(schema.properties[k], v, `${path}.${k}`, sub));
-      } else if (schema.additionalProperties === false) {
-        const allowed = ctx.allowed ? ` (permitidos: ${Object.keys(schema.properties || {}).join(', ')})` : '';
+      } else if (closedHere && !known(k)) {
+        const allowed = ctx.allowed || branch ? ` (permitidos: ${names().join(', ')})` : '';
         e.push(`${path}.${k}: campo desconhecido${allowed}`);
       }
     }
@@ -192,19 +202,25 @@ function walk(schema, data, path, ctx) {
   if (schema.oneOf) {
     e.push(...oneOf(schema, data, path, sub)); // x-script do nó vale também no ramo
   }
-  return e;
+  return [...new Set(e)]; // um campo declarado no nó e no ramo não repete o mesmo erro
 }
 // oneOf só com x-discriminator: o valor do campo escolhe o ramo (const ou enum em properties.<campo>) e só ele vale.
-function oneOf(schema, data, path, ctx) {
+function pick(schema, data) {
   const d = schema['x-discriminator'];
   if (typeof d !== 'string' || !d) {
+    return { error: 'schema' };
+  }
+  const v = typeOf(data) === 'object' && has(data, d) ? data[d] : undefined;
+  return { d, v, branch: v === undefined ? undefined : schema.oneOf.find((b) => branchValues(b, d).includes(v)) };
+}
+function oneOf(schema, data, path, ctx) {
+  const { error, d, v, branch } = pick(schema, data);
+  if (error) {
     return [`${path}: schema inválido: oneOf exige x-discriminator`];
   }
   if (typeOf(data) !== 'object') {
     return schema.type ? [] : [`${path}: esperava object, veio ${typeOf(data)}`];
   }
-  const v = has(data, d) ? data[d] : undefined;
-  const branch = v === undefined ? undefined : schema.oneOf.find((b) => branchValues(b, d).includes(v));
   if (!branch) {
     const all = schema.oneOf.flatMap((b) => branchValues(b, d));
     return [`${path}.${d}: um de ${all.join(', ')} (veio ${v === undefined ? 'nada' : JSON.stringify(v)})`];
