@@ -8,7 +8,7 @@ description: >
   DO NOT USE FOR: the other stages of the document chain, namely `fsd-step` (previous stage); editing the previous document;
   moving task folders by hand.
   Triggers: "taste", "QA review", "verify the delivery", "check the acceptance", "QA the result".
-license: UNLICENSED
+license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
   version: "1.0.0-alpha.1"

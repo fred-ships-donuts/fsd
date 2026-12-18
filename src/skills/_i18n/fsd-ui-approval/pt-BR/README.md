@@ -4,7 +4,7 @@ Aprova, ou reprova, a interface já desenvolvida de uma tela: confere a implemen
 contra o checklist de interface (12 grupos, 66 itens, 20 bloqueantes), com status e prova em cada item, e
 entrega o veredito e as pendências. Uma skill, dois agents, quatro fases.
 
-> **Versão:** 1.0.0-alpha.1 · **Licença:** UNLICENSED · **Autor:** Frederico Jacobi.
+> **Versão:** 1.0.0-alpha.1 · **Licença:** proprietária (ver LICENSE) · **Autor:** Frederico Jacobi.
 > A fonte de verdade de comportamento é o [`SKILL.md`](SKILL.md).
 
 ## O que caracteriza esta skill
