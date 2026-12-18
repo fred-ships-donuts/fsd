@@ -1,5 +1,5 @@
 {
- "_comment": "Casos de columns (F1.9): input → expect. replay = a função pura que já reproduz o caso hoje (null: só o decide() da F3.6 vai reproduzir).",
+ "_comment": "columns cases (F1.9): input → expect. replay = the pure function that already replays the case today (null: only decide() from F3.6 will replay it).",
  "cases": [
   {
    "id": "c-done",
@@ -8,7 +8,7 @@
     {
      "source": "github board",
      "at": "2026-11-09T04:02:57Z",
-     "line": "#6 Ready to Merge → Done (fsd-stuart), 12 vezes"
+     "line": "#6 Ready to Merge → Done (fsd-stuart), 12 times"
     }
    ],
    "input": {
@@ -167,7 +167,7 @@
     {
      "source": "github board #175",
      "at": "2026-11-16T05:16:25Z",
-     "line": "Ready to Merge → Developing (fsd-stuart): conflito, puxado de volta"
+     "line": "Ready to Merge → Developing (fsd-stuart): conflict, pulled back"
     }
    ],
    "input": {
@@ -303,7 +303,7 @@
     {
      "source": "github board #18",
      "at": "2026-11-09T04:55:41Z",
-     "line": "In Review → Ready to Merge (fsd-bob), 10 vezes"
+     "line": "In Review → Ready to Merge (fsd-bob), 10 times"
     }
    ],
    "input": {
@@ -373,7 +373,7 @@
     {
      "source": "github #188",
      "at": "2026-11-16",
-     "line": "PR sem checks chegava a Ready to Merge"
+     "line": "a PR without checks reached Ready to Merge"
     }
    ],
    "input": {
@@ -449,7 +449,7 @@
     {
      "source": "github PR #223",
      "at": "2026-11-21",
-     "line": "A10: usuário humano com o nome do bot"
+     "line": "A10: a human user with the bot's name"
     }
    ],
    "input": {

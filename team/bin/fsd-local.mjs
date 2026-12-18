@@ -1,7 +1,7 @@
-// fsd-local.mjs — o ajuste desta instalação, fora do git: agents.local.json ($FSD_STATE; no container, /etc/fsd, do root: um papel que o
-// gravasse na própria pasta mudaria o próprio limite de contexto), com os mesmos caminhos do
-// agents.json, por cima dele. Uma leitura só para quem lê o agents.json (fsd-context, fsd-timing): a próxima seção que
-// precisar de ajuste local usa o mesmo merge, sem reinventar.
+// fsd-local.mjs — this installation's tuning, outside git: agents.local.json ($FSD_STATE; in the container, /etc/fsd, owned by root: a
+// role that wrote it in its own folder would change its own context limit), with the same paths as
+// agents.json, on top of it. A single read for whoever reads agents.json (fsd-context, fsd-timing): the next section that
+// needs local tuning uses the same merge, without reinventing it.
 //   import { localConfig, merge } from './fsd-local.mjs'     merge(agentsJson.timing, localConfig().timing)
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -9,8 +9,14 @@ import { join } from 'node:path';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 
-// Merge campo a campo, também dentro de objetos (bands.normal.urgentAt sozinho não apaga o resto de bands). Arrays e
-// escalares substituem; b que não é objeto não muda nada.
+/**
+ * Field-by-field merge, also inside objects (bands.normal.urgentAt alone does not erase the rest of bands). Arrays and
+ * scalars replace; a b that is not an object changes nothing.
+ *
+ * @param {any} a The base.
+ * @param {any} b What goes on top.
+ * @returns {any} The merged object (a itself when b is not an object).
+ */
 export function merge(a, b) {
   if (!isObj(b)) {
     return a;
@@ -22,7 +28,12 @@ export function merge(a, b) {
   return out;
 }
 
-// O conteúdo do agents.local.json ({} sem arquivo). JSON inválido é erro de configuração, com o nome do arquivo.
+/**
+ * The content of agents.local.json ({} without the file). Invalid JSON is a configuration error, with the file name.
+ *
+ * @returns {any} The parsed file.
+ * @throws {Error} `agents.local.json is invalid: <reason>` when the JSON does not parse.
+ */
 export function localConfig() {
   const f = join(
     process.env.FSD_STATE_ROOT
@@ -36,6 +47,6 @@ export function localConfig() {
   try {
     return JSON.parse(readFileSync(f, 'utf8'));
   } catch (e) {
-    throw new Error(`agents.local.json inválido: ${e.message}`);
+    throw new Error(`agents.local.json is invalid: ${e.message}`);
   }
 }

@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// fsd-ticket model <kind> [--ref '#N']        o modelo da entrada (JSON em stdout; as regras em stderr, "# campo: regra")
-// fsd-ticket record <kind> <arquivo|-> [--ref '#N']  grava o Ticket no journal e imprime o Ticket gravado (JSON)
-// fsd-ticket render <id>                       o Markdown do Ticket gravado
-// Exit: 0 ok · 1 entrada inválida, id desconhecido ou journal travado · 2 uso errado. Ver fsd-ticket.mjs.
+// fsd-ticket model <kind> [--ref '#N']        the entry template (JSON on stdout; the rules on stderr, "# field: rule")
+// fsd-ticket record <kind> <file|-> [--ref '#N']  writes the Ticket to the journal and prints the recorded Ticket (JSON)
+// fsd-ticket render <id>                       the Markdown of the recorded Ticket
+// Exit: 0 ok · 1 invalid entry, unknown id or locked journal · 2 wrong usage. See fsd-ticket.mjs.
 import { readFileSync } from 'node:fs';
 import { model, record, render } from './fsd-ticket.mjs';
 
 const USAGE = [
-  "uso: fsd-ticket model <kind> [--ref '#N']",
-  "     fsd-ticket record <kind> <arquivo.json|-> [--ref '#N']",
-  '     fsd-ticket render <id>',
+  "usage: fsd-ticket model <kind> [--ref '#N']",
+  "       fsd-ticket record <kind> <file.json|-> [--ref '#N']",
+  '       fsd-ticket render <id>',
 ].join('\n');
 const args = process.argv.slice(2);
 const ri = args.indexOf('--ref');
@@ -45,7 +45,7 @@ if (cmd === 'model' && a1 && pos.length === 2) {
   try {
     entry = JSON.parse(readFileSync(a2 === '-' ? 0 : a2, 'utf8'));
   } catch (e) {
-    fail([`${a2}: não é JSON válido (${String(e.message).split('\n')[0]})`]);
+    fail([`${a2}: is not valid JSON (${String(e.message).split('\n')[0]})`]);
   }
   let r;
   try {
@@ -54,10 +54,10 @@ if (cmd === 'model' && a1 && pos.length === 2) {
     if (e.code !== 'ELOCKED') {
       throw e;
     }
-    fail([e.message], 'Nada foi gravado; rode de novo.');
+    fail([e.message], 'Nothing was written; run it again.');
   }
   if (!r.ok) {
-    fail(r.errors, `Ticket inválido: nada foi gravado. Corrija e rode de novo (modelo: fsd-ticket model ${a1}).`);
+    fail(r.errors, `Invalid Ticket: nothing was written. Fix it and run it again (template: fsd-ticket model ${a1}).`);
   }
   process.stdout.write(`${JSON.stringify(r.ticket)}\n`);
 } else if (cmd === 'render' && a1 && pos.length === 2) {

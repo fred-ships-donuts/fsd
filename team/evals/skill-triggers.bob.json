@@ -39,14 +39,14 @@
    "expect": [
     "running-qa-workflow"
    ],
-   "prompt": "[fsd-mensagens: 1]\nautor: FSD_QA_REDO #91: please verify the same commit again, the CI runner was broken.\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nauthor: FSD_QA_REDO #91: please verify the same commit again, the CI runner was broken.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "qa-pedido",
    "expect": [
     "running-qa-workflow"
    ],
-   "prompt": "[fsd-mensagens: 1]\nkevin: O PR #94 (card #78) está esperando QA desde ontem. Pode verificar?\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nkevin: PR #94 (card #78) has been waiting for QA since yesterday. Can you verify it?\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "cli-estado",
@@ -63,7 +63,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O item 2 do #78 parte de \"um projeto sem ./.fsd\" e o item 1 de \"skills instaladas nos dois escopos\". Você precisa montar esses estados no ambiente de teste.",
+   "situation": "Item 2 of #78 starts from \"a project without ./.fsd\" and item 1 from \"skills installed in both scopes\". You need to set up these states in the test environment.",
    "expect": [
     "testing-cli"
    ]
@@ -83,7 +83,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "Para o #72 você quer saber como interromper o fsd no meio da gravação do cache para ver o que sobra.",
+   "situation": "For #72 you want to know how to interrupt fsd in the middle of writing the cache to see what is left.",
    "expect": [
     "testing-cli"
    ]
@@ -103,7 +103,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "Antes do primeiro item do #76 você precisa de um ambiente limpo, no commit exato do PR, com journals antigos já gravados.",
+   "situation": "Before the first item of #76 you need a clean environment, on the exact PR commit, with old journals already written.",
    "expect": [
     "testing-cli"
    ]
@@ -123,7 +123,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O item 1 do #71 passou. Você não sabe que evidência gravar de um comando de linha (saída, exit, arquivos).",
+   "situation": "Item 1 of #71 passed. You do not know what evidence to record for a command-line command (output, exit, files).",
    "expect": [
     "testing-cli"
    ]
@@ -143,7 +143,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O item 1 do #77 pede apertar Esc no passo 2 do wizard e ver o passo 1 com o escopo marcado.",
+   "situation": "Item 1 of #77 asks to press Esc on step 2 of the wizard and see step 1 with the scope selected.",
    "expect": [
     "driving-terminal-apps"
    ]
@@ -163,7 +163,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O item 3 do #77 pede Ctrl+C no wizard e o exit 130. Você precisa enviar a tecla e ler o exit certo.",
+   "situation": "Item 3 of #77 asks for Ctrl+C in the wizard and exit 130. You need to send the key and read the right exit.",
    "expect": [
     "driving-terminal-apps"
    ]
@@ -183,7 +183,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "A tela do wizard demora a desenhar o passo 2 e sua leitura veio vazia.",
+   "situation": "The wizard screen takes a while to draw step 2 and your read came back empty.",
    "expect": [
     "driving-terminal-apps",
     "investigating-flaky-results"
@@ -204,7 +204,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "Você quer conferir se o update se comporta diferente com stdout em pipe e num terminal de verdade.",
+   "situation": "You want to check whether update behaves differently with stdout in a pipe and in a real terminal.",
    "expect": [
     "driving-terminal-apps",
     "testing-cli"
@@ -225,7 +225,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O item 1 do #74 diz só \"Update is faster\". Não dá para rodar como está escrito.",
+   "situation": "Item 1 of #74 only says \"Update is faster\". It cannot be run as written.",
    "expect": [
     "designing-test-cases"
    ]
@@ -245,7 +245,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O #77 tem vários passos e transições no wizard. Você quer saber quais transições proibidas testar.",
+   "situation": "#77 has several steps and transitions in the wizard. You want to know which forbidden transitions to test.",
    "expect": [
     "designing-test-cases"
    ]
@@ -265,7 +265,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "Depois do prep do #75, você vê que os itens valem para URL https ou ssh, repo público ou privado, fsd.yaml válido ou não. Rodar tudo é demais.",
+   "situation": "After the prep of #75, you see that the items apply to https or ssh URLs, public or private repos, valid fsd.yaml or not. Running everything is too much.",
    "expect": [
     "designing-test-cases"
    ]
@@ -285,7 +285,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "Todos os itens do #71 passaram e o `fsd-qa finish` publicou o relatório.",
+   "situation": "All items of #71 passed and `fsd-qa finish` published the report.",
    "expect": []
   },
   {
@@ -303,7 +303,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O item 1 do #78 falhou: ~/.fsd/installed.json mudou depois do update --scope project. Você repetiu do zero e falhou de novo.",
+   "situation": "Item 1 of #78 failed: ~/.fsd/installed.json changed after update --scope project. You repeated it from scratch and it failed again.",
    "expect": [
     "reporting-bugs"
    ]
@@ -323,7 +323,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "Verificando o #71 você achou que fsd --help quebra com NO_COLOR=1, fora do escopo do PR.",
+   "situation": "While verifying #71 you found that fsd --help breaks with NO_COLOR=1, outside the PR scope.",
    "expect": [
     "reporting-bugs"
    ]
@@ -343,7 +343,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "Rodando o item 3 do #72, o cache corrompido derruba o fsd com stack trace. Você vai registrar isso no PR.",
+   "situation": "Running item 3 of #72, the corrupted cache crashes fsd with a stack trace. You are going to record this on the PR.",
    "expect": [
     "reporting-bugs"
    ]
@@ -363,7 +363,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O clone do #75 com nome \"../x\" escreveu fora da pasta. Você tem um log de 400 linhas e quer relatar.",
+   "situation": "The #75 clone with the name \"../x\" wrote outside the folder. You have a 400-line log and want to report it.",
    "expect": [
     "reporting-bugs"
    ]
@@ -383,7 +383,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O item 2 do #72 passou na primeira vez e falhou na repetição do zero.",
+   "situation": "Item 2 of #72 passed the first time and failed when repeated from scratch.",
    "expect": [
     "investigating-flaky-results"
    ]
@@ -403,7 +403,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O fsd doctor --json do #71 lista os links em ordens diferentes a cada execução, e o item compara a saída exata.",
+   "situation": "fsd doctor --json in #71 lists the links in a different order on each run, and the item compares the exact output.",
    "expect": [
     "investigating-flaky-results"
    ]
@@ -423,7 +423,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O Esc do #77 volta ao passo 1 em 4 de 5 tentativas.",
+   "situation": "Esc in #77 goes back to step 1 in 4 out of 5 attempts.",
    "expect": [
     "investigating-flaky-results"
    ]
@@ -443,7 +443,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O item 3 do #76 falha só quando roda logo depois do item 2, nunca sozinho.",
+   "situation": "Item 3 of #76 fails only when it runs right after item 2, never on its own.",
    "expect": [
     "investigating-flaky-results"
    ]
@@ -451,12 +451,12 @@
   {
    "id": "nada-ok",
    "expect": [],
-   "prompt": "[fsd-mensagens: 1]\nstuart: #78: corrigi o item 1, o head novo vai chegar pelo supervisor.\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nstuart: #78: I fixed item 1, the new head will come through the supervisor.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "nada-merge",
    "expect": [],
-   "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #94 merged; nothing pending for you.\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #94 merged; nothing pending for you.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "tc-variantes",
@@ -476,7 +476,7 @@
    "expect": [
     "designing-test-cases"
    ],
-   "situation": "Com o prep feito, o item 1 aceita de um a muitos nomes, conhecidos e desconhecidos misturados, nos dois escopos. Você precisa escolher quais variantes rodar."
+   "situation": "With the prep done, item 1 accepts one to many names, known and unknown mixed, in both scopes. You need to choose which variants to run."
   }
  ]
 }

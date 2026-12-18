@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// evals-needed [<base>] — T4.9.5: os papéis cuja configuração o diff muda (skills, CLAUDE, permissões, contrato, regras comuns, modelo)
-// e cujas evals pedem uma rodada. Só avisa (no CI, como aviso do PR); sai sempre 0. Base padrão: origin/develop. 0 token.
+// evals-needed [<base>] — T4.9.5: the roles whose configuration the diff changes (skills, CLAUDE, permissions, contract, common rules, model)
+// and whose evals call for a run. Only warns (in CI, as a PR warning); always exits 0. Default base: origin/develop. 0 tokens.
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { realpathSync } from 'node:fs';
@@ -23,9 +23,9 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   const roles = r.status === 0 ? rolesOf(r.stdout.split('\n').filter(Boolean)) : [];
   const msg =
     r.status !== 0
-      ? `evals-needed: não li o diff com ${base}`
+      ? `evals-needed: could not read the diff against ${base}`
       : roles.length
-        ? `A configuração de ${roles.join(', ')} mudou: rode fsd-eval run ${roles.join(' ')} --real e compare a nota antes do merge.`
-        : 'evals-needed: nenhuma configuração de papel mudou';
+        ? `The configuration of ${roles.join(', ')} changed: run fsd-eval run ${roles.join(' ')} --real and compare the score before the merge.`
+        : 'evals-needed: no role configuration changed';
   console.log(process.env.GITHUB_ACTIONS && (roles.length || r.status !== 0) ? `::warning::${msg}` : msg);
 }

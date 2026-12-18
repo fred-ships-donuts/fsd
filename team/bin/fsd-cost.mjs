@@ -1,11 +1,11 @@
-// fsd-cost.mjs — consumo e fluxo do time nativo (E6, T6.3.4 e T6.5.1), 0 token. O supervisor grava; o fsd-stats mostra.
-//   $FSD_STATE/consumo.jsonl  uma linha por turno: { t, role, session, card, kind, model, usd, seconds, pp? }
-//                             pp = pontos percentuais que o turno gastou da janela mais cheia (5h ou semanal; #359): o uso no fim
-//                             menos o uso gravado quando o turno abriu (tasks.json → usage). Sem as duas leituras, ou com a janela virada, não há pp.
-//   estimate(lines, kind)     custo previsto de um Job em pp (#359): média dos 10 últimos do mesmo tipo; com menos de 3, média de todos
-//   $FSD_STATE/colunas.jsonl  uma linha por mudança de coluna: { t, n, from, to }
-// A statusline de cada papel grava o total da sessão (fsd-usage statusline → cost.json); o turno é a diferença para o total anterior.
-// usd é o que o Claude Code reporta (equivalente em API), não a fatura. Linha ilegível não apaga as outras.
+// fsd-cost.mjs — usage and flow of the native team (E6, T6.3.4 and T6.5.1), 0 tokens. The supervisor writes; fsd-stats shows.
+//   $FSD_STATE/consumo.jsonl  one line per turn: { t, role, session, card, kind, model, usd, seconds, pp? }
+//                             pp = percentage points the turn used of the fullest window (5h or weekly; #359): the usage at the end
+//                             minus the usage recorded when the turn opened (tasks.json → usage). Without both readings, or with the window reset, there is no pp.
+//   estimate(lines, kind)     expected cost of a Job in pp (#359): average of the last 10 of the same kind; with fewer than 3, average of all
+//   $FSD_STATE/colunas.jsonl  one line per column change: { t, n, from, to }
+// Each role's statusline records the session total (fsd-usage statusline → cost.json); the turn is the difference to the previous total.
+// usd is what Claude Code reports (API equivalent), not the bill. An unreadable line does not erase the others.
 import { readFileSync, appendFileSync, writeFileSync, mkdirSync, renameSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 const jl = (f) => {
@@ -39,8 +39,14 @@ const add = (f, v) => {
   appendFileSync(f, JSON.stringify(v) + '\n');
 };
 
-// O custo de um turno: a diferença para o total anterior da mesma conversa; conversa nova (ou total que encolheu) conta inteira. Cada turno
-// retomado é uma cópia com id novo que acumula o custo da anterior (medido em 2026-11-24): from = a sessão de que esta é cópia.
+/**
+ * The cost of a turn: the difference to the previous total of the same conversation; a new conversation (or a total that shrank) counts in full.
+ * Each resumed turn is a copy with a new id that carries the cost of the previous one (measured on 2026-11-24).
+ * @param {{ session?: string, usd?: number, ms?: number } | null | undefined} prev The previous total.
+ * @param {{ session?: string, usd?: number, ms?: number } | null | undefined} cur The current total.
+ * @param {string | null} [from] The session this one is a copy of.
+ * @returns {{ usd: number, seconds: number | null } | null} The turn's cost and duration, or null when nothing was spent.
+ */
 export function delta(prev, cur, from = null) {
   if (!cur || !Number.isFinite(cur.usd)) {
     return null;
@@ -52,12 +58,12 @@ export function delta(prev, cur, from = null) {
     ? { usd: Math.round(usd * 1e6) / 1e6, seconds: Number.isFinite(ms) ? Math.max(0, Math.round(ms / 100) / 10) : null }
     : null;
 }
-// Um papel que não está trabalhando e cujo total mudou fechou um turno. cost(role) lê o cost.json dele; tasks é o tasks.json.
+// A role that is not working and whose total changed closed a turn. cost(role) reads its cost.json; tasks is tasks.json.
 /**
- * Pontos percentuais da janela que um turno gastou (#359): a maior subida entre as janelas de 5h e semanal.
- * @param {{five_hour?:number, seven_day?:number}|null|undefined} start uso quando o turno abriu (tasks.json → usage)
- * @param {object|null|undefined} cache uso agora (teamCache do fsd-usage)
- * @returns {number|null} a subida em pp, ou null sem as duas leituras ou com a janela virada (o uso caiu)
+ * Percentage points of the window a turn used (#359): the largest rise between the 5h and weekly windows.
+ * @param {{five_hour?:number, seven_day?:number}|null|undefined} start usage when the turn opened (tasks.json → usage)
+ * @param {object|null|undefined} cache usage now (fsd-usage teamCache)
+ * @returns {number|null} the rise in pp, or null without both readings or with the window reset (usage dropped)
  */
 export function spentPp(start, cache) {
   let best = null;
@@ -72,10 +78,10 @@ export function spentPp(start, cache) {
   return best === null ? null : Math.round(best * 100) / 100;
 }
 /**
- * Custo previsto de um Job em pontos percentuais da janela (#359).
- * @param {Array<{kind?:string|null, pp?:number}>} lines as linhas de consumo.jsonl, da mais velha para a mais nova
- * @param {string} kind o tipo do Job (triagem, arquitetura, code-delivery, …)
- * @returns {number|null} a média dos 10 últimos do mesmo tipo; com menos de 3, a média de todos; sem amostra, null
+ * Expected cost of a Job in percentage points of the window (#359).
+ * @param {Array<{kind?:string|null, pp?:number}>} lines the consumo.jsonl lines, oldest to newest
+ * @param {string} kind the Job kind (triage, architecture, code-delivery, …)
+ * @returns {number|null} the average of the last 10 of the same kind; with fewer than 3, the average of all; with no sample, null
  */
 export function estimate(lines, kind) {
   const all = lines.filter((l) => l && Number.isFinite(l.pp) && l.pp >= 0);
@@ -84,12 +90,12 @@ export function estimate(lines, kind) {
   return use.length ? Math.round((use.reduce((n, l) => n + l.pp, 0) / use.length) * 100) / 100 : null;
 }
 /**
- * Grava em consumo.jsonl uma linha por turno fechado: papel, card, tipo, modelo, custo, duração e, com o uso de quando o turno abriu
- * e o de agora, os pontos da janela que ele gastou (pp, #359).
+ * Writes to consumo.jsonl one line per closed turn: role, card, kind, model, cost, duration and, with the usage from when the turn opened
+ * and the current one, the window points it used (pp, #359).
  * @param {{state:string, roles:string[], sessions:Record<string, any>, tasks:Record<string, any>, cost:(r:string)=>any, now:number,
- *   from?:(r:string)=>string|null, usage?:object|null}} o estado, papéis, sessões, tarefas, leitor do custo, agora, a sessão de que
- *   esta é cópia e o uso da conta agora (teamCache)
- * @returns {Array<Record<string, any>>} as linhas gravadas
+ *   from?:(r:string)=>string|null, usage?:object|null}} the state, roles, sessions, tasks, cost reader, now, the session this
+ *   one is a copy of and the account usage now (teamCache)
+ * @returns {Array<Record<string, any>>} the lines written
  */
 export function recordTurns({ state, roles, sessions, tasks, cost, now, from = () => null, usage = null }) {
   const f = join(state, 'consumo-last.json'),
@@ -204,10 +210,15 @@ export function byRoleModel(lines) {
   }
   return [...g.values()].sort((a, b) => a.role.localeCompare(b.role) || a.model.localeCompare(b.model));
 }
+/**
+ * The cost report of fsd-stats cost: cost per role and model, the total and the total per card.
+ * @param {{ consumo: Array<Record<string, any>> }} data The consumo.jsonl lines.
+ * @returns {string} The table and the totals, or a line saying no turn was recorded.
+ */
 export function consumoText({ consumo }) {
   const g = byRoleModel(consumo);
   if (!g.length) {
-    return 'consumo: nenhum turno registrado ainda';
+    return 'cost: no turn recorded yet';
   }
   const cards = new Map();
   for (const l of consumo) {
@@ -216,27 +227,32 @@ export function consumoText({ consumo }) {
     }
   }
   const t = table(
-    ['papel', 'template', 'turnos', 'média', 'faixa', 'total', 'tempo médio'],
+    ['role', 'model', 'turns', 'average', 'range', 'total', 'average time'],
     g.map((x) => [
       x.role,
       x.model,
       String(x.n),
       usd(x.usd / x.n),
-      `${usd(x.min)} a ${usd(x.max)}`,
+      `${usd(x.min)} to ${usd(x.max)}`,
       usd(x.usd),
       x.timed ? dur(x.seconds / x.timed) : '-',
     ]),
   );
   return `${t}\n\ntotal ${usd(g.reduce((s, x) => s + x.usd, 0))}${
     cards.size
-      ? ` · por card: ${[...cards]
+      ? ` · per card: ${[...cards]
           .sort((a, b) => a[0] - b[0])
           .map(([n, v]) => `#${n} ${usd(v)}`)
           .join(', ')}`
       : ''
   }`;
 }
-// Tempo por coluna: do momento em que o card entra até sair (ou até agora).
+/**
+ * Time per column: from the moment the card enters until it leaves (or until now).
+ * @param {Array<{ t: number, n: number, to: string }>} colunas The colunas.jsonl lines.
+ * @param {number} now Now, in ms.
+ * @returns {Record<string, number>} Seconds per column key.
+ */
 export function columnTime(colunas, now) {
   const at = new Map(),
     sum = {};
@@ -254,6 +270,13 @@ export function columnTime(colunas, now) {
   }
   return sum;
 }
+/**
+ * The dashboard of fsd-stats dashboard: per role, rework, deviations, cost and time per column.
+ * @param {{ consumo: Array<Record<string, any>>, colunas: Array<Record<string, any>>, desvios: Record<string, number> }} data The
+ *   loaded state.
+ * @param {{ roles: string[], who: Record<string, string[]>, now: number }} o The roles, the owners of each column and now.
+ * @returns {string} The table.
+ */
 export function painelText({ consumo, colunas, desvios }, { roles, who, now }) {
   const time = columnTime(colunas, now),
     rework = colunas.filter((c) => c.to === 'changes'),
@@ -263,11 +286,11 @@ export function painelText({ consumo, colunas, desvios }, { roles, who, now }) {
     const cols = Object.keys(who).filter((k) => who[k].includes(r) && k !== 'backlog' && time[k]);
     return [
       r,
-      r === 'stuart' ? `${rework.length} em ${cards.size} card(s)` : '-',
+      r === 'stuart' ? `${rework.length} in ${cards.size} card(s)` : '-',
       String(desvios[r] || 0),
-      mine.length ? `${usd(mine.reduce((s, l) => s + l.usd, 0))} em ${mine.length} turno(s)` : '-',
+      mine.length ? `${usd(mine.reduce((s, l) => s + l.usd, 0))} in ${mine.length} turn(s)` : '-',
       cols.map((k) => `${k} ${dur(time[k])}`).join(', ') || '-',
     ];
   });
-  return table(['papel', 'retrabalho', 'desvios', 'cost', 'tempo por coluna'], rows);
+  return table(['role', 'rework', 'deviations', 'cost', 'time per column'], rows);
 }

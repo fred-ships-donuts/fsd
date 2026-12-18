@@ -1,5 +1,5 @@
-// T3.4.2 (D12): perto do limite de contexto o supervisor pede o fechamento; a sessão só fecha sem nada do papel só no disco; a
-// próxima tarefa abre uma sessão nova que lê a passagem (stub-claude, D).
+// T3.4.2 (D12): near the context limit the supervisor asks for the wrap-up; the session only closes when nothing of the role is only on disk; the
+// next task opens a new session that reads the handoff (stub-claude, D).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -43,7 +43,7 @@ test('decide: idle with context at the limit → endofday (and no task that roun
     decide({ paused: true, endOfDayAt: 100000, sessions: team({ mel: { state: 'idle', id: 'm', ctx: 100000 } }) }),
     [{ type: 'endofday', to: 'mel', id: 'm' }],
   );
-  // desligado e cheio: conversa nova com a tarefa; abaixo do limite, a mesma conversa
+  // off and full: new conversation with the task; below the limit, the same conversation
   assert.equal(
     decide({ endOfDayAt: 100000, sessions: team({ stuart: { state: 'off', sessionId: 's', ctx: 100000 } }), cards })[0]
       .fresh,
@@ -55,15 +55,15 @@ test('decide: idle with context at the limit → endofday (and no task that roun
       decide({ endOfDayAt: 100000, sessions: team({ stuart: { state: 'off', sessionId: 's', ctx: 99999 } }), cards })[0]
     ),
   );
-  assert.deepEqual(decide({ sessions: team({ mel: { state: 'idle', id: 'm', ctx: 900000 } }) }), []); // sem endOfDayAt, nada
+  assert.deepEqual(decide({ sessions: team({ mel: { state: 'idle', id: 'm', ctx: 900000 } }) }), []); // no endOfDayAt, nothing
 });
 
 test('the end-of-day prompt asks for the handoff, the GitHub note, fsd-handoff; the new day reads the handoff', () => {
   assert.match(EOD_PROMPT, /memory_handoff_begin/);
-  assert.match(EOD_PROMPT, /comentário/);
-  assert.match(EOD_PROMPT, /fsd-handoff \(commit com --commit .*push sem abrir PR\)/);
+  assert.match(EOD_PROMPT, /comment/);
+  assert.match(EOD_PROMPT, /fsd-handoff \(commit with --commit .*push without opening a PR\)/);
   assert.doesNotMatch(EOD_PROMPT, /git push/);
-  assert.match(NEW_DAY_NOTE, /leia o handoff do ai-memory/);
+  assert.match(NEW_DAY_NOTE, /read the handoff from ai-memory/);
 });
 
 const sh = (cwd, ...a) => {
@@ -136,7 +136,7 @@ test('ctxOf: input + cache read + cache written + output of the last answer', ()
       .join('\n'),
   );
   assert.equal(ctxOf(f), 102510);
-  assert.equal(ctxOf('/nao/existe'), 0);
+  assert.equal(ctxOf('/does/not/exist'), 0);
 });
 
 test('retire (stub-claude): stops and forgets the conversation; the next task opens a new one that starts by reading the handoff', () => {
@@ -153,19 +153,19 @@ test('retire (stub-claude): stops and forgets the conversation; the next task op
       encoding: 'utf8',
       env: { ...process.env, FSD_AGENT: '', FSD_RUNNER: '', ...w },
     });
-  assert.equal(ses(['start', 'stuart', 'dia 1']).status, 0);
+  assert.equal(ses(['start', 'stuart', 'day 1']).status, 0);
   const day1 = JSON.parse(readFileSync(join(w.STUB_CLAUDE_DIR, 'state.json'), 'utf8')).sessions[0].sessionId;
   assert.equal(ses(['retire', 'stuart']).status, 0);
   assert.equal(JSON.parse(ses(['status', '--json']).stdout).stuart.state, 'off');
-  assert.equal(ses(['turn', 'stuart', 'tarefa #12']).status, 0);
+  assert.equal(ses(['turn', 'stuart', 'task #12']).status, 0);
   const st = JSON.parse(readFileSync(join(w.STUB_CLAUDE_DIR, 'state.json'), 'utf8')).sessions;
   assert.equal(st.length, 2);
   assert.notEqual(st[1].sessionId, day1);
   assert.equal(st[0].alive, false);
   assert.ok(st[1].prompts[0].startsWith(NEW_DAY_NOTE));
-  assert.match(st[1].prompts[0], /tarefa #12/);
+  assert.match(st[1].prompts[0], /task #12/);
 });
-// #348: um worktree criado de origin/develop rastreia a develop; o que conta é origin/<branch>, nunca o @{u}.
+// #348: a worktree created from origin/develop tracks develop; what counts is origin/<branch>, never @{u}.
 test('unpushed: a branch that tracks origin/develop and is already pushed has 0; one more local commit gives 1', () => {
   const base = mkdtempSync(join(tmpdir(), 'eod-')),
     bare = join(base, 'r.git'),
@@ -185,8 +185,8 @@ test('unpushed: a branch that tracks origin/develop and is already pushed has 0;
     sh(w, 'add', f);
     sh(w, 'commit', '-qm', f);
   }
-  assert.equal(unpushed(w, 'fix/9-x'), 2); // sem origin/fix/9-x: nenhum remoto tem os dois
-  sh(w, 'push', '-q', 'origin', 'fix/9-x'); // push sem -u: o upstream continua origin/develop
+  assert.equal(unpushed(w, 'fix/9-x'), 2); // no origin/fix/9-x: no remote has the two
+  sh(w, 'push', '-q', 'origin', 'fix/9-x'); // push without -u: the upstream stays origin/develop
   assert.equal(unpushed(w, 'fix/9-x'), 0);
   assert.deepEqual(unsaved('stuart', { repo }), []);
   writeFileSync(join(w, 'd'), 'd');
@@ -201,5 +201,5 @@ test('unpushed: a branch that tracks origin/develop and is already pushed has 0;
     encoding: 'utf8',
     env: { ...process.env, FSD_AGENT: 'stuart', FSD_DRY: '1' },
   });
-  assert.match(h.stdout, /fix\/9-x \S+ dirty=0 unpushed=1 /); // o fsd-handoff --state conta igual ao fim do dia
+  assert.match(h.stdout, /fix\/9-x \S+ dirty=0 unpushed=1 /); // fsd-handoff --state counts the same way as the end of day
 });

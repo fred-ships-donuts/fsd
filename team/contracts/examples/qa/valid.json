@@ -2,7 +2,7 @@
  "kind": "qa",
  "card": 12,
  "role": "bob",
- "summary": "Os dois itens do aceite passam no head.",
+ "summary": "Both acceptance items pass on the head.",
  "pr": 220,
  "head": "a1b2c3d",
  "verdict": "pass",

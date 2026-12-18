@@ -17,7 +17,7 @@ test('S1: a small card goes from the Backlog to Done with nobody touching it', (
     ['fsd-mel', 'APPROVED'],
   ]);
   assert.equal(Object.keys(x.gh().prs).length, 1);
-  // #347: na falha, o que acordou cada papel (os atos do mundo, o que o Kevin recebeu e o fim da saída das rodadas).
+  // #347: on failure, what woke each role (the world's acts, what Kevin received and the tail of the rounds' output).
   const why = () =>
     `\n${x.acts().join('\n')}\n--- kevin:\n${x
       .prompts('kevin')
@@ -28,7 +28,7 @@ test('S1: a small card goes from the Backlog to Done with nobody touching it', (
     [1, 1, 1, 0],
     why(),
   );
-  assert.doesNotMatch(x.out, /falhou|falharam/, why());
+  assert.doesNotMatch(x.out, /failed/, why());
   assert.deepEqual(x.alerts(), []);
 });
 test('S2: a large card without size is triaged, gets the plan of Mel and reaches Done', () => {
@@ -60,7 +60,7 @@ test('S10: a conflict after the approvals goes back to Stuart and the card still
   });
   x.until(done(x, 5));
   assert.equal(x.turns('stuart', 'fix'), 1);
-  assert.match(x.prompts('stuart').at(-1), /em conflito com a develop/);
+  assert.match(x.prompts('stuart').at(-1), /conflicts with develop/);
   assert.equal(pr(x, 5).reviews.length, 4);
 });
 test('S11: a PR of Mel is reviewed by Bob and Kevin, never by her, and merged', () => {
@@ -104,23 +104,23 @@ test('S13: a block that is solved and a decision that is asked wake Kevin, once 
     x.round();
   }
   const all = x.prompts('kevin').join('\n');
-  assert.equal(all.match(/desbloqueado: #5/g).length, 1);
-  assert.equal(all.match(/#7 pede decisão/g).length, 1);
+  assert.equal(all.match(/unblocked: #5/g).length, 1);
+  assert.equal(all.match(/#7 asks for a decision/g).length, 1);
   assert.equal(x.turns('stuart'), 0);
 });
 test('S17: a message reaches who works, who is idle, who is off and who is stopped, each by its way', () => {
   const x = team({ issues: { 1: issue(1) }, plan: { mel: ['hang'] } });
   const send = (to, t) => x.cmd('fsd-notify', [to, t], { FSD_RUNNER: '' });
-  send('mel', 'um');
+  send('mel', 'one');
   x.round();
   assert.equal(x.hook('mel').state, 'working');
-  send('mel', 'dois');
+  send('mel', 'two');
   x.round();
-  assert.match(readFileSync(join(x.st, 'inbox', 'mel'), 'utf8'), /dois/);
-  send('bob', 'três');
+  assert.match(readFileSync(join(x.st, 'inbox', 'mel'), 'utf8'), /two/);
+  send('bob', 'three');
   x.round();
   x.round();
-  assert.ok(!x.prompts('bob').length || /três/.test(x.prompts('bob').join()));
+  assert.ok(!x.prompts('bob').length || /three/.test(x.prompts('bob').join()));
   const y = team({ issues: { 1: issue(1) } });
   y.cmd('fsd-notify', ['bob', 'a'], { FSD_RUNNER: '' });
   y.round();
@@ -143,7 +143,7 @@ test('S18: a wait for a PR wakes who waits when it is merged, and when it can no
     prs: { 30: PR(30, 'mel', { isDraft: true }) },
     plan: { bob: ['wait:mel:30'] },
   });
-  x.cmd('fsd-notify', ['bob', 'olhe'], { FSD_RUNNER: '' });
+  x.cmd('fsd-notify', ['bob', 'look'], { FSD_RUNNER: '' });
   x.round();
   assert.ok(json(join(x.st, 'leases', 'bob.json')).cond);
   x.round();
@@ -153,21 +153,21 @@ test('S18: a wait for a PR wakes who waits when it is merged, and when it can no
   });
   x.round();
   x.round();
-  assert.match(x.prompts('bob').at(-1), /#30 mesclado\. Sua espera por mel/);
+  assert.match(x.prompts('bob').at(-1), /#30 merged\. Your wait for mel/);
   assert.equal(existsSync(join(x.st, 'leases', 'bob.json')), false);
   const y = team({
     issues: { 1: issue(1) },
     prs: { 30: PR(30, 'mel', { isDraft: true }) },
     plan: { bob: ['wait:mel:30'] },
   });
-  y.cmd('fsd-notify', ['bob', 'olhe'], { FSD_RUNNER: '' });
+  y.cmd('fsd-notify', ['bob', 'look'], { FSD_RUNNER: '' });
   y.round();
   y.setGh((s) => {
     s.prs[30].state = 'CLOSED';
   });
   y.round();
   y.round();
-  assert.match(y.prompts('bob').at(-1), /merged não acontece mais/);
+  assert.match(y.prompts('bob').at(-1), /merged can no longer happen/);
 });
 test('S19: two roles waiting for each other on the same issue go to the judge once', () => {
   const x = team({
@@ -175,7 +175,7 @@ test('S19: two roles waiting for each other on the same issue go to the judge on
     plan: { bob: ['wait:mel:9'], mel: ['wait:bob:9'] },
   });
   for (const r of ['bob', 'mel']) {
-    x.cmd('fsd-notify', [r, 'olhe'], { FSD_RUNNER: '' });
+    x.cmd('fsd-notify', [r, 'look'], { FSD_RUNNER: '' });
   }
   x.round();
   x.round();

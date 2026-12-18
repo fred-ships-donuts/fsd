@@ -14,7 +14,7 @@ test('S8: GitHub is down and comes back: the rounds say so and nothing is done t
   for (let i = 0; i < 3; i++) {
     const r = x.round();
     assert.notEqual(r.status, 0);
-    assert.match(r.stdout, /error connecting|falhou/);
+    assert.match(r.stdout, /error connecting|failed/);
   }
   x.down(false);
   x.until(done(x, 5));
@@ -25,7 +25,7 @@ test('S8: GitHub is down and comes back: the rounds say so and nothing is done t
 test('S9: a board that answers garbage does nothing; the next good one goes on', () => {
   const x = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady } });
   const b = readFileSync(join(x.st, 'board.json'), 'utf8');
-  writeFileSync(join(x.st, 'board.json'), JSON.stringify({ 5: 'Coluna que não existe', x: 3 }));
+  writeFileSync(join(x.st, 'board.json'), JSON.stringify({ 5: 'Column that does not exist', x: 3 }));
   x.round();
   assert.equal(x.turns('stuart'), 0);
   writeFileSync(join(x.st, 'board.json'), b);
@@ -42,7 +42,7 @@ test('S14: the account hits the limit in the middle: PAUSE until the author resu
   for (let i = 0; i < 3; i++) {
     x.round(90 * MIN);
   }
-  assert.ok(existsSync(join(x.st, 'PAUSE')), 'a pausa por uso não sai sozinha');
+  assert.ok(existsSync(join(x.st, 'PAUSE')), 'the usage pause does not lift by itself');
   assert.equal(x.turns('stuart'), n);
   const r = x.cmd('fsd-resume', []);
   assert.equal(r.status, 0, r.stdout + r.stderr);
@@ -77,7 +77,7 @@ test('S20: stop --all in the middle of the work closes with the handoff, and bri
   x.plan({ stuart: ['handoff'], mel: ['handoff'], bob: ['handoff'], kevin: ['handoff'] });
   const r = x.cmd('fsd-stop', ['--all'], { FSD_STOP_WAIT: '20' });
   assert.equal(r.status, 0, r.stdout);
-  assert.match(r.stdout, /stuart: fechado \(h-1\)/);
+  assert.match(r.stdout, /stuart: closed \(h-1\)/);
   assert.deepEqual(x.alive(), []);
   const n = x.acts().length;
   x.round();
@@ -97,16 +97,16 @@ test('S22: cleaning never loses what was not sent', () => {
   x.until(() => done(x, 5)() && done(x, 6)(), 40);
   for (const n of [5, 6]) {
     x.g(x.repo, 'fetch', '-q', 'origin');
-    x.g(x.repo, 'merge', '-q', '--no-ff', '-m', `m${n}`, `origin/fix/${n}-tarefa`);
+    x.g(x.repo, 'merge', '-q', '--no-ff', '-m', `m${n}`, `origin/fix/${n}-task`);
   }
   x.g(x.repo, 'push', '-q', 'origin', 'develop');
   const r = x.cmd('fsd-cleanup', ['--once'], { FSD_NOW: String(Date.now() + 120 * MIN) });
   assert.equal(r.status, 0, r.stdout);
-  const first = existsSync(join(x.home, 'wt', 'fix-5-tarefa', 'sobra')) ? 5 : 6,
+  const first = existsSync(join(x.home, 'wt', 'fix-5-task', 'leftover')) ? 5 : 6,
     other = 11 - first;
-  assert.ok(existsSync(join(x.home, 'wt', `fix-${first}-tarefa`, 'sobra')));
-  assert.equal(existsSync(join(x.home, 'wt', `fix-${other}-tarefa`)), false);
-  assert.deepEqual(x.gh().deleted, [`fix/${other}-tarefa`]);
+  assert.ok(existsSync(join(x.home, 'wt', `fix-${first}-task`, 'leftover')));
+  assert.equal(existsSync(join(x.home, 'wt', `fix-${other}-task`)), false);
+  assert.deepEqual(x.gh().deleted, [`fix/${other}-task`]);
 });
 test('S23: garbage in every state file of a role and of the supervisor: the team goes on', () => {
   const x = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady }, plan: { stuart: ['garbage'] } });
@@ -129,10 +129,10 @@ test('S23: garbage in every state file of a role and of the supervisor: the team
     'triggers.at',
     'cleanup.at',
   ]) {
-    x.put(f, '{lixo');
+    x.put(f, '{junk');
   }
   mkdirSync(join(x.st, 'dispatch', 'notices'), { recursive: true });
-  writeFileSync(join(x.st, 'dispatch', 'notices', '1.json'), '{lixo');
+  writeFileSync(join(x.st, 'dispatch', 'notices', '1.json'), '{junk');
   x.until(done(x, 5), 60, 10 * MIN);
 });
 test('S24: two supervisors at once: only one works', async () => {
@@ -149,12 +149,12 @@ test('S24: two supervisors at once: only one works', async () => {
       p.on('exit', (c) => r([c, o]));
     });
   const [a, b] = await Promise.all([loop(), loop()].map(end));
-  assert.equal([a, b].filter(([, o]) => /já rodando/.test(o)).length, 1, a[1] + b[1]);
+  assert.equal([a, b].filter(([, o]) => /already running/.test(o)).length, 1, a[1] + b[1]);
   assert.equal(x.turns('stuart'), 1);
 });
 
-// #359 A2: a conta chega ao limite com a Mel parada numa conversa aberta e o Bob sem conversa. A Mel recebe um turno de
-// fechamento (fsd-handoff) e a conversa fecha; o Bob não recebe nada; nenhum outro turno abre.
+// #359 A2: the account hits the limit with Mel idle in an open conversation and Bob with none. Mel gets a wrap-up
+// turn (fsd-handoff) and the conversation closes; Bob gets nothing; no other turn opens.
 test('usage pause hands off open conversations', () => {
   const x = team({ issues: { 6: issue(6, { labels: L('size:M') }) }, board: { 6: COL.archReady } });
   x.round();
@@ -169,7 +169,7 @@ test('usage pause hands off open conversations', () => {
   x.round();
   assert.ok(existsSync(join(x.st, 'PAUSE.usage')));
   assert.equal(x.turns('mel'), 2);
-  assert.match(x.prompts('mel').at(-1), /fsd-pausa-por-uso/);
+  assert.match(x.prompts('mel').at(-1), /fsd-usage-pause/);
   x.until(() => !x.alive().includes('mel'), 5);
   assert.equal(x.turns('mel'), 2);
   assert.equal(x.turns('bob'), 0);
@@ -177,10 +177,10 @@ test('usage pause hands off open conversations', () => {
   for (let i = 0; i < 3; i++) {
     x.round(30 * MIN);
   }
-  assert.equal(x.turns('mel'), 2, 'só um turno de fechamento');
+  assert.equal(x.turns('mel'), 2, 'only one wrap-up turn');
 });
-// #359 A3: um empurrão vence durante um PAUSE de 2 h. Nada corre: nenhum empurrão, nenhuma tentativa, nenhuma mudança; na volta,
-// o prazo continua de onde estava.
+// #359 A3: a nudge falls due during a 2 h PAUSE. Nothing runs: no nudge, no retry, no change; on return,
+// the deadline continues from where it was.
 test('nothing runs during a PAUSE', () => {
   const x = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady }, plan: { stuart: ['nodeliver'] } });
   x.round();
@@ -188,22 +188,22 @@ test('nothing runs during a PAUSE', () => {
   const task = x.d('tasks.json').stuart;
   assert.ok(task);
   writeFileSync(join(x.st, 'PAUSE'), 'author');
-  x.round(); // o PAUSE começa 1 min depois do turno: o empurrão (idleMin 5) venceria durante ele
+  x.round(); // PAUSE starts 1 min after the turn: the nudge (idleMin 5) would fall due during it
   for (let i = 0; i < 8; i++) {
     x.round(15 * MIN);
   }
-  assert.equal(x.turns('stuart'), 1, 'nenhum empurrão sob PAUSE');
-  assert.equal(x.d('tasks.json').stuart?.key, task.key, 'a tarefa não venceu');
+  assert.equal(x.turns('stuart'), 1, 'no nudge under PAUSE');
+  assert.equal(x.d('tasks.json').stuart?.key, task.key, 'the task did not expire');
   assert.deepEqual(x.d('nudges.json') || {}, {});
   rmSync(join(x.st, 'PAUSE'));
   x.round();
-  assert.equal(x.turns('stuart'), 1, 'na volta o prazo continua de onde estava, não vence na hora');
+  assert.equal(x.turns('stuart'), 1, 'on return the deadline continues from where it was, it does not expire at once');
   assert.ok(x.d('tasks.json').stuart.at >= task.at + 2 * 60 * MIN);
   x.until(() => x.turns('stuart') === 2, 10);
 });
 
-// #340: a conversa passa de restartAbove com algo só no disco e não consegue fechar. Depois dos pedidos de fechamento, o supervisor a
-// aposenta (o worktree fica), o Kevin sabe, e a tarefa continua numa conversa nova.
+// #340: the conversation goes past restartAbove with something only on disk and cannot wrap up. After the wrap-up requests, the supervisor
+// retires it (the worktree stays), Kevin knows, and the task continues in a new conversation.
 test('a conversation over restartAbove that cannot close is retired and the work goes on in a new one', () => {
   const x = team({
     issues: { 5: issue(5) },
@@ -214,7 +214,7 @@ test('a conversation over restartAbove that cannot close is retired and the work
   x.round();
   const first = x.alive().includes('stuart');
   assert.ok(first);
-  x.until(() => /stuart passou do limite de contexto/.test(x.prompts('kevin').join('\n') + x.out), 15);
+  x.until(() => /stuart went past the context limit/.test(x.prompts('kevin').join('\n') + x.out), 15);
   assert.ok(
     x
       .journal()

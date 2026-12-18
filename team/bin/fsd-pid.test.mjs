@@ -1,4 +1,4 @@
-// F1.8: pid file com identidade (pid + starttime + boot_id): um pid reaproveitado não segura o lugar (#212).
+// F1.8: pid file with identity (pid + starttime + boot_id): a reused pid does not hold the place (#212).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -20,8 +20,8 @@ test(
       assert.ok(me.start && me.boot);
       assert.equal(recordAlive(me), true);
       assert.equal(recordAlive({ ...me, start: String(Number(me.start) + 1) }), false); // pid reaproveitado
-      assert.equal(recordAlive({ ...me, boot: '00000000-0000-0000-0000-000000000000' }), false); // outro boot
-      assert.equal(recordAlive(parsePid(String(c.pid))), true); // arquivo antigo: só kill -0
+      assert.equal(recordAlive({ ...me, boot: '00000000-0000-0000-0000-000000000000' }), false); // another boot
+      assert.equal(recordAlive(parsePid(String(c.pid))), true); // old file: only kill -0
     } finally {
       c.kill('SIGKILL');
     }

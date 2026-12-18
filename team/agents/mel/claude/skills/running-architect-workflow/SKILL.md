@@ -1,6 +1,6 @@
 ---
 name: running-architect-workflow
-description: Routes the architect's turn in the native team session to the right skill. An architecture card goes to the handoff, a PR to review goes to the technical review, a technical question or a decision goes to the decision record, and a message that asks nothing ends the turn. Inside the task, it says which narrow skill to open first. Use at the start of every turn, whether it brings a task card (arquitetura or revisao), a message from Kevin, Stuart or the supervisor, or a technical question.
+description: Routes the architect's turn in the native team session to the right skill. An architecture card goes to the handoff, a PR to review goes to the technical review, a technical question or a decision goes to the decision record, and a message that asks nothing ends the turn. Inside the task, it says which narrow skill to open first. Use at the start of every turn, whether it brings a task card (architecture or review), a message from Kevin, Stuart or the supervisor, or a technical question.
 ---
 
 # The architect's turn

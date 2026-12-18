@@ -86,7 +86,7 @@ flowchart TD
   changes["Changes Requested<br/>Stuart"]
   mergeReady["Ready to Merge<br/>Kevin"]
   done["Done"]
-  any(["qualquer coluna"])
+  any(["any column"])
   backlog -->|"fsd-dispatch"| archReady
   backlog -->|"fsd-dispatch"| devReady
   archReady -->|"fsd-arch"| arch
@@ -100,7 +100,7 @@ flowchart TD
   mergeReady -->|"fsd-merge"| done
   any -->|"fsd-qa, fsd-issue"| backlog
   dev -->|"manual"| devReady
-  blocked{{"label blocked<br/>Kevin tira"}}
+  blocked{{"label blocked<br/>Kevin removes"}}
   backlog -.-> blocked
   archReady -.-> blocked
   arch -.-> blocked
@@ -119,9 +119,9 @@ flowchart TD
   sk_review -.- review
   sk_mergeReady["skill: running-pm-workflow"]
   sk_mergeReady -.- mergeReady
-  denied{{"ação negada?"}} --> team["comando do time<br/>team/common/team.md"]
-  tech{{"dúvida técnica?"}} --> mel["Mel decide"]
-  prod{{"dúvida de produto?"}} --> kevin["Kevin decide"]
+  denied{{"action denied?"}} --> team["team command<br/>team/common/team.md"]
+  tech{{"technical question?"}} --> mel["Mel decides"]
+  prod{{"product question?"}} --> kevin["Kevin decides"]
 ```
 <!-- flow:end -->
 
@@ -198,7 +198,7 @@ Every exported symbol (function, class, method, interface, type, constant) has a
 - **`@throws`** when it throws, with the class and when;
 - **`@example`** when the usage is not obvious, with the real output (run the example before writing the result).
 
-In TS the types come from the code and are not repeated in the JSDoc. In JS (`team/`), they go in the JSDoc (`@param {string} file`) and tsc checks them (`checkJs`, without `strict`). Comments follow the language of the surrounding code: English in `src/`, Portuguese in `team/`. The model is [`src/cli/core/taskFiles.ts`](src/cli/core/taskFiles.ts).
+In TS the types come from the code and are not repeated in the JSDoc. In JS (`team/`), they go in the JSDoc (`@param {string} file`) and tsc checks them (`checkJs`, without `strict`). Comments are in English, in `src/` and in `team/`. The model is [`src/cli/core/taskFiles.ts`](src/cli/core/taskFiles.ts).
 
 The rule applies to all the code, but it is enforced **only on what a task touches**: an exported symbol with a line touched by the branch must be documented, and the rest of the file can wait its turn. `npm run check:docs` (`team/setup/check-docs`) checks this through `git blame`. Lines that came in by merge, formatting-only commits (`.git-blame-ignore-revs`) and the code older than the rule do not count. The same check runs in CI (`docs` job, required for the merge) and in Stuart's verification hook, right after each edit. Executables without an extension are left out: their usage header is already the documentation.
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# fsd-session-hook — hooks PostToolUse, UserPromptSubmit, SessionStart e Stop da sessão nova do papel (F3.3: T3.3.2 e T3.3.5).
-# Só com FSD_RUNNER=session: entrega a caixa no meio do turno e grava ocioso/trabalhando.
-# Nunca derruba o turno: qualquer erro sai 0 sem saída. --input-type=module: o import() dinâmico num -e CommonJS derruba node antigo
-# (segfault visto no 18).
+# fsd-session-hook — PostToolUse, UserPromptSubmit, SessionStart and Stop hooks of the role's new session (F3.3: T3.3.2 and T3.3.5).
+# Only with FSD_RUNNER=session: delivers the inbox mid-turn and records idle/working.
+# Never breaks the turn: any error exits 0 with no output. --input-type=module: a dynamic import() in a CommonJS -e crashes old node
+# (segfault seen on 18).
 [ "${FSD_RUNNER:-}" = session ] || exit 0
 HERE="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 exec node --input-type=module -e '

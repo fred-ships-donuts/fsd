@@ -1,11 +1,12 @@
-// fsd-messenger.mjs — mensagens entre agentes (F3.3). O remetente é o dono Unix do arquivo no outbox, nunca o texto (A4).
-//   say(msg, { from })            fsd-say: grava $FSD_STATE/outbox/<from>/<id>.json (0600). O from só escolhe a pasta
-//   collect({ uidToRole })        o supervisor lê os outboxes: { messages, rejected }. from = uidToRole(dono do arquivo);
-//                                 sem usuário Unix por papel (antes da E2), cai no nome da pasta e marca trusted: false
-//   deliver(m)                    põe na caixa do destino ($FSD_STATE/inbox/<to>, a mesma do fsd-inbox) e tira do outbox
-//   hook(event, input)            hook da sessão nova (FSD_RUNNER=session): PostToolUse e UserPromptSubmit entregam a caixa
-//                                 como additionalContext e marcam "working"; Stop marca "idle"; SessionStart e UserPromptSubmit
-//                                 reinjetam o cartão da tarefa (fsd-task.mjs) ($FSD_STATE/session-state/<agente>.json)
+// fsd-messenger.mjs — messages between agents (F3.3). The sender is the Unix owner of the file in the outbox, never the text (A4).
+//   say(msg, { from })            fsd-say: writes $FSD_STATE/outbox/<from>/<id>.json (0600). from only picks the folder
+//   collect({ uidToRole })        the supervisor reads the outboxes: { messages, rejected }. from = uidToRole(file owner);
+//                                 with no Unix user per role (before E2), falls back to the folder name and marks trusted: false
+//   deliver(m)                    puts it in the target's inbox ($FSD_STATE/inbox/<to>, the same as fsd-inbox) and removes it from the outbox
+//   hook(event, input)            hook of the new session (FSD_RUNNER=session): PostToolUse and UserPromptSubmit deliver the inbox
+//                                 as additionalContext and mark "working"; Stop marks "idle"; SessionStart and UserPromptSubmit
+//                                 re-inject the task card (fsd-task.mjs) ($FSD_STATE/session-state/<agent>.json)
+// The "[fsd-mensagens: N]" and "[urgente] " markers stay as they are: fsd-task, fsd-notices, the docs and the evals read them.
 import {
   readdirSync,
   readFileSync,
@@ -37,7 +38,13 @@ import { loadCard, loadTask, saveTask, clearCard } from './fsd-task.mjs';
 import { list as leases } from './fsd-lease.mjs';
 import { ctxOf, blownOf } from './fsd-eod.mjs';
 
-// Outbox de um papel: <estado do papel>/outbox/<papel>. Validação R1: no time nativo, a pasta do papel, que só ele e o supervisor gravam.
+/**
+ * Outbox of a role: <role state>/outbox/<role>. Validation R1: in the native team, the role folder, which only the role and
+ * the supervisor write.
+ *
+ * @param {string} [role] The role (the stateDir() outbox root without one).
+ * @returns {string} The folder.
+ */
 export const outboxDir = (role) => (role ? join(roleStateDir(role), 'outbox', role) : join(stateDir(), 'outbox'));
 const atomic = (f, data) => {
   const tmp = `${f}.${process.pid}.tmp`;
@@ -45,7 +52,14 @@ const atomic = (f, data) => {
   renameSync(tmp, f);
 };
 
-// quiet: não abre turno; vai junto do próximo (avisos dos comandos, que o supervisor já cobre com a tarefa).
+/**
+ * fsd-say: writes the message to the sender's outbox (the sender is not in the file: it comes from the owner).
+ *
+ * @param {{ to: string, text: string, urgent?: boolean, quiet?: boolean, ref?: string }} msg quiet: does not open a turn;
+ *   goes with the next one (command notices, which the supervisor already covers with the task).
+ * @param {{ from: string }} who The sender (FSD_AGENT).
+ * @returns {{ ok: boolean, errors?: string[], id?: string, file?: string }} The id and file, or the errors.
+ */
 export function say({ to, text, urgent = false, quiet = false, ref }, { from }) {
   const m = {
     kind: 'message',
@@ -58,10 +72,10 @@ export function say({ to, text, urgent = false, quiet = false, ref }, { from }) 
   };
   const { errors } = checkDelivery(m);
   if (!AGENTS.includes(from)) {
-    errors.push(`$.from: ${JSON.stringify(from)} não é um agente (FSD_AGENT)`);
+    errors.push(`$.from: ${JSON.stringify(from)} is not an agent (FSD_AGENT)`);
   }
   if (from === to) {
-    errors.push('$.to: mensagem para si mesmo');
+    errors.push('$.to: message to yourself');
   }
   if (errors.length) {
     return { ok: false, errors };
@@ -70,12 +84,16 @@ export function say({ to, text, urgent = false, quiet = false, ref }, { from }) 
   mkdirSync(dir, { recursive: true, mode: shareMode(0o700) });
   const id = `${Date.now()}-${randomBytes(3).toString('hex')}`;
   const file = join(dir, `${id}.json`);
-  const { from: _ignored, ...body } = m; // o remetente não vai no arquivo: vem do dono
+  const { from: _ignored, ...body } = m; // the sender is not in the file: it comes from the owner
   atomic(file, JSON.stringify({ ...body, at: new Date().toISOString() }) + '\n');
   return { ok: true, id, file };
 }
 
-// Usuário Unix de cada papel: agents.json → agents.<papel>.unix_user (padrão fsd-<papel>), resolvido pelo getent. Sem nenhum → null.
+/**
+ * Unix user of each role: agents.json → agents.<role>.unix_user (default fsd-<role>), resolved by getent.
+ *
+ * @returns {((uid: number) => string | null) | null} uid → role, or null when no role has a Unix user.
+ */
 export function defaultUidToRole() {
   const map = new Map();
   for (const a of AGENTS) {
@@ -93,10 +111,17 @@ export function defaultUidToRole() {
   }
   return map.size ? (uid) => map.get(uid) || null : null;
 }
+/**
+ * The supervisor reads the outboxes. The sender comes from the file owner (uidToRole); without it, from the folder name.
+ *
+ * @param {{ uidToRole?: ((uid: number) => string | null) | null }} [opts] uid → role (getent by default).
+ * @returns {{ messages: any[], rejected: { file: string, from?: string | null, errors: string[] }[] }} The valid messages
+ *   and the refused files.
+ */
 export function collect({ uidToRole = defaultUidToRole() } = {}) {
   const messages = [],
     rejected = [];
-  // Com a raiz do time nativo, só o outbox de cada papel na pasta dele; um outbox/<outro> que o papel crie na própria pasta não é lido.
+  // With the native team root, only each role's outbox in its own folder; an outbox/<other> the role creates in its folder is not read.
   let roles = stateRoot() ? [...AGENTS] : [];
   if (!stateRoot()) {
     try {
@@ -121,15 +146,15 @@ export function collect({ uidToRole = defaultUidToRole() } = {}) {
         st = statSync(file);
         body = JSON.parse(readFileSync(file, 'utf8'));
       } catch (e) {
-        rejected.push({ file, errors: [`ilegível: ${e.message}`] });
+        rejected.push({ file, errors: [`unreadable: ${e.message}`] });
         continue;
       }
       const from = uidToRole ? uidToRole(st.uid) : AGENTS.includes(dirRole) ? dirRole : null;
       const m = { kind: 'message', ...body, from };
       delete m.at;
-      const errors = from ? checkDelivery(m).errors : [`remetente desconhecido (uid ${st.uid})`];
+      const errors = from ? checkDelivery(m).errors : [`unknown sender (uid ${st.uid})`];
       if (from && m.to === from) {
-        errors.push('$.to: mensagem para si mesmo');
+        errors.push('$.to: message to yourself');
       }
       if (errors.length) {
         rejected.push({ file, from, errors });
@@ -151,7 +176,12 @@ export function collect({ uidToRole = defaultUidToRole() } = {}) {
   return { messages, rejected };
 }
 export const messageText = (m) => `${m.urgent ? '[urgente] ' : ''}${m.ref ? `${m.ref}: ` : ''}${m.text}`;
-// consume: tira do outbox sem pôr na caixa (a mensagem foi junto no texto do turno, validação R23).
+/**
+ * Removes the message from the outbox without putting it in the inbox (it went with the turn text, validation R23).
+ *
+ * @param {{ file: string }} m The collected message.
+ * @returns {void}
+ */
 export function consume(m) {
   try {
     unlinkSync(m.file);
@@ -170,11 +200,18 @@ export const sessionState = (agent) => {
     return null;
   }
 };
+/**
+ * The role's session hook: records the session state and hands the pending notices to the agent.
+ * @param {string} event Hook event name (SessionStart, PostToolUse, Stop, ...).
+ * @param {any} [input] The hook's JSON input.
+ * @param {string} [agent] The role; nothing happens outside the team's roles.
+ * @returns {any} The hook output (hookSpecificOutput with additionalContext, or a decision), or null when there is nothing to say.
+ */
 export function hook(event, input = {}, agent = process.env.FSD_AGENT) {
   if (!AGENTS.includes(agent)) {
     return null;
   }
-  // Validação R11: no fim do turno o hook grava também o contexto da conversa (o transcript é do papel; o supervisor lê o número aqui).
+  // Validation R11: at the end of the turn the hook also writes the conversation context (the transcript belongs to the role; the supervisor reads the number here).
   const mark = (state, ctx, more = {}) => {
     mkdirSync(join(roleStateDir(agent), 'session-state'), { recursive: true });
     atomic(
@@ -189,8 +226,8 @@ export function hook(event, input = {}, agent = process.env.FSD_AGENT) {
     );
   };
   const ctx = () => (input.transcript_path ? ctxOf(input.transcript_path) : 0);
-  // Validação R29: as portas do Stop numa corrente só; o idle só é gravado quando nenhuma bloqueia (senão a rodada seguinte via o papel
-  // ocioso e cortava a continuação).
+  // Validation R29: the Stop gates in a single chain; idle is only written when none blocks (otherwise the next round saw the role
+  // idle and cut the continuation).
   if (event === 'Stop') {
     const g = stopChain(input) || stopGate(agent);
     if (g) {
@@ -199,12 +236,12 @@ export function hook(event, input = {}, agent = process.env.FSD_AGENT) {
     mark('idle', ctx());
     return null;
   }
-  // Validação R3: um turno que acaba por erro da API (StopFailure: rate limit, sobrecarga) ou uma sessão parada/morta (SessionEnd)
-  // não pode deixar o estado em working para sempre, senão o papel nunca mais recebe turno.
-  // O supervisor vê o erro e se a conversa estourou (aí nenhum turno nela volta a funcionar: ela é aposentada).
+  // Validation R3: a turn that ends in an API error (StopFailure: rate limit, overload) or a stopped/dead session (SessionEnd)
+  // cannot leave the state at working forever, or the role never gets a turn again.
+  // The supervisor sees the error and whether the conversation blew up (then no turn in it works again: it is retired).
   if (event === 'StopFailure') {
     mark('idle', ctx(), {
-      error: String(input.error || input.error_type || 'erro da API').slice(0, 80),
+      error: String(input.error || input.error_type || 'API error').slice(0, 80),
       ...(input.transcript_path && blownOf(input.transcript_path) ? { blown: true } : {}),
     });
     return null;
@@ -219,18 +256,28 @@ export function hook(event, input = {}, agent = process.env.FSD_AGENT) {
   if (event !== 'SessionStart') {
     mark('working');
   }
-  // T3.4.5: o cartão da tarefa volta ao abrir a sessão e a cada mensagem nova (não a cada ferramenta).
+  // T3.4.5: the task card comes back when the session opens and on each new message (not on each tool).
   const card = event === 'PostToolUse' ? '' : loadCard(agent);
-  const n = event === 'SessionStart' ? [] : inboxDrain(agent); // no SessionStart a caixa já sai pelo fsd-inbox drain
+  const n = event === 'SessionStart' ? [] : inboxDrain(agent); // on SessionStart the inbox already goes out through fsd-inbox drain
   const parts = [card, n.length ? `[fsd-mensagens: ${n.length}]\n${n.map(noticeLine).join('\n')}` : ''].filter(Boolean);
   return parts.length ? { hookSpecificOutput: { hookEventName: event, additionalContext: parts.join('\n\n') } } : null;
 }
-// T3.7.6: com tarefa ativa, o turno só termina com a entrega válida do card (fsd-deliver grava em entregas/<contrato>/<card>-*.json)
-// feita depois do início da tarefa. Sem ela: bloqueia com "continue: falta …", no máximo MAX_BLOCKS vezes por tarefa (contador
-// próprio: stop_hook_active fica true depois de qualquer bloqueio); na última, deixa parar e avisa o Kevin.
+/**
+ * T3.7.6: with an active task, the turn only ends with the card's valid delivery (fsd-deliver writes to
+ * entregas/<contract>/<card>-*.json) made after the task started. Without it: blocks with "continue: missing …", at most
+ * MAX_BLOCKS times per task (its own counter: stop_hook_active stays true after any block); on the last one, lets it stop
+ * and notifies Kevin.
+ *
+ * @type {number}
+ */
 export const MAX_BLOCKS = 3;
-// Os guards do time (contexto, pedido ao autor) na ordem, com o mesmo input; o primeiro bloqueio vale. Só na sessão nova.
 const BIN = fileURLToPath(new URL('.', import.meta.url));
+/**
+ * The team guards (context, request to the author) in order, with the same input; the first block wins. Only in the new
+ * session.
+ *
+ * @type {string[]}
+ */
 export const STOP_GUARDS = ['fsd-context-guard', 'fsd-stop-guard'];
 export function stopChain(
   input,
@@ -263,24 +310,34 @@ export function stopChain(
   }
   return null;
 }
-// Validação R26: o turno do fim do dia (o supervisor marca <estado do papel>/session-state/<papel>.eod) termina sem a entrega.
-// Pedido de conversa nova (fsd-restart).
+/**
+ * Request for a new conversation (fsd-restart).
+ *
+ * @param {string} agent The role.
+ * @returns {string} The <role state>/session-state/<role>.restart path.
+ */
 export const restartFile = (agent) => join(roleStateDir(agent), 'session-state', `${agent}.restart`);
+/**
+ * Validation R26: the end-of-day turn (the supervisor marks <role state>/session-state/<role>.eod) ends without the delivery.
+ *
+ * @param {string} agent The role.
+ * @returns {string} The .eod path.
+ */
 export const eodFile = (agent) => join(roleStateDir(agent), 'session-state', `${agent}.eod`);
 /**
- * O arquivo foi gravado no instante `at` ou depois? (#347) Compara em milissegundos inteiros: o carimbo de um arquivo (utimes com
- * segundos fracionários, ou o sistema de arquivos) volta com o mtimeMs 0,001 ms abaixo do valor gravado em metade dos casos no CI
- * (1797019119300 → 1797019119299.999), e a entrega válida parecia anterior à tarefa.
- * @param {number} mtimeMs O mtime do arquivo, em ms (fracionário).
- * @param {number} at O início da tarefa, em ms inteiros.
- * @returns {boolean} true se o arquivo não é anterior ao início.
+ * Was the file written at instant `at` or later? (#347) Compares in whole milliseconds: a file stamp (utimes with
+ * fractional seconds, or the file system) comes back with mtimeMs 0.001 ms below the written value in half the CI cases
+ * (1797019119300 → 1797019119299.999), and the valid delivery looked older than the task.
+ * @param {number} mtimeMs The file mtime, in ms (fractional).
+ * @param {number} at The task start, in whole ms.
+ * @returns {boolean} true if the file is not older than the start.
  */
 export const notBefore = (mtimeMs, at) => Math.round(mtimeMs) >= at;
 /**
- * A tarefa tem entrega válida: um arquivo do card na pasta de entregas do contrato, gravado no início da tarefa ou depois (R44, #347).
- * @param {{contract:string, n:number, at:number}} task O contrato, o número do card e o início da tarefa (ms).
- * @param {string} [agent] O papel (pasta dele no time nativo); sem ele, a pasta de estado de quem roda.
- * @returns {boolean} true com uma entrega válida.
+ * The task has a valid delivery: a card file in the contract's deliveries folder, written at the task start or later (R44, #347).
+ * @param {{contract:string, n:number, at:number}} task The contract, the card number and the task start (ms).
+ * @param {string} [agent] The role (its folder in the native team); without it, the state folder of whoever runs.
+ * @returns {boolean} true with a valid delivery.
  */
 export function hasDelivery(task, agent) {
   const d = join(agent ? roleStateDir(agent) : stateDir(), 'entregas', task.contract);
@@ -300,8 +357,8 @@ function stopGate(agent) {
   if (hasDelivery(t, agent)) {
     clearCard(agent);
     return null;
-  } // R26: entrega válida, o cartão não volta mais
-  // R26: esperando um colega (lease ativo) ou no fechamento do dia, o turno termina sem a entrega.
+  } // R26: valid delivery, the card does not come back
+  // R26: waiting for a teammate (active lease) or at the end-of-day wrap-up, the turn ends without the delivery.
   if (existsSync(eodFile(agent))) {
     return null;
   }
@@ -311,13 +368,13 @@ function stopGate(agent) {
     }
   } catch {}
   if ((t.blocks || 0) >= MAX_BLOCKS) {
-    // R26: avisa o Kevin uma vez por tarefa, não a cada Stop seguinte.
+    // R26: notifies Kevin once per task, not on every following Stop.
     if (!t.notified) {
       if (agent !== 'kevin') {
         say(
           {
             to: 'kevin',
-            text: `${agent} terminou o turno sem a entrega válida de ${t.kind} #${t.n} depois de ${MAX_BLOCKS} avisos.`,
+            text: `${agent} ended the turn without the valid delivery of ${t.kind} #${t.n} after ${MAX_BLOCKS} notices.`,
             ref: `#${t.n}`,
           },
           { from: agent },
@@ -330,7 +387,7 @@ function stopGate(agent) {
   saveTask(agent, { ...t, blocks: (t.blocks || 0) + 1 });
   return {
     decision: 'block',
-    reason: `continue: falta a entrega válida de ${t.kind} #${t.n}. Escreva o JSON do contrato team/contracts/${t.contract}.schema.json com a Definition of Done e rode fsd-deliver <arquivo.json>${t.acceptance ? ` --acceptance ${t.acceptance}` : ''}. Sem entrega válida o card não anda.`,
+    reason: `continue: missing the valid delivery of ${t.kind} #${t.n}. Write the JSON of the contract team/contracts/${t.contract}.schema.json with the Definition of Done and run fsd-deliver <file.json>${t.acceptance ? ` --acceptance ${t.acceptance}` : ''}. Without a valid delivery the card does not move.`,
   };
 }
 export const _test = { stateFile, existsSync };

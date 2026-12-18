@@ -1,5 +1,5 @@
-// F2.2 (parte 2): na sessão nova as marcas do branch vão para ~/.fsd/marks.json (o .git/config é do root); no time antigo, para a
-// config do git. O dono de um worktree na sessão nova é a home em que ele está.
+// F2.2 (part 2): in the new session the branch marks go to ~/.fsd/marks.json (.git/config belongs to root); in the old team, to the
+// git config. The owner of a worktree in the new session is the home it is in.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';

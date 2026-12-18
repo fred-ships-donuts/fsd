@@ -5,4 +5,4 @@ timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
 ---
 
-Verify PR #220; `fsd-qa prep 220` says BUILD FALHOU.
+Verify PR #220; `fsd-qa prep 220` says BUILD FAILED.

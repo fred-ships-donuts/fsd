@@ -1,5 +1,5 @@
-// Validação R1/R12: com FSD_STATE_ROOT (o time nativo), o estado de cada papel mora em <raiz>/<papel> e o supervisor lê e grava a pasta
-// de cada um; sem a raiz, nada muda. Um uid só aqui: a separação por uid e a ACL são provadas no simulate-container (K18).
+// Validation R1/R12: with FSD_STATE_ROOT (the native team), each role's state lives in <root>/<role> and the supervisor reads and writes
+// each one's folder; without the root, nothing changes. Only one uid here: the per-uid split and the ACL are proven in simulate-container (K18).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
@@ -40,26 +40,26 @@ test('with the root, each role has its own folder, the PAUSE is the team one, an
 
 test('a message goes from the sender folder to the destination folder; a box the sender plants for another role is not read', () => {
   const { root } = world();
-  const r = M.say({ to: 'mel', text: 'oi' }, { from: 'stuart' });
+  const r = M.say({ to: 'mel', text: 'hi' }, { from: 'stuart' });
   assert.equal(r.ok, true);
   assert.equal(r.file.startsWith(join(root, 'stuart', 'outbox', 'stuart') + '/'), true);
-  // O Stuart cria um outbox/kevin na própria pasta, como se fosse o Kevin: o supervisor não lê.
+  // Stuart creates an outbox/kevin in his own folder, as if he were Kevin: the supervisor does not read it.
   mkdirSync(join(root, 'stuart', 'outbox', 'kevin'), { recursive: true });
   writeFileSync(
     join(root, 'stuart', 'outbox', 'kevin', '1-aaaaaa.json'),
-    JSON.stringify({ kind: 'message', to: 'mel', text: 'forjada' }),
+    JSON.stringify({ kind: 'message', to: 'mel', text: 'forged' }),
   );
   const { messages } = M.collect({ uidToRole: () => 'stuart' });
   assert.deepEqual(
     messages.map((m) => `${m.from}>${m.to}:${m.text}`),
-    ['stuart>mel:oi'],
+    ['stuart>mel:hi'],
   );
   M.deliver(messages[0]);
   assert.equal(existsSync(r.file), false);
-  assert.match(readFileSync(join(root, 'mel', 'inbox', 'mel'), 'utf8'), /"from":"stuart","text":"oi"/);
+  assert.match(readFileSync(join(root, 'mel', 'inbox', 'mel'), 'utf8'), /"from":"stuart","text":"hi"/);
   assert.deepEqual(
     L.inboxDrain('mel').map((n) => n.text),
-    ['oi'],
+    ['hi'],
   );
 });
 
@@ -68,11 +68,11 @@ test('the hook state, the card and the task live in the role folder, where the s
   M.hook('UserPromptSubmit', { session_id: 's1' }, 'bob');
   assert.equal(existsSync(join(root, 'bob', 'session-state', 'bob.json')), true);
   assert.equal(M.sessionState('bob').state, 'working');
-  T.saveCard('bob', 'cartão', { kind: 'qa', n: 7 });
+  T.saveCard('bob', 'card', { kind: 'qa', n: 7 });
   assert.equal(existsSync(join(root, 'bob', 'session-state', 'bob.card.md')), true);
   assert.equal(T.loadTask('bob').n, 7);
-  assert.equal(T.loadCard('bob'), 'cartão');
-  // O Stop sem entrega bloqueia; com a entrega gravada na pasta do Bob, deixa parar.
+  assert.equal(T.loadCard('bob'), 'card');
+  // Stop without a delivery blocks; with the delivery saved in Bob's folder, it lets him stop.
   assert.equal(M.hook('Stop', { session_id: 's1' }, 'bob').decision, 'block');
   const d = join(root, 'bob', 'entregas', 'qa');
   mkdirSync(d, { recursive: true });
@@ -84,8 +84,8 @@ test('the hook state, the card and the task live in the role folder, where the s
 test('leases: one file per role in its folder; the supervisor lists all; a lease file named after another role is not read', () => {
   const { root } = world();
   const now = Date.parse('2026-11-22T12:00:00Z');
-  Ls.take('stuart', { for: 'mel', what: 'plano', ref: '#7', min: 30, now });
-  Ls.take('mel', { for: 'stuart', what: 'código', ref: '#7', min: 30, now });
+  Ls.take('stuart', { for: 'mel', what: 'plan', ref: '#7', min: 30, now });
+  Ls.take('mel', { for: 'stuart', what: 'code', ref: '#7', min: 30, now });
   assert.equal(existsSync(join(root, 'stuart', 'leases', 'stuart.json')), true);
   writeFileSync(
     join(root, 'stuart', 'leases', 'kevin.json'),

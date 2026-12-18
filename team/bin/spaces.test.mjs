@@ -1,4 +1,4 @@
-// O time num caminho com espaço e acento: todo módulo que monta caminho do próprio arquivo usa fileURLToPath (o pathname vira %20).
+// The team on a path with a space and an accent: every module that builds a path from its own file uses fileURLToPath (pathname turns into %20).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, cpSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -16,8 +16,8 @@ test('no file of the team builds a path with URL.pathname', () => {
   }
 });
 test('the commands run from a path with spaces', () => {
-  const d = join(mkdtempSync(join(tmpdir(), 'sp-')), 'um time só'),
-    st = join(d, 'es tado');
+  const d = join(mkdtempSync(join(tmpdir(), 'sp-')), 'a café team'),
+    st = join(d, 'st ate');
   mkdirSync(st, { recursive: true });
   for (const p of ['bin', 'contracts', 'agents.json', 'redirects.json', 'claude-settings.json', 'common', 'setup']) {
     cpSync(join(TEAM, p), join(d, 'team', p), { recursive: true });

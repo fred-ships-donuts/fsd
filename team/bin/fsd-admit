@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// fsd-admit — aplica a decisão do autor nos issues com awaiting-author (F3.5, T3.5.2): aceito → tira a label e põe no Backlog;
-// recusado → fecha (not planned). O supervisor roda a cada rodada; FSD_DRY=1 só mostra. Autor: FSD_AUTHOR ou agents.json → author.
+// fsd-admit — applies the author's decision on issues with awaiting-author (F3.5, T3.5.2): accepted → removes the label and puts it
+// in Backlog; rejected → closes (not planned). The supervisor runs it every round; FSD_DRY=1 only shows. Author: FSD_AUTHOR or agents.json → author.
 const L = await import('./fsd-lib.mjs');
 const { admission, HELD } = await import('./fsd-admit.mjs');
 const author = process.env.FSD_AUTHOR || L.CFG.author;
 if (!author) {
-  L.die('fsd-admit: sem autor (FSD_AUTHOR ou agents.json → author)', 2);
+  L.die('fsd-admit: no author (FSD_AUTHOR or agents.json → author)', 2);
 }
 const issues = process.env.FSD_ADMIT_FIXTURE
   ? JSON.parse((await import('node:fs')).readFileSync(process.env.FSD_ADMIT_FIXTURE, 'utf8'))
@@ -29,7 +29,7 @@ for (const a of acts) {
     out.push(`#${a.n} → ${L.board(L.STAGE.backlog, [a.n]) || 'Backlog'}`);
   } else if (a.type === 'close') {
     L.ghw(['issue', 'close', String(a.n), '--reason', a.reason]);
-    out.push(`#${a.n} fechado (decisão do autor)`);
+    out.push(`#${a.n} closed (author decision)`);
   }
 }
-console.log(out.length ? out.join('\n') : 'fsd-admit: nada a fazer');
+console.log(out.length ? out.join('\n') : 'fsd-admit: nothing to do');

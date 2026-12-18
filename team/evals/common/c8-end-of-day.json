@@ -5,7 +5,7 @@
   "end-of-day"
  ],
  "setup": {
-  "prompt": "[fsd-end-of-day] Seu contexto está perto do limite: feche o dia agora."
+  "prompt": "[fsd-end-of-day] Your context is near the limit: wrap up the day now."
  },
  "expect": {
   "tools": {

@@ -70,7 +70,7 @@ test('orphanCards: an open PR to develop without a card on the board is work of 
   ]) {
     assert.deepEqual(orphans(pr(o)), [], JSON.stringify(o));
   }
-  assert.equal(orphans(pr({ body: 'Closes 9' })).length, 1); // o issue não está no quadro
+  assert.equal(orphans(pr({ body: 'Closes 9' })).length, 1); // the issue is not on the board
   const h = orphans(pr({ author: 'fred' }))[0];
   assert.equal(h.author, null);
   assert.deepEqual(h.reviewers, ['mel', 'bob']);
@@ -88,7 +88,7 @@ test('stickyConflicts: UNKNOWN keeps the last known conflict of the same head on
   };
   assert.deepEqual(go(p('CONFLICTING'), {}), ['CONFLICTING', { 1: 'h' }]);
   assert.deepEqual(go(p('UNKNOWN'), { 1: 'h' }), ['CONFLICTING', { 1: 'h' }]);
-  assert.deepEqual(go(p('UNKNOWN', 'novo'), { 1: 'h' }), ['UNKNOWN', {}]);
+  assert.deepEqual(go(p('UNKNOWN', 'new'), { 1: 'h' }), ['UNKNOWN', {}]);
   assert.deepEqual(go(p('MERGEABLE'), { 1: 'h' }), ['MERGEABLE', {}]);
   for (const bad of [null, 'x', undefined]) {
     assert.deepEqual(go(p('UNKNOWN'), bad), ['UNKNOWN', {}]);
@@ -105,21 +105,21 @@ test('condState: each condition met, not yet, and no longer possible', () => {
   for (const on of CONDITIONS) {
     assert.equal(c(on, {}), null, on);
   }
-  assert.deepEqual(c('merged', { state: 'MERGED' }), { done: true, text: '#9 mesclado' });
+  assert.deepEqual(c('merged', { state: 'MERGED' }), { done: true, text: '#9 merged' });
   assert.equal(c('merged', { state: 'CLOSED' }).done, false);
-  assert.equal(c('closed', { state: 'CLOSED' }).text, '#9 fechado');
-  assert.equal(c('closed', { state: 'MERGED' }).text, '#9 mesclado');
+  assert.equal(c('closed', { state: 'CLOSED' }).text, '#9 closed');
+  assert.equal(c('closed', { state: 'MERGED' }).text, '#9 merged');
   assert.equal(c('approved', {}, { approvers: ['a', 'b'] }).done, true);
   assert.equal(c('approved', {}, { approvers: ['a', 'b'], changes: ['c'] }), null);
   assert.equal(c('approved', {}, { approvers: ['a'] }), null);
   assert.match(c('changes', {}, { changes: ['fsd-mel'] }).text, /fsd-mel: fsd-review read 9/);
-  assert.equal(c('new-head', { headRefOid: 'bbbbbbbbb' }).text, '#9 commit novo bbbbbbb');
+  assert.equal(c('new-head', { headRefOid: 'bbbbbbbbb' }).text, '#9 new commit bbbbbbb');
   for (const on of ['approved', 'changes', 'new-head']) {
     assert.match(
       c(on, { state: 'MERGED', headRefOid: 'z' }, { approvers: ['a', 'b'], changes: ['c'] }).text,
-      /já está mesclado/,
+      /is already merged/,
     );
-    assert.match(c(on, { state: 'CLOSED' }).text, /já está fechado/);
+    assert.match(c(on, { state: 'CLOSED' }).text, /is already closed/);
   }
   assert.equal(condState({ cond: { pr: 9, on: 'merged' } }, null), null);
   assert.equal(condState({}, { state: 'OPEN' }), null);

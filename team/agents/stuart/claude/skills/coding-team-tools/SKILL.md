@@ -12,7 +12,7 @@ description: Explains how the agent team's tooling under team/ is built and chan
 - Scripts in `team/bin/`: Node ESM (`.mjs` or a `#!/usr/bin/env node` file) or bash. No build step, no new npm dependency.
 - Shared logic lives in `fsd-lib.mjs`. Before writing a helper, search it (`fsd-map grep`, `fsd-map skeleton team/bin/fsd-lib.mjs`): `run`, `gh`/`ghJson`, `write`/`ghw` (GitHub writes), `pr`, `openPrs`, `reviewState`, `board`, `notify`, the inbox helpers, `inboxDrain`, `findDeadlocks`, `issue`, `handoffOf`, `acceptance`, `state`/`saveState`, `die`.
 - Board columns and owners: only `fsd-stages.mjs` (`STAGE`, `OWNERS`, `stageName`). Never write a column name in a script.
-- Times: only `agents.json` → `timing`, read through `fsd-timing.mjs`. A missing field is an error, never a default hidden in code. New field → add it to `REQUIRED` and to the "Tempos do time" table in `team/README.md`.
+- Times: only `agents.json` → `timing`, read through `fsd-timing.mjs`. A missing field is an error, never a default hidden in code. New field → add it to `REQUIRED` and to the "Team times" table in `team/README.md`.
 - Denied action → team command: only `redirects.json` (read by the hook, the watcher and the `team.md` table).
 
 ## Rules that reviews enforced
@@ -38,7 +38,7 @@ description: Explains how the agent team's tooling under team/ is built and chan
 
 ## Rollout
 
-The agents run a fixed copy of `team/`, owned by root (`/srv/fsd/team-<sha>`, the commit pinned by `fsd-team pin`). A merged change reaches them only when the author runs `fsd-team pin` and restarts the container (`team/README.md`, "Atualizar o time"); hooks and settings apply to the sessions opened after that. Say in the PR what changes for a running agent.
+The agents run a fixed copy of `team/`, owned by root (`/srv/fsd/team-<sha>`, the commit pinned by `fsd-team pin`). A merged change reaches them only when the author runs `fsd-team pin` and restarts the container (`team/README.md`, "Update the team"); hooks and settings apply to the sessions opened after that. Say in the PR what changes for a running agent.
 
 <!-- skill-files -->
 ## Files of this skill

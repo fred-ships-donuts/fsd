@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-// fake-gh — um GitHub falso em JSON para os ciclos dry dos papéis (F4.5–F4.8; 0 token, sem rede). Entra no lugar do wrapper pelo
-// FSD_GH (fsd-lib). Estado em $FAKE_GH_STATE:
-//   FAKE_GH_DOWN=<arquivo>: enquanto existir, toda chamada falha (rede fora)
+// fake-gh — a fake GitHub in JSON for the dry cycles of the roles (F4.5–F4.8; 0 tokens, no network). Replaces the wrapper through
+// FSD_GH (fsd-lib). State in $FAKE_GH_STATE:
+//   FAKE_GH_DOWN=<file>: while it exists, every call fails (network down)
 //   { issues: { "<n>": { number, title, body, state, labels: [{name}], comments: [{ author: {login}, body }] } },
 //     prs: { "<n>": { number, title, body, state, isDraft, baseRefName, headRefName, headRefOid, author: {login}, files: [...],
 //                     diff, reviews: [{ id, author: {login}, state, body, commit: {oid} }], comments: [...], statusCheckRollup: [...] } },
-//     next: <próximo número>, calls: [argv…] }
-// Quem escreve: fsd-$FSD_AGENT (o App do papel; o GraphQL do markBots diz Bot). Só o que os comandos do time usam; o resto sai 2.
+//     next: <next number>, calls: [argv…] }
+// Who writes: fsd-$FSD_AGENT (the role's App; the markBots GraphQL says Bot). Only what the team commands use; the rest exits 2.
 import { readFileSync, writeFileSync, renameSync, mkdirSync, rmdirSync, statSync } from 'node:fs';
 
 const F = process.env.FAKE_GH_STATE;
 if (!F) {
-  console.error('fake-gh: FAKE_GH_STATE não definido');
+  console.error('fake-gh: FAKE_GH_STATE not set');
   process.exit(2);
 }
 if (process.env.FAKE_GH_DOWN) {
@@ -21,10 +21,10 @@ if (process.env.FAKE_GH_DOWN) {
     process.exit(1);
   } catch {}
 }
-// Toda chamada lê, muda e grava o estado (no mínimo o calls), e o supervisor, os agentes e o fsd-cleanup (que a rodada solta em
-// segundo plano) chamam ao mesmo tempo. Sem trava, uma chamada lia o arquivo no meio da gravação de outra, tomava o estado por
-// vazio e o gravava por cima: o S1 falhou no CI com uma issue list vazia que mandou a #5 para a triagem do Kevin. A trava (um
-// diretório) cobre a chamada inteira, e a gravação é atômica (temporário + rename). Trava de um processo morto vence em 10 s.
+// Every call reads, changes and writes the state (at least calls), and the supervisor, the agents and fsd-cleanup (which the round starts in
+// the background) call at the same time. Without a lock, a call read the file in the middle of another's write, took the state as
+// empty and wrote over it: S1 failed on CI with an empty issue list that sent #5 to Kevin's triage. The lock (a
+// directory) covers the whole call, and the write is atomic (temp file + rename). A lock of a dead process expires in 10 s.
 const LOCK = `${F}.lock`;
 for (let t0 = Date.now(); ;) {
   try {
@@ -41,7 +41,7 @@ for (let t0 = Date.now(); ;) {
       }
     } catch {}
     if (Date.now() - t0 > 30000) {
-      console.error(`fake-gh: a trava ${LOCK} não saiu em 30 s`);
+      console.error(`fake-gh: the lock ${LOCK} was not released in 30 s`);
       process.exit(1);
     }
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
@@ -251,7 +251,7 @@ if (g === 'pr') {
 if (g === 'api') {
   const path = a.find((x, i) => i > 0 && !x.startsWith('-') && !['-X', '-f', '-F'].includes(a[i - 1])) || '';
   if (path === 'graphql') {
-    // markBots: o __typename do autor de cada revisão
+    // markBots: the __typename of the author of each review
     const q = (opts('-f').find((x) => x.startsWith('query=')) || '').slice(6);
     const repository = {};
     for (const m of q.matchAll(/(p\d+):pullRequest\(number:(\d+)\)/g)) {
@@ -273,10 +273,10 @@ if (g === 'api') {
     const body = (opts('-F').find((x) => x.startsWith('body=')) || '') === 'body=@-' ? stdin() : '';
     const state = { APPROVE: 'APPROVED', REQUEST_CHANGES: 'CHANGES_REQUESTED', COMMENT: 'COMMENTED' }[f.event];
     if (!state) {
-      fail('fake-gh: event inválido', 2);
+      fail('fake-gh: invalid event', 2);
     }
     if (f.commit_id && f.commit_id !== p.headRefOid) {
-      fail(`HTTP 422: commit_id ${f.commit_id} não é o head do PR`);
+      fail(`HTTP 422: commit_id ${f.commit_id} is not the head of the PR`);
     }
     p.reviews.push({
       id: `R${p.reviews.length + 1}`,
@@ -305,4 +305,4 @@ if (g === 'api') {
     out({ number: Number(m[1]), updated_at: (st.issues[m[1]] || st.prs[m[1]])?.updatedAt || new Date().toISOString() });
   }
 }
-fail(`fake-gh: não emulado: ${a.join(' ')}`, 2);
+fail(`fake-gh: not emulated: ${a.join(' ')}`, 2);

@@ -1,5 +1,5 @@
-// fsd-board de verdade contra um GitHub falso (fetch trocado por --import): list, move e rename, com todas as respostas e falhas; e o
-// quadro falso (FSD_BOARD_FAKE). Nada daqui toca a rede.
+// The real fsd-board against a fake GitHub (fetch replaced through --import): list, move and rename, with every answer and failure; and
+// the fake board (FSD_BOARD_FAKE). Nothing here touches the network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -33,7 +33,7 @@ const item = (n, col, i, o = {}) => ({
   id: `i${n}`,
   updatedAt: 'u',
   status: col ? { name: col, optionId: `o${i}` } : null,
-  content: { __typename: 'Issue', number: n, title: `título ${n} ${'x'.repeat(60)}`, state: 'OPEN' },
+  content: { __typename: 'Issue', number: n, title: `title ${n} ${'x'.repeat(60)}`, state: 'OPEN' },
   ...o,
 });
 function world(state = {}, { agents = () => {}, cmds = {} } = {}) {
@@ -151,21 +151,21 @@ test('list: the columns with something (Done only counted), one column, with tit
   assert.equal(ok(world(s).run(['list', 'backlog'])), `${STAGE.backlog} (0): \n`);
   assert.equal(ok(world(s).run(['list', 'review', '-t'])), `${STAGE.review} (2): PR#4 abc ; #- \n`);
   assert.equal(ok(world(s).run(['list', 'devReady', '-t'])).match(/#1 (.*?) ;/)[1].length, 50);
-  bad(world(s).run(['list', 'nada']), 2, /coluna "nada" não existe\. Colunas: Backlog/);
+  bad(world(s).run(['list', 'none']), 2, /column "none" does not exist\. Columns: Backlog/);
 });
 test('identity: in the tmux team the token of FSD_AGENT; in a native session the file of the Unix user, with or without FSD_AGENT; one call per scope', () => {
   const a = world({ page: 1, items: [put(1, 'dev'), put(2, 'dev')] });
   ok(a.run(['list']));
   assert.deepEqual(a.calls(), ['fsd-token|kevin org']);
   assert.ok(a.gql().calls.every((c) => c.auth === 'Bearer tok-kevin-org'));
-  for (const FSD_AGENT of ['', 'mel', 'ninguem']) {
+  for (const FSD_AGENT of ['', 'mel', 'nobody']) {
     const b = world();
     ok(b.run(['list'], { FSD_RUNNER: 'session', FSD_AGENT }));
     assert.deepEqual(b.calls(), ['fsd-token-file|org']);
     assert.equal(b.gql().calls[0].auth, 'Bearer file-org');
   }
-  for (const FSD_AGENT of ['', 'ninguem']) {
-    bad(world().run(['list'], { FSD_AGENT }), 2, /rode dentro de uma sessão/);
+  for (const FSD_AGENT of ['', 'nobody']) {
+    bad(world().run(['list'], { FSD_AGENT }), 2, /run inside a session/);
   }
   const m = world({});
   ok(m.run(['move', 'dev', '7', '--quiet']));
@@ -176,7 +176,7 @@ test('identity: in the tmux team the token of FSD_AGENT; in a native session the
   assert.equal(m.gql().calls.find((c) => c.kind === 'find').auth, 'Bearer tok-kevin-');
 });
 test('failures: token, network, HTTP, GraphQL errors, no org and no project: exit and reason, never an empty list', () => {
-  bad(world({}, { cmds: { 'fsd-token': 'echo "sem chave" >&2; exit 4' } }).run(['list']), 4, /sem chave/);
+  bad(world({}, { cmds: { 'fsd-token': 'echo "no key" >&2; exit 4' } }).run(['list']), 4, /no key/);
   bad(world({}, { cmds: { 'fsd-token': 'exit 4' } }).run(['list']), 4, /fsd-board: \S/);
   for (const kind of ['project', 'items']) {
     const f = (v) => world({ fail: { [kind]: v } }).run(['list', '--json']);
@@ -185,8 +185,8 @@ test('failures: token, network, HTTP, GraphQL errors, no org and no project: exi
     bad(f({ status: 200, body: { errors: [{ message: 'a' }, { message: 'b' }] } }), 1, /GitHub 200: a; b/);
     assert.equal(f('throw').stdout, '');
   }
-  bad(world({ noOrg: true }).run(['list']), 1, /quadro .*não encontrado/);
-  bad(world({ noProject: true }).run(['list']), 1, /quadro .*não encontrado/);
+  bad(world({ noOrg: true }).run(['list']), 1, /board .*not found/);
+  bad(world({ noProject: true }).run(['list']), 1, /board .*not found/);
 });
 test('move: both orders, many cards, tells the owner unless quiet or Done; dry and bad arguments call nothing', () => {
   for (const a of [
@@ -195,7 +195,7 @@ test('move: both orders, many cards, tells the owner unless quiet or Done; dry a
     [STAGE.devReady, '7'],
   ]) {
     const x = world();
-    assert.equal(ok(x.run(['move', ...a])), `#7 → ${STAGE.devReady} | avisados: stuart\n`);
+    assert.equal(ok(x.run(['move', ...a])), `#7 → ${STAGE.devReady} | notified: stuart\n`);
     const s = x.gql().calls.find((c) => c.kind === 'set').v;
     assert.deepEqual([s.p, s.i, s.f, s.o], ['P', 'IC7', 'F', `o${C('devReady').i}`]);
     assert.match(x.calls().at(-1), /^fsd-notify\|stuart #7 → /);
@@ -207,7 +207,7 @@ test('move: both orders, many cards, tells the owner unless quiet or Done; dry a
   const d = world();
   assert.equal(ok(d.run(['move', 'done', '7'])), '#7 → Done\n');
   assert.ok(!d.calls().some((c) => /notify/.test(c)));
-  for (const b of ['echo "ninguém recebeu"', 'exit 1', 'true']) {
+  for (const b of ['echo "nobody received"', 'exit 1', 'true']) {
     assert.equal(
       ok(world({}, { cmds: { 'fsd-notify': b } }).run(['move', 'devReady', '7'])),
       `#7 → ${STAGE.devReady}\n`,
@@ -222,14 +222,14 @@ test('move: both orders, many cards, tells the owner unless quiet or Done; dry a
     assert.equal(r.status, 2, JSON.stringify(a) + r.stdout);
     assert.equal(z.gql().calls.filter((c) => c.kind === 'set').length, 0);
   }
-  bad(world().run(['move', 'nada', '7']), 2, /coluna "nada" não existe/);
-  bad(world({ missing: [8] }).run(['move', 'dev', '7', '8']), 1, /#8 não existe em/);
-  bad(world({ noRepo: true }).run(['move', 'dev', '7']), 1, /#7 não existe/);
+  bad(world().run(['move', 'none', '7']), 2, /column "none" does not exist/);
+  bad(world({ missing: [8] }).run(['move', 'dev', '7', '8']), 1, /#8 does not exist in/);
+  bad(world({ noRepo: true }).run(['move', 'dev', '7']), 1, /#7 does not exist/);
   for (const kind of ['find', 'add', 'set']) {
     bad(
-      world({ fail: { [kind]: { status: 403, body: { message: 'não pode' } } } }).run(['move', 'dev', '7']),
+      world({ fail: { [kind]: { status: 403, body: { message: 'not allowed' } } } }).run(['move', 'dev', '7']),
       1,
-      /GitHub 403: não pode/,
+      /GitHub 403: not allowed/,
     );
   }
 });
@@ -238,7 +238,7 @@ test('move with a column the board still calls by the old name: the owner told i
   assert.match(ok(x.run(['move', 'devReady', '7'])), /#7 → Ready for Development/);
 });
 test('rename: nothing to do, dry, renames and creates keeping ids; the state before is saved', () => {
-  assert.match(ok(world().run(['rename'])), /já com os nomes/);
+  assert.match(ok(world().run(['rename'])), /already have the names/);
   const old = [...ALL.map(opt)];
   old[C('devReady').i] = { ...old[C('devReady').i], name: 'Ready for Development' };
   old.splice(C('changes').i, 1);
@@ -253,11 +253,11 @@ test('rename: nothing to do, dry, renames and creates keeping ids; the state bef
     const x = world(st());
     const o = ok(x.run(a, e));
     assert.match(o, /\[dry\] Ready for Development → /);
-    assert.match(o, /\[dry\] \+ Changes Requested.*depois de /);
+    assert.match(o, /\[dry\] \+ Changes Requested.*after /);
     assert.ok(!x.gql().calls.some((c) => c.kind === 'field'));
   }
   const x = world(st());
-  assert.match(ok(x.run(['rename'])), /1 coluna\(s\) renomeada\(s\), 1 criada\(s\); 3 cards conferidos/);
+  assert.match(ok(x.run(['rename'])), /1 column\(s\) renamed, 1 created; 3 cards checked/);
   assert.deepEqual(
     x.gql().options.map((o) => o.name),
     ALL,
@@ -269,9 +269,9 @@ test('rename: nothing to do, dry, renames and creates keeping ids; the state bef
   ok(h.run(['rename'], { FSD_STATE: '' }));
   assert.ok(readdirSync(join(h.w, 'home', '.config', 'fsd-agents')).some((n) => /^board-rename/.test(n)));
   const first = world({ options: ALL.map(opt).slice(1), items: [] });
-  assert.match(ok(first.run(['rename'])), /\+ Backlog.*coluna nova, depois de /);
+  assert.match(ok(first.run(['rename'])), /\+ Backlog.*new column, after /);
   const none = world({ options: [], items: [] });
-  assert.match(ok(none.run(['rename', '--dry'])), /depois de nada/);
+  assert.match(ok(none.run(['rename', '--dry'])), /after nothing/);
 });
 test('rename: what does not check out (ids, names, counts, cards without column) stops with the file of before', () => {
   const mk = (b) => {
@@ -280,17 +280,17 @@ test('rename: what does not check out (ids, names, counts, cards without column)
     return world({ break: b, options: o, items: [item(1, ALL[0], 0), item(2, null)] });
   };
   for (const [b, re] of [
-    ['ids', /ids MUDARAM/],
-    ['names', /nomes diferentes/],
-    ['move', /contagem diferente: 2/],
-    ['lose', /contagem diferente: 1/],
+    ['ids', /ids CHANGED/],
+    ['names', /names different/],
+    ['move', /different count: 2/],
+    ['lose', /different count: 1/],
   ]) {
     bad(mk(b).run(['rename']), 4, re);
   }
 });
 test('no command and an unknown one: usage', () => {
-  for (const a of [[], ['nada']]) {
-    bad(world().run(a), 2, /uso: fsd-board list/);
+  for (const a of [[], ['none']]) {
+    bad(world().run(a), 2, /usage: fsd-board list/);
   }
 });
 test('board not configured: nothing is read; a move still tells the owner, except quiet, dry, without column or without owner', () => {
@@ -305,7 +305,7 @@ test('board not configured: nothing is read; a move still tells the owner, excep
       },
     );
     const r = w.run(args, env);
-    bad(r, 2, /quadro ainda não configurado/);
+    bad(r, 2, /board not configured yet/);
     return w.calls();
   };
   for (const k of ['owner', 'number', 'repo']) {
@@ -319,7 +319,7 @@ test('board not configured: nothing is read; a move still tells the owner, excep
         },
       ).run(['list']),
       2,
-      /não configurado/,
+      /not configured/,
     );
   }
   bad(
@@ -332,7 +332,7 @@ test('board not configured: nothing is read; a move still tells the owner, excep
       },
     ).run(['list']),
     2,
-    /não configurado/,
+    /not configured/,
   );
   assert.deepEqual(x(['list']), []);
   assert.deepEqual(x(['move', 'devReady', '7']), ['fsd-notify|stuart #7 → devReady']);
@@ -347,10 +347,10 @@ test('fake board: list, one column, json, move in both orders, errors; absent or
   const f = join(w.w, 'b.json');
   const r = (a, e) => w.run(a, { FSD_BOARD_FAKE: f, ...e });
   assert.equal(ok(r(['list', '--json'])), '[]\n');
-  writeFileSync(f, 'lixo');
+  writeFileSync(f, 'garbage');
   assert.equal(ok(r(['list'])), '');
   writeFileSync(f, '{}');
-  assert.match(ok(r(['move', '7', 'devReady'])), /^#7 → Ready for Development.*\| avisados: stuart/);
+  assert.match(ok(r(['move', '7', 'devReady'])), /^#7 → Ready for Development.*\| notified: stuart/);
   assert.equal(ok(r(['move', 'dev', '9'])), `#9 → ${STAGE.dev}\n`);
   assert.equal(ok(r(['move', 'review', '7', '8', '--quiet'])), `#7,#8 → ${STAGE.review}\n`);
   assert.equal(ok(r(['move', 'done', '9'])), '#9 → Done\n');
@@ -358,21 +358,21 @@ test('fake board: list, one column, json, move in both orders, errors; absent or
   assert.match(ok(r(['list', 'backlog'])), /Backlog.*\(0\)/);
   assert.equal(JSON.parse(ok(r(['list', '--json']))).length, 3);
   for (const a of [['move'], ['move', 'dev'], ['move', 'dev', 'x']]) {
-    bad(r(a), 2, /uso: fsd-board move/);
+    bad(r(a), 2, /usage: fsd-board move/);
   }
-  bad(r(['move', 'nada', '7']), 2, /não existe/);
-  bad(r(['rename']), 2, /fake\): só list e move/);
+  bad(r(['move', 'none', '7']), 2, /does not exist/);
+  bad(r(['rename']), 2, /fake\): only list and move/);
   const q = world({}, { cmds: { 'fsd-notify': 'exit 1' } });
   assert.match(
     ok(q.run(['move', 'devReady', '7'], { FSD_BOARD_FAKE: f })),
     /^#7 → Ready for Development \(Stuart\)\n$/,
   );
-  const n = world({}, { cmds: { 'fsd-notify': 'echo "ninguém recebeu"' } });
-  assert.doesNotMatch(ok(n.run(['move', 'devReady', '7'], { FSD_BOARD_FAKE: f })), /avisados/);
+  const n = world({}, { cmds: { 'fsd-notify': 'echo "nobody received"' } });
+  assert.doesNotMatch(ok(n.run(['move', 'devReady', '7'], { FSD_BOARD_FAKE: f })), /notified/);
   assert.ok(existsSync(f));
 });
 test('fake board: moves at the same time keep every card; a dead lock expires', async () => {
-  // Sem trava, dois moves juntos liam o mesmo quadro e o segundo gravava por cima do primeiro (o card dele voltava atrás).
+  // Without a lock, two moves at once read the same board and the second wrote over the first (its card went back).
   const w = world(),
     f = join(w.w, 'b.json');
   writeFileSync(f, '{}');

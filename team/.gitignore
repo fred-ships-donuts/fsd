@@ -1,5 +1,5 @@
-# Lista de permissão: só a configuração e os scripts do time. Fora: chaves, tokens, cache, gh-config,
-# sessões, transcrições e estado de execução (PAUSE).
+# Allowlist: only the team's configuration and scripts. Left out: keys, tokens, cache, gh-config,
+# sessions, transcripts and runtime state (PAUSE).
 /*
 !/.gitignore
 !/README.md

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// check-paths [--root <pasta>]   confere os caminhos e links do repositório (só lê; nunca escreve nem cria nada).
-// Roda sobre os arquivos versionados (git ls-files): node_modules/, dist/ e rascunhos não entram.
-// Uma linha por problema: <arquivo>:<linha>: <o quê> → <alvo>. No fim: "check-paths: <n> links and paths verified, <m> broken".
-// Sai 1 se m > 0, senão 0. Rode antes de um PR que move ou renomeia arquivos (npm run check:paths).
-// --root <pasta>: confere outra árvore (por exemplo uma cópia de teste); sem ela, o repo deste script (vale por link e com espaços).
+// check-paths [--root <folder>]   checks the paths and links of the repository (read-only; never writes or creates anything).
+// Runs over the versioned files (git ls-files): node_modules/, dist/ and drafts are left out.
+// One line per problem: <file>:<line>: <what> → <target>. At the end: "check-paths: <n> links and paths verified, <m> broken".
+// Exits 1 if m > 0, otherwise 0. Run it before a PR that moves or renames files (npm run check:paths).
+// --root <folder>: checks another tree (for example a test copy); without it, this script's repo (works through a link and with spaces).
 import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, readFileSync, readlinkSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve, relative, sep } from 'node:path';
@@ -12,20 +12,20 @@ import { fileURLToPath } from 'node:url';
 const argv = process.argv.slice(2);
 const ri = argv.indexOf('--root');
 if (argv.some((a, i) => i !== ri && !(ri >= 0 && i === ri + 1))) {
-  console.log('uso: check-paths [--root <pasta>]');
+  console.log('usage: check-paths [--root <folder>]');
   process.exit(2);
 }
 const ROOT =
   ri >= 0 ? resolve(argv[ri + 1] || '.') : resolve(dirname(realpathSync(fileURLToPath(import.meta.url))), '..', '..');
 
-// Casos deliberados que não são erro. Cada entrada: 'arquivo' (tudo) ou 'arquivo:trecho' (só a linha que contém o trecho), com o motivo.
+// Deliberate cases that are not errors. Each entry: 'file' (all of it) or 'file:snippet' (only the line that contains the snippet), with the reason.
 const IGNORE = [
-  // Contraexemplo: o texto diz para a CLI NÃO criar src/nook/ no projeto do usuário; o caminho não existe de propósito.
+  // Counterexample: the text tells the CLI NOT to create src/nook/ in the user's project; the path does not exist on purpose.
   'docs/spec/task-files/flavor.md:src/nook/',
 ];
 
-// Em skills e exemplos de template, os caminhos entre crases descrevem o projeto do usuário (docs/coding-standards/, src/report/…), não este repo:
-// só os links Markdown são conferidos ali.
+// In skills and template examples, the paths in backticks describe the user's project (docs/coding-standards/, src/report/…), not this repo:
+// only the Markdown links are checked there.
 const USER_PROJECT_DOCS = /^(src\/skills\/|docs\/templates\/)/;
 
 let verified = 0;
@@ -52,7 +52,7 @@ function listFiles() {
       .split('\0')
       .filter(Boolean);
   } catch {
-    // sem git: caminha a pasta, sem node_modules/dist/.git
+    // without git: walks the folder, without node_modules/dist/.git
     const out = [];
     const walk = (d) => {
       for (const e of readdirSync(join(ROOT, d), { withFileTypes: true })) {
@@ -102,7 +102,7 @@ for (const f of files) {
   }
 }
 
-// --- 2. Markdown: links relativos, âncoras e caminhos entre crases.
+// --- 2. Markdown: relative links, anchors and paths in backticks.
 const MD_SCOPE = [
   /^(README|CONTRIBUTING|AGENTS)\.md$/,
   /^docs\/.*\.md$/,
@@ -163,7 +163,7 @@ for (const f of mdFiles) {
     if (fence) {
       return;
     }
-    // [texto](alvo "título")
+    // [text](target "title")
     for (const m of l.matchAll(/(?<!\\)\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)) {
       let t = m[1];
       if (/^[a-z][a-z0-9+.-]*:/i.test(t) || t.startsWith('//')) {
@@ -186,7 +186,7 @@ for (const f of mdFiles) {
         if (/^L\d+/.test(fr)) {
           ok();
           continue;
-        } // âncora de linha do GitHub
+        } // GitHub line anchor
         if (target.endsWith('.md') && exists(abs(target))) {
           if (slugs(target).has(fr.toLowerCase())) {
             ok();
@@ -200,7 +200,7 @@ for (const f of mdFiles) {
         ok();
       }
     }
-    // `caminho/entre/crases` que parece caminho do repo
+    // `path/in/backticks` that looks like a repo path
     if (USER_PROJECT_DOCS.test(f)) {
       return;
     }
@@ -230,7 +230,7 @@ for (const f of mdFiles) {
   });
 }
 
-// --- 3. Scripts do time: join(HERE|BIN|ROOT|REPO_DIR, '…') e imports relativos.
+// --- 3. Team scripts: join(HERE|BIN|ROOT|REPO_DIR, '…') and relative imports.
 const BASES = { HERE: 'team/bin', BIN: 'team/bin', ROOT: 'team', REPO_DIR: '' };
 const binFiles = files.filter((f) => /^team\/bin\/[^/]+$/.test(f));
 for (const f of binFiles) {
@@ -261,12 +261,12 @@ for (const f of binFiles) {
     }
   });
 }
-// Mapa de arquivos do team/README.md: só cita arquivos existentes em team/bin.
+// File map of team/README.md: only quotes files that exist in team/bin.
 text('team/README.md').forEach((l, i) => {
   for (const m of l.matchAll(/`(fsd-[a-z0-9-]+(?:\.mjs)?)`/g)) {
     if (!/^\|/.test(l)) {
       continue;
-    } // só as linhas de tabela (o mapa)
+    } // only the table lines (the map)
     const p = `team/bin/${m[1]}`;
     if (exists(abs(p))) {
       ok();
@@ -276,7 +276,7 @@ text('team/README.md').forEach((l, i) => {
   }
 });
 
-// --- 4. Perfis e instalação.
+// --- 4. Profiles and installation.
 for (const f of files.filter(
   (x) =>
     /^team\/agents\/[^/]+\/claude\/(settings\.json|skills\/.+)$/.test(x) ||
@@ -328,8 +328,8 @@ for (const f of files.filter((x) => x === 'team/setup/container/Dockerfile' || /
   });
 }
 
-// --- 5. Produto: package.json, tsconfig, imports de src/cli.
-// tsconfig.json aceita comentários e vírgula final: tira os dois antes do JSON.parse (sem mexer em "//" dentro de strings).
+// --- 5. Product: package.json, tsconfig, imports of src/cli.
+// tsconfig.json accepts comments and trailing commas: strips both before JSON.parse (without touching "//" inside strings).
 const readJson = (f) => {
   try {
     const t = readFileSync(abs(f), 'utf8');
@@ -457,7 +457,7 @@ for (const f of files.filter((x) => /^src\/.*\.(ts|tsx)$/.test(x))) {
   });
 }
 
-// --- 6. Caminhos que o CLI escreve e lê (nook/…, .fsd/…) contra docs/FSD-DIRECTORY-STRUCTURE.md.
+// --- 6. Paths the CLI writes and reads (nook/…, .fsd/…) against docs/FSD-DIRECTORY-STRUCTURE.md.
 const docStruct = 'docs/FSD-DIRECTORY-STRUCTURE.md';
 if (exists(abs(docStruct))) {
   const doc = text(docStruct).join('\n');

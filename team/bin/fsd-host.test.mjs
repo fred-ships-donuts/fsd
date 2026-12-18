@@ -15,7 +15,7 @@ const json = (f, d) => {
   }
 };
 const { STAGE: COL } = await import('./fsd-stages.mjs');
-// GitHub e quadro falsos, estado próprio; o comando é o de verdade, por processo.
+// Fake GitHub and board, own state; the command is the real one, as a process.
 function world({ issues = {}, prs = {}, board = {}, agent = 'stuart', gh } = {}) {
   const st = mkdtempSync(join(tmpdir(), 'cmd-'));
   writeFileSync(join(st, 'gh.json'), JSON.stringify({ issues, prs }));
@@ -108,7 +108,7 @@ const issue = (number, o = {}) => ({
 });
 
 const H = await import('./fsd-host.mjs');
-// docker falso: grava o argv e devolve o que o teste pede.
+// fake docker: records the argv and returns what the test asks for.
 function host(body = 'exit 0', env = {}) {
   const d = mkdtempSync(join(tmpdir(), 'host-'));
   writeFileSync(
@@ -120,7 +120,7 @@ function host(body = 'exit 0', env = {}) {
   const run = (cmd, args = [], more = {}) =>
     spawnSync(...(cmd.endsWith('.mjs') ? [process.execPath, [join(BIN, cmd), ...args]] : [join(BIN, cmd), args]), {
       encoding: 'utf8',
-      env: { ...e, HOME: d, FSD_DOCKER: join(d, 'docker'), FSD_HOST_MARK: join(d, 'nao-existe'), ...env, ...more },
+      env: { ...e, HOME: d, FSD_DOCKER: join(d, 'docker'), FSD_HOST_MARK: join(d, 'does-not-exist'), ...env, ...more },
     });
   return {
     d,
@@ -138,7 +138,7 @@ function host(body = 'exit 0', env = {}) {
   };
 }
 test('where: the session, the supervisor and the tests are local; the machine goes by docker; root changes user; the human inside is refused', () => {
-  const w = (env, o) => H.where(env, { mark: '/nada', user: 'fred', ...o });
+  const w = (env, o) => H.where(env, { mark: '/nothing', user: 'fred', ...o });
   assert.equal(w({ FSD_STATE: 'x' }), 'local');
   assert.equal(w({ FSD_STATE_ROOT: 'x' }), 'local');
   assert.equal(w({}), 'host');
@@ -174,18 +174,18 @@ test('relay: every command of the author runs in the container as the supervisor
     ['fsd-stats', ['dashboard']],
     ['fsd-watch', ['--fix']],
     ['fsd-stop', ['mel', '--force']],
-    ['fsd-notify', ['mel', 'oi $(id)']],
+    ['fsd-notify', ['mel', 'hi $(id)']],
     ['fsd-progress', ['--dry']],
     ['fsd-usage.mjs', ['status']],
     ['fsd-session', ['status']],
     ['fsd-dispatch', ['status']],
     ['fsd-cleanup', ['--dry']],
   ]) {
-    const x = host('case "$*" in *" true") exit 0;; esac; echo saida; exit 7');
+    const x = host('case "$*" in *" true") exit 0;; esac; echo out; exit 7');
     const mjs = cmd.endsWith('.mjs');
     const r = x.run(cmd, args);
     assert.equal(r.status, 7, cmd + r.stdout + r.stderr);
-    assert.equal(r.stdout, 'saida\n', cmd);
+    assert.equal(r.stdout, 'out\n', cmd);
     const c = x.calls().at(-1);
     assert.deepEqual(c.slice(0, 4), ['exec', '-i', '-u', 'fsd-dispatch']);
     const i = c.indexOf('fsd');
@@ -196,26 +196,26 @@ test('relay: every command of the author runs in the container as the supervisor
 test('relay: container stopped, missing docker, a name of its own, and the human inside the container', () => {
   const down = host('echo "Error response from daemon: container fsd is not running" >&2; exit 1').run('fsd-stats');
   assert.equal(down.status, 4);
-  assert.match(down.stderr, /o container fsd não responde \(parado ou inexistente\); suba-o com docker start fsd/);
-  assert.match(host('echo "algo novo" >&2; exit 1').run('fsd-stats').stderr, /\(algo novo\)/);
+  assert.match(down.stderr, /the container fsd does not answer \(stopped or missing\); start it with docker start fsd/);
+  assert.match(host('echo "something new" >&2; exit 1').run('fsd-stats').stderr, /\(something new\)/);
   assert.match(host('exit 9').run('fsd-stats').stderr, /\(exit 9\)/);
-  const no = host().run('fsd-watch', [], { FSD_DOCKER: '/nada/docker' });
+  const no = host().run('fsd-watch', [], { FSD_DOCKER: '/nothing/docker' });
   assert.equal(no.status, 4);
-  assert.match(no.stderr, /não encontrado nesta máquina/);
+  assert.match(no.stderr, /not found on this machine/);
   const n = host();
-  n.run('fsd-stats', [], { FSD_CONTAINER: 'outro' });
-  assert.ok(n.calls()[0].includes('outro'));
+  n.run('fsd-stats', [], { FSD_CONTAINER: 'other' });
+  assert.ok(n.calls()[0].includes('other'));
   const c = host().run('fsd-stats', [], { FSD_HOST_MARK: '/', FSD_HOST_USER: 'fsd' });
   assert.equal(c.status, 4);
-  assert.match(c.stderr, /só o root e os usuários do time/);
+  assert.match(c.stderr, /only root and the team users/);
   assert.equal(H.dockerDown({}), false);
   const broken = host('exit 0').run('fsd-stats', [], {
     FSD_HOST_MARK: '/',
     FSD_HOST_USER: 'root',
-    PATH: '/nada:' + dirname(process.execPath),
+    PATH: '/nothing:' + dirname(process.execPath),
   });
   assert.equal(broken.status, 4);
-  assert.match(broken.stderr, /runuser não encontrado/);
+  assert.match(broken.stderr, /runuser not found/);
 });
 test('wrong use is refused before any docker call', () => {
   for (const [cmd, args] of [
@@ -254,8 +254,8 @@ test('fsd-agent: a shell or a command as the role, with its identity', () => {
   assert.deepEqual(s.calls().at(-1).slice(-2), ['bash', '-l']);
   const off = host('echo "No such container: fsd" >&2; exit 1').run('fsd-agent', ['mel', 'claude']);
   assert.equal(off.status, 4);
-  assert.match(off.stderr, /não está no ar \(docker start fsd\)/);
-  assert.equal(host().run('fsd-agent', ['mel', 'ls'], { FSD_DOCKER: '/nada' }).status, 4);
+  assert.match(off.stderr, /is not running \(docker start fsd\)/);
+  assert.equal(host().run('fsd-agent', ['mel', 'ls'], { FSD_DOCKER: '/nothing' }).status, 4);
   const role = host().run('fsd-agent', ['mel', 'ls'], { FSD_AGENT: 'bob' });
   assert.equal(role.status, 2);
   assert.match(role.stderr, /fsd-say/);
@@ -268,11 +268,11 @@ test('fsd-agent claude: attaches to the live conversation; off, dead row and gar
   for (const l of ['[]', '{}', '', JSON.stringify([{ id: 'a', name: 'mel', kind: 'background', state: 'blocked' }])]) {
     const r = on(l).run('fsd-agent', ['mel', 'claude']);
     assert.equal(r.status, 1, l);
-    assert.match(r.stderr, /mel está desligado/);
+    assert.match(r.stderr, /mel is off/);
   }
-  const g = on('lixo').run('fsd-agent', ['mel', 'claude']);
+  const g = on('junk').run('fsd-agent', ['mel', 'claude']);
   assert.equal(g.status, 4);
-  assert.match(g.stderr, /não li as sessões/);
+  assert.match(g.stderr, /could not read the sessions/);
   for (const a of [
     ['--effort', 'high'],
     ['--model', 'x'],
@@ -283,22 +283,22 @@ test('fsd-agent claude: attaches to the live conversation; off, dead row and gar
 });
 test('fsd-agent claude "text": the role comes back if it was stopped, and the text goes as the author', () => {
   const x = host(
-    'case "$*" in *relaunch*) echo "mel: religado; o supervisor dá a próxima tarefa";; *fsd-notify*) echo "sent: mel";; esac',
+    'case "$*" in *relaunch*) echo "mel: relaunched; the supervisor gives the next task";; *fsd-notify*) echo "sent: mel";; esac',
   );
-  const r = x.run('fsd-agent', ['mel', 'claude', 'veja', 'o #5']);
+  const r = x.run('fsd-agent', ['mel', 'claude', 'see', '#5']);
   assert.equal(r.status, 0);
-  assert.equal(r.stdout, 'mel: religado; o supervisor dá a próxima tarefa\nsent: mel\n');
+  assert.equal(r.stdout, 'mel: relaunched; the supervisor gives the next task\nsent: mel\n');
   assert.deepEqual(
     x.calls().map((c) => c.slice(c.indexOf('fsd') + 1)),
     [
       ['/srv/fsd/team/bin/fsd-stop', '--relaunch', 'mel'],
-      ['/srv/fsd/team/bin/fsd-notify', 'mel', 'veja o #5'],
+      ['/srv/fsd/team/bin/fsd-notify', 'mel', 'see #5'],
     ],
   );
   assert.ok(x.calls()[1].includes('FSD_NOTIFY_FROM=author'));
   const no = host(
-    'case "$*" in *fsd-notify*) echo "mel did not receive: x"; exit 1;; *) echo "mel: não estava parado";; esac',
-  ).run('fsd-agent', ['mel', 'claude', 'oi']);
+    'case "$*" in *fsd-notify*) echo "mel did not receive: x"; exit 1;; *) echo "mel: was not stopped";; esac',
+  ).run('fsd-agent', ['mel', 'claude', 'hi']);
   assert.equal(no.status, 1);
   assert.equal(no.stdout, 'mel did not receive: x\n');
 });

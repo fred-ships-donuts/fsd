@@ -1,5 +1,5 @@
 [Unit]
-Description=fsd: ai-memory mirror (recuperação de desastre)
+Description=fsd: ai-memory mirror (disaster recovery)
 After=ai-memory.service
 
 [Service]

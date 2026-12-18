@@ -1,5 +1,5 @@
-// F3.5: o merge pelo supervisor registra o motivo de cada recusa (T3.5.1); issue de agente fica fora do quadro com awaiting-author
-// e só entra no Backlog com a decisão do autor (T3.5.2, D8).
+// F3.5: the merge by the supervisor logs the reason of each refusal (T3.5.1); an agent's issue stays off the board with awaiting-author
+// and only enters Backlog with the author's decision (T3.5.2, D8). The decision texts stay in Portuguese: decision() reads them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -78,15 +78,19 @@ const issueNew = (runner) => {
   const d = mkdtempSync(join(tmpdir(), 'iss-')),
     body = join(d, 'b.md');
   writeFileSync(body, '## What\nx\n\n## Acceptance\n- y\n');
-  return spawnSync(join(BIN, 'fsd-issue'), ['new', 'Algo novo', '--area', 'process', '--size', 'S', '--force', body], {
-    encoding: 'utf8',
-    env: { ...process.env, FSD_DRY: '1', FSD_AGENT: 'kevin', FSD_RUNNER: runner, FSD_STATE: d },
-  }).stdout;
+  return spawnSync(
+    join(BIN, 'fsd-issue'),
+    ['new', 'Something new', '--area', 'process', '--size', 'S', '--force', body],
+    {
+      encoding: 'utf8',
+      env: { ...process.env, FSD_DRY: '1', FSD_AGENT: 'kevin', FSD_RUNNER: runner, FSD_STATE: d },
+    },
+  ).stdout;
 };
 test('fsd-issue new in a session runner: label awaiting-author and no board; the tmux team is unchanged', () => {
   const s = issueNew('session');
   assert.match(s, /--label area:process,size:S,awaiting-author/);
-  assert.match(s, /fora do quadro até a decisão do autor/);
+  assert.match(s, /off the board until the author decides/);
   assert.doesNotMatch(s, /fsd-board move/);
   const t = issueNew('');
   assert.doesNotMatch(t, /awaiting-author/);
@@ -137,10 +141,10 @@ test('T3.5.1: every merge attempt is logged with its reason in merges.jsonl (gre
     log.map((x) => x.code),
     [0, 1, 1, 1, 1],
   );
-  assert.match(log[0].msg, /seria mesclado/);
-  assert.match(log[1].msg, /1\/2 aprovações/);
-  assert.match(log[2].msg, /1\/2 aprovações/);
-  assert.match(log[3].msg, /conflito/);
-  assert.match(log[4].msg, /CI da regressão vermelho/);
+  assert.match(log[0].msg, /would be merged/);
+  assert.match(log[1].msg, /1\/2 current approvals/);
+  assert.match(log[2].msg, /1\/2 current approvals/);
+  assert.match(log[3].msg, /conflict/);
+  assert.match(log[4].msg, /regression CI red/);
   assert.ok(log.every((x) => x.n === 7 && x.by === 'kevin' && x.t));
 });

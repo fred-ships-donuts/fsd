@@ -1,10 +1,10 @@
 {
- "_why": "token: campo desconhecido",
+ "_why": "token: unknown field",
  "data": {
   "kind": "code-delivery",
   "card": 12,
   "role": "stuart",
-  "summary": "mergeGate com CI e teste negativo.",
+  "summary": "mergeGate with CI and a negative test.",
   "pr": 220,
   "head": "a1b2c3d",
   "branch": "fix/merge-ci",

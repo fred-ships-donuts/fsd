@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// fsd-redirect-hook — PreToolUse (Bash). Comando que o time bloqueia → nega com o comando do time que leva ao mesmo fim.
-// Só NEGA, nunca allow/ask; qualquer erro (JSON, git, tempo) sai 0 calado: as regras de deny e o classificador seguem de guarda.
-// Fonte: team/redirects.json (fsd-redirects.mjs). O agente vem de FSD_AGENT.
+// fsd-redirect-hook — PreToolUse (Bash). A command the team blocks → denies it with the team command that reaches the same end.
+// Only DENIES, never allow/ask; any error (JSON, git, time) exits 0 silently: the deny rules and the classifier stay on guard.
+// Source: team/redirects.json (fsd-redirects.mjs). The agent comes from FSD_AGENT.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -16,7 +16,7 @@ try {
   const { redirect } = await import('./fsd-redirects.mjs');
   const { markGet } = await import('./fsd-mark.mjs');
   const HERE = dirname(fileURLToPath(import.meta.url));
-  // Um orçamento só de 4 s para todas as consultas (o hook tem 5 s): acabou, as consultas devolvem vazio e o literal <n>/<worktree> fica.
+  // A single 4 s budget for all lookups (the hook has 5 s): once it runs out, the lookups return empty and the literal <n>/<worktree> stays.
   const deadline = Date.now() + 4000;
   const left = () => Math.max(100, deadline - Date.now());
   const git = (cwd, ...a) => {

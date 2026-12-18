@@ -1,5 +1,5 @@
-// F1.7: o juiz não tem git no argv, nega segredos por --settings, responde por --json-schema e, no prazo, recebe SIGINT
-// (depois SIGTERM). A sessão é um claude falso: um node que registra o sinal.
+// F1.7: the judge has no git in its argv, denies secrets through --settings, answers through --json-schema and, at the deadline, gets SIGINT
+// (then SIGTERM). The session is a fake claude: a node process that records the signal.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';

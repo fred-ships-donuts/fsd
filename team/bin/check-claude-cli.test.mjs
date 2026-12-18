@@ -1,4 +1,4 @@
-// T0.1.4: team/setup/check-claude-cli sai 0 só com todas as flags e subcomandos; um claude falso sem um deles faz sair 1.
+// T0.1.4: team/setup/check-claude-cli exits 0 only with every flag and subcommand; a fake claude without one of them makes it exit 1.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -38,22 +38,22 @@ const run = (claude) => spawnSync(SCRIPT, [], { env: { ...process.env, FSD_CLAUD
 test('everything present → exit 0', () => {
   const r = run(fake());
   assert.equal(r.status, 0, r.stdout);
-  assert.doesNotMatch(r.stdout, /FALTA/);
+  assert.doesNotMatch(r.stdout, /MISSING/);
 });
 test('a missing flag → exit 1 and names it', () => {
   const r = run(fake({ drop: '--bare' }));
   assert.equal(r.status, 1);
-  assert.match(r.stdout, /FALTA flag --bare/);
+  assert.match(r.stdout, /MISSING flag --bare/);
 });
 test('a missing subcommand → exit 1', () => {
   const r = run(fake({ noSub: 'respawn' }));
   assert.equal(r.status, 1);
-  assert.match(r.stdout, /FALTA subcomando respawn/);
+  assert.match(r.stdout, /MISSING subcommand respawn/);
 });
 test('agents without --json → exit 1', () => {
   const r = run(fake({ agentsJson: false }));
   assert.equal(r.status, 1);
-  assert.match(r.stdout, /FALTA agents --json/);
+  assert.match(r.stdout, /MISSING agents --json/);
 });
 test('no claude → exit 2', () => {
   assert.equal(run('/nonexistent/claude').status, 2);

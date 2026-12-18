@@ -1,8 +1,8 @@
-// fsd-timing.mjs — os tempos do time: a única leitura de agents.json → timing, com o timing do agents.local.json desta
-// instalação por cima (merge campo a campo, fsd-local.mjs). Sem valores padrão: campo faltando é erro de configuração,
-// não um número escondido. Variável de ambiente, quando existe, passa por cima de tudo (ver ENV).
+// fsd-timing.mjs — the team's timings: the only reader of agents.json → timing, with this install's agents.local.json
+// timing on top (field-by-field merge, fsd-local.mjs). No defaults: a missing field is a configuration error,
+// not a hidden number. An environment variable, when set, overrides everything (see ENV).
 //   import { timing } from './fsd-timing.mjs'     timing().turn.silentMin
-//   node fsd-timing.mjs <campo…>                                um valor por linha (para os scripts bash), ex.: stop.waitSeconds
+//   node fsd-timing.mjs <field…>                                one value per line (for the bash scripts), e.g. stop.waitSeconds
 import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -33,7 +33,7 @@ const REQUIRED = [
   'progress.stallMin',
   'progress.pauseMin',
   'progress.inboxMin',
-  // Fluxo novo (maquinas.md §8; turn.maxRetries vem do §4.4).
+  // New flow (maquinas.md §8; turn.maxRetries comes from §4.4).
   'turn.maxRetries',
   'query.answerMin',
   'query.judgeMin',
@@ -51,9 +51,9 @@ const REQUIRED = [
   'tray.maxItems',
   'tray.recommendedItems',
 ];
-// Atalhos antigos, para um teste ou uma sessão só: valem mais que o agents.json.
+// Old shortcuts, for a single test or session: they win over agents.json.
 const ENV = { readyGraceMin: 'FSD_READY_GRACE', 'stop.waitSeconds': 'FSD_STOP_WAIT' };
-// Obrigatório = número de verdade e maior que zero: "5", null ou texto contam como faltando.
+// Required = a real number greater than zero: "5", null or text count as missing.
 const isPositive = (v) => typeof v === 'number' && v > 0;
 const get = (o, path) => path.split('.').reduce((v, k) => v?.[k], o);
 const set = (o, path, v) => {
@@ -62,8 +62,8 @@ const set = (o, path, v) => {
   ks.reduce((x, k) => (x[k] ??= {}), o)[last] = v;
 };
 
-// Sinal de vida: o fsd-context-guard grava aqui um arquivo por ferramenta em andamento; o supervisor lê.
-// No time nativo fica na pasta de estado do papel: o /tmp da sessão é 0700 do papel, e o supervisor não o lê.
+// Sign of life: fsd-context-guard writes one file here per tool in progress; the supervisor reads it.
+// In the native team it lives in the role's state folder: the session's /tmp is 0700 for the role, and the supervisor can't read it.
 export const liveDir = (agent) =>
   process.env.FSD_STATE_ROOT
     ? join(process.env.FSD_STATE_ROOT, String(agent), 'live')
@@ -71,17 +71,17 @@ export const liveDir = (agent) =>
 
 let cache,
   localError = null;
-// Quem lê o timing são processos sempre ligados (o supervisor): um agents.local.json com
-// erro não pode derrubá-los. O ajuste local que não é JSON válido, ou que deixa um campo obrigatório inválido, é
-// ignorado com aviso (stderr, e timingLocalError() para o fsd-watch mostrar): vale o agents.json, a configuração do time.
-// Campo faltando no próprio agents.json continua sendo erro.
+// The timing is read by always-on processes (the supervisor): a broken agents.local.json
+// must not take them down. A local override that is not valid JSON, or that leaves a required field invalid, is
+// ignored with a warning (stderr, and timingLocalError() for fsd-watch to show): agents.json, the team config, applies.
+// A field missing from agents.json itself is still an error.
 export const timingLocalError = () => (timing(), localError);
 /**
- * Os tempos do time: agents.json → timing com o agents.local.json por cima e as variáveis de ENV por cima de tudo.
- * Lido uma vez por processo (cache).
- * @returns {Record<string, any>} o timing mesclado; todo campo de REQUIRED é um número maior que zero.
- * @throws {Error} `agents.json → timing sem <campos>` quando o próprio agents.json deixa um campo obrigatório faltando
- *   ou que não é número maior que zero.
+ * The team's timings: agents.json → timing with agents.local.json on top and the ENV variables over everything.
+ * Read once per process (cache).
+ * @returns {Record<string, any>} the merged timing; every REQUIRED field is a number greater than zero.
+ * @throws {Error} `agents.json → timing is missing <fields>` when agents.json itself leaves a required field missing
+ *   or not a number greater than zero.
  */
 export function timing() {
   if (cache) {
@@ -107,15 +107,15 @@ export function timing() {
   if (missing.length && loc !== undefined) {
     const [t0, m0] = build(undefined);
     if (!m0.length) {
-      localError = `agents.local.json → timing deixa inválido: ${missing.join(', ')}`;
+      localError = `agents.local.json → timing leaves invalid: ${missing.join(', ')}`;
       [t, missing] = [t0, m0];
     }
   }
   if (missing.length) {
-    throw new Error(`agents.json → timing sem ${missing.join(', ')}`);
+    throw new Error(`agents.json → timing is missing ${missing.join(', ')}`);
   }
   if (localError) {
-    process.stderr.write(`fsd-timing: ${localError}; vale o agents.json\n`);
+    process.stderr.write(`fsd-timing: ${localError}; using agents.json\n`);
   }
   return (cache = t);
 }
@@ -125,7 +125,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     for (const k of process.argv.slice(2)) {
       const v = get(t, k);
       if (v === undefined) {
-        throw new Error(`timing sem ${k}`);
+        throw new Error(`timing is missing ${k}`);
       }
       console.log(v);
     }

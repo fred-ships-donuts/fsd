@@ -1,5 +1,5 @@
 {
-  "_comment": "Fonte única de 'ação negada → comando do time'. Lida pelo hook fsd-redirect-hook, pelo fsd-stop-guard (authorAsks, stopAsks) e pelo bloco gerado em common/redirects.md (fsd-redirects --write; --check falha se o bloco estiver velho). Cada entrada: id; label (a coluna da tabela); match (program, words = subcomandos seguidos, cada um uma regex (checkout|switch), argRegex = regex sobre os argumentos, main = só na pasta principal, skipIfAny = argumentos que deixam o comando como está); do (default, ou por agente: texto = comando do time, { say } = só o aviso); n (pr|issue = de onde vem o <n>); why. Sem match = entrada só de documentação (o fsd-stop-guard cuida). Marcadores: <worktree> <n> <title>. stopAsks: padrões (regex, sem diferenciar caixa) que o hook Stop fsd-stop-guard aplica ao fim da última mensagem do agente, além de authorAsks; a última linha terminada em ? também conta. authorAsksSkip: agentes que o guard não vigia por pedido ao autor (o Kevin decide pelo autor).",
+  "_comment": "Single source of 'denied action → team command'. Read by the fsd-redirect-hook hook, by fsd-stop-guard (authorAsks, stopAsks) and by the generated block in common/redirects.md (fsd-redirects --write; --check fails if the block is stale). Each entry: id; label (the table column); match (program, words = consecutive subcommands, each a regex (checkout|switch), argRegex = regex over the arguments, main = only in the main folder, skipIfAny = arguments that leave the command alone); do (default, or per agent: text = team command, { say } = only the notice); n (pr|issue = where the <n> comes from); why. No match = documentation-only entry (fsd-stop-guard handles it). Markers: <worktree> <n> <title>. stopAsks: patterns (regex, case-insensitive) that the Stop hook fsd-stop-guard applies to the end of the agent's last message, besides authorAsks; the last line ending in ? also counts. authorAsksSkip: agents the guard does not watch for asks to the author (Kevin decides for the author).",
   "redirects": [
     {
       "id": "git-push",
@@ -101,7 +101,7 @@
     },
     {
       "id": "git-checkout-main-folder",
-      "label": "`git checkout <ref>` na pasta principal",
+      "label": "`git checkout <ref>` in the main folder",
       "match": {
         "program": "git",
         "words": [
@@ -163,7 +163,7 @@
     },
     {
       "id": "message-author",
-      "label": "pedir uma ação ao autor",
+      "label": "asking the author for an action",
       "do": {
         "default": "fsd-ask flow \"<what you need>\" (Kevin: fsd-issue decide)"
       },

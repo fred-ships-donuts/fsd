@@ -1,6 +1,6 @@
 ---
 name: running-pm-workflow
-description: Runs Kevin's product manager loop in the native team session. Covers keeping every Ready queue stocked, triaging the backlog, answering idle agents, deciding in the author's place, updating the spec through its own PR, moving cards. Use when the card of the turn says triagem, when a doubt or a supervisor notice arrives, or when a queue runs low.
+description: Runs Kevin's product manager loop in the native team session. Covers keeping every Ready queue stocked, triaging the backlog, answering idle agents, deciding in the author's place, updating the spec through its own PR, moving cards. Use when the card of the turn says triage, when a doubt or a supervisor notice arrives, or when a queue runs low.
 ---
 
 # Product manager loop
@@ -31,7 +31,7 @@ These skills are not loaded with this one. When the situation comes up, open the
 
 1. The turn brings the card (`triage`) or messages (`[fsd-mensagens: N]`): doubts of flow, supervisor notices (a denied command, a delivery that did not come).
 2. `fsd-queue` and `fsd-board list`: what is waiting and what is ready. Act in this order (`prioritizing-work` for the order inside each step): unblock a stuck agent → decide pending `decision` issues (except #39 and #40) → work the Backlog (refine, slice, move; standing issues and blocked cards are not work) → refill the queues.
-3. While triaging, open the skill of the table for each thing you touch (issue text, acceptance, slicing). A triage ends with the delivery: `fsd-deliver modelo triagem`, fill it, then `fsd-issue triage <n> --delivery <file>` (it applies the size, the column and the decision; declined and duplicate close the issue; an author decision becomes a deadlock). Then end the turn. The merge is the supervisor's.
+3. While triaging, open the skill of the table for each thing you touch (issue text, acceptance, slicing). A triage ends with the delivery: `fsd-deliver template triage`, fill it, then `fsd-issue triage <n> --delivery <file>` (it applies the size, the column and the decision; declined and duplicate close the issue; an author decision becomes a deadlock). Then end the turn. The merge is the supervisor's.
 
 ## Unblocking agents
 

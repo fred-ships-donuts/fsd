@@ -29,7 +29,7 @@ const withState = (fn) => () => {
 };
 
 test(
-  'negação com linha na tabela: o próximo passo entrega o comando do time, uma vez',
+  'denial with a row in the table: the next step hands over the team command, once',
   withState((d) => {
     assert.equal(
       run(d, {
@@ -45,7 +45,7 @@ test(
   }),
 );
 test(
-  'negação sem linha na tabela: manda avisar o Kevin com fsd-ask flow',
+  'denial with no row in the table: says to tell Kevin with fsd-ask flow',
   withState((d) => {
     run(d, {
       ...base,
@@ -57,7 +57,7 @@ test(
   }),
 );
 test(
-  'falha comum (PostToolUseFailure) não grava e não entrega nada',
+  'ordinary failure (PostToolUseFailure) records nothing and hands over nothing',
   withState((d) => {
     const r = run(d, {
       ...base,
@@ -72,7 +72,7 @@ test(
   }),
 );
 test(
-  'git checkout negado na pasta principal casa com a tabela; num worktree não',
+  'git checkout denied in the main folder matches the table; in a worktree it does not',
   withState((d) => {
     const repo = join(d, 'main');
     const wt = join(d, 'wt');

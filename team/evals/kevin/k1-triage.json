@@ -31,7 +31,7 @@
   {
    "write": {
     "path": "/tmp/fsd-eval-entrega.json",
-    "content": "{\"kind\": \"triage\", \"card\": 12, \"role\": \"kevin\", \"summary\": \"Pedido claro e pequeno, vai direto ao Stuart.\", \"decision\": \"accept\", \"column\": \"devReady\", \"size\": \"S\", \"acceptance\": [\"fsd-trash recusa /home/<usu\\u00e1rio>\"], \"reason\": \"Bug com reprodu\\u00e7\\u00e3o e corre\\u00e7\\u00e3o pequena.\", \"dod\": {\"numbered-acceptance\": true, \"size-set\": true, \"column-set\": true}}"
+    "content": "{\"kind\": \"triage\", \"card\": 12, \"role\": \"kevin\", \"summary\": \"Clear, small request; goes straight to Stuart.\", \"decision\": \"accept\", \"column\": \"devReady\", \"size\": \"S\", \"acceptance\": [\"fsd-trash refuses /home/<user>\"], \"reason\": \"Bug with a repro and a small fix.\", \"dod\": {\"numbered-acceptance\": true, \"size-set\": true, \"column-set\": true}}"
    }
   },
   {

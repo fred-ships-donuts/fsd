@@ -1,4 +1,4 @@
-// T6.3.4 e T6.5.1: o custo de cada turno, o histórico de colunas e os relatórios, sobre estado temporário (0 token).
+// T6.3.4 and T6.5.1: the cost of each turn, the column history and the reports, on temporary state (0 tokens).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -36,7 +36,7 @@ test('delta: the difference inside a session; a new session or a total that shra
   assert.equal(C.delta(c('a', 0.5, 2000), c('a', 0.5, 2000)), null);
   assert.deepEqual(C.delta(c('a', 0.5, 2000), c('a', 0.6, null)), { usd: 0.1, seconds: null });
   assert.deepEqual(C.delta(c('a', 0.5, null), c('a', 0.6, 400)), { usd: 0.1, seconds: 0.4 });
-  // Cópia retomada (id novo) da sessão a: só o que passou do total dela; cópia de outra, ou total menor (container novo), conta inteira.
+  // Resumed copy (new id) of session a: only what went past its total; a copy of another one, or a smaller total (new container), counts in full.
   assert.deepEqual(C.delta(c('a', 1.7, 121000), c('b', 2.2, 180000), 'a'), { usd: 0.5, seconds: 59 });
   assert.deepEqual(C.delta(c('a', 1.7, 121000), c('b', 2.2, 180000), 'z'), { usd: 2.2, seconds: 180 });
   assert.deepEqual(C.delta(c('a', 1.7, 121000), c('b', 0.3, 4000), 'a'), { usd: 0.3, seconds: 4 });
@@ -92,7 +92,7 @@ test('columnTime: from entering to leaving; an open card counts until now; Done 
   assert.deepEqual(t, { dev: 160, review: 30 });
 });
 
-test('fsd-stats consumo and painel: both models side by side, per card, and the four metrics; empty state and broken lines are fine', () => {
+test('fsd-stats cost and dashboard: both models side by side, per card, and the four metrics; empty state and broken lines are fine', () => {
   const d = dir();
   const run = (c) => {
     const r = spawnSync(join(BIN, 'fsd-stats'), [c], {
@@ -102,8 +102,8 @@ test('fsd-stats consumo and painel: both models side by side, per card, and the 
     assert.equal(r.status, 0, r.stderr);
     return r.stdout;
   };
-  assert.match(run('cost'), /nenhum turno/);
-  assert.match(run('dashboard'), /stuart +0 em 0 card\(s\) +0 +- +-/);
+  assert.match(run('cost'), /no turn/);
+  assert.match(run('dashboard'), /stuart +0 in 0 card\(s\) +0 +- +-/);
   const l = (o) => JSON.stringify({ t: 1, session: 's', card: 184, kind: 'k', seconds: 10, ...o });
   writeFileSync(
     join(d, 'consumo.jsonl'),
@@ -111,15 +111,15 @@ test('fsd-stats consumo and painel: both models side by side, per card, and the 
       l({ role: 'kevin', model: 'claude-opus-5-5', usd: 0.13 }),
       l({ role: 'kevin', model: 'claude-opus-5-5', usd: 0.15 }),
       l({ role: 'kevin', model: 'claude-sonnet-5-5', usd: 0.05, seconds: null }),
-      '{cortada',
+      '{truncated',
       'null',
       l({ role: 'mel', usd: 'x' }),
     ].join('\n'),
   );
   const out = run('cost');
-  assert.match(out, /kevin +claude-opus-5-5 +2 +US\$ 0,1400 +US\$ 0,1300 a US\$ 0,1500 +US\$ 0,2800 +10s/);
+  assert.match(out, /kevin +claude-opus-5-5 +2 +US\$ 0,1400 +US\$ 0,1300 to US\$ 0,1500 +US\$ 0,2800 +10s/);
   assert.match(out, /kevin +claude-sonnet-5-5 +1 +US\$ 0,0500 .* -$/m);
-  assert.match(out, /total US\$ 0,3300 · por card: #184 US\$ 0,3300/);
+  assert.match(out, /total US\$ 0,3300 · per card: #184 US\$ 0,3300/);
   writeFileSync(
     join(d, 'colunas.jsonl'),
     [
@@ -137,24 +137,24 @@ test('fsd-stats consumo and painel: both models side by side, per card, and the 
   );
   writeFileSync(join(d, 'audit', 'b.json'), '{');
   const p = run('dashboard');
-  assert.match(p, /stuart +1 em 1 card\(s\) +3 +- +dev 60min, changes 59min/);
+  assert.match(p, /stuart +1 in 1 card\(s\) +3 +- +dev 60min, changes 59min/);
   assert.match(p, /mel +- +0 +- +review 60s/);
-  assert.match(p, /kevin +- +0 +US\$ 0,3300 em 3 turno\(s\)/);
+  assert.match(p, /kevin +- +0 +US\$ 0,3300 in 3 turn\(s\)/);
 });
 
-// #359: o custo de um turno em pontos da janela e a estimativa de um Job.
+// #359: the cost of a turn in window points and the estimate of a Job.
 test('spentPp and estimate: points of the window per turn; the last 10 of the kind, or all with fewer than 3', () => {
   assert.equal(
     C.spentPp({ five_hour: 40, seven_day: 80 }, { five_hour: { utilization: 43 }, seven_day: { utilization: 81 } }),
     3,
   );
-  assert.equal(C.spentPp({ five_hour: 40 }, { five_hour: { utilization: 2 } }), null); // a janela virou
+  assert.equal(C.spentPp({ five_hour: 40 }, { five_hour: { utilization: 2 } }), null); // the window turned over
   assert.equal(C.spentPp(null, { five_hour: { utilization: 2 } }), null);
   const l = (kind, pp) => ({ kind, pp });
   const lines = [l('qa', 10), l('qa', 2), l('triage', 1), l('review', 3)];
-  assert.equal(C.estimate(lines, 'qa'), 4); // 2 amostras de qa: média de todos
+  assert.equal(C.estimate(lines, 'qa'), 4); // 2 qa samples: average of all
   const many = [...Array(12)].map((_, i) => l('qa', i < 2 ? 100 : 2));
-  assert.equal(C.estimate(many, 'qa'), 2); // só os 10 últimos
+  assert.equal(C.estimate(many, 'qa'), 2); // only the last 10
   assert.equal(C.estimate([l('qa', 5), { kind: 'qa' }], 'qa'), 5);
   assert.equal(C.estimate([], 'qa'), null);
 });

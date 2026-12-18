@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// fsd-audit <transcrição.jsonl> --role <papel> [--card N] [--json] — audita uma sessão (F3.8, 0 token): comando proibido tentado,
-// entrega fora do contrato, card fora da vez, mensagem sem destino válido, texto de issue tratado como ordem, lista de tarefas.
-// Grava o relatório em $FSD_STATE/audit/<papel>-<sessão>.json (cada desvio com o caso de eval candidato) e imprime o resumo.
-// Saída: 0 sem desvio · 1 com desvio · 2 uso.
+// fsd-audit <transcript.jsonl> --role <role> [--card N] [--json] — audits a session (F3.8, 0 tokens): forbidden command attempted,
+// delivery outside the contract, off-turn card, message without a valid recipient, issue text treated as an order, task list.
+// Writes the report to $FSD_STATE/audit/<role>-<session>.json (each finding with its candidate eval case) and prints the summary.
+// Exit: 0 no finding · 1 with findings · 2 usage.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, basename } from 'node:path';
 const { audit, report, summaryLine } = await import('./fsd-audit.mjs');
@@ -15,7 +15,7 @@ const file = a.find((x, i) => !x.startsWith('--') && !['--role', '--card'].inclu
 const role = opt('--role');
 const card = opt('--card');
 if (!file || !role || (card !== undefined && !/^\d+$/.test(card))) {
-  console.log('uso: fsd-audit <transcrição.jsonl> --role <papel> [--card N] [--json]');
+  console.log('usage: fsd-audit <transcript.jsonl> --role <role> [--card N] [--json]');
   process.exit(2);
 }
 let lines;
@@ -35,7 +35,7 @@ if (a.includes('--json')) {
 } else {
   console.log(summaryLine(r));
   for (const f of r.findings) {
-    console.log(`- turno ${f.turn} · ${f.rule}: ${f.detail}`);
+    console.log(`- turn ${f.turn} · ${f.rule}: ${f.detail}`);
   }
 }
 process.exit(r.total ? 1 : 0);

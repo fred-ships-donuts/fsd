@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// fsd-context-guard — hook dos agentes (PreToolUse, PostToolUse, PostToolUseFailure, UserPromptSubmit, Stop).
-//   Sinal de vida (para o supervisor, zero tokens): PreToolUse grava um arquivo por ferramenta em andamento em liveDir(agente)
-//   (ferramenta, início e, no Bash, o timeout pedido); PostToolUse/PostToolUseFailure apagam; Stop e UserPromptSubmit limpam tudo.
-//   Contexto > restartAbove → toda ferramenta é negada, menos o conjunto de fechamento (wrapUpAllowed em fsd-context.mjs).
-// Julga sem gastar token:
-//   livre = limit − outputReserve − atual − marginTokens (a API recusa o prompt antes do limit: reserva a saída) · custo = crescimento médio por chamada (últimas 20) · restam = livre ÷ custo
-//   pesada = alguma das 3 últimas chamadas custou ≥ heavyFactor × a média → valem as faixas heavy
-//   restam ≤ urgentAt ou livre ≤ urgentFree → 🔴 urgente · restam < mediumAt ou livre < mediumFree → 🟡 médio · senão nada.
-//   (o piso de livre cobre a leitura grande, ex. um diff de revisão, que a média por chamada não prevê)   --print: mostra a conta (teste)
-// Config: agents.json → context, lido pelo fsd-context.mjs (o agente vem de FSD_AGENT).
+// fsd-context-guard — the agents' hook (PreToolUse, PostToolUse, PostToolUseFailure, UserPromptSubmit, Stop).
+//   Sign of life (for the supervisor, zero tokens): PreToolUse writes one file per running tool in liveDir(agent)
+//   (tool, start and, for Bash, the requested timeout); PostToolUse/PostToolUseFailure delete it; Stop and UserPromptSubmit clear everything.
+//   Context > restartAbove → every tool is denied, except the wrap-up set (wrapUpAllowed in fsd-context.mjs).
+// Judges without spending tokens:
+//   free = limit − outputReserve − current − marginTokens (the API refuses the prompt before the limit: it reserves the output) · cost = average growth per call (last 20) · left = free ÷ cost
+//   heavy = one of the last 3 calls cost ≥ heavyFactor × the average → the heavy bands apply
+//   left ≤ urgentAt or free ≤ urgentFree → 🔴 urgent · left < mediumAt or free < mediumFree → 🟡 medium · otherwise nothing.
+//   (the free floor covers a large read, e.g. a review diff, that the average per call does not foresee)   --print: shows the math (tests)
+// Config: agents.json → context, read by fsd-context.mjs (the agent comes from FSD_AGENT).
 import {
   openSync,
   readSync,
@@ -27,19 +27,19 @@ import { liveDir } from './fsd-timing.mjs';
 import { usageConfig, teamCache, blocking } from './fsd-usage.mjs';
 import { roleStateDir } from './fsd-lib.mjs';
 
-// ── Mensagens (editar aqui). {used} {limit} {calls} {cost} {heavy} ──
+// ── Messages (edit here). {used} {limit} {calls} {cost} {heavy} ──
 const HANDOFF =
-  'fsd-handoff (commit com --commit, push sem PR, passagem e fsd-restart), memory_handoff_begin (feito, falta, branch/worktree, próximo passo) e termine o turno';
+  'fsd-handoff (commit with --commit, push without a PR, handoff and fsd-restart), memory_handoff_begin (done, left, branch/worktree, next step) and end the turn';
 const MSG = {
-  urgent: `**🔴 [prioridade alta] Contexto {used}/{limit}, restam ~{calls} chamadas (~{cost} cada{heavy}). Finalize urgentemente, o quanto antes, o processo vigente e faça handoff: ${HANDOFF}. Vale no meio da tarefa.**`,
-  medium: `🟡 [prioridade média] Contexto {used}/{limit}, restam ~{calls} chamadas (~{cost} cada{heavy}). Finalize o processo vigente e faça handoff: ${HANDOFF}. Vale no meio da tarefa.`,
+  urgent: `**🔴 [high priority] Context {used}/{limit}, ~{calls} calls left (~{cost} each{heavy}). Wrap up the current process urgently, as soon as possible, and hand off: ${HANDOFF}. This applies in the middle of the task.**`,
+  medium: `🟡 [medium priority] Context {used}/{limit}, ~{calls} calls left (~{cost} each{heavy}). Wrap up the current process and hand off: ${HANDOFF}. This applies in the middle of the task.`,
 };
 const SCREEN = {
-  urgent: '🔴 contexto {used}/{limit}: handoff urgente (~{calls} chamadas)',
-  medium: '🟡 contexto {used}/{limit}: finalizar e handoff (~{calls} chamadas)',
+  urgent: '🔴 context {used}/{limit}: urgent handoff (~{calls} calls)',
+  medium: '🟡 context {used}/{limit}: wrap up and hand off (~{calls} calls)',
 };
 
-// Configuração inválida (ex.: agents.local.json com outputReserve 0) nunca derruba o hook: cai para o agents.json e avisa uma vez (#193).
+// An invalid configuration (e.g. agents.local.json with outputReserve 0) never breaks the hook: it falls back to agents.json and warns once (#193).
 let C,
   cfgWarn = '';
 try {
@@ -49,7 +49,7 @@ try {
   process.env.FSD_STATE = join(tmpdir(), 'fsd-no-local');
   try {
     C = context();
-    cfgWarn = `⚠️ fsd-context-guard: ${String(e.message).slice(0, 160)}; usando só o agents.json`;
+    cfgWarn = `⚠️ fsd-context-guard: ${String(e.message).slice(0, 160)}; using only agents.json`;
   } catch {
     process.exit(0);
   } finally {
@@ -60,7 +60,7 @@ try {
     }
   }
 }
-// Um teto só (#193): o menor entre a janela útil e o restartAbove. As faixas avisam antes dele.
+// One single ceiling (#193): the smaller of the usable window and restartAbove. The bands warn before it.
 const LIMIT = Math.min(C.limit - C.outputReserve, C.restartAbove) + C.outputReserve,
   RESERVE = C.outputReserve,
   MARGIN = C.marginTokens,
@@ -70,13 +70,13 @@ const BANDS = {
   heavy: [C.bands.heavy.urgentAt, C.bands.heavy.mediumAt],
 };
 const FREE = { urgent: C.urgentFree, medium: C.mediumFree };
-// Uso da conta (#193): o cache da statusline deste papel, só janela que ainda vale. Config ou cache ruins nunca derrubam o hook.
+// Account usage (#193): the statusline cache of this role, only a window that still holds. Bad config or cache never break the hook.
 let USAGE = null;
 try {
   USAGE = blocking(teamCache([process.env.FSD_AGENT].filter(Boolean)), usageConfig().stopPct);
 } catch {}
 const USAGE_MSG = () =>
-  `**🚨🚨 USO DA CONTA DO TIME EM ${Math.round(USAGE.pct)}% (janela ${USAGE.window === 'five_hour' ? '5h' : 'semanal'}). PARE DE ENROLAR. Termine AGORA o que está em mãos até o fim: commit, push, PR sem conflito, revisão publicada. NÃO comece trabalho novo (nada de fsd-dev start, fsd-review start, fsd-qa prep). Depois: fsd-handoff (commit com --commit, push sem PR, passagem e fsd-restart), memory_handoff_begin e termine o turno. Sem desculpa, sem pergunta, SEM DEMORA.**`;
+  `**🚨🚨 TEAM ACCOUNT USAGE AT ${Math.round(USAGE.pct)}% (${USAGE.window === 'five_hour' ? '5h' : 'weekly'} window). STOP STALLING. Finish NOW what is in hand, to the end: commit, push, PR without conflicts, review published. Do NOT start new work (no fsd-dev start, fsd-review start, fsd-qa prep). Then: fsd-handoff (commit with --commit, push without a PR, handoff and fsd-restart), memory_handoff_begin and end the turn. No excuses, no questions, NO DELAY.**`;
 const WINDOW = 20,
   RECENT = 3,
   MIN_COST = 1000;
@@ -92,8 +92,8 @@ if (cfgWarn) {
 }
 const ev = input.hook_event_name,
   PRINT = process.argv.includes('--print');
-// Validação R29: na sessão nova (FSD_RUNNER=session) o Stop chega só pela corrente do fsd-session-hook (FSD_STOP_CHAIN=1), que grava
-// idle só se ninguém bloquear. Chamado direto pelo claude, em paralelo, sai calado.
+// Validation R29: in the new session (FSD_RUNNER=session) Stop only arrives through the fsd-session-hook chain (FSD_STOP_CHAIN=1), which
+// records idle only if nobody blocks. Called directly by claude, in parallel, it exits quietly.
 const SESSION = process.env.FSD_RUNNER === 'session' && !!process.env.FSD_AGENT;
 if (SESSION && ev === 'Stop' && !process.env.FSD_STOP_CHAIN && !PRINT) {
   process.exit(0);
@@ -101,7 +101,7 @@ if (SESSION && ev === 'Stop' && !process.env.FSD_STOP_CHAIN && !PRINT) {
 if (!PRINT) {
   if (ev !== 'PreToolUse') {
     live();
-  } // a ferramenta só é registrada se não for negada, abaixo
+  } // the tool is only recorded if it is not denied, below
   if (ev === 'PostToolUseFailure') {
     process.exit(0);
   }
@@ -129,13 +129,13 @@ const fill = (t) =>
         limit: k(LIMIT),
         calls: left.toFixed(1),
         cost: k(cost),
-        heavy: heavy ? `; pico de ${k(peak)}` : '',
+        heavy: heavy ? `; peak of ${k(peak)}` : '',
       })[v],
   );
 
 if (PRINT) {
   console.log(
-    `atual ${k(used)} · custo ~${k(cost)} (${n} chamadas) · pico ${k(peak)}${heavy ? ' → pesada' : ''} · livre ${k(free)} · restam ${left.toFixed(1)} · faixa ${heavy ? 'pesada' : 'normal'} (≤${urgentAt} urgente, <${mediumAt} médio; livre ≤${k(FREE.urgent)} urgente, <${k(FREE.medium)} médio) → ${level || 'nada'}${level ? `\n${fill(MSG[level])}` : ''}`,
+    `current ${k(used)} · cost ~${k(cost)} (${n} calls) · peak ${k(peak)}${heavy ? ' → heavy' : ''} · free ${k(free)} · left ${left.toFixed(1)} · band ${heavy ? 'heavy' : 'normal'} (≤${urgentAt} urgent, <${mediumAt} medium; free ≤${k(FREE.urgent)} urgent, <${k(FREE.medium)} medium) → ${level || 'none'}${level ? `\n${fill(MSG[level])}` : ''}`,
   );
   process.exit(0);
 }
@@ -152,13 +152,13 @@ if (input.hook_event_name === 'PreToolUse') {
         hookSpecificOutput: {
           hookEventName: 'PreToolUse',
           permissionDecision: 'deny',
-          permissionDecisionReason: `Uso da conta em ${Math.round(USAGE.pct)}%: nada de trabalho novo. Termine o que está aberto (commit, push, PR, revisão), rode fsd-handoff (commit, push sem PR, passagem e fsd-restart), memory_handoff_begin e termine o turno.`,
+          permissionDecisionReason: `Account usage at ${Math.round(USAGE.pct)}%: no new work. Finish what is open (commit, push, PR, review), run fsd-handoff (commit, push without a PR, handoff and fsd-restart), memory_handoff_begin and end the turn.`,
         },
       }),
     );
     process.exit(0);
   }
-  // Acima de restartAbove só passa o conjunto de fechamento (#193).
+  // Above restartAbove only the wrap-up set passes (#193).
   if (used > above && !wrapUpAllowed(input.tool_name, input.tool_input)) {
     console.log(
       JSON.stringify({
@@ -174,7 +174,7 @@ if (input.hook_event_name === 'PreToolUse') {
   }
   process.exit(0);
 }
-// #359: no turno de fechamento (o supervisor gravou a marca .eod) o pedido já é o fechamento: o fim do turno não é bloqueado de novo.
+// #359: in the closing turn (the supervisor wrote the .eod mark) the request already is the wrap-up: the end of the turn is not blocked again.
 const closing = () => {
   const a = process.env.FSD_AGENT;
   try {
@@ -191,12 +191,12 @@ if (USAGE && (ev === 'PostToolUse' || ev === 'UserPromptSubmit')) {
   console.log(
     JSON.stringify({
       hookSpecificOutput: { hookEventName: ev, additionalContext: USAGE_MSG() },
-      systemMessage: `🚨 uso da conta ${Math.round(USAGE.pct)}%: terminar e parar`,
+      systemMessage: `🚨 account usage ${Math.round(USAGE.pct)}%: finish and stop`,
     }),
   );
   process.exit(0);
 }
-// Validação R29: na sessão nova cada turno é uma cópia com id novo; o "uma vez" é por papel e volta quando o contexto baixa.
+// Validation R29: in the new session each turn is a copy with a new id; the "once" is per role and resets when the context goes down.
 const state = join(
   tmpdir(),
   SESSION ? `fsd-ctx-role-${process.env.FSD_AGENT}.json` : `fsd-ctx-${input.session_id || 'x'}.json`,
@@ -220,7 +220,7 @@ const out = (o, patch) => {
   } catch {}
   console.log(JSON.stringify({ ...o, systemMessage: fill(SCREEN[level]) }));
 };
-// Stop: bloqueia uma vez por sessão o fim de turno sem handoff. Urgente: sempre; médio: ao aparecer e a cada prompt.
+// Stop: blocks the end of a turn without a handoff once per session. Urgent: always; medium: when it appears and at each prompt.
 if (ev === 'Stop') {
   if (!input.stop_hook_active && !st.stopBlocked) {
     out({ decision: 'block', reason: fill(MSG[level]) }, { stopBlocked: true });
@@ -232,7 +232,7 @@ if (ev === 'Stop') {
   out({ hookSpecificOutput: { hookEventName: ev, additionalContext: fill(MSG[level]) } }, { level });
 }
 
-// Sinal de vida: nunca atrapalha o hook (erro de disco é ignorado). Bash em segundo plano volta na hora: sem timeout.
+// Sign of life: never gets in the hook's way (disk errors are ignored). Background Bash returns at once: no timeout.
 function live() {
   const agent = process.env.FSD_AGENT;
   if (!agent) {
@@ -271,9 +271,9 @@ function readStdin() {
   return Buffer.concat(c).toString('utf8');
 }
 
-// Fim do transcript, só o agente principal: pontos [contexto, chamadas acumuladas] do mais novo ao mais velho.
-// Uma resposta vira várias linhas com o mesmo usage; a chamada feita numa resposta faz o contexto crescer até a
-// próxima, por isso conta antes do ponto. cost = média na janela; peak = maior custo nos RECENT intervalos com chamada.
+// End of the transcript, main agent only: points [context, accumulated calls] from newest to oldest.
+// One response becomes several lines with the same usage; the call made in a response makes the context grow until the
+// next one, so it counts before the point. cost = average in the window; peak = highest cost in the RECENT intervals with a call.
 function sample(path) {
   const r = { used: 0, cost: 0, n: 0, peak: 0 };
   if (!path || !existsSync(path)) {
@@ -303,7 +303,7 @@ function sample(path) {
         }
         if (j.type !== 'assistant' || j.isSidechain || j.message?.model === '<synthetic>') {
           continue;
-        } // erro sintético vem com usage zerado
+        } // a synthetic error comes with zeroed usage
         const u = j.message?.usage,
           content = Array.isArray(j.message?.content) ? j.message.content : [];
         calls += content.filter((c) => c.type === 'tool_use').length;

@@ -1,18 +1,18 @@
 #!/usr/bin/env node
-// fsd-arch start <issue>                card → Architecting (Mel); mostra o issue (corpo até 40 linhas) e o aceite numerado
-// Por tamanho: size:L pede as 6 seções; size:M só What to do, Files e Verification; size:S não tem passagem (o Kevin
-// manda direto para Ready for Development (Stuart)). Issue sem size: o Kevin define antes.
-// fsd-arch publish <issue> <arquivo|-> [--delivery <json>]  confere as seções do tamanho, publica "Architect handoff" (recusa se já houver um),
-//                                      card → Ready for Development (Stuart) e avisa o stuart
-// Sessão nova (F4.5): o publish exige a entrega arquitetura (--delivery <json>, contrato team/contracts/architecture.schema.json) e põe o
-// plano dela no card (**Plan:**) antes de mover para Ready for Development: o plan mode nativo não convive com o bypass, então o plano
-// vira um passo do contrato.
+// fsd-arch start <issue>                card → Architecting (Mel); shows the issue (body up to 40 lines) and the numbered acceptance
+// By size: size:L needs the 6 sections; size:M only What to do, Files and Verification; size:S has no handoff (Kevin
+// sends it straight to Ready for Development (Stuart)). Issue without size: Kevin sets it first.
+// fsd-arch publish <issue> <file|-> [--delivery <json>]  checks the sections for the size, publishes "Architect handoff" (refuses if one
+//                                      exists), card → Ready for Development (Stuart) and tells stuart
+// New session (F4.5): publish requires the architecture delivery (--delivery <json>, contract team/contracts/architecture.schema.json) and
+// puts its plan on the card (**Plan:**) before moving to Ready for Development: native plan mode does not work with bypass, so the plan
+// becomes a step of the contract.
 import * as L from './fsd-lib.mjs';
 const C = await import('./fsd-contract.mjs');
 const { loadTask } = await import('./fsd-task.mjs');
 const argv = process.argv.slice(2);
 const ei = argv.indexOf('--delivery');
-const ENTREGA = ei >= 0 ? argv[ei + 1] : undefined;
+const DELIVERY_FILE = ei >= 0 ? argv[ei + 1] : undefined;
 const [cmd, n, file] = argv.filter((x, i) => x !== '--again' && x !== '--delivery' && argv[i - 1] !== '--delivery');
 const NEED = {
   L: ['What to do', 'Files', 'Contracts', 'Risks', 'Out of scope', 'Verification'],
@@ -22,20 +22,20 @@ const sized = (i) => {
   const s = L.sizeOf(i);
   if (!s) {
     L.die(
-      `#${i.number} sem size:S|M|L: o Kevin define o tamanho antes da passagem (fsd-notify kevin "#${i.number} sem size")`,
+      `#${i.number} has no size:S|M|L: Kevin sets the size before the handoff (fsd-notify kevin "#${i.number} has no size")`,
       1,
     );
   }
   if (s === 'S') {
     L.die(
-      `#${i.number} é size:S: não tem passagem. O Kevin move direto para Ready for Development (fsd-notify kevin "#${i.number} é S, sem passagem")`,
+      `#${i.number} is size:S: no handoff. Kevin moves it straight to Ready for Development (fsd-notify kevin "#${i.number} is S, no handoff")`,
       1,
     );
   }
   return s;
 };
 if (!/^\d+$/.test(n || '')) {
-  L.die('uso: fsd-arch start|publish <issue> [arquivo|-]', 2);
+  L.die('usage: fsd-arch start|publish <issue> [file|-]', 2);
 }
 if (cmd === 'start') {
   const i = L.issue(n);
@@ -46,18 +46,18 @@ if (cmd === 'start') {
     `#${n} ${i.title}${i.state !== 'OPEN' ? ' [' + i.state + ']' : ''} [size:${s}: ${NEED[s].join(', ')}]${b ? ' | ' + b : ''}\n${L.clip(i.body, 40)}`,
   );
   if (!ac.found) {
-    console.log('(issue sem seção Acceptance: peça ao kevin)');
+    console.log('(issue has no Acceptance section: ask kevin)');
   }
 } else if (cmd === 'publish') {
   let body = L.readArgFile(file).trim();
   const s = sized(L.issue(n));
   const miss = NEED[s].filter((h) => !new RegExp(`\\*\\*${h}:?\\*\\*`, 'i').test(body));
   if (miss.length) {
-    L.die(`faltam seções: ${miss.join(', ')} (formato **Seção:**)`, 1);
+    L.die(`missing sections: ${miss.join(', ')} (format **Section:**)`, 1);
   }
   if (L.handoffOf(L.issue(n)) && !process.argv.includes('--again')) {
     L.die(
-      `#${n} já tem Architect handoff; para publicar outro, repita com --again no fim: fsd-arch publish ${n} <arquivo|-> --again`,
+      `#${n} already has an Architect handoff; to publish another, repeat with --again at the end: fsd-arch publish ${n} <file|-> --again`,
       1,
     );
   }
@@ -65,12 +65,12 @@ if (cmd === 'start') {
   if (C.sessionRunner()) {
     const r = C.requireDelivery({
       kind: 'architecture',
-      file: ENTREGA,
+      file: DELIVERY_FILE,
       acceptance: loadTask(L.ME)?.acceptance ?? undefined,
       expect: { card: Number(n), role: L.ME || null },
     });
     if (!r.ok) {
-      L.die(`entrega inválida: nada foi publicado.\n${r.errors.map((e) => `- ${e}`).join('\n')}`, 1);
+      L.die(`invalid delivery: nothing was published.\n${r.errors.map((e) => `- ${e}`).join('\n')}`, 1);
     }
     delivery = r.data;
     if (!/\*\*Plan:?\*\*/i.test(body)) {
@@ -85,8 +85,8 @@ if (cmd === 'start') {
     C.saveDelivery(delivery);
   }
   const b = L.board(L.STAGE.devReady, [Number(n)]);
-  const nt = L.noticeSummary(L.notify(['stuart'], `Architect handoff do #${n} publicado: fsd-dev start ${n}`));
-  console.log([`#${n} passagem publicada ${url}`, b, nt].filter(Boolean).join(' | '));
+  const nt = L.noticeSummary(L.notify(['stuart'], `Architect handoff for #${n} published: fsd-dev start ${n}`));
+  console.log([`#${n} handoff published ${url}`, b, nt].filter(Boolean).join(' | '));
 } else {
-  L.die('uso: fsd-arch start|publish <issue> [arquivo|-]', 2);
+  L.die('usage: fsd-arch start|publish <issue> [file|-]', 2);
 }

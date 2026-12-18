@@ -22,13 +22,13 @@ function run(account, want) {
     env.FSD_CLAUDE_ACCOUNT = want;
   }
   const r = spawnSync(process.execPath, [CHECK], { encoding: 'utf8', env });
-  assert.doesNotMatch(r.stdout + r.stderr, /sk-ant|NOT-A-REAL/); // só o e-mail, nunca o token
+  assert.doesNotMatch(r.stdout + r.stderr, /sk-ant|NOT-A-REAL/); // only the e-mail, never the token
   return r;
 }
 test('another account fails with /logout then /login', () => {
   const r = run('work@corp.example', 'me@home.example');
   assert.equal(r.status, 1);
-  assert.match(r.stdout, /work@corp\.example.*\/logout.*\/login com me@home\.example/);
+  assert.match(r.stdout, /work@corp\.example.*\/logout.*\/login with me@home\.example/);
 });
 test('the expected account passes (case-insensitive)', () =>
   assert.equal(run('Me@Home.example', 'me@home.example').status, 0));

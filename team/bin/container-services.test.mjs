@@ -1,5 +1,5 @@
-// O container só declara serviço que existe: cada [program] chama um verbo do fsd-svc, e o vigia e a limpeza do tmux não voltam (por meses
-// eles apareceram como RUNNING sem nunca ter rodado: o arquivo chamado não existia).
+// The container only declares services that exist: each [program] calls a verb of fsd-svc, and the tmux watch and cleanup do not come back
+// (for months they showed as RUNNING without ever running: the file they called did not exist).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';

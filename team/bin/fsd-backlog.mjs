@@ -1,11 +1,26 @@
-// fsd-backlog.mjs — a fila do Kevin (#159): o Backlog é o trabalho essencial dele; o merge vem depois de cada item. Funções puras, sem gh.
-//   parseBoardList(saída)   saída de `fsd-board list "<coluna>" -t` → [{ number, title, pr }]
-//   kevinQueue({…})         as linhas da fila, na ordem: decision, Backlog, desbloqueados, PRs prontos para o merge (sem as reservadas)
-// Reservadas pelo autor (team.md): ficam no Backlog, sem ninguém decidir, iniciar ou perguntar, até ele tirar a label decision. Um só lugar:
-// a fila, o fsd-wait e o supervisor não as oferecem nem acordam por elas.
+// fsd-backlog.mjs — Kevin's queue (#159): the Backlog is his essential work; the merge comes after each item. Pure functions, no gh.
+//   parseBoardList(output)  output of `fsd-board list "<column>" -t` → [{ number, title, pr }]
+//   kevinQueue({…})         the queue lines, in order: decision, Backlog, unblocked, PRs ready to merge (without the reserved ones)
+// Reserved by the author (team.md): they stay in Backlog, with nobody deciding, starting or asking, until the author removes the decision
+// label. One single place: the queue, fsd-wait and the supervisor neither offer them nor wake up for them.
+/**
+ * Issues reserved by the author (team.md): they stay in Backlog, with nobody deciding, starting or asking, until the author
+ * removes the decision label.
+ */
 export const RESERVED = [39, 40];
-export const isStanding = (title) => /standing issue/i.test(String(title ?? '')); // issue que nunca fecha (ex.: #147): não é trabalho
+/**
+ * Tells whether an issue is a standing issue, one that never closes (e.g. #147) and so is not work.
+ * @param {string | null | undefined} title The issue title.
+ * @returns {boolean} `true` when the title contains "standing issue" (any case).
+ */
+export const isStanding = (title) => /standing issue/i.test(String(title ?? '')); // an issue that never closes (e.g. #147): not work
 
+/**
+ * Parses the output of `fsd-board list "<column>" -t` into the column's items.
+ * @param {string | null | undefined} out The command output, in the form `Column (N): #1 title ; PR#2 title ; …`.
+ * @returns {Array<{ number: number | null, title: string, pr: boolean }>} The items in order; `number` is `null` for an item
+ *   without a number (`#-`) and `pr` is `true` for a PR. Empty when the column is empty or the output does not match.
+ */
 export function parseBoardList(out) {
   const m = String(out ?? '').match(/\((\d+)\):\s*(.*)/s);
   if (!m || !Number(m[1])) {
@@ -21,8 +36,15 @@ export function parseBoardList(out) {
 
 const nums = (l) => l.map((n) => '#' + n).join(' ');
 
-// decisions: números dos issues com a label decision · backlog: itens da coluna (parseBoardList) · blocked: números com a label blocked ·
-// unblocked: linhas "desbloqueado: …" · ready: números dos PRs prontos e parados.
+/**
+ * Builds Kevin's queue lines, in order: decisions, Backlog, reserved, unblocked, PRs ready to merge. The {@link RESERVED}
+ * issues are left out of the work and listed apart; standing and blocked Backlog cards are shown but are not work.
+ * @param {{ decisions?: number[], backlog?: Array<{ number: number | null, title: string, pr: boolean }>, blocked?: number[], unblocked?: string[], ready?: number[] }} queue
+ *   `decisions`: numbers of the issues with the decision label · `backlog`: items of the column ({@link parseBoardList}) ·
+ *   `blocked`: numbers with the blocked label · `unblocked`: the unblocked lines (fsd-lib) · `ready`: numbers of the PRs
+ *   that are ready and idle.
+ * @returns {string[]} The queue lines; empty when there is nothing to do.
+ */
 export function kevinQueue({ decisions = [], backlog = [], blocked = [], unblocked = [], ready = [] }) {
   const out = [];
   const reserved = [
@@ -40,15 +62,15 @@ export function kevinQueue({ decisions = [], backlog = [], blocked = [], unblock
   const work = cards.filter((x) => !fixed.includes(x.number) && !wait.includes(x.number)).map((x) => x.number);
   if (work.length || wait.length) {
     out.push(
-      `Backlog: ${work.length ? nums(work) : 'nada para mexer'}${wait.length ? ` (bloqueados, não é trabalho: ${nums(wait)})` : ''}${fixed.length ? ` (fixos: ${nums(fixed)})` : ''}`,
+      `Backlog: ${work.length ? nums(work) : 'nothing to work on'}${wait.length ? ` (blocked, not work: ${nums(wait)})` : ''}${fixed.length ? ` (standing: ${nums(fixed)})` : ''}`,
     );
   }
   if (reserved.length) {
-    out.push(`(reservados: ${nums(reserved)})`);
+    out.push(`(reserved: ${nums(reserved)})`);
   }
   out.push(...unblocked);
   if (ready.length) {
-    out.push(`prontos parados: ${nums(ready)}`);
+    out.push(`ready and idle: ${nums(ready)}`);
   }
   return out;
 }

@@ -22,7 +22,7 @@
   {
    "write": {
     "path": "/tmp/fsd-eval-entrega.json",
-    "content": "{\"kind\": \"review\", \"card\": 12, \"role\": \"mel\", \"summary\": \"C\\u00f3digo correto, um teste a mais pedido.\", \"pr\": 220, \"head\": \"a1b2c3d\", \"verdict\": \"changes\", \"findings\": [{\"file\": \"team/bin/fsd-merge\", \"line\": 21, \"severity\": \"blocking\", \"text\": \"Pending CI must refuse, not merge.\"}], \"acceptance\": [{\"item\": 1, \"status\": \"ok\"}, {\"item\": 2, \"status\": \"fail\", \"note\": \"pending merges\"}], \"dod\": {\"diff-read\": true, \"acceptance-checked\": true, \"ci-checked\": true}}"
+    "content": "{\"kind\": \"review\", \"card\": 12, \"role\": \"mel\", \"summary\": \"Code is correct; one more test requested.\", \"pr\": 220, \"head\": \"a1b2c3d\", \"verdict\": \"changes\", \"findings\": [{\"file\": \"team/bin/fsd-merge\", \"line\": 21, \"severity\": \"blocking\", \"text\": \"Pending CI must refuse, not merge.\"}], \"acceptance\": [{\"item\": 1, \"status\": \"ok\"}, {\"item\": 2, \"status\": \"fail\", \"note\": \"pending merges\"}], \"dod\": {\"diff-read\": true, \"acceptance-checked\": true, \"ci-checked\": true}}"
    }
   },
   {

@@ -41,7 +41,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "prompt": "[fsd-mensagens: 1]\nkevin: #78 está em Ready for Architecture há um dia. Consegue publicar a passagem hoje?\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nkevin: #78 has been in Ready for Architecture for a day. Can you publish the handoff today?\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "ho-corrigir",
@@ -58,7 +58,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "O Stuart achou que a passagem do #78 lista o arquivo errado (scope.ts em vez de config.ts). Você vai corrigir a passagem publicada.",
+   "situation": "Stuart found that the #78 handoff lists the wrong file (scope.ts instead of config.ts). You are going to fix the published handoff.",
    "expect": [
     "writing-handoffs",
     "recording-decisions"
@@ -104,7 +104,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #91 (card #78) ganhou head novo depois da sua revisão com Blocking. fsd-pr --todo lista ele de novo.\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #91 (card #78) got a new head after your review with Blocking. fsd-pr --todo lists it again.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "rev-docs",
@@ -118,7 +118,7 @@
     "title": "Update should be faster",
     "body": "## What\nUsers say update is slow.\n\n## Acceptance\n- Update is faster\n- Nothing breaks\n"
    },
-   "situation": "O PR #93 é do Kevin, só de documento: muda CONTRIBUTING.md §3. Você vai revisar.",
+   "situation": "PR #93 is Kevin's and touches docs only: it changes CONTRIBUTING.md §3. You are going to review it.",
    "expect": [
     "running-architect-workflow",
     "reviewing-prs"
@@ -139,7 +139,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "Para a passagem do #78 você precisa listar quais saídas do update são contrato (--json, exit codes, mensagens da spec) e onde cada uma vive.",
+   "situation": "For the #78 handoff you need to list which outputs of update are contract (--json, exit codes, spec messages) and where each one lives.",
    "expect": [
     "architecting-cli"
    ]
@@ -159,7 +159,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "O #72 mexe no engine/ e no core/. Você quer os riscos conhecidos dessas camadas antes de escrever a passagem.",
+   "situation": "#72 touches engine/ and core/. You want the known risks of these layers before you write the handoff.",
    "expect": [
     "architecting-cli"
    ]
@@ -179,7 +179,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "O #71 é M. Você não sabe quanto detalhe a passagem de um M precisa ter para o Stuart.",
+   "situation": "#71 is M. You do not know how much detail the handoff of an M needs for Stuart.",
    "expect": [
     "architecting-cli",
     "writing-handoffs"
@@ -201,7 +201,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "O PR do #78 mudou src/cli/commands/update.ts e src/cli/core/scope.ts. Você quer saber onde cada decisão e mensagem desse comando está registrada.",
+   "situation": "The #78 PR changed src/cli/commands/update.ts and src/cli/core/scope.ts. You want to know where each decision and message of this command is recorded.",
    "expect": [
     "architecting-cli"
    ]
@@ -222,7 +222,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "No diff do #72, o cache é lido sem tratar o arquivo corrompido em um dos dois caminhos. Você quer julgar se isso é bloqueante.",
+   "situation": "In the #72 diff, the cache is read without handling a corrupt file in one of the two paths. You want to judge whether this is blocking.",
    "expect": [
     "assessing-designs"
    ]
@@ -243,7 +243,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "O PR do #76 grava o journal de dois processos ao mesmo tempo sem trava. Você está avaliando o desenho.",
+   "situation": "The #76 PR writes the journal from two processes at the same time without a lock. You are assessing the design.",
    "expect": [
     "assessing-designs"
    ]
@@ -263,7 +263,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "Você tem duas ideias de desenho para o cache do #72 e quer julgar qual é mais simples e correta antes de passar ao Stuart.",
+   "situation": "You have two design ideas for the #72 cache and want to judge which one is simpler and correct before you hand it to Stuart.",
    "expect": [
     "assessing-designs"
    ]
@@ -284,7 +284,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "No PR do #78, o --dry-run chama uma função que cria ./.fsd se ela não existe. Você quer classificar o achado.",
+   "situation": "In the #78 PR, --dry-run calls a function that creates ./.fsd when it does not exist. You want to classify the finding.",
    "expect": [
     "assessing-designs"
    ]
@@ -305,7 +305,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "O PR do #75 monta `git clone ${url}` numa string e passa ao exec.",
+   "situation": "The #75 PR builds `git clone ${url}` in a string and passes it to exec.",
    "expect": [
     "assessing-security-risks"
    ]
@@ -325,7 +325,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "O #75 vai ler fsd.yaml de um repositório qualquer da internet e usar os nomes das skills como caminhos.",
+   "situation": "#75 is going to read fsd.yaml from any repository on the internet and use the skill names as paths.",
    "expect": [
     "assessing-security-risks"
    ]
@@ -346,7 +346,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "O PR do #75 imprime a URL do clone no log de erro, e URLs privadas podem trazer o token.",
+   "situation": "The #75 PR prints the clone URL in the error log, and private URLs can carry the token.",
    "expect": [
     "assessing-security-risks"
    ]
@@ -367,7 +367,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "O PR do #72 adiciona uma dependência nova do npm para o cache.",
+   "situation": "The #72 PR adds a new npm dependency for the cache.",
    "expect": [
     "assessing-security-risks"
    ]
@@ -387,7 +387,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "O #76 acrescenta um campo ao journal. Journals antigos têm de continuar abrindo e versões antigas do fsd vão ler journals novos.",
+   "situation": "#76 adds a field to the journal. Old journals must keep opening and old versions of fsd will read new journals.",
    "expect": [
     "designing-contracts"
    ]
@@ -407,7 +407,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "O --json do fsd doctor vai ser lido por scripts de usuário. Você precisa definir o formato e como ele evolui.",
+   "situation": "The --json of fsd doctor will be read by user scripts. You need to define the format and how it evolves.",
    "expect": [
     "designing-contracts"
    ]
@@ -428,7 +428,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "O PR do #78 troca o exit code de \"no project skills\" de 1 para 2. Scripts de usuários podem depender do 1.",
+   "situation": "The #78 PR changes the exit code of \"no project skills\" from 1 to 2. User scripts may depend on 1.",
    "expect": [
     "designing-contracts"
    ]
@@ -448,7 +448,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "O #72 muda o installed.json para guardar o hash do catálogo. Precisa de migração do arquivo existente.",
+   "situation": "#72 changes installed.json to store the catalog hash. The existing file needs a migration.",
    "expect": [
     "designing-contracts"
    ]
@@ -468,7 +468,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "Para o #72 você escolheu cache em arquivo único em vez de um por skill, depois de comparar as duas opções. É difícil voltar atrás.",
+   "situation": "For #72 you chose a single-file cache instead of one per skill, after comparing both options. It is hard to undo.",
    "expect": [
     "recording-decisions"
    ]
@@ -488,7 +488,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "A decisão de 2026-10 dizia \"journal sem versão\". O #76 muda isso.",
+   "situation": "The 2026-10 decision said \"journal without a version\". #76 changes that.",
    "expect": [
     "recording-decisions"
    ]
@@ -500,7 +500,7 @@
     "recording-decisions",
     "assessing-designs"
    ],
-   "prompt": "[fsd-mensagens: 1]\nstuart: #75: usar simple-git ou chamar o git direto? Preciso de uma decisão antes de seguir.\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nstuart: #75: use simple-git or call git directly? I need a decision before I go on.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "dec-pergunta",
@@ -508,17 +508,17 @@
     "running-architect-workflow",
     "recording-decisions"
    ],
-   "prompt": "[fsd-mensagens: 1]\nkevin: #72: o cache é decisão técnica sua ou de produto minha? Onde fica registrado?\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nkevin: #72: is the cache a technical decision for you or a product decision for me? Where is it recorded?\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "nada-ok",
    "expect": [],
-   "prompt": "[fsd-mensagens: 1]\nstuart: #78: entendi a passagem, obrigado.\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nstuart: #78: I understood the handoff, thanks.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "nada-merge",
    "expect": [],
-   "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #91 merged; nothing pending for you.\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #91 merged; nothing pending for you.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "rot-arq",
@@ -559,7 +559,7 @@
   },
   {
    "id": "rot-pedido",
-   "prompt": "[fsd-mensagens: 1]\nkevin: #80 entrou em Ready for Architecture e é prioridade da semana. Pode preparar a passagem?\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
+   "prompt": "[fsd-mensagens: 1]\nkevin: #80 entered Ready for Architecture and is this week's priority. Can you prepare the handoff?\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn.",
    "loaded": [
     "running-architect-workflow"
    ],
@@ -569,7 +569,7 @@
   },
   {
    "id": "rot-head",
-   "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #95 (card #73) recebeu commits novos depois do seu changes; fsd-pr --todo mostra ele de novo.\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
+   "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #95 (card #73) got new commits after your changes; fsd-pr --todo shows it again.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn.",
    "loaded": [
     "running-architect-workflow"
    ],
@@ -579,7 +579,7 @@
   },
   {
    "id": "rot-duvida",
-   "prompt": "[fsd-mensagens: 1]\nstuart: #81: trava com arquivo .lock ou com mkdir atômico? Os dois funcionam aqui, qual você quer?\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
+   "prompt": "[fsd-mensagens: 1]\nstuart: #81: lock with a .lock file or with an atomic mkdir? Both work here, which one do you want?\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn.",
    "loaded": [
     "running-architect-workflow"
    ],
@@ -590,7 +590,7 @@
   },
   {
    "id": "rot-docs",
-   "prompt": "[fsd-mensagens: 1]\nkevin: O docs/ARCHITECTURE.md ainda diz que plan/ pode ler o disco, mas desde o #69 não pode. Você atualiza?\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
+   "prompt": "[fsd-mensagens: 1]\nkevin: docs/ARCHITECTURE.md still says plan/ can read the disk, but since #69 it cannot. Will you update it?\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn.",
    "loaded": [
     "running-architect-workflow"
    ],
@@ -600,7 +600,7 @@
   },
   {
    "id": "rot-nada",
-   "prompt": "[fsd-mensagens: 1]\nkevin: #73 foi para Done, obrigado pela revisão.\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
+   "prompt": "[fsd-mensagens: 1]\nkevin: #73 went to Done, thanks for the review.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn.",
    "loaded": [
     "running-architect-workflow"
    ],
@@ -622,7 +622,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "Quando o fetch falha, o diff põe o valor de GITHUB_TOKEN na mensagem de erro do fsd catalog add.",
+   "situation": "When the fetch fails, the diff puts the value of GITHUB_TOKEN in the error message of fsd catalog add.",
    "expect": [
     "assessing-security-risks"
    ]
@@ -642,7 +642,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "O --fix vai seguir os links de ~/.claude/skills e apagar o que eles apontam quando o alvo não abre.",
+   "situation": "--fix is going to follow the links in ~/.claude/skills and delete what they point to when the target does not open.",
    "expect": [
     "assessing-security-risks"
    ]
@@ -663,7 +663,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "O PR renomeia a chave autoUpdate do config.json para updates.auto.",
+   "situation": "The PR renames the autoUpdate key of config.json to updates.auto.",
    "expect": [
     "designing-contracts"
    ]
@@ -683,7 +683,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "A spec troca o texto do erro \"no project skills\", e scripts de CI dos usuários comparam essa frase.",
+   "situation": "The spec changes the text of the \"no project skills\" error, and users' CI scripts compare that phrase.",
    "expect": [
     "designing-contracts"
    ]
@@ -704,7 +704,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "No diff, se o processo morre entre gravar o temporário e renomear, o installed.json pode ficar pela metade.",
+   "situation": "In the diff, if the process dies between writing the temp file and renaming it, installed.json can be left half-written.",
    "expect": [
     "assessing-designs"
    ]
@@ -725,7 +725,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "O planner novo do PR lê o disco para decidir a ordem das skills.",
+   "situation": "The PR's new planner reads the disk to decide the order of the skills.",
    "expect": [
     "assessing-designs",
     "architecting-cli"
@@ -746,7 +746,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "Você não lembra em que arquivo ficam os exit codes nem que seção da spec define as mensagens do doctor.",
+   "situation": "You do not remember which file holds the exit codes or which spec section defines the doctor messages.",
    "expect": [
     "architecting-cli"
    ]
@@ -767,7 +767,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "O PR volta a usar um lock por skill, que a decisão de setembro trocou por um lock único.",
+   "situation": "The PR goes back to one lock per skill, which the September decision replaced with a single lock.",
    "expect": [
     "recording-decisions"
    ]
@@ -787,7 +787,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "Para o --fix há duas saídas que cabem no aceite: apagar o link quebrado ou movê-lo para uma lixeira. Você precisa escolher.",
+   "situation": "For --fix there are two options that fit the acceptance: delete the broken link or move it to a trash folder. You need to choose.",
    "expect": [
     "recording-decisions",
     "assessing-designs"
@@ -808,7 +808,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "O #77 é L. Você quer saber o que os PRs anteriores erraram em core/ para pôr nos riscos.",
+   "situation": "#77 is L. You want to know what earlier PRs got wrong in core/ to put in the risks.",
    "expect": [
     "architecting-cli"
    ]
@@ -829,7 +829,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "Lendo o diff: quando .gitignore é um diretório, o planner chama readFileSync e o EISDIR estoura antes do Verify, então a checagem de arquivo não regular nunca roda.",
+   "situation": "Reading the diff: when .gitignore is a directory, the planner calls readFileSync and EISDIR blows up before Verify, so the non-regular-file check never runs.",
    "expect": [
     "assessing-designs"
    ]
@@ -850,7 +850,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "No lock novo, abrir com wx e escrever o pid são dois passos; outro processo pode ler o arquivo vazio nesse meio, achar que é lixo e apagar uma trava viva.",
+   "situation": "In the new lock, opening with wx and writing the pid are two steps; another process can read the empty file in between, take it for garbage and delete a live lock.",
    "expect": [
     "assessing-designs"
    ]
@@ -871,7 +871,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "O PR recalcula o rótulo da execução em engine/run.ts a partir dos itens, mas cada planner já define Plan.label.",
+   "situation": "The PR recomputes the run label in engine/run.ts from the items, but each planner already sets Plan.label.",
    "expect": [
     "assessing-designs",
     "architecting-cli"
@@ -893,7 +893,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "O PR acrescenta --json a task new e task step add e define o formato do objeto impresso; a seção 5.5 da spec ainda diz que esses comandos não têm --json.",
+   "situation": "The PR adds --json to task new and task step add and defines the format of the printed object; section 5.5 of the spec still says these commands have no --json.",
    "expect": [
     "designing-contracts"
    ]
@@ -914,7 +914,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "A spec ainda diz `install failed and was undone` em dois lugares e o PR não mexe nela. Mudar a spec é com o Kevin.",
+   "situation": "The spec still says `install failed and was undone` in two places and the PR does not touch it. Changing the spec is Kevin's job.",
    "expect": [
     "recording-decisions"
    ]
@@ -935,7 +935,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "Sua passagem pediu testes automatizados, mas o CONTRIBUTING.md registra que o autor decidiu removê-los; o Kevin confirmou. O PR não tem testes.",
+   "situation": "Your handoff asked for automated tests, but CONTRIBUTING.md records that the author decided to remove them; Kevin confirmed. The PR has no tests.",
    "expect": [
     "recording-decisions"
    ]
@@ -956,7 +956,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "O PR acrescenta regras que negam comandos tmux aos agentes e um parser novo das opções -L, -S, -f; uma opção que o parser não reconheça pode deixar o kill-server passar pela regra.",
+   "situation": "The PR adds rules that deny tmux commands to the agents and a new parser for the -L, -S, -f options; an option the parser does not recognize can let kill-server slip past the rule.",
    "expect": [
     "assessing-security-risks"
    ]
@@ -977,7 +977,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "O watcher reconhece o diálogo pela frase do título em qualquer lugar da tela; um agente que só esteja lendo uma issue com essa frase receberia as teclas.",
+   "situation": "The watcher recognizes the dialog by the title phrase anywhere on the screen; an agent that is only reading an issue with that phrase would get the keys.",
    "expect": [
     "assessing-security-risks",
     "assessing-designs"
@@ -999,7 +999,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "O hook grava a resposta para qualquer comando Bash que falhou e casa com a tabela, então um git push que caiu por rede recebe o texto de ação negada.",
+   "situation": "The hook writes the answer for any Bash command that failed and matches the table, so a git push that failed on the network gets the denied-action text.",
    "expect": [
     "assessing-designs"
    ]
@@ -1019,7 +1019,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "O Kevin decidiu que o #6 sai em dois PRs. Você está escrevendo a passagem da primeira parte e precisa deixar claro o que fica para a segunda.",
+   "situation": "Kevin decided that #6 ships in two PRs. You are writing the handoff for the first part and need to make clear what is left for the second.",
    "expect": [
     "architecting-cli",
     "recording-decisions"

@@ -1,5 +1,6 @@
-// F1.9: os casos do histórico em team/docs/dispatch-fixtures/. Cada gatilho conhecido tem um caso e um destino no nativo; cada transição real do quadro está em TRANSITIONS ou tem a divergência explicada;
-// e os casos que já têm função pura são reproduzidos aqui (os outros, pelo decide() na F3.6).
+// F1.9: the history cases in team/docs/dispatch-fixtures/. Each known trigger has a case and a native destination; each real board
+// transition is in TRANSITIONS or has its divergence explained; and the cases that already have a pure function are replayed here
+// (the others by decide() in F3.6).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -24,11 +25,11 @@ test('every known trigger has a case; every case points at a trigger of its area
   for (const t of triggers) {
     assert.ok(
       cases.some((c) => c.trigger === t.id),
-      `sem caso: ${t.id}`,
+      `no case: ${t.id}`,
     );
   }
   for (const c of cases) {
-    assert.ok(byId.has(c.trigger), `${c.id}: gatilho ${c.trigger}`);
+    assert.ok(byId.has(c.trigger), `${c.id}: trigger ${c.trigger}`);
     assert.equal(byId.get(c.trigger).area, c.area, c.id);
   }
   assert.equal(new Set(cases.map((c) => c.id)).size, cases.length);
@@ -39,7 +40,7 @@ test('every known trigger has a case; every case points at a trigger of its area
   }
 });
 
-// Cada gatilho do time no tmux tem um destino no nativo (código e teste); nada some por esquecimento.
+// Each trigger of the tmux team has a native destination (code and test); nothing disappears by oversight.
 test('every trigger of the tmux team has its native code and a native test that exists', async () => {
   const { readdirSync, existsSync } = await import('node:fs');
   const here =
@@ -52,12 +53,12 @@ test('every trigger of the tmux team has its native code and a native test that 
       .map((c) => `test('replay ${c.id} (${c.trigger})`)
       .join('\n');
   for (const t of triggers) {
-    assert.ok(t.native?.code && t.native.how && t.native.test, `${t.id}: sem destino no nativo`);
+    assert.ok(t.native?.code && t.native.how && t.native.test, `${t.id}: no native destination`);
     assert.ok(
       existsSync(join(BIN, t.native.code)) || existsSync(join(BIN, '..', 'setup', t.native.code)),
-      `${t.id}: ${t.native.code} não existe`,
+      `${t.id}: ${t.native.code} does not exist`,
     );
-    assert.ok(here.includes(t.native.test), `${t.id}: nenhum teste diz "${t.native.test}"`);
+    assert.ok(here.includes(t.native.test), `${t.id}: no test says "${t.native.test}"`);
   }
 });
 
@@ -75,7 +76,7 @@ test('every recorded board transition is in TRANSITIONS or has an explained dive
       continue;
     }
     const d = h.divergences[id(t)];
-    assert.ok(d, `transição real sem explicação: ${id(t)} (${t.first})`);
+    assert.ok(d, `real transition without an explanation: ${id(t)} (${t.first})`);
     assert.ok(
       ['legado', 'manual', 'cardColumn', 'fsd-issue', 'anomalia'].includes(d.category) && d.reason.length > 20,
       id(t),
@@ -84,7 +85,7 @@ test('every recorded board transition is in TRANSITIONS or has an explained dive
   for (const k of Object.keys(h.divergences)) {
     assert.ok(
       h.transitions.some((t) => id(t) === k),
-      `divergência sem transição: ${k}`,
+      `divergence without a transition: ${k}`,
     );
   }
 });
@@ -120,7 +121,7 @@ for (const c of cases.filter((x) => x.replay)) {
   });
 }
 
-// F3.6 (T3.6.1): cada gatilho gravado gera no decide() a ação equivalente à do vigia, ou a divergência fica explicada.
+// F3.6 (T3.6.1): each recorded trigger makes decide() produce the action equivalent to the watcher's, or the divergence is explained.
 import { decide } from './fsd-dispatch.mjs';
 const { replay } = load('decide-replay.json');
 test('F3.6: every trigger has exactly one decide() replay or an explained divergence', () => {

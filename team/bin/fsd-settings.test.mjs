@@ -14,7 +14,7 @@ const settingsFiles = [
 ];
 const READ_ONLY = /^Bash\((grep|egrep|rg|cat|ls|find|head|tail|sed|fsd-map)([ :*)]|$)/;
 
-test('nenhuma regra deny bloqueia o comando de leitura inteiro (a recusa só vale para o caminho)', () => {
+test('no deny rule blocks the whole read command (the refusal applies only to the path)', () => {
   for (const f of settingsFiles) {
     for (const rule of json(f).permissions?.deny ?? []) {
       assert.doesNotMatch(rule, READ_ONLY, `${f}: ${rule}`);
@@ -22,7 +22,7 @@ test('nenhuma regra deny bloqueia o comando de leitura inteiro (a recusa só val
   }
 });
 
-test('as regras Read(...) de deny cobrem pastas de outros agentes e segredos, não o repositório nem o worktree', () => {
+test('the deny Read(...) rules cover other agents folders and secrets, not the repository or the worktree', () => {
   for (const f of settingsFiles) {
     for (const rule of json(f).permissions?.deny ?? []) {
       const m = /^Read\((.*)\)$/.exec(rule);
@@ -34,12 +34,12 @@ test('as regras Read(...) de deny cobrem pastas de outros agentes e segredos, n�
   }
 });
 
-test('a saída para a recusa do Bash está no team.md e no redirects.json', () => {
+test('the way out of a Bash refusal is in team.md and in redirects.json', () => {
   for (const f of ['common/team.md']) {
     const t = readFileSync(join(TEAM, f), 'utf8');
-    assert.match(t, /Busca de leitura recusada no Bash/, f);
-    assert.match(t, /caminho inteiro e literal/, f);
-    assert.doesNotMatch(t, /use as ferramentas Grep/, f);
+    assert.match(t, /Bash read-only search refused/, f);
+    assert.match(t, /full literal path/, f);
+    assert.doesNotMatch(t, /use the Grep tools?/, f);
   }
   assert.match(readFileSync(join(TEAM, 'redirects.json'), 'utf8'), /"id": "bash-read-refused"/);
   assert.match(readFileSync(join(TEAM, 'common', 'redirects.md'), 'utf8'), /Bash read-only search refused/);

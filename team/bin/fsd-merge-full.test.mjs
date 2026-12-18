@@ -1,4 +1,4 @@
-// fsd-merge por inteiro: o portão sobre o produto das condições contra um oráculo, e o comando de verdade com um gh falso.
+// fsd-merge in full: the gate over the product of the conditions against an oracle, and the real command with a fake gh.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, cpSync } from 'node:fs';
@@ -86,7 +86,7 @@ test('gate: the whole product of state, draft, base, conflict, author, each revi
     draft: [false, true],
     base: ['develop', 'main'],
     merge: ['MERGEABLE', 'CONFLICTING', 'UNKNOWN'],
-    author: ['stuart', 'mel', 'humano'],
+    author: ['stuart', 'mel', 'human'],
     mel: Object.keys(R),
     bob: Object.keys(R),
     kevin: ['none', 'ok', 'ch'],
@@ -98,7 +98,7 @@ test('gate: the whole product of state, draft, base, conflict, author, each revi
       isDraft: c.draft,
       baseRefName: c.base,
       mergeable: c.merge,
-      author: { login: c.author === 'humano' ? 'humano' : `app/fsd-${c.author}` },
+      author: { login: c.author === 'human' ? 'human' : `app/fsd-${c.author}` },
       reviews,
       statusCheckRollup:
         c.ci === 'green' ? green : c.ci === 'red' ? [ck('build', 'FAILURE'), ...green.slice(1)] : green.slice(1),
@@ -143,7 +143,7 @@ test('CI: every conclusion and status of each required job, missing, of another 
       assert.equal(ciState({ statusCheckRollup: [...o, ck(k, x, s)] }), 'pending');
     }
     assert.equal(ciState({ statusCheckRollup: o }), 'pending');
-    assert.equal(ciState({ statusCheckRollup: [...o, ck(k, 'SUCCESS', 'COMPLETED', 'outro')] }), 'pending');
+    assert.equal(ciState({ statusCheckRollup: [...o, ck(k, 'SUCCESS', 'COMPLETED', 'other')] }), 'pending');
   }
   assert.equal(ciState({ statusCheckRollup: green }), 'green');
   for (const v of [undefined, null, []]) {
@@ -152,21 +152,21 @@ test('CI: every conclusion and status of each required job, missing, of another 
 });
 test('gate: the text of every refusal', () => {
   const t = (o) => mergeGate(pr(o)).fail.join(' | ');
-  assert.match(t({ state: 'CLOSED' }), /^estado CLOSED$/);
+  assert.match(t({ state: 'CLOSED' }), /^state CLOSED$/);
   assert.match(t({ isDraft: true }), /^draft$/);
   assert.match(t({ baseRefName: 'main' }), /^base main/);
-  assert.match(t({ mergeable: 'CONFLICTING' }), /^conflito/);
+  assert.match(t({ mergeable: 'CONFLICTING' }), /^conflict/);
   assert.match(
     t({ reviews: [rv('mel'), rv('bob', 'APPROVED', 'x')] }),
-    /1\/2 aprovações atuais \(antigas: fsd-bob\) \| falta a aprovação de bob/,
+    /1\/2 current approvals \(stale: fsd-bob\) \| missing approval from bob/,
   );
-  assert.match(t({ reviews: [] }), /0\/2 aprovações atuais \| falta a aprovação de mel, bob/);
+  assert.match(t({ reviews: [] }), /0\/2 current approvals \| missing approval from mel, bob/);
   assert.match(
     t({ reviews: [rv('mel'), rv('bob'), rv('kevin', 'CHANGES_REQUESTED')] }),
-    /^mudanças pedidas por fsd-kevin$/,
+    /^changes requested by fsd-kevin$/,
   );
-  assert.match(t({ statusCheckRollup: [] }), /CI da regressão pendente/);
-  assert.match(t({ statusCheckRollup: [ck('build', 'ERROR')] }), /vermelho/);
+  assert.match(t({ statusCheckRollup: [] }), /regression CI pending/);
+  assert.match(t({ statusCheckRollup: [ck('build', 'ERROR')] }), /red/);
   for (const reviews of [undefined, null]) {
     assert.match(t({ reviews, author: null }), /0\/2/);
   }
@@ -184,7 +184,7 @@ test('readyIdle: only of agents, only after the grace of the second approval, or
   assert.equal(readyIdle(pr(two(9, 60)), false), false);
   assert.equal(readyIdle(pr(two(1, 1)), true), true);
   assert.equal(readyIdle(pr({ ...two(60, 60), isDraft: true }), true), false);
-  assert.equal(readyIdle(pr({ author: { login: 'humano' } }), true), false);
+  assert.equal(readyIdle(pr({ author: { login: 'human' } }), true), false);
   assert.equal(
     readyIdle(
       pr({
@@ -199,8 +199,8 @@ test('readyIdle: only of agents, only after the grace of the second approval, or
   );
   assert.equal(readyIdle(pr(two(60, 60))), true);
 });
-// O comando: gh falso (os PRs, um por chamada, e o merge), numa cópia do team/.
-function cmd({ prs, merge = 'exit 0', moved = false, list, notify = 'echo ok', move = 'echo movido' } = {}) {
+// The command: a fake gh (the PRs, one per call, and the merge), in a copy of team/.
+function cmd({ prs, merge = 'exit 0', moved = false, list, notify = 'echo ok', move = 'echo moved' } = {}) {
   const w = mkdtempSync(join(tmpdir(), 'mc-')),
     bin = join(w, 'team', 'bin'),
     repo = join(w, 'repo');
@@ -276,66 +276,70 @@ const out = (r, code, re) => {
 };
 test('merge: locked on the checked commit, as a merge commit, card moved, author told, attempt recorded', () => {
   const x = cmd({ prs: [P()] });
-  out(x.run(['7']), 0, /^#7 mesclado na develop \| .*movido|#7 mesclado na develop/);
+  out(x.run(['7']), 0, /^#7 merged into develop \| .*moved|#7 merged into develop/);
   assert.ok(x.calls().includes('pr merge 7 --merge --match-head-commit h'));
   assert.ok(x.calls().some((c) => /^board move Done 1/.test(c)));
-  assert.ok(x.calls().some((c) => /^notify stuart PR #7 mesclado/.test(c)));
+  assert.ok(x.calls().some((c) => /^notify stuart PR #7 merged/.test(c)));
   assert.deepEqual([x.log()[0].n, x.log()[0].code, x.log()[0].by], [7, 0, 'kevin']);
   const y = cmd({ prs: [P()], moved: true });
-  out(y.run(['7'], { FSD_AGENT: '' }), 0, /mesclado na develop/);
+  out(y.run(['7'], { FSD_AGENT: '' }), 0, /merged into develop/);
   assert.equal(y.log()[0].by, null);
 });
 test('merge: refused by the rule, by GitHub, already merged by someone, calculating to the end; --check never merges nor records', () => {
   const r = cmd({ prs: [P({ isDraft: true })] });
-  out(r.run(['7']), 1, /^#7 não pode entrar: draft/);
+  out(r.run(['7']), 1, /^#7 cannot get in: draft/);
   assert.equal(r.log()[0].code, 1);
   assert.ok(!r.calls().some((c) => /^pr merge/.test(c)));
-  const g = cmd({ prs: [P()], merge: 'echo "recusado pelo ruleset" >&2; exit 1' });
-  out(g.run(['7']), 4, /#7 merge recusado: .*recusado pelo ruleset/);
+  const g = cmd({ prs: [P()], merge: 'echo "refused by the ruleset" >&2; exit 1' });
+  out(g.run(['7']), 4, /#7 merge refused: .*refused by the ruleset/);
   assert.equal(g.log()[0].code, 4);
   const m = cmd({ prs: [P(), P({ state: 'MERGED' })], merge: 'exit 1' });
-  out(m.run(['7']), 0, /#7 já mesclado/);
+  out(m.run(['7']), 0, /#7 already merged/);
   const u = cmd({ prs: [P({ mergeable: 'UNKNOWN' })] });
-  out(u.run(['7']), 3, /ainda calculando/);
+  out(u.run(['7']), 3, /still calculating/);
   assert.equal(u.calls().filter((c) => c === 'sleep 2').length, 6);
   const u2 = cmd({ prs: [P({ mergeable: 'UNKNOWN' }), P()] });
-  out(u2.run(['7']), 0, /mesclado/);
+  out(u2.run(['7']), 0, /merged/);
   assert.equal(u2.calls().filter((c) => c === 'sleep 2').length, 1);
   const uc = cmd({ prs: [P({ mergeable: 'UNKNOWN', state: 'CLOSED' })] });
-  out(uc.run(['7']), 1, /estado CLOSED/);
+  out(uc.run(['7']), 1, /state CLOSED/);
   const c = cmd({ prs: [P()] });
-  out(c.run(['7', '--check']), 0, /pronto para merge \(fsd-mel,fsd-bob\)/);
+  out(c.run(['7', '--check']), 0, /ready to merge \(fsd-mel,fsd-bob\)/);
   assert.deepEqual(c.log(), []);
-  out(cmd({ prs: [P()] }).run(['7', '--now']), 0, /mesclado/);
+  out(cmd({ prs: [P()] }).run(['7', '--now']), 0, /merged/);
 });
 test('merge: the record that cannot be written does not stop the merge; dry goes nowhere; usage', () => {
   const x = cmd({ prs: [P()] });
   mkdirSync(join(x.w, 'st', 'merges.jsonl'));
-  out(x.run(['7']), 0, /mesclado/);
+  out(x.run(['7']), 0, /merged/);
   const d = cmd({ prs: [P()] });
   out(d.run(['7'], { FSD_DRY: '1' }), 0, /\[dry\] gh pr merge 7 --merge/);
   assert.ok(!d.calls().some((c) => /^pr merge/.test(c)));
   for (const a of [[], ['x'], ['7x'], ['7', '--nothing'], ['7', '--ready']]) {
-    out(cmd({ prs: [P()] }).run(a), 2, /uso: fsd-merge/);
+    out(cmd({ prs: [P()] }).run(a), 2, /usage: fsd-merge/);
   }
-  out(cmd({ prs: [P()] }).run(['7'], { FSD_MERGE_FIXTURE: '/x' }), 2, /só vale com FSD_DRY=1/);
+  out(cmd({ prs: [P()] }).run(['7'], { FSD_MERGE_FIXTURE: '/x' }), 2, /only works with FSD_DRY=1/);
 });
 test('--ready: the idle ones of agents, stops at a GitHub refusal, keeps the worst code, counts the ones of the author', () => {
   const two = [P({ number: 7 }), P({ number: 8 })],
-    human = P({ number: 9, author: { login: 'humano' } });
+    human = P({ number: 9, author: { login: 'human' } });
   const none = cmd({ prs: [P()], list: [] });
-  out(none.run(['--ready']), 0, /^nada pronto parado\n$/);
-  out(cmd({ prs: [P()], list: [human] }).run(['--ready']), 0, /nada pronto parado \(\+1 do autor: fsd-merge <n>\)/);
+  out(none.run(['--ready']), 0, /^nothing ready and idle\n$/);
+  out(
+    cmd({ prs: [P()], list: [human] }).run(['--ready']),
+    0,
+    /nothing ready and idle \(\+1 from the author: fsd-merge <n>\)/,
+  );
   const a = cmd({ prs: [P()], list: [...two, human] });
-  const o = out(a.run(['--ready']), 0, /#7 mesclado/);
-  assert.match(o, /#8 mesclado/);
-  assert.match(o, /\(\+1 do autor: só por número\)/);
+  const o = out(a.run(['--ready']), 0, /#7 merged/);
+  assert.match(o, /#8 merged/);
+  assert.match(o, /\(\+1 from the author: by number only\)/);
   assert.equal(a.calls().filter((c) => /^pr merge/.test(c)).length, 2);
   const s = cmd({ prs: [P()], list: two, merge: 'exit 1' });
-  out(s.run(['--ready']), 4, /parei: merge recusado/);
+  out(s.run(['--ready']), 4, /stopped: merge refused/);
   assert.equal(s.calls().filter((c) => /^pr merge/.test(c)).length, 1);
   const c = cmd({ prs: [P()], list: two });
-  out(c.run(['--ready', '--check']), 0, /#8 pronto/);
+  out(c.run(['--ready', '--check']), 0, /#8 ready/);
   assert.ok(!c.calls().some((k) => /^pr merge/.test(k)));
-  out(cmd({ prs: [P({ isDraft: true })], list: two }).run(['--ready', '--now']), 1, /não pode entrar/);
+  out(cmd({ prs: [P({ isDraft: true })], list: two }).run(['--ready', '--now']), 1, /cannot get in/);
 });

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// fsd-native-guard — hook PreToolUse (matcher Bash, e Monitor/ListAgents/SendMessage pelo deny) da sessão nova (F4.2). Só com
-// FSD_RUNNER=session. Falha fechado: erro interno também nega.
+// fsd-native-guard — PreToolUse hook (matcher Bash, and Monitor/ListAgents/SendMessage through the deny) of the new session (F4.2).
+// Only with FSD_RUNNER=session. Fails closed: an internal error also denies.
 if (process.env.FSD_RUNNER !== 'session') {
   process.exit(0);
 }
@@ -29,6 +29,6 @@ process.stdin
       }
       process.exit(0);
     } catch (e) {
-      deny(`fsd-native-guard falhou (${String(e.message || e).slice(0, 80)}): na dúvida, negado.`);
+      deny(`fsd-native-guard failed (${String(e.message || e).slice(0, 80)}): when in doubt, denied.`);
     }
   });

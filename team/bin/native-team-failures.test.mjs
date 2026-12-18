@@ -13,7 +13,7 @@ test('S4: an agent that hangs is stopped, Kevin is told, and the work ends', () 
   x.round(2 * MIN);
   assert.ok(!x.alive().includes('stuart'));
   x.until(done(x, 5));
-  assert.match(x.prompts('kevin').join(), /stuart travou \(sem sinal/);
+  assert.match(x.prompts('kevin').join(), /stuart got stuck \(no signal/);
 });
 test('S5: the one that always hangs on the same card: author alerted, card held, the others go on', () => {
   const x = team({
@@ -22,7 +22,7 @@ test('S5: the one that always hangs on the same card: author alerted, card held,
     plan: { stuart: ['hang', 'hang', 'hang', 'hang'] },
   });
   x.until(() => x.alerts().length > 0, 60, 8 * MIN);
-  assert.match(x.alerts()[0], /stuart\tturno travado\t.*3 vezes/);
+  assert.match(x.alerts()[0], /stuart\tstuck turn\t.*3 times/);
   const n = x.turns('stuart');
   assert.equal(n, 3);
   x.plan({});
@@ -49,9 +49,9 @@ test('S7: claude fails for one role: the others work, Kevin hears at the 3rd and
     plan: { stuart: Array(12).fill('refuse') },
   });
   x.until(() => x.alerts().length > 0, 60, 15 * MIN);
-  assert.match(x.alerts()[0], /stuart\tfalha repetida\t.*falhou 10 vezes/);
+  assert.match(x.alerts()[0], /stuart\trepeated failure\t.*failed 10 times/);
   assert.ok(x.turns('mel', 'architecture') === 1);
-  assert.match(x.prompts('kevin').join(), /turn stuart code-delivery:#[56] falhou 3 vezes/);
+  assert.match(x.prompts('kevin').join(), /turn stuart code-delivery:#[56] failed 3 times/);
   x.plan({});
   x.until(done(x, 5), 40, 15 * MIN);
 });
@@ -61,17 +61,17 @@ test('S16: an agent that ends without the delivery is asked 3 times, Kevin hears
   x.until(done(x, 5), 30, 3 * MIN);
   assert.match(
     x.prompts('kevin').join(),
-    /stuart terminou o turno sem a entrega válida de code-delivery #5 depois de 3 avisos/,
+    /stuart ended the turn without the valid delivery of code-delivery #5 after 3 notices/,
   );
   assert.equal(x.turns('stuart', 'code-delivery'), 2);
   const b = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady }, plan: { stuart: ['bad'] } });
   b.round();
   assert.equal(Object.keys(b.gh().prs).length, 0);
-  b.until(done(b, 5), 30, 3 * MIN); // entrega inválida: nada foi enviado, e a tarefa volta
+  b.until(done(b, 5), 30, 3 * MIN); // invalid delivery: nothing was sent, and the task comes back
 });
 test('S16b: an API error ends the turn: the task comes back in minutes, not in hours', () => {
   const x = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady }, plan: { stuart: ['error'] } });
   const i = x.until(done(x, 5), 20, 2 * MIN);
   assert.ok(i < 15);
-  assert.match(x.out, /stuart parou sem entregar code-delivery #5 \(overloaded\)/);
+  assert.match(x.out, /stuart stopped without delivering code-delivery #5 \(overloaded\)/);
 });

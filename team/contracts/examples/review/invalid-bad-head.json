@@ -1,10 +1,10 @@
 {
- "_why": "head: formato",
+ "_why": "head: invalid format",
  "data": {
   "kind": "review",
   "card": 12,
   "role": "mel",
-  "summary": "Código correto, um teste a mais pedido.",
+  "summary": "Code is correct; one more test requested.",
   "pr": 220,
   "head": "HEAD",
   "verdict": "approve",
@@ -13,7 +13,7 @@
     "file": "team/bin/fsd-merge",
     "line": 14,
     "severity": "suggestion",
-    "text": "Nome da variável poderia ser mais claro."
+    "text": "The variable name could be clearer."
    }
   ],
   "acceptance": [

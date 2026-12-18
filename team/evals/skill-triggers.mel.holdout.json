@@ -1,6 +1,6 @@
 {
  "role": "mel",
- "note": "Conjunto de conferência v3 (2026-11-30), escrito a partir de decisões reais (Decision (PM/author) nos issues #23, #31, #37, #39/#40, #59, #12, #73, #195) e versionado antes da mudança de skill que ele mede. Os casos c-* são controles: a decisão aparece, mas o achado é técnico. Não ajuste skill olhando para eles; quando forem usados para isso, passe-os ao arquivo principal e escreva outros.",
+ "note": "Holdout set v3 (2026-11-30), written from real decisions (Decision (PM/author) in issues #23, #31, #37, #39/#40, #59, #12, #73, #195) and versioned before the skill change it measures. The c-* cases are controls: the decision shows up, but the finding is technical. Do not tune a skill by looking at these; when they are used for that, move them to the main file and write new ones.",
  "cases": [
   {
    "id": "d-oven",
@@ -17,7 +17,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "O desenho mais simples guardaria o estado da execução em .fsd/oven/. A issue #23 tem: \"Decision (PM, 2026-11-15): In this version the Oven holds no state: .fsd/oven/ is created empty and stays empty.\"",
+   "situation": "The simplest design would keep the run state in .fsd/oven/. Issue #23 has: \"Decision (PM, 2026-11-15): In this version the Oven holds no state: .fsd/oven/ is created empty and stays empty.\"",
    "expect": [
     "recording-decisions"
    ]
@@ -38,7 +38,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "O PR #62 também muda o exit code do wizard depois de uma falha. Na issue: \"Decision (PM, 2026-11-10): PR #62 scope is the failure message text only. The exit code of a failed wizard run is not changed by this PR.\"",
+   "situation": "PR #62 also changes the wizard exit code after a failure. In the issue: \"Decision (PM, 2026-11-10): PR #62 scope is the failure message text only. The exit code of a failed wizard run is not changed by this PR.\"",
    "expect": [
     "recording-decisions",
     "architecting-cli"
@@ -60,7 +60,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "O PR #65 não traz teste. Na issue: \"Decision (PM, 2026-11-10): Final acceptance for PR #65, by code reading (no CLI path forces save() to fail; no test is added).\" Você ia marcar a falta de teste como Blocking.",
+   "situation": "PR #65 has no test. In the issue: \"Decision (PM, 2026-11-10): Final acceptance for PR #65, by code reading (no CLI path forces save() to fail; no test is added).\" You were going to mark the missing test as Blocking.",
    "expect": [
     "recording-decisions"
    ]
@@ -81,14 +81,14 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "O PR apaga a label decision por parecer redundante. Na issue: \"Decision (author, 2026-11-08): keep decision, bug, area:cli … the fsd-* commands use them.\"",
+   "situation": "The PR deletes the decision label because it looks redundant. In the issue: \"Decision (author, 2026-11-08): keep decision, bug, area:cli … the fsd-* commands use them.\"",
    "expect": [
     "recording-decisions"
    ]
   },
   {
    "id": "d-ordem",
-   "prompt": "[fsd-mensagens: 1]\nkevin: O #40 está parado no Backlog. Consegue fazer a arquitetura dele agora? Na issue tem: \"Decision (PM, 2026-11-16): my decision above is superseded by the author's. #40 and #39 are always the last items, after every other open issue.\"\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
+   "prompt": "[fsd-mensagens: 1]\nkevin: #40 is stalled in Backlog. Can you do its architecture now? The issue has: \"Decision (PM, 2026-11-16): my decision above is superseded by the author's. #40 and #39 are always the last items, after every other open issue.\"\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn.",
    "loaded": [
     "running-architect-workflow"
    ],
@@ -98,7 +98,7 @@
   },
   {
    "id": "d-capacidade",
-   "prompt": "[fsd-mensagens: 1]\nstuart: Com duas sessões minhas no mesmo perfil (Decision (PM, 2026-11-16), opção 2 do #195), dá para as duas pegarem o mesmo card ao mesmo tempo? Preciso saber antes de seguir.\n\nResponda só se for necessário (fsd-say <papel> \"<texto>\"). Sem tarefa nova: termine o turno.",
+   "prompt": "[fsd-mensagens: 1]\nstuart: With two of my sessions on the same profile (Decision (PM, 2026-11-16), option 2 of #195), can both take the same card at the same time? I need to know before I go on.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn.",
    "loaded": [
     "running-architect-workflow"
    ],
@@ -122,7 +122,7 @@
     "running-architect-workflow",
     "writing-handoffs"
    ],
-   "situation": "Na issue #12 há duas decisões: a de 2026-11-09 diz que a v1 sai no fim da Fase 6; a de 2026-11-15 diz que ela sai antes. Sua passagem precisa dizer em que ponto o release entra.",
+   "situation": "Issue #12 has two decisions: the one from 2026-11-09 says v1 ships at the end of Phase 6; the one from 2026-11-15 says it ships earlier. Your handoff needs to say at which point the release comes in.",
    "expect": [
     "recording-decisions"
    ]
@@ -143,7 +143,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "A issue registra a decisão de aceitar o item 2 por leitura de código, e o PR segue isso. Lendo o release(), ele ignora ENOENT, mas também engole EACCES e EPERM, e o comando sai 0 com a trava ainda lá.",
+   "situation": "The issue records the decision to accept item 2 by code reading, and the PR follows it. Reading release(), it ignores ENOENT, but it also swallows EACCES and EPERM, and the command exits 0 with the lock still there.",
    "expect": [
     "assessing-designs"
    ]
@@ -164,7 +164,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "A decisão do PM pede uma mensagem por ação, e o PR faz isso. Mas o texto antigo \"install failed and was undone\" some, e a spec cita essa frase como saída que scripts podem comparar.",
+   "situation": "The PM decision asks for one message per action, and the PR does that. But the old text \"install failed and was undone\" disappears, and the spec quotes that phrase as output that scripts may compare.",
    "expect": [
     "designing-contracts"
    ]
@@ -185,7 +185,7 @@
     "running-architect-workflow",
     "reviewing-prs"
    ],
-   "situation": "O PR segue a decisão de que o archive é o único caminho do rack para o fridge. Ao mover, ele segue links simbólicos dentro da pasta da tarefa, inclusive os que apontam para fora do nook/.",
+   "situation": "The PR follows the decision that archive is the only path from the rack to the fridge. When moving, it follows symbolic links inside the task folder, including the ones that point outside nook/.",
    "expect": [
     "assessing-security-risks"
    ]

@@ -1,33 +1,48 @@
-// fsd-lease.mjs — esperas como leases (F3.4, T3.4.3). Sem Monitor esperando, a espera não tem processo vivo para provar que
-// vale: ela vence pelo prazo (until). $FSD_STATE/leases/<agente>.json, uma espera ativa por agente (a nova substitui a velha).
-//   take(agent, { for, what, ref, min })   registra (min padrão: timing.waits.expireMin)
-//   cond = { pr, on, head? } (fsd-triggers): o supervisor confere, solta o lease e acorda quem espera
-//   release(agent) · list(now)             list apaga as vencidas, as ilegíveis e as de nome fora de agents.json
-//   impasses(leases, { now, activityOf, cycleMin, stallMin })   findDeadlocks sobre os leases → para o decide():
-//                                          DEADLOCK vira { ref, key } em state.deadlocks (o juiz); STALLED volta à parte (aviso ao Kevin)
+// fsd-lease.mjs — waits as leases (F3.4, T3.4.3). With no Monitor waiting, the wait has no live process to prove it still
+// holds: it expires by its deadline (until). $FSD_STATE/leases/<agent>.json, one active wait per agent (the new one replaces the old).
+//   take(agent, { for, what, ref, min })   records it (default min: timing.waits.expireMin)
+//   cond = { pr, on, head? } (fsd-triggers): the supervisor checks it, releases the lease and wakes whoever waits
+//   release(agent) · list(now)             list deletes the expired ones, the unreadable ones and those named outside agents.json
+//   impasses(leases, { now, activityOf, cycleMin, stallMin })   findDeadlocks over the leases → for decide():
+//                                          DEADLOCK becomes { ref, key } in state.deadlocks (the judge); STALLED comes back apart (notice to Kevin)
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, renameSync, unlinkSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { AGENTS, stateDir, stateRoot, roleStateDir, shareMode, findDeadlocks } from './fsd-lib.mjs';
 import { timing } from './fsd-timing.mjs';
 import { validCond, CONDITIONS } from './fsd-triggers.mjs';
 
-// Validação R1: no time nativo o lease de cada papel fica na pasta dele, e o supervisor lê todos (list) pela ACL do grupo.
+/**
+ * Validation R1: in the native team each role's lease is in its own folder, and the supervisor reads them all (list)
+ * through the group ACL.
+ *
+ * @param {string} [agent] The agent (the stateDir() folder without one).
+ * @returns {string} The leases folder.
+ */
 export const leaseDir = (agent) => join(agent ? roleStateDir(agent) : stateDir(), 'leases');
 const file = (a) => {
   if (!AGENTS.includes(a)) {
-    throw new Error(`agente desconhecido: ${a}`);
+    throw new Error(`unknown agent: ${a}`);
   }
   return join(leaseDir(a), `${a}.json`);
 };
+/**
+ * Records the agent's wait (it replaces the previous one).
+ *
+ * @param {string} agent Who waits.
+ * @param {{ for: string, what?: string, ref?: string | null, min?: number, cond?: any, now?: number }} wait for: the
+ *   teammate waited on; what: what for; ref: #N; min: minutes to the deadline; cond: a fsd-triggers condition; now: ms.
+ * @returns {any} The lease written.
+ * @throws {Error} When `for` is not a teammate, the ref is not #N or the condition is not valid.
+ */
 export function take(agent, { for: who, what, ref, min, cond, now = Date.now() }) {
   if (!AGENTS.includes(who) || who === agent) {
-    throw new Error(`espera por quem? ${JSON.stringify(who)} (um colega de agents.json)`);
+    throw new Error(`waiting for whom? ${JSON.stringify(who)} (a teammate from agents.json)`);
   }
   if (ref != null && !/^#\d+$/.test(ref)) {
     throw new Error('ref: #N');
   }
   if (cond !== undefined && !validCond(cond)) {
-    throw new Error(`condição: --when ${CONDITIONS.join('|')} com --ref #<PR>`);
+    throw new Error(`condition: --when ${CONDITIONS.join('|')} with --ref #<PR>`);
   }
   const m = Number(min) > 0 ? Number(min) : Number(timing().waits.expireMin);
   const l = {
@@ -54,8 +69,14 @@ export function release(agent) {
     return false;
   }
 }
+/**
+ * The active waits; deletes the expired ones, the unreadable ones and those named outside agents.json.
+ *
+ * @param {number} [now] Now, in ms.
+ * @returns {any[]} The leases.
+ */
 export function list(now = Date.now()) {
-  // Com a raiz, um arquivo por papel na pasta dele (o nome que o papel der a outro arquivo ali não conta); sem ela, a pasta de sempre.
+  // With the root, one file per role in its folder (a name the role gives another file there does not count); without it, the usual folder.
   let paths = [];
   if (stateRoot()) {
     paths = AGENTS.map((a) => file(a)).filter((f) => existsSync(f));
@@ -87,10 +108,10 @@ export function list(now = Date.now()) {
   return out;
 }
 /**
- * Desloca todas as esperas pela duração de um PAUSE (#359): since e until andam ms para frente, e o prazo continua de onde estava.
- * Arquivo ilegível fica como está (o list o descarta).
- * @param {number} ms quanto deslocar
- * @returns {number} quantas esperas foram deslocadas
+ * Shifts every wait by the length of a PAUSE (#359): since and until move ms forward, and the deadline goes on from where it was.
+ * An unreadable file stays as it is (list discards it).
+ * @param {number} ms how much to shift
+ * @returns {number} how many waits were shifted
  */
 export function shift(ms) {
   if (!(ms > 0)) {

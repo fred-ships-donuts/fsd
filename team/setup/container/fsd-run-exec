@@ -1,28 +1,28 @@
 #!/usr/bin/env bash
-# fsd-run-exec — roda o código de um PR como fsd-run (F2.4, T2.4.1; A2). Instalado pelo fsd-users em /usr/local/sbin (dono root);
-# o sudoers só deixa o Bob chamar este arquivo, como fsd-run: sudo -n -u fsd-run /usr/local/sbin/fsd-run-exec …
-#   prep <nome> <url> <sha>   clona o PR (url do GitHub) em /var/lib/fsd-run/qa/<nome>/pr, checkout do sha, npm ci e build
-#   run <nome> -- <comando>   roda o comando em .../work, HOME .../home, ambiente limpo (env -i) e o alias fsd do PR
-#   clean <nome>             apaga a área do PR
-# Validação R20: o fsd-run é o mesmo uid para todo PR; no prep e no clean, todo processo dele morre (kill -1: todos os do uid, menos
-# este) e a área inteira some, para um processo deixado pelo postinstall de um PR não mexer no build do seguinte.
-# O ambiente de quem chamou não entra (sudo já zera; env -i garante): nenhum token, nenhum FSD_*. O exit é o do comando.
+# fsd-run-exec — runs a PR's code as fsd-run (F2.4, T2.4.1; A2). Installed by fsd-users in /usr/local/sbin (owned by root);
+# the sudoers only lets Bob call this file, as fsd-run: sudo -n -u fsd-run /usr/local/sbin/fsd-run-exec …
+#   prep <name> <url> <sha>   clones the PR (GitHub url) into /var/lib/fsd-run/qa/<name>/pr, checks out the sha, npm ci and build
+#   run <name> -- <command>   runs the command in .../work, HOME .../home, clean environment (env -i) and the PR's fsd alias
+#   clean <name>             deletes the PR area
+# Validation R20: fsd-run is the same uid for every PR; on prep and clean, every process of it dies (kill -1: all of the uid, except
+# this one) and the whole area goes away, so a process left by a PR's postinstall does not touch the next one's build.
+# The caller's environment does not get in (sudo already clears it; env -i makes sure): no token, no FSD_*. The exit is the command's.
 set -uo pipefail
-[ "$(id -un)" = fsd-run ] || { echo "fsd-run-exec: só como fsd-run (sudo -u fsd-run)" >&2; exit 2; }
+[ "$(id -un)" = fsd-run ] || { echo "fsd-run-exec: only as fsd-run (sudo -u fsd-run)" >&2; exit 2; }
 umask 077; BASE=/var/lib/fsd-run/qa; mode=${1:-}; name=${2:-}
-[[ $name =~ ^[a-z0-9][a-z0-9-]{0,60}$ ]] || { echo "fsd-run-exec: nome inválido" >&2; exit 2; }
+[[ $name =~ ^[a-z0-9][a-z0-9-]{0,60}$ ]] || { echo "fsd-run-exec: invalid name" >&2; exit 2; }
 D=$BASE/$name; CLEAN=(env -i "PATH=/usr/local/bin:/usr/bin:/bin" "HOME=$D/home" "TERM=${TERM:-xterm-256color}" "LANG=C.UTF-8")
 case "$mode" in
   prep)
     url=${3:-}; sha=${4:-}
-    [[ $url =~ ^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(\.git)?$ ]] || { echo "fsd-run-exec: url fora do GitHub" >&2; exit 2; }
-    [[ $sha =~ ^[0-9a-f]{40}$ ]] || { echo "fsd-run-exec: sha inválido" >&2; exit 2; }
+    [[ $url =~ ^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(\.git)?$ ]] || { echo "fsd-run-exec: url outside GitHub" >&2; exit 2; }
+    [[ $sha =~ ^[0-9a-f]{40}$ ]] || { echo "fsd-run-exec: invalid sha" >&2; exit 2; }
     kill -KILL -1 2>/dev/null; find "$BASE" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null; mkdir -p "$D/home" "$D/work"
     "${CLEAN[@]}" git clone -q --filter=blob:none "$url" "$D/pr" && "${CLEAN[@]}" git -C "$D/pr" fetch -q origin "$sha" && "${CLEAN[@]}" git -C "$D/pr" checkout -q "$sha" || exit 3
     cd "$D/pr" && "${CLEAN[@]}" npm ci --silent --no-audit --no-fund && "${CLEAN[@]}" npm run -s build ;;
   run)
     [ "${3:-}" = -- ] || { echo "uso: fsd-run-exec run <nome> -- <comando>" >&2; exit 2; }
-    shift 3; [ -d "$D/work" ] || { echo "fsd-run-exec: rode o prep antes" >&2; exit 2; }
+    shift 3; [ -d "$D/work" ] || { echo "fsd-run-exec: run prep first" >&2; exit 2; }
     cd "$D/work" && exec "${CLEAN[@]}" bash --noprofile --norc -c "fsd() { node '$D/pr/dist/cli/fsd.js' \"\$@\"; }; $*" ;;
   clean) kill -KILL -1 2>/dev/null; find "$BASE" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null; exit 0 ;;
   *) echo "uso: fsd-run-exec prep <nome> <url> <sha> | run <nome> -- <comando> | clean <nome>" >&2; exit 2 ;;

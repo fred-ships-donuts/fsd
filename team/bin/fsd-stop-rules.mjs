@@ -1,9 +1,15 @@
-// fsd-stop-rules.mjs — as regras do hook Stop (fsd-stop-guard): o fim da última mensagem do agente pede algo ao autor? Puro, com teste.
-//   lastMessageText(input, readFile)  a mensagem: input.last_assistant_message, senão os blocos de texto da última entrada `assistant` do transcript_path
-//   tailOf(text)                      o fim: últimas 3 linhas não vazias, até 400 caracteres, sem marcas de markdown nem cercas de código
-//   asksAuthor(tail, rules)           true: a última linha termina em "?", ou casa um padrão de redirects.json → stopAsks / authorAsks
+// fsd-stop-rules.mjs — the rules of the Stop hook (fsd-stop-guard): does the end of the agent's last message ask the author for something? Pure, tested.
+//   lastMessageText(input, readFile)  the message: input.last_assistant_message, else the text blocks of the last `assistant` entry of transcript_path
+//   tailOf(text)                      the end: last 3 non-empty lines, up to 400 characters, without markdown marks or code fences
+//   asksAuthor(tail, rules)           true: the last line ends in "?", or matches a pattern of redirects.json → stopAsks / authorAsks
 import { readFileSync } from 'node:fs';
 
+/**
+ * The agent's last message: input.last_assistant_message, else the text blocks of the last `assistant` entry of transcript_path.
+ * @param {{ last_assistant_message?: string, transcript_path?: string }} input the Stop hook input.
+ * @param {(path: string) => string} [readFile] reads the transcript (swapped in tests).
+ * @returns {string} the message text, or '' when there is none.
+ */
 export function lastMessageText(input, readFile = (p) => readFileSync(p, 'utf8')) {
   if (typeof input?.last_assistant_message === 'string' && input.last_assistant_message.trim()) {
     return input.last_assistant_message;
@@ -40,7 +46,7 @@ export function lastMessageText(input, readFile = (p) => readFileSync(p, 'utf8')
           : '';
     if (text.trim()) {
       return text;
-    } // a entrada só com tool_use não é a mensagem final: segue para a anterior
+    } // an entry with only tool_use is not the final message: go on to the previous one
   }
   return '';
 }

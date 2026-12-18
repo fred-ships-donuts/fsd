@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// fsd-usage — uso da conta do time (5h e semanal) sem gastar token do modelo (#193). O uso vem da statusline das sessões; o supervisor aplica
-// o PAUSE a cada rodada (apply).
-//   fsd-usage.mjs refresh   aplica agora o PAUSE por uso com o cache do time e o mostra
-//   fsd-usage.mjs status    mostra o cache do time
-//   fsd-usage.mjs statusline     statusLine da sessão nativa: grava os rate_limits do JSON no cache do papel (budgetOk do supervisor)
-//   fsd-usage.mjs stop-failure   hook StopFailure (matcher rate_limit): a conta bateu no limite → PAUSE por uso na hora (freio
-//                                reativo).
-//   fsd-usage.mjs resume [--force]   o autor retoma o time (fsd-resume): apaga o PAUSE e o PAUSE.usage. Com o uso ainda acima do
-//                                limite, recusa sem --force; com --force, a janela fica liberada até virar (PAUSE.usage-ack).
-// Cache: usage.json na pasta de cada papel. Testes: FSD_USAGE_NOW=<ms> (relógio).
-// PAUSE.usage marca a pausa por uso. Decisão do autor (2026-12-10): a pausa por uso NÃO sai sozinha. A janela virar, o uso baixar ou
-// o tempo passar não retomam o time; só o autor retoma, com fsd-resume (resume abaixo).
+// fsd-usage — the team account's usage (5h and weekly) without spending model tokens (#193). Usage comes from the sessions' statusline; the
+// supervisor applies the PAUSE every round (apply).
+//   fsd-usage.mjs refresh   applies the usage PAUSE now from the team cache and shows it
+//   fsd-usage.mjs status    shows the team cache
+//   fsd-usage.mjs statusline     statusLine of the native session: writes the JSON's rate_limits to the role's cache (supervisor budgetOk)
+//   fsd-usage.mjs stop-failure   StopFailure hook (matcher rate_limit): the account hit the limit → usage PAUSE right away (reactive
+//                                brake).
+//   fsd-usage.mjs resume [--force]   the author resumes the team (fsd-resume): deletes PAUSE and PAUSE.usage. With usage still over the
+//                                limit, refuses without --force; with --force, the window stays released until it resets (PAUSE.usage-ack).
+// Cache: usage.json in each role's folder. Tests: FSD_USAGE_NOW=<ms> (clock).
+// PAUSE.usage marks the usage pause. Author's decision (2026-12-10): the usage pause does NOT lift by itself. The window resetting, usage
+// dropping or time passing do not resume the team; only the author resumes it, with fsd-resume (resume below).
 import { readFileSync, writeFileSync, existsSync, rmSync, renameSync, realpathSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +18,7 @@ import { stateDir, stateRoot, roleStateDir, pausePath, AGENTS, CFG, clock, ghw, 
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const now = () => Number(process.env.FSD_USAGE_NOW) || clock();
-// Validação R12: o PAUSE e o PAUSE.usage são os do time (no nativo, na raiz do estado); o resto fica no estado de quem roda.
+// Validation R12: PAUSE and PAUSE.usage are the team's (in native, at the state root); the rest lives in the caller's state.
 const P = (n) => (n === 'PAUSE' || n === 'PAUSE.usage' ? pausePath(n) : join(stateDir(), n));
 const read = (f) => {
   try {
@@ -27,15 +27,26 @@ const read = (f) => {
     return null;
   }
 };
+/**
+ * Reads the usage configuration from agents.json (`claude_common.usage`).
+ * @returns {{ stopPct: number }} The configuration; `stopPct` is the usage (%) in any window from which the team pauses.
+ * @throws {Error} When agents.json has no positive `claude_common.usage.stopPct`.
+ */
 export function usageConfig() {
   const u = read(join(HERE, '..', 'agents.json'))?.claude_common?.usage;
   if (!(u?.stopPct > 0)) {
-    throw new Error('agents.json → claude_common.usage sem stopPct');
+    throw new Error('agents.json → claude_common.usage has no stopPct');
   }
   return u;
 }
 export const readCache = () => read(P('usage.json'));
-// Maior uso entre as janelas de 5h e semanal: {pct, window} ou null sem cache.
+/**
+ * Finds the highest usage, between the 5h and weekly windows, that reached the limit.
+ * @param {{ five_hour?: { utilization: number }, seven_day?: { utilization: number } } | null | undefined} cache The usage cache.
+ * @param {number} stopPct The limit in percent.
+ * @returns {{ pct: number, window: 'five_hour' | 'seven_day' } | null} The worst window at or over `stopPct`, or `null` when
+ *   none is (or there is no cache).
+ */
 export function over(cache, stopPct) {
   let worst = null;
   for (const w of ['five_hour', 'seven_day']) {
@@ -46,7 +57,12 @@ export function over(cache, stopPct) {
   }
   return worst;
 }
-// Hora em que a janela reinicia: segundos (statusline), milissegundos ou ISO (endpoint). Sem ela, ou ilegível: null.
+/**
+ * Converts the time a window resets to milliseconds. Accepts epoch seconds (statusline), epoch milliseconds or an ISO date
+ * (endpoint); a number below 1e11 is taken as seconds.
+ * @param {number | string | null | undefined} v The reset time.
+ * @returns {number | null} Epoch milliseconds, or `null` when missing, not positive or unreadable.
+ */
 export function resetMs(v) {
   if (v == null || v === '') {
     return null;
@@ -59,7 +75,7 @@ export function resetMs(v) {
   return Number.isFinite(t) ? t : null;
 }
 export const WINDOW_MS = { five_hour: 5 * 3600000, seven_day: 7 * 24 * 3600000 };
-// Liberação do autor (resume --force): { window, resets_at, at }. Vale até a janela liberada virar; depois é apagada.
+// Author's release (resume --force): { window, resets_at, at }. Holds until the released window resets; then it is deleted.
 function ack(cache) {
   const f = P('PAUSE.usage-ack'),
     a = read(f);
@@ -73,12 +89,12 @@ function ack(cache) {
   }
   return a;
 }
-// O que segura o time: as janelas acima do limite que o autor não liberou (resume --force). Mesmo formato de over().
+// What holds the team: the windows over the limit the author did not release (resume --force). Same shape as over().
 /**
- * Janelas acima do limite que o autor não liberou com `resume --force`.
- * @param {object|null} cache uso do time (teamCache)
- * @param {number} stopPct limite em %
- * @returns {{pct:number,window:string}|null} a pior janela que segura o time, ou null
+ * Windows over the limit that the author did not release with `resume --force`.
+ * @param {object|null} cache team usage (teamCache)
+ * @param {number} stopPct limit in %
+ * @returns {{pct:number,window:string}|null} the worst window holding the team, or null
  */
 export function blocking(cache, stopPct) {
   const free = ack(cache)?.windows || [];
@@ -88,12 +104,12 @@ export function blocking(cache, stopPct) {
   }
   return over(rest, stopPct);
 }
-// Devolve 'paused' (ligou agora) ou null. Nunca desliga: a retomada é só do autor (resume).
+// Returns 'paused' (turned on now) or null. Never turns off: resuming belongs to the author alone (resume).
 /**
- * Liga o PAUSE por uso; nunca o desliga (só o autor, com resume).
- * @param {object|null} cache uso do time (teamCache)
+ * Turns the usage PAUSE on; never turns it off (only the author, with resume).
+ * @param {object|null} cache team usage (teamCache)
  * @param {{stopPct:number}} cfg claude_common.usage
- * @returns {'paused'|null} 'paused' quando ligou agora
+ * @returns {'paused'|null} 'paused' when it turned on now
  */
 export function apply(cache, cfg) {
   const hit = blocking(cache, cfg.stopPct),
@@ -110,26 +126,26 @@ export function apply(cache, cfg) {
   }
   return null;
 }
-// O autor retoma o time (fsd-resume). Apaga o PAUSE e o PAUSE.usage, inclusive um PAUSE feito à mão: retomar é a decisão dele.
-// Com o uso ainda acima do limite: recusa sem force; com force, libera aquela janela até ela virar (senão a próxima rodada pausaria de novo).
-// Devolve { ok, why }.
+// The author resumes the team (fsd-resume). Deletes PAUSE and PAUSE.usage, including a hand-made PAUSE: resuming is the author's call.
+// With usage still over the limit: refuses without force; with force, releases that window until it resets (otherwise the next round would pause again).
+// Returns { ok, why }.
 /**
- * O autor retoma o time (fsd-resume): apaga o PAUSE e o PAUSE.usage.
- * @param {object|null} cache uso do time (teamCache)
+ * The author resumes the team (fsd-resume): deletes PAUSE and PAUSE.usage.
+ * @param {object|null} cache team usage (teamCache)
  * @param {{stopPct:number}} cfg claude_common.usage
- * @param {{force?:boolean}} [opts] force retoma com o uso ainda acima do limite
- * @returns {{ok:boolean,why:string}} resultado e mensagem
+ * @param {{force?:boolean}} [opts] force resumes with usage still over the limit
+ * @returns {{ok:boolean,why:string}} result and message
  */
 export function resume(cache, cfg, { force = false } = {}) {
   const hit = blocking(cache, cfg.stopPct);
   if (hit && !force) {
     return {
       ok: false,
-      why: `o uso da conta ainda está em ${Math.round(hit.pct)}% na janela ${hit.window === 'five_hour' ? 'de 5h' : 'semanal'} (limite ${cfg.stopPct}%): o time pausaria de novo. Use --force para retomar assim mesmo.`,
+      why: `account usage is still at ${Math.round(hit.pct)}% on the ${hit.window === 'five_hour' ? '5h' : 'weekly'} window (limit ${cfg.stopPct}%): the team would pause again. Use --force to resume anyway.`,
     };
   }
   if (hit) {
-    // Libera todas as janelas que estão acima do limite agora; o ack vale até a mais tardia delas virar.
+    // Releases every window over the limit now; the ack holds until the latest of them resets.
     const windows = ['five_hour', 'seven_day'].filter((w) => Number(cache?.[w]?.utilization) >= cfg.stopPct);
     const until = Math.max(...windows.map((w) => resetMs(cache[w].resets_at) ?? now() + WINDOW_MS[w]));
     writeFileSync(P('PAUSE.usage-ack'), JSON.stringify({ windows, resets_at: until, at: now() }));
@@ -149,9 +165,9 @@ export function resume(cache, cfg, { force = false } = {}) {
       allowFail: true,
     },
   );
-  return { ok: true, why: was ? 'time retomado: PAUSE apagado' : 'o time não estava em PAUSE' };
+  return { ok: true, why: was ? 'team resumed: PAUSE deleted' : 'the team was not in PAUSE' };
 }
-// Pausa por uso: cria o PAUSE só se não havia um (own diz se foi este script), grava o PAUSE.usage e comenta na #147.
+// Usage pause: creates PAUSE only if there was none (own says this script made it), writes PAUSE.usage and comments on #147.
 function pauseFor(info, why) {
   const pause = P('PAUSE'),
     mark = P('PAUSE.usage');
@@ -171,14 +187,14 @@ function pauseFor(info, why) {
     { allowFail: true },
   );
 }
-// Freio reativo (hook StopFailure com matcher rate_limit): a conta já bateu no limite. Como toda pausa por uso, só o autor retoma.
+// Reactive brake (StopFailure hook with matcher rate_limit): the account already hit the limit. Like every usage pause, only the author resumes.
 /**
- * Freio reativo (StopFailure rate_limit): pausa o time na hora.
+ * Reactive brake (StopFailure rate_limit): pauses the team right away.
  * @param {{stopPct:number}} [cfg] claude_common.usage
- * @returns {boolean} true quando pausou ou pediu a pausa
+ * @returns {boolean} true when it paused or requested the pause
  */
 export function stopFailure(cfg = usageConfig()) {
-  // Validação R12: no time nativo a sessão do papel não grava a raiz; pede a pausa na própria pasta e o supervisor a aplica.
+  // Validation R12: in the native team the role session cannot write the root; it requests the pause in its own folder and the supervisor applies it.
   const role = process.env.FSD_AGENT;
   if (stateRoot() && process.env.FSD_RUNNER === 'session' && AGENTS.includes(role)) {
     writeFileSync(join(roleStateDir(role), 'PAUSE.request'), `${new Date(now()).toISOString()}\n`);
@@ -193,9 +209,16 @@ export function stopFailure(cfg = usageConfig()) {
   );
   return true;
 }
-// budgetOk: o endpoint de uso recusa o token do time (#214), mas a statusline de cada sessão recebe os rate_limits da conta
-// (T0.2.1). A statusline do papel grava o uso na pasta dele, no formato do cache (utilization = used_percentage), e o supervisor
-// lê o mais recente entre os papéis. Janela já reiniciada (resets_at no passado) não conta.
+/**
+ * Converts the statusline JSON of a session into the usage cache format (utilization = used_percentage). budgetOk: the
+ * usage endpoint refuses the team token (#214), but each session's statusline gets the account's rate_limits (T0.2.1); the
+ * role's statusline writes this to its folder and the supervisor reads the freshest among the roles ({@link teamCache}).
+ * @param {{ rate_limits?: { five_hour?: { used_percentage?: number, resets_at?: number | string }, seven_day?: { used_percentage?: number, resets_at?: number | string } } } | null | undefined} j
+ *   The statusline input of the session.
+ * @param {number} [t] The reading time in milliseconds (default: now).
+ * @returns {{ fetchedAt: number, source: 'statusline', five_hour?: { utilization: number, resets_at: number | string | null }, seven_day?: { utilization: number, resets_at: number | string | null } } | null}
+ *   The cache, or `null` when the input has no usable window.
+ */
 export function fromStatusline(j, t = now()) {
   const rl = j?.rate_limits;
   if (!rl) {
@@ -208,9 +231,18 @@ export function fromStatusline(j, t = now()) {
   const c = { fetchedAt: t, source: 'statusline', five_hour: w(rl.five_hour), seven_day: w(rl.seven_day) };
   return c.five_hour || c.seven_day ? c : null;
 }
+/**
+ * Picks the team's usage: the freshest cache among the caller's and each role's `usage.json`. A window that already reset
+ * does not count; without a reset time, a window lasts its length from the reading, so an old reading does not hold the
+ * team forever.
+ * @param {string[]} [roles] The roles whose caches are read (default: every agent); only read when there is a state root.
+ * @param {number} [t] The current time in milliseconds (default: now).
+ * @returns {{ fetchedAt: number, five_hour?: object, seven_day?: object } | null} The freshest cache with at least one live
+ *   window, or `null` when there is none.
+ */
 export function teamCache(roles = AGENTS, t = now()) {
   const all = [readCache(), ...(stateRoot() ? roles.map((r) => read(join(roleStateDir(r), 'usage.json'))) : [])];
-  // Janela já reiniciada não conta. Sem hora, vale pelo tamanho dela a partir da leitura: uma leitura velha não segura o time para sempre.
+  // A window that already reset does not count. Without a time, it lasts its length from the reading: an old reading does not hold the team forever.
   const live = (x, w, at) => (x && (resetMs(x.resets_at) ?? Number(at) + WINDOW_MS[w]) > t ? x : undefined);
   let best = null;
   for (const c of all) {
@@ -228,6 +260,13 @@ export function teamCache(roles = AGENTS, t = now()) {
   }
   return best;
 }
+/**
+ * The statusLine of a native session: writes the session's rate_limits to the role's `usage.json` (cache format) and its
+ * accumulated cost to `cost.json` (T6.3.4, read by fsd-cost). Write failures are ignored.
+ * @param {string} input The statusline JSON that claude sends on stdin.
+ * @param {number} [t] The reading time in milliseconds (default: now).
+ * @returns {string} The status line to show, e.g. `fsd stuart · 5h 42% · week 10%` (`-` for a window without data).
+ */
 export function statusline(input, t = now()) {
   let j = null;
   try {
@@ -241,7 +280,7 @@ export function statusline(input, t = now()) {
       renameSync(`${f}.tmp`, f);
     } catch {}
   }
-  // Custo acumulado da sessão (T6.3.4): o supervisor tira daí o custo de cada turno (fsd-cost).
+  // The session's accumulated cost (T6.3.4): the supervisor derives each turn's cost from it (fsd-cost).
   const usd = Number(j?.cost?.total_cost_usd ?? NaN);
   if (j?.session_id && Number.isFinite(usd)) {
     const f = P('cost.json');
@@ -261,7 +300,7 @@ export function statusline(input, t = now()) {
     } catch {}
   }
   const pct = (x) => (x ? `${Math.round(x.utilization)}%` : '-');
-  return `fsd ${process.env.FSD_AGENT || ''} · 5h ${pct(c?.five_hour)} · semana ${pct(c?.seven_day)}`;
+  return `fsd ${process.env.FSD_AGENT || ''} · 5h ${pct(c?.five_hour)} · week ${pct(c?.seven_day)}`;
 }
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const cmd = process.argv[2];
@@ -283,7 +322,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
       stopFailure();
     } catch {}
     process.exit(0);
-  } // hook: nunca falha o turno
+  } // hook: never fails the turn
   else if (cmd === 'resume') {
     try {
       const r = resume(teamCache(), usageConfig(), { force: process.argv.includes('--force') });
@@ -300,9 +339,9 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
     } catch {}
     console.log(statusline(x));
     process.exit(0);
-  } // nunca falha
+  } // never fails
   else {
-    console.error('uso: fsd-usage.mjs refresh|status|resume [--force]|stop-failure|statusline');
+    console.error('usage: fsd-usage.mjs refresh|status|resume [--force]|stop-failure|statusline');
     process.exit(2);
   }
 }

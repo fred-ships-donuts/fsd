@@ -1,6 +1,6 @@
-// fsd-mark.mjs — as marcas de um branch (a tarefa e o dono do worktree). F2.2: no repositório entre uids o .git/config é do root,
-// então na sessão nova (FSD_RUNNER=session) as marcas ficam num arquivo do papel ($HOME/.fsd/marks.json, 0600); fora da
-// sessão seguem na config do git (branch.<b>.fsd-issue / fsd-agent). markGet lê o arquivo primeiro e cai na config.
+// fsd-mark.mjs — the marks of a branch (the task and the worktree owner). F2.2: in the repository shared between uids .git/config
+// belongs to root, so in the new session (FSD_RUNNER=session) the marks live in a role file ($HOME/.fsd/marks.json, 0600); outside
+// the session they stay in the git config (branch.<b>.fsd-issue / fsd-agent). markGet reads the file first and falls back to the config.
 import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';

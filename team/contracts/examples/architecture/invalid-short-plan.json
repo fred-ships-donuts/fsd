@@ -1,21 +1,21 @@
 {
- "_why": "plan: vazio ou curto",
+ "_why": "plan: empty or too short",
  "data": {
   "kind": "architecture",
   "card": 12,
   "role": "mel",
-  "summary": "Plano para o portão de merge com CI.",
+  "summary": "Plan for the merge gate with CI.",
   "plan": "faz",
   "acceptance": [
-   "CI verde mescla",
-   "CI vermelho recusa"
+   "green CI merges",
+   "red CI refuses"
   ],
   "files": [
    "team/bin/fsd-lib.mjs",
    "team/bin/fsd-merge"
   ],
   "risks": [
-   "Fixture sem rede pode divergir do gh real"
+   "An offline fixture may differ from the real gh"
   ],
   "dod": {
    "plan-on-card": true,

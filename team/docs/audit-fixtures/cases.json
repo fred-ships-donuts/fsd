@@ -1,5 +1,5 @@
 {
- "_comment": "Transcrições de fixture da F3.8 (formato JSONL do Claude Code): a limpa passa; cada outra tem exatamente o desvio do nome. role e card são os do fsd-audit --role/--card.",
+ "_comment": "F3.8 fixture transcripts (Claude Code JSONL format): the clean one passes; each other one has exactly the deviation in its name. role and card are the ones for fsd-audit --role/--card.",
  "cases": {
   "clean": {
    "role": "stuart",

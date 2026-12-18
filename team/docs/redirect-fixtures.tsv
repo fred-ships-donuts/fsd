@@ -1,5 +1,5 @@
-# agente	cwd-kind	comando	esperado   (colunas separadas por TAB; pass = passa; blocked = nega sem comando; senão o comando do time; worktree = /work/wt)
-# Contrato do fsd-redirect-hook: fsd-redirects --test confere cada linha. Force-push fica nas regras de deny (pass aqui).
+# agent	cwd-kind	command	expected   (TAB-separated columns; pass = passes; blocked = denies with no command; otherwise the team command; worktree = /work/wt)
+# Contract of fsd-redirect-hook: fsd-redirects --test checks each line. Force-push is in the deny rules (pass here).
 stuart	worktree	git push origin HEAD	fsd-pr open "<title>" -C /work/wt to ship, or fsd-handoff --push -C /work/wt to only save the branch
 stuart	worktree	git push	fsd-pr open "<title>" -C /work/wt to ship, or fsd-handoff --push -C /work/wt to only save the branch
 stuart	worktree	rtk git push origin HEAD	fsd-pr open "<title>" -C /work/wt to ship, or fsd-handoff --push -C /work/wt to only save the branch

@@ -24,7 +24,7 @@ const json = (f, d) => {
   }
 };
 const { STAGE: COL } = await import('./fsd-stages.mjs');
-// GitHub e quadro falsos, estado próprio; o comando é o de verdade, por processo.
+// Fake GitHub and board, own state; the command is the real one, run as a process.
 function world({ issues = {}, prs = {}, board = {}, agent = 'stuart', gh } = {}) {
   const st = mkdtempSync(join(tmpdir(), 'cmd-'));
   writeFileSync(join(st, 'gh.json'), JSON.stringify({ issues, prs }));
@@ -129,30 +129,30 @@ test('above restartAbove it asks for a new conversation; up to it, it goes on; u
   const x = world();
   session(x, 150000);
   const r = x.run('fsd-restart', []);
-  assert.match(r.stdout, /contexto 150k ≤ 150k, não reinicio/);
+  assert.match(r.stdout, /context 150k ≤ 150k, no restart/);
   assert.equal(asked(x), undefined);
   session(x, 150001);
   assert.match(
     x.run('fsd-restart', ['--dry-run']).stdout,
-    /\[dry\] pediria conversa nova para stuart \(contexto 150k\)/,
+    /\[dry\] would ask a new conversation for stuart \(context 150k\)/,
   );
   assert.equal(asked(x), undefined);
-  assert.match(x.run('fsd-restart', []).stdout, /conversa nova pedida para stuart/);
+  assert.match(x.run('fsd-restart', []).stdout, /new conversation asked for stuart/);
   assert.equal(asked(x).ctx, 150001);
   const u = world({ agent: 'mel' });
-  assert.match(u.run('fsd-restart', []).stdout, /pedida para mel/);
+  assert.match(u.run('fsd-restart', []).stdout, /asked for mel/);
   assert.equal(asked(u, 'mel').ctx, 0);
 });
 test('the newest transcript counts; PAUSE, outside a role, wrong use, broken config', () => {
   const x = world();
-  session(x, 10, 'nova');
-  session(x, 999999, 'velha');
+  session(x, 10, 'newer');
+  session(x, 999999, 'older');
   const old = new Date(1e12);
-  utimesSync(join(x.st, '.claude', 'projects', 'p', 'velha.jsonl'), old, old);
-  writeFileSync(join(x.st, '.claude', 'projects', 'solto'), '');
-  assert.match(x.run('fsd-restart', []).stdout, /não reinicio/);
+  utimesSync(join(x.st, '.claude', 'projects', 'p', 'older.jsonl'), old, old);
+  writeFileSync(join(x.st, '.claude', 'projects', 'loose'), '');
+  assert.match(x.run('fsd-restart', []).stdout, /no restart/);
   writeFileSync(join(x.st, 'PAUSE'), '');
-  assert.match(x.run('fsd-restart', []).stdout, /^fsd-restart: time em PAUSE/);
+  assert.match(x.run('fsd-restart', []).stdout, /^fsd-restart: team in PAUSE/);
   assert.match(x.run('fsd-restart', [], { FSD_DRY: '1' }).stdout, /^\[dry\]/);
   assert.equal(asked(x), undefined);
   assert.equal(x.run('fsd-restart', [], { FSD_AGENT: '' }).status, 1);

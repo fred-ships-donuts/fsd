@@ -1,19 +1,19 @@
 #!/usr/bin/env node
-// fsd-eval run [<papel>|<arquivo.json>…] [--real] [--json] | catalog — evals por papel (F4.9). Sem --real, cada cenário roda com o
-// stub-claude e o roteiro de ouro dele (prova o executor, 0 token). Com --real, a sessão de verdade (M; só no ambiente isolado, E2).
-// Saída: o resultado de cada cenário, a nota por papel e exit 0 só se todo papel chegar a minRatio (80%).
+// fsd-eval run [<role>|<file.json>…] [--real] [--json] | catalog — evals per role (F4.9). Without --real, each scenario runs with
+// stub-claude and its golden script (proves the runner, 0 tokens). With --real, the real session (M; only in the isolated environment, E2).
+// Output: each scenario's result, the score per role and exit 0 only if every role reaches minRatio (80%).
 import { readFileSync } from 'node:fs';
 const E = await import('./fsd-eval.mjs');
 const [cmd, ...a] = process.argv.slice(2);
 if (cmd === 'catalog') {
   const c = JSON.parse(readFileSync(`${E.EVALS}/catalog.json`, 'utf8'));
   for (const b of c.behaviors) {
-    console.log(`${b.scenarios.length ? 'ok   ' : 'FALTA'} ${b.role.padEnd(7)} ${b.id}: ${b.text}`);
+    console.log(`${b.scenarios.length ? 'ok     ' : 'MISSING'} ${b.role.padEnd(7)} ${b.id}: ${b.text}`);
   }
   process.exit(c.behaviors.every((b) => b.scenarios.length) ? 0 : 1);
 }
 if (cmd !== 'run') {
-  console.log('uso: fsd-eval run [<papel>|<arquivo.json>…] [--real] [--json] | catalog');
+  console.log('usage: fsd-eval run [<role>|<file.json>…] [--real] [--json] | catalog');
   process.exit(2);
 }
 const targets = a.filter((x) => !x.startsWith('--'));
@@ -32,7 +32,7 @@ if (a.includes('--json')) {
     console.log(`${r.pass ? 'PASS' : 'FAIL'} ${r.role.padEnd(7)} ${r.id}${r.pass ? '' : `: ${r.reasons.join('; ')}`}`);
   }
   for (const [role, s] of Object.entries(sc)) {
-    console.log(`${role}: ${s.pass}/${s.total} (${Math.round(s.ratio * 100)}%)${s.ok ? '' : ' abaixo do mínimo'}`);
+    console.log(`${role}: ${s.pass}/${s.total} (${Math.round(s.ratio * 100)}%)${s.ok ? '' : ' below the minimum'}`);
   }
 }
 process.exit(Object.values(sc).every((s) => s.ok) ? 0 : 1);

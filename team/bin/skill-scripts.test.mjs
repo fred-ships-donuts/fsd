@@ -1,4 +1,4 @@
-// Os scripts das skills e os auxiliares do setup, por processo.
+// The skills' scripts and the setup helpers, per process.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync, spawn } from 'node:child_process';
@@ -18,8 +18,8 @@ test('handoff-sections: each size, stdin and file, wrong use', () => {
   const f = join(TEAM, 'agents/mel/claude/skills/writing-handoffs/scripts/handoff-sections.mjs'),
     all = ['What to do', 'Files', 'Verification'].map((h) => `**${h}:** x`).join('\n');
   is(node(f, ['M', '-'], all), 0, /^ok/);
-  is(node(f, ['L', '-'], all), 1, /faltam: Contracts, Risks, Out of scope/);
-  is(node(f, ['S', '-'], ''), 1, /não tem passagem/);
+  is(node(f, ['L', '-'], all), 1, /missing: Contracts, Risks, Out of scope/);
+  is(node(f, ['S', '-'], ''), 1, /has no handoff/);
   for (const a of [[], ['X', '-'], ['M']]) {
     is(node(f, a), 2);
   }
@@ -35,7 +35,7 @@ test('qa-verdict: pass, fail, a delivery that says otherwise', async () => {
   is(node(f, w({ acceptance: it('pass', 'pass'), verdict: 'pass' })), 0, /^pass/);
   is(node(f, w({ acceptance: it('pass', 'fail') })), 0, /^fail/);
   is(node(f, w({ acceptance: it('fail'), verdict: 'pass' })), 1, /^fail/);
-  is(node(f, w({ acceptance: [{ item: 5, result: 'pass' }] })), 1, /itens sem resultado: 1/);
+  is(node(f, w({ acceptance: [{ item: 5, result: 'pass' }] })), 1, /items without a result: 1/);
   is(node(f, w({})), 0, /^pass/);
 });
 test('check-claude-account: right, wrong, missing and not asked', () => {
@@ -49,16 +49,16 @@ test('check-claude-account: right, wrong, missing and not asked', () => {
   is(
     node(f, w({ oauthAccount: { emailAddress: 'A@x', organizationName: 'Org' } }), '', env('a@X')),
     0,
-    /conta certa: A@x \(Org\)/,
+    /right account: A@x \(Org\)/,
   );
-  is(node(f, w({ oauthAccount: { emailAddress: 'a@x' } }), '', env('b@x')), 1, /conta errada/);
-  is(node(f, w({ oauthAccount: { emailAddress: 'a@x' } }), '', env('')), 0, /Defina FSD_CLAUDE_ACCOUNT/);
-  is(node(f, w({})), 2, /sem conta/);
+  is(node(f, w({ oauthAccount: { emailAddress: 'a@x' } }), '', env('b@x')), 1, /wrong account/);
+  is(node(f, w({ oauthAccount: { emailAddress: 'a@x' } }), '', env('')), 0, /Set FSD_CLAUDE_ACCOUNT/);
+  is(node(f, w({})), 2, /no Claude account/);
   is(node(f, [], '', { HOME: tmp() }), 2);
 });
 test('fake-gh: calls at the same time neither see an empty state nor lose a write; a dead lock expires', async () => {
-  // O S1 e o S21 falhavam no CI: o fsd-cleanup em segundo plano e a rodada chamavam o fake-gh juntos, e um lia o gh.json no meio
-  // da gravação do outro (estado vazio, issue list sem a #5) ou gravava por cima (o PR sumia).
+  // S1 and S21 failed in CI: fsd-cleanup in the background and the round called fake-gh together, and one read gh.json in the middle
+  // of the other's write (empty state, issue list without #5) or wrote over it (the PR vanished).
   const d = tmp(),
     F = join(d, 'gh.json'),
     env = { ...process.env, FAKE_GH_STATE: F, FAKE_GH_DOWN: '' };
@@ -96,14 +96,14 @@ test('stub-claude and fake-gh refuse what they do not emulate, and the stub play
   is(stub(['auth', 'status']), 0, /"loggedIn":true/);
   is(stub(['auth', 'status'], { STUB_NOT_LOGGED_IN: '1' }), 1);
   is(stub(['--bg', 'x'], { STUB_NOT_LOGGED_IN: '1' }), 1, /Not logged in/);
-  is(stub(['nada']), 2, /não emulado/);
+  is(stub(['nothing']), 2, /not emulated/);
   is(stub(['stop', 'x']), 1, /no session x/);
-  is(stub(['--bg', '--resume', 'nao', 'x']), 1, /No conversation found/);
-  is(stub(['--bg', '--session-id', 'z', '--name', 'mel', 'oi']), 0, /backgrounded · [0-9a-f]{8} · mel/);
+  is(stub(['--bg', '--resume', 'none', 'x']), 1, /No conversation found/);
+  is(stub(['--bg', '--session-id', 'z', '--name', 'mel', 'hi']), 0, /backgrounded · [0-9a-f]{8} · mel/);
   const s = json(join(d, 'state.json')).sessions[0];
-  is(stub(['--bg', '--resume', s.sessionId, '--name', 'mel', 'mais']), 0, /already running/);
+  is(stub(['--bg', '--resume', s.sessionId, '--name', 'mel', 'more']), 0, /already running/);
   is(stub(['stop', s.id]), 0);
-  is(stub(['--bg', '--resume', s.sessionId, 'acorde']), 0, /woke session/);
+  is(stub(['--bg', '--resume', s.sessionId, 'wake up']), 0, /woke session/);
   is(stub(['agents', '--json', '--all']), 0, /"completed"|"idle"/);
   is(stub(['reboot']), 0);
   is(stub(['agents', '--json']), 0, /^\[\]/);
@@ -121,14 +121,14 @@ test('stub-claude and fake-gh refuse what they do not emulate, and the stub play
   writeFileSync(
     play,
     JSON.stringify([
-      { bash: 'echo oi' },
+      { bash: 'echo hi' },
       { write: { path: join(p, 'a'), content: { x: 1 } } },
       { write: { path: join(p, 'b'), content: 't' } },
       { tool: 'Read' },
     ]),
   );
   is(
-    node(join(SETUP, 'stub-claude'), ['--bg', 'x'], 'prompt pelo stdin', {
+    node(join(SETUP, 'stub-claude'), ['--bg', 'x'], 'prompt from stdin', {
       STUB_CLAUDE_DIR: p,
       STUB_PLAY: play,
       STUB_HOME_TRANSCRIPT: '1',
@@ -141,27 +141,27 @@ test('stub-claude and fake-gh refuse what they do not emulate, and the stub play
     }),
     0,
   );
-  assert.equal(json(join(p, 'state.json')).sessions[0].prompts[0], 'prompt pelo stdin');
-  is(node(join(SETUP, 'stub-claude'), ['--bg', 'x'], '', { STUB_CLAUDE_DIR: p, STUB_PLAY: '/nada' }), 0);
+  assert.equal(json(join(p, 'state.json')).sessions[0].prompts[0], 'prompt from stdin');
+  is(node(join(SETUP, 'stub-claude'), ['--bg', 'x'], '', { STUB_CLAUDE_DIR: p, STUB_PLAY: '/nothing' }), 0);
   const g = join(p, 'gh.json'),
     gh = (a, input = '', env = {}) =>
       node(join(SETUP, 'fake-gh'), a, input, { FAKE_GH_STATE: g, FSD_AGENT: 'mel', ...env });
   writeFileSync(
     g,
     JSON.stringify({
-      issues: { 1: { number: 1, title: 'Um', body: '', state: 'OPEN', labels: [], comments: [] } },
+      issues: { 1: { number: 1, title: 'One', body: '', state: 'OPEN', labels: [], comments: [] } },
       prs: { 2: { number: 2, state: 'OPEN', headRefOid: 'h', reviews: [], body: 'Closes #1' } },
     }),
   );
-  is(node(join(SETUP, 'fake-gh'), [], '', { FAKE_GH_STATE: '' }), 2, /não definido/);
-  is(gh(['nada']), 2, /não emulado/);
+  is(node(join(SETUP, 'fake-gh'), [], '', { FAKE_GH_STATE: '' }), 2, /not set/);
+  is(gh(['nothing']), 2, /not emulated/);
   is(gh(['issue', 'view', '9']), 1, /Could not resolve/);
   is(gh(['pr', 'view', '9']), 1);
-  is(gh(['issue', 'list', '--state', 'all', '--search', 'um in:title', '--json', 'number']), 0, /\[\{"number":1\}\]/);
+  is(gh(['issue', 'list', '--state', 'all', '--search', 'one in:title', '--json', 'number']), 0, /\[\{"number":1\}\]/);
   is(gh(['issue', 'close', '1']), 0);
   is(gh(['issue', 'view', '1']), 0, /CLOSED/);
   is(gh(['pr', 'comment', '2', '--body', 'x']), 0, /issuecomment-1/);
-  is(gh(['api', '-X', 'POST', 'repos/o/r/pulls/2/reviews', '-f', 'event=NADA']), 2, /event inválido/);
+  is(gh(['api', '-X', 'POST', 'repos/o/r/pulls/2/reviews', '-f', 'event=NONE']), 2, /invalid event/);
   is(gh(['api', '-X', 'POST', 'repos/o/r/pulls/2/reviews', '-f', 'event=COMMENT', '-f', 'commit_id=z']), 1, /422/);
   is(gh(['api', '-X', 'POST', 'repos/o/r/pulls/2/reviews', '-f', 'event=COMMENT']), 0, /COMMENTED/);
   is(gh(['api', 'repos/o/r/pulls/2/comments']), 0, /\[\]/);

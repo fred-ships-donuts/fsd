@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// fsd-issue show <n> [--full]           título, labels, corpo (40 linhas; --full inteiro), última Architect handoff e decisões do autor
-// fsd-issue new "<título>" --area <a> --size S|M|L [--milestone "<m>"] [--to "<coluna>"] [--force] <arquivo|->
-//     confere as seções (S: What e Acceptance; M e L: What, Why, Acceptance, References), recusa duplicado provável (--force se não for), cria e põe no quadro (padrão Backlog)
-// fsd-issue decide <n> "<texto>"         (só o kevin) registra "Decision (PM, AAAA-MM-DD): …" e tira a label decision
-// fsd-issue triage <n> --delivery <json>   (só o kevin; F4.8) aplica a triagem do contrato team/contracts/triage.schema.json:
-//     aceitar → size:<S|M|L> (troca o anterior), card → coluna, "Decision (PM, …)"; recusar|duplicado → "Decision (PM, …)" e fecha;
-//     author-decision → label decision e "Deadlock: author decision needed". Entrega inválida: nada muda.
-// (não existe "ask": o time não pergunta ao autor)
+// fsd-issue show <n> [--full]           title, labels, body (40 lines; --full for all of it), latest Architect handoff and author decisions
+// fsd-issue new "<title>" --area <a> --size S|M|L [--milestone "<m>"] [--to "<column>"] [--force] <file|->
+//     checks the sections (S: What and Acceptance; M and L: What, Why, Acceptance, References), refuses a likely duplicate (--force if it is not one), creates it and puts it on the board (default Backlog)
+// fsd-issue decide <n> "<text>"          (kevin only) records "Decision (PM, YYYY-MM-DD): …" and removes the decision label
+// fsd-issue triage <n> --delivery <json>   (kevin only; F4.8) applies the triage of the contract team/contracts/triage.schema.json:
+//     accept → size:<S|M|L> (replaces the previous one), card → column, "Decision (PM, …)"; reject|duplicate → "Decision (PM, …)" and closes;
+//     author-decision → decision label and "Deadlock: author decision needed". Invalid delivery: nothing changes.
+// (there is no "ask": the team does not ask the author)
 import * as L from './fsd-lib.mjs';
 const a = process.argv.slice(2);
 const cmd = a[0];
@@ -17,7 +17,7 @@ const opt = (k) => {
 if (cmd === 'show') {
   const n = a[1];
   if (!/^\d+$/.test(n || '')) {
-    L.die('uso: fsd-issue show <n> [--full]', 2);
+    L.die('usage: fsd-issue show <n> [--full]', 2);
   }
   const i = L.issue(n);
   const h = L.handoffOf(i);
@@ -29,7 +29,7 @@ if (cmd === 'show') {
     console.log(`\n--- handoff (${L.norm(h.author?.login)})\n${L.clip(h.body, 60)}`);
   }
   if (dec.length) {
-    console.log(`\n--- decisões\n${dec.map((c) => c.body.trim().split('\n')[0].slice(0, 300)).join('\n')}`);
+    console.log(`\n--- decisions\n${dec.map((c) => c.body.trim().split('\n')[0].slice(0, 300)).join('\n')}`);
   }
 } else if (cmd === 'new') {
   const title = a[1];
@@ -37,17 +37,14 @@ if (cmd === 'show') {
   const size = opt('--size');
   const file = a[a.length - 1];
   if (!title || title.startsWith('-') || !area || !/^[SML]$/.test(size || '')) {
-    L.die(
-      'uso: fsd-issue new "<título>" --area <a> --size S|M|L [--milestone m] [--to coluna] [--force] <arquivo|->',
-      2,
-    );
+    L.die('usage: fsd-issue new "<title>" --area <a> --size S|M|L [--milestone m] [--to column] [--force] <file|->', 2);
   }
   const body = L.readArgFile(file).trim();
   const miss = (size === 'S' ? ['What', 'Acceptance'] : ['What', 'Why', 'Acceptance', 'References']).filter(
     (h) => !new RegExp(`^##\\s+${h}\\b`, 'mi').test(body),
   );
   if (miss.length) {
-    L.die(`faltam seções: ${miss.join(', ')}`, 1);
+    L.die(`missing sections: ${miss.join(', ')}`, 1);
   }
   if (!a.includes('--force')) {
     const words = title
@@ -72,7 +69,7 @@ if (cmd === 'show') {
       : [];
     if (dup.length) {
       L.die(
-        `possíveis duplicados: ${dup.map((d) => `#${d.number} ${d.title.slice(0, 50)}`).join(' ; ')} (use --force se não for)`,
+        `possible duplicates: ${dup.map((d) => `#${d.number} ${d.title.slice(0, 50)}`).join(' ; ')} (use --force if it is not one)`,
         1,
       );
     }
@@ -81,8 +78,8 @@ if (cmd === 'show') {
   if (opt('--milestone')) {
     args.push('--milestone', opt('--milestone'));
   }
-  // Time nativo (D8, T3.5.2): issue criado por agente numa sessão nova fica com awaiting-author e fora do quadro até a decisão do autor
-  // (fsd-admit põe no Backlog).
+  // Native team (D8, T3.5.2): an issue created by an agent in a new session gets awaiting-author and stays off the board until the author decides
+  // (fsd-admit puts it in Backlog).
   const held = process.env.FSD_RUNNER === 'session';
   if (held) {
     args[args.indexOf('--label') + 1] += ',awaiting-author';
@@ -93,7 +90,7 @@ if (cmd === 'show') {
     [
       `#${num} ${url}`,
       held
-        ? 'awaiting-author: fora do quadro até a decisão do autor'
+        ? 'awaiting-author: off the board until the author decides'
         : L.board(opt('--to') || L.STAGE.backlog, [num], { quiet: false }),
     ]
       .filter(Boolean)
@@ -101,24 +98,24 @@ if (cmd === 'show') {
   );
 } else if (cmd === 'decide') {
   if (L.ME !== 'kevin') {
-    L.die('só o kevin registra decisão', 1);
+    L.die('only kevin records a decision', 1);
   }
   const n = a[1];
   const text = a[2];
   if (!/^\d+$/.test(n || '') || !text) {
-    L.die('uso: fsd-issue decide <n> "<texto>"', 2);
+    L.die('usage: fsd-issue decide <n> "<text>"', 2);
   }
   L.ghw(['issue', 'comment', n, '--body', `Decision (PM, ${L.today()}): ${text}`]);
   L.write(L.GH, ['issue', 'edit', n, '--remove-label', 'decision'], { allowFail: true });
-  console.log(`#${n} decisão registrada`);
+  console.log(`#${n} decision recorded`);
 } else if (cmd === 'triage') {
   if (L.ME !== 'kevin') {
-    L.die('só o kevin faz a triagem', 1);
+    L.die('only kevin does the triage', 1);
   }
   const n = a[1];
   const ei = a.indexOf('--delivery');
   if (!/^\d+$/.test(n || '')) {
-    L.die('uso: fsd-issue triage <n> --delivery <json>', 2);
+    L.die('usage: fsd-issue triage <n> --delivery <json>', 2);
   }
   const C = await import('./fsd-contract.mjs');
   const r = C.requireDelivery({
@@ -127,7 +124,7 @@ if (cmd === 'show') {
     expect: { card: Number(n), role: 'kevin' },
   });
   if (!r.ok) {
-    L.die(`entrega inválida: nada mudou.\n${r.errors.map((e) => `- ${e}`).join('\n')}`, 1);
+    L.die(`invalid delivery: nothing changed.\n${r.errors.map((e) => `- ${e}`).join('\n')}`, 1);
   }
   const t = r.data;
   const i = L.issue(n);
@@ -140,7 +137,7 @@ if (cmd === 'show') {
   } else if (t.decision === 'author-decision') {
     L.ghw(['issue', 'edit', n, '--add-label', 'decision']);
     L.ghw(['issue', 'comment', n, '--body', `Deadlock: author decision needed\n\n${t.reason}`]);
-    out.push('aguardando a decisão do autor (label decision)');
+    out.push('awaiting the author decision (label decision)');
   } else {
     L.ghw([
       'issue',
@@ -150,10 +147,10 @@ if (cmd === 'show') {
       `Decision (PM, ${L.today()}): ${t.decision === 'duplicate' ? 'duplicate. ' : 'declined. '}${t.reason}`,
     ]);
     L.ghw(['issue', 'close', n]);
-    out.push(t.decision === 'duplicate' ? 'fechado como duplicado' : 'recusado e fechado');
+    out.push(t.decision === 'duplicate' ? 'closed as duplicate' : 'declined and closed');
   }
   C.saveDelivery(t);
-  console.log([`#${n} triado: ${t.decision}`, ...out].filter(Boolean).join(' | '));
+  console.log([`#${n} triaged: ${t.decision}`, ...out].filter(Boolean).join(' | '));
 } else {
-  L.die('uso: fsd-issue show|new|decide|triage …', 2);
+  L.die('usage: fsd-issue show|new|decide|triage …', 2);
 }

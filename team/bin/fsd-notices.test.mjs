@@ -11,16 +11,16 @@ const fresh = () => {
 };
 test('add and list: the shape of an outbox message; urgent from the old mark; 0600', () => {
   fresh();
-  const r = N.add({ to: 'kevin', text: '[urgente] já', ref: '#4' });
+  const r = N.add({ to: 'kevin', text: '[urgente] now', ref: '#4' });
   assert.equal(r.ok, true);
-  N.add({ to: 'mel', text: 'oi', from: 'author', urgent: true });
+  N.add({ to: 'mel', text: 'hi', from: 'author', urgent: true });
   const l = N.list();
   assert.deepEqual(l.rejected, []);
   assert.deepEqual(
     l.messages.map(({ from, to, text, urgent, ref, trusted }) => ({ from, to, text, urgent, ref, trusted })),
     [
-      { from: 'supervisor', to: 'kevin', text: 'já', urgent: true, ref: '#4', trusted: true },
-      { from: 'author', to: 'mel', text: 'oi', urgent: true, ref: undefined, trusted: true },
+      { from: 'supervisor', to: 'kevin', text: 'now', urgent: true, ref: '#4', trusted: true },
+      { from: 'author', to: 'mel', text: 'hi', urgent: true, ref: undefined, trusted: true },
     ].sort((a, b) => (l.messages[0].to === a.to ? -1 : 1)),
   );
   assert.equal(statSync(l.messages[0].file).mode & 0o777, 0o600);

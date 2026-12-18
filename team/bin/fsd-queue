@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// fsd-queue [agente] — a fila do agente agora, em até ~6 linhas (usado no reinício da sessão).
+// fsd-queue [agent] — the agent's queue now, in up to ~6 lines (used when the session restarts).
 import * as L from './fsd-lib.mjs';
 import { spawnSync } from 'node:child_process';
 import { parseBoardList, kevinQueue } from './fsd-backlog.mjs';
@@ -13,7 +13,7 @@ const col = (c) => {
 };
 const todo = L.REVIEWERS.includes(a) ? L.todo(login) : [];
 if (todo.length) {
-  out.push(`revisar: ${todo.map((p) => '#' + p.number).join(' ')}`);
+  out.push(`review: ${todo.map((p) => '#' + p.number).join(' ')}`);
 }
 const mine = L.openPrs().filter((p) => L.norm(p.author?.login) === login);
 const prLines = [];
@@ -21,10 +21,10 @@ for (const p of mine) {
   const s = L.reviewState(p);
   prLines.push({
     conflict: p.mergeable === 'CONFLICTING' && !s.changes.length && !L.ready(p),
-    line: `meu PR #${p.number}: ${s.changes.length ? 'mudanças pedidas (fsd-review read ' + p.number + ')' : L.ready(p) ? 'pronto (o supervisor mescla)' : p.mergeable === 'CONFLICTING' ? 'conflito com a develop (fsd-dev sync -C <worktree>)' : `aprov ${s.approvers.length}/2`}`,
+    line: `my PR #${p.number}: ${s.changes.length ? 'changes requested (fsd-review read ' + p.number + ')' : L.ready(p) ? 'ready (the supervisor merges)' : p.mergeable === 'CONFLICTING' ? 'conflict with develop (fsd-dev sync -C <worktree>)' : `approvals ${s.approvers.length}/2`}`,
   });
 }
-// Quem desenvolve: Changes Requested primeiro, depois o PR em conflito, o resto dos PRs e, por último, Ready for Development.
+// The developer: Changes Requested first, then the conflicting PR, the rest of the PRs and, last, Ready for Development.
 if (a === 'stuart') {
   out.push(
     col(L.STAGE.changes),
@@ -34,7 +34,7 @@ if (a === 'stuart') {
 } else {
   out.push(...prLines.map((x) => x.line));
 }
-// Kevin: o Backlog é o trabalho essencial; o merge vem depois de cada item (#159). Ordem: decision, Backlog, desbloqueados, PRs prontos.
+// Kevin: the Backlog is the essential work; the merge comes after each item (#159). Order: decision, Backlog, unblocked, ready PRs.
 if (a === 'kevin') {
   const r = spawnSync(L.BIN + '/fsd-board', ['list', L.STAGE.backlog, '-t'], { encoding: 'utf8' });
   const ghNums = (label) =>
@@ -60,4 +60,4 @@ if (a === 'mel') {
 if (a === 'stuart') {
   out.push(col(L.STAGE.devReady));
 }
-console.log(out.filter(Boolean).join('\n') || 'nada na fila');
+console.log(out.filter(Boolean).join('\n') || 'nothing in the queue');

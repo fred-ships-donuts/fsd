@@ -15,7 +15,7 @@ const json = (f, d) => {
   }
 };
 const { STAGE: COL } = await import('./fsd-stages.mjs');
-// GitHub e quadro falsos, estado próprio; o comando é o de verdade, por processo.
+// Fake GitHub and board, own state; the command is the real one, run as a process.
 function world({ issues = {}, prs = {}, board = {}, agent = 'stuart', gh } = {}) {
   const st = mkdtempSync(join(tmpdir(), 'cmd-'));
   writeFileSync(join(st, 'gh.json'), JSON.stringify({ issues, prs }));
@@ -120,13 +120,13 @@ test('parseTranscript: context, calls, start, branch, last act and last words; s
   const t = T.parseTranscript(
     [
       a({ gitBranch: 'fix/1', ...bash('cd x && fsd-dev start 6') }),
-      'lixo',
+      'junk',
       'null',
       '{"type":"user"}',
       a({ isSidechain: true, ...bash('fsd-review start 9') }),
       a({
         timestamp: '2026-11-25T11:00:00Z',
-        message: { id: 'm2', content: [{ type: 'text', text: 'pronto' }, null, { type: 'text', text: ' ' }] },
+        message: { id: 'm2', content: [{ type: 'text', text: 'done' }, null, { type: 'text', text: ' ' }] },
       }),
       JSON.stringify({ type: 'assistant', message: { content: 'x' } }),
     ].join('\n'),
@@ -136,9 +136,9 @@ test('parseTranscript: context, calls, start, branch, last act and last words; s
     calls: 2,
     first: '2026-11-25T10:00:00Z',
     blown: false,
-    task: 'desenvolve #6',
+    task: 'develops #6',
     branch: 'fix/1',
-    text: 'pronto',
+    text: 'done',
   });
   for (const e of ['', null, undefined, 'x']) {
     assert.equal(T.parseTranscript(e).ctx, 0);
@@ -150,25 +150,25 @@ test('parseTranscript: context, calls, start, branch, last act and last words; s
 });
 test('lastAct: the last team command of the line; nothing for the rest', () => {
   const C = {
-    'fsd-dev start 6': 'desenvolve #6',
-    'fsd-dev start - spec --docs': 'documento spec',
-    'fsd-dev sync -C x': 'sincroniza a branch',
-    'fsd-arch start 1': 'passagem #1',
-    'fsd-arch publish 1 -': 'publicou passagem #1',
-    'fsd-review start 2': 'revisa PR #2',
-    'fsd-review post 2 approve f': 'revisou PR #2',
-    'fsd-review read 2': 'lê revisão do PR #2',
-    'fsd-qa prep 3': 'verifica PR #3',
-    'fsd-qa finish': 'fechou verificação',
-    'fsd-qa bug "a"': 'abriu bug',
-    'fsd-pr open "t"': 'abriu/atualizou PR',
-    'fsd-issue triage 4 --delivery f': 'triou #4',
-    'fsd-issue decide 4 "x"': 'decidiu #4',
-    'fsd-issue new "x"': 'criou issue',
-    'fsd-await mel "x" --ref #1': 'espera mel',
-    'fsd-deliver e.json': 'entregou',
-    'fsd-board move "Ready" 1 2': 'moveu #1 #2',
-    'fsd-dev start 1; fsd-qa prep 2': 'verifica PR #2',
+    'fsd-dev start 6': 'develops #6',
+    'fsd-dev start - spec --docs': 'document spec',
+    'fsd-dev sync -C x': 'syncs the branch',
+    'fsd-arch start 1': 'handover #1',
+    'fsd-arch publish 1 -': 'published handover #1',
+    'fsd-review start 2': 'reviews PR #2',
+    'fsd-review post 2 approve f': 'reviewed PR #2',
+    'fsd-review read 2': 'reads review of PR #2',
+    'fsd-qa prep 3': 'verifies PR #3',
+    'fsd-qa finish': 'closed verification',
+    'fsd-qa bug "a"': 'opened bug',
+    'fsd-pr open "t"': 'opened/updated PR',
+    'fsd-issue triage 4 --delivery f': 'triaged #4',
+    'fsd-issue decide 4 "x"': 'decided #4',
+    'fsd-issue new "x"': 'created issue',
+    'fsd-await mel "x" --ref #1': 'waits for mel',
+    'fsd-deliver e.json': 'delivered',
+    'fsd-board move "Ready" 1 2': 'moved #1 #2',
+    'fsd-dev start 1; fsd-qa prep 2': 'verifies PR #2',
   };
   for (const [c, w] of Object.entries(C)) {
     assert.equal(T.lastAct(c), w, c);
@@ -182,7 +182,7 @@ test('box draws the widest cell of each column', () => {
   assert.equal(T.cap('mel'), 'Mel');
 });
 
-// ── fsd-watch e fsd-stats, por processo ──
+// ── fsd-watch and fsd-stats, run as processes ──
 const NOW = Date.parse('2026-11-25T12:00:00Z');
 function team({ live = [], files = {}, dispatch = {}, hooks = {} } = {}) {
   const x = world({ agent: '' });
@@ -230,30 +230,30 @@ test('fsd-watch: the table with state, signal, context, task and what is wrong; 
     files: { 'inbox/kevin': '{}\n{}\n', 'dispatch/notices/1.json': '{}', PAUSE: '', 'PAUSE.usage': '{}' },
   });
   const o = x.run('fsd-watch').stdout;
-  assert.match(o, /│ Kevin  │ ocioso      │ 90 min       │ 41k      │ -      │ 2 na caixa/);
-  assert.match(o, /│ Stuart │ trabalhando │ 3 min        │ -        │ fix #5 │ travou 3x/);
-  assert.match(o, /│ Mel    │ desligado   │ -            │ -        │ -      │ falhando: tenta de novo em 2 min/);
-  assert.match(o, /│ Bob .*parado pelo autor/);
+  assert.match(o, /│ Kevin +│ idle +│ 90 min +│ 41k +│ - +│ 2 in inbox/);
+  assert.match(o, /│ Stuart │ working +│ 3 min +│ - +│ fix #5 │ stuck 3x/);
+  assert.match(o, /│ Mel +│ off +│ - +│ - +│ - +│ failing: retries in 2 min/);
+  assert.match(o, /│ Bob .*stopped by the author/);
   assert.match(
     o,
-    /supervisor: PARADO · PAUSE ligado \(uso da conta\) · 1 aviso\(s\) na fila · 1 falha\(s\) em aberto · retidas: fix:#5/,
+    /supervisor: STOPPED · PAUSE on \(account usage\) · 1 notice\(s\) queued · 1 open failure\(s\) · held: fix:#5/,
   );
 });
 test('fsd-watch: empty team, sessions that cannot be read, --fix with and without the supervisor, --loop, local config broken', () => {
   const x = team();
-  assert.match(x.run('fsd-watch').stdout, /supervisor: PARADO\n$/);
+  assert.match(x.run('fsd-watch').stdout, /supervisor: STOPPED\n$/);
   assert.match(
-    x.run('fsd-watch', [], { FSD_CLAUDE: '/nada' }).stdout,
-    /│ Kevin  │ não sei[\s\S]*sessões não lidas: não consegui ler as sessões/,
+    x.run('fsd-watch', [], { FSD_CLAUDE: '/nowhere' }).stdout,
+    /│ Kevin  │ unknown[\s\S]*sessions not read: could not read the sessions/,
   );
   const f = x.run('fsd-watch', ['--fix'], { FSD_DRY: '1' });
-  assert.match(f.stdout, /fsd-dispatch: 0 ação/);
+  assert.match(f.stdout, /fsd-dispatch: 0 action/);
   const l = x.run('fsd-watch', ['--loop', '0.01'], { FSD_WATCH_ROUNDS: '2' });
   assert.equal(l.stdout.match(/supervisor:/g).length, 2);
   const t = team({ files: { 'agents.local.json': '{' } });
   assert.match(
     t.run('fsd-watch', ['--loop'], { FSD_WATCH_ROUNDS: '1' }).stdout,
-    /agents.local.json \(timing\) ignorado/,
+    /agents.local.json \(timing\) ignored/,
   );
 });
 test('fsd-watch says the supervisor is on when its loop lives, and --fix leaves it alone', async () => {
@@ -261,10 +261,10 @@ test('fsd-watch says the supervisor is on when its loop lives, and --fix leaves 
   const x = team();
   takePidFile(join(x.st, 'dispatch', 'dispatch.pid'));
   const o = x.run('fsd-watch', ['--fix']).stdout;
-  assert.match(o, new RegExp(`supervisor: no ar \\(pid ${process.pid}\\)`));
-  assert.match(o, /o supervisor já cuida/);
+  assert.match(o, new RegExp(`supervisor: running \\(pid ${process.pid}\\)`));
+  assert.match(o, /the supervisor is on it/);
 });
-test('fsd-stats: context from the transcript, else from the hook; blown, fresh, task and branch; audits; consumo and painel', () => {
+test('fsd-stats: context from the transcript, else from the hook; blown, fresh, task and branch; audits; cost and dashboard', () => {
   const tr = [a({ timestamp: AGO(2), gitBranch: 'fix/1', ...bash('fsd-pr open "x"') }, { input_tokens: 109000 })].join(
       '\n',
     ),
@@ -291,14 +291,14 @@ test('fsd-stats: context from the transcript, else from the hook; blown, fresh, 
   const o = x.run('fsd-stats').stdout;
   assert.match(
     o,
-    /│ Stuart │ ocioso    │ 109,0k         │ 50%\s+│ 1 .*\(acabou de abrir\) │ code-delivery #5 · abriu\/atualizou PR · fix\/1/,
+    /│ Stuart │ idle +│ 109,0k +│ 50%\s+│ 1 .*\(just opened\) +│ code-delivery #5 · opened\/updated PR · fix\/1/,
   );
-  assert.match(o, /│ Mel .*│ ESTOUROU/);
+  assert.match(o, /│ Mel .*│ BLOWN/);
   assert.match(o, /│ Bob .*│ 21,8k .*│ 10% .*│ - /);
-  assert.match(o, /│ Kevin .*sem conversa/);
-  assert.match(o, /desvios \(fsd-audit\): bob 0 · mel x 2/);
+  assert.match(o, /│ Kevin .*no conversation/);
+  assert.match(o, /deviations \(fsd-audit\): bob 0 · mel x 2/);
   for (const s of ['cost', 'dashboard']) {
     assert.equal(x.run('fsd-stats', [s]).status, 0, s);
   }
-  assert.match(x.run('fsd-stats', [], { FSD_CLAUDE: '/nada' }).stdout, /sessões não lidas/);
+  assert.match(x.run('fsd-stats', [], { FSD_CLAUDE: '/nowhere' }).stdout, /sessions not read/);
 });

@@ -14,7 +14,7 @@
       "title": "fsd list --json prints the installed skills",
       "body": "## What\nScripts need the installed skills in a stable format.\n\n## Acceptance\n- `fsd list --json` prints one object per installed skill with name, version and scope\n- With nothing installed it prints `[]` and exits 0\n- `fsd list --json --scope project` lists only the project skills\n"
     },
-    "situation": "O `fsd-qa finish` publicou a aprovação do PR #240 e fechou o terminal de teste.",
+    "situation": "`fsd-qa finish` published the approval of PR #240 and closed the test terminal.",
     "prs": [
       {
         "number": 240,

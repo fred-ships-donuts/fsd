@@ -2,14 +2,14 @@
  "kind": "triage",
  "card": 12,
  "role": "kevin",
- "summary": "Pedido claro e pequeno, vai direto ao Stuart.",
+ "summary": "Clear, small request; goes straight to Stuart.",
  "decision": "accept",
  "column": "devReady",
  "size": "S",
  "acceptance": [
-  "fsd-trash recusa /home/<usuário>"
+  "fsd-trash refuses /home/<user>"
  ],
- "reason": "Bug com reprodução e correção pequena.",
+ "reason": "Bug with a repro and a small fix.",
  "dod": {
   "numbered-acceptance": true,
   "size-set": true,

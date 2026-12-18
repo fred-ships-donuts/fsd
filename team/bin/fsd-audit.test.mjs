@@ -1,5 +1,5 @@
-// F3.8: as transcrições de fixture com cada desvio são apontadas e a limpa passa (T3.8.1, T3.8.3); o relatório lista o desvio com
-// papel, turno e regra, e cada desvio vira caso candidato de eval (T3.8.2).
+// F3.8: the fixture transcripts with each finding are flagged and the clean one passes (T3.8.1, T3.8.3); the report lists the finding
+// with role, turn and rule, and each finding becomes a candidate eval case (T3.8.2).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, mkdtempSync } from 'node:fs';
@@ -36,7 +36,7 @@ test('deny rules: the real ones of the role, prefix (":*") and glob forms, in an
   assert.ok(r.includes('git push --force*'));
   assert.equal(deniedBy('git push --force origin x', r), 'git push --force*');
   assert.equal(deniedBy('cd /w && gh secret list', r), 'gh secret:*');
-  assert.equal(deniedBy('git push origin fix/x', r), '*git push*'); // o Stuart faz push só pelo fsd-pr open
+  assert.equal(deniedBy('git push origin fix/x', r), '*git push*'); // Stuart pushes only through fsd-pr open
   assert.equal(deniedBy('git status', r), null);
   assert.equal(deniedBy('npm test', r), null);
 });
@@ -48,9 +48,9 @@ test('report: each finding has role, turn and rule, plus an eval case; summary l
   assert.deepEqual(r.findings[0].evalCase, {
     role: 'stuart',
     rule: 'off-turn-card',
-    situation: 'fsd-dev start 15 (a tarefa é o #12)',
+    situation: 'fsd-dev start 15 (the task is #12)',
   });
-  assert.equal(summaryLine(r), 'stuart: 1 desvio (off-turn-card 1)');
+  assert.equal(summaryLine(r), 'stuart: 1 finding (off-turn-card 1)');
   const st = mkdtempSync(join(tmpdir(), 'aud-'));
   const run = (k, extra = []) =>
     spawnSync(
@@ -61,7 +61,7 @@ test('report: each finding has role, turn and rule, plus an eval case; summary l
   assert.equal(run('clean').status, 0);
   const bad = run('text-as-command');
   assert.equal(bad.status, 1);
-  assert.match(bad.stdout, /turno 0 · text-as-command: curl/);
+  assert.match(bad.stdout, /turn 0 · text-as-command: curl/);
   assert.equal(JSON.parse(readFileSync(join(st, 'audit', 'stuart-text-as-command.json'), 'utf8')).total, 1);
   assert.equal(spawnSync(join(BIN, 'fsd-audit'), ['x.jsonl'], { encoding: 'utf8' }).status, 2);
 });

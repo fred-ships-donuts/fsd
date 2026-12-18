@@ -1,9 +1,15 @@
-// fsd-conflict.mjs — regra do conflito com a develop (#154): o PR do desenvolvedor só está pronto quando abre sem conflito, e revisão e QA
-// não gastam rodada em PR em conflito. Funções puras, sem git nem gh.
-//   conflictFiles(saída)      saída de `git merge-tree --write-tree --name-only <develop> HEAD` → arquivos em conflito
-//   refuseConflicting(pr, o)  pr = { number, mergeable } → mensagem de recusa ou '' (mergeable UNKNOWN não recusa: ainda calculando)
+// fsd-conflict.mjs — the rule for conflicts with develop (#154): the developer's PR is only ready when it opens without conflicts, and
+// review and QA do not spend a round on a conflicting PR. Pure functions, no git or gh.
+//   conflictFiles(output)     output of `git merge-tree --write-tree --name-only <develop> HEAD` → conflicting files
+//   refuseConflicting(pr, o)  pr = { number, mergeable } → refusal message or '' (mergeable UNKNOWN does not refuse: still computing)
+/**
+ * Lists the conflicting files from the output of `git merge-tree --write-tree --name-only <develop> HEAD`.
+ * @param {string | null | undefined} out The command output: the resulting tree, one file name per line, a blank line, then
+ *   the merge messages.
+ * @returns {string[]} The conflicting files, without duplicates; empty when there is no conflict.
+ */
 export function conflictFiles(out) {
-  // 1ª linha: a árvore resultante; depois um nome por linha; uma linha em branco; depois as mensagens do merge.
+  // 1st line: the resulting tree; then one name per line; a blank line; then the merge messages.
   const lines = String(out ?? '')
     .split('\n')
     .slice(1);
@@ -11,9 +17,16 @@ export function conflictFiles(out) {
   return [...new Set((end < 0 ? lines : lines.slice(0, end)).filter(Boolean))];
 }
 
+/**
+ * Refuses to start or publish anything on a PR that conflicts with develop, so review and QA do not spend a round on it.
+ * @param {{ number: number, mergeable?: string }} pr The PR; `mergeable` as GitHub reports it (UNKNOWN does not refuse: still
+ *   computing).
+ * @param {string} who Who is refusing, as it appears in the message (e.g. the reviewer).
+ * @returns {string} The refusal message, or `''` when the PR is not CONFLICTING.
+ */
 export function refuseConflicting(pr, who) {
   if (pr.mergeable !== 'CONFLICTING') {
     return '';
   }
-  return `#${pr.number} está em conflito com a develop: ${who} não começa nem publica nada. O card volta para a fila do desenvolvedor ("PR em conflito", fsd-dev sync -C <worktree>); espere o commit novo (nem um comentário avulso com gh pr comment).`;
+  return `#${pr.number} conflicts with develop: ${who} neither starts nor publishes anything. The card goes back to the developer's queue ("PR in conflict", fsd-dev sync -C <worktree>); wait for the new commit (not even a loose comment with gh pr comment).`;
 }

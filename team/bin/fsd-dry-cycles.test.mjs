@@ -1,6 +1,6 @@
-// F4.5–F4.8: ciclos dry de cada papel na sessão nova (FSD_RUNNER=session), com os comandos de verdade contra um GitHub falso
-// (setup/fake-gh pelo FSD_GH) e o quadro num JSON (FSD_BOARD_FAKE). 0 token, sem rede. Cada teste confere o estado final: o que ficou
-// no issue/PR, a coluna do card, a caixa de quem foi avisado e a entrega gravada.
+// F4.5–F4.8: dry cycles of each role in the new session (FSD_RUNNER=session), with the real commands against a fake GitHub
+// (setup/fake-gh through FSD_GH) and the board in a JSON (FSD_BOARD_FAKE). 0 tokens, no network. Each test checks the final state: what
+// is left on the issue/PR, the card column, the inbox of whoever was told and the saved delivery.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -72,7 +72,7 @@ const board = (w) => {
     return {};
   }
 };
-// A caixa de um papel: o que o supervisor já entregou (inbox/<papel>) mais o que ele entregaria agora (o outbox de quem falou, F3.3).
+// A role's inbox: what the supervisor already delivered (inbox/<role>) plus what it would deliver now (the outbox of whoever spoke, F3.3).
 const deliver = (w) =>
   spawnSync(
     process.execPath,
@@ -98,7 +98,7 @@ const inbox = (w, role) => {
   deliver(w);
   return readAll(join(w.env.FSD_STATE, 'inbox', role));
 };
-const entregas = (w, kind) => {
+const deliveries = (w, kind) => {
   try {
     return readdirSync(join(w.env.FSD_STATE, 'entregas', kind));
   } catch {
@@ -124,7 +124,7 @@ test('F4.5 Mel: card to Ready for Development, with the plan on the card first',
   );
   const no = as(w, 'mel', 'fsd-arch', ['publish', '12', h]);
   assert.equal(no.status, 1);
-  assert.match(no.stdout + no.stderr, /falta --delivery/);
+  assert.match(no.stdout + no.stderr, /missing --delivery/);
   assert.equal(gh(w).issues['12'].comments.length, 0);
   assert.equal(board(w)['12'], 'Architecting (Mel)');
   const e = file(w, 'arq.json', example('architecture'));
@@ -132,10 +132,10 @@ test('F4.5 Mel: card to Ready for Development, with the plan on the card first',
   assert.equal(ok.status, 0, ok.stdout + ok.stderr);
   const [c] = gh(w).issues['12'].comments;
   assert.equal(c.author.login, 'fsd-mel');
-  assert.match(c.body, /^\*\*Architect handoff\*\*\n\n\*\*Plan:\*\* mergeGate puro/);
+  assert.match(c.body, /^\*\*Architect handoff\*\*\n\n\*\*Plan:\*\* mergeGate is pure/);
   assert.equal(board(w)['12'], 'Ready for Development (Stuart)');
   assert.match(inbox(w, 'stuart'), /#12/);
-  assert.equal(entregas(w, 'architecture').length, 1);
+  assert.equal(deliveries(w, 'architecture').length, 1);
 });
 
 for (const [kind, state, verdict] of [
@@ -165,7 +165,7 @@ for (const [kind, state, verdict] of [
     assert.equal(r.state, state);
     assert.equal(r.author.login, 'fsd-mel');
     assert.equal(r.commit.oid, HEAD);
-    assert.equal(entregas(w, 'review').length, 1);
+    assert.equal(deliveries(w, 'review').length, 1);
   });
 }
 
@@ -186,22 +186,22 @@ test('F4.5 Mel: a review is refused when the PR moved after start', () => {
   });
   const p = as(w, 'mel', 'fsd-review', ['post', '220', 'approve', file(w, 'r.md', 'ok'), '--delivery', e]);
   assert.equal(p.status, 1);
-  assert.match(p.stdout + p.stderr, /commit novo/);
+  assert.match(p.stdout + p.stderr, /new commit/);
   assert.equal(gh(w).prs['220'].reviews.length, 0);
 });
 
 test('F4.5 Mel: a technical doubt from Stuart reaches Mel, and her answer reaches Stuart', () => {
   const w = world();
-  const q = as(w, 'stuart', 'fsd-ask', ['technical', 'o mergeGate fica no fsd-lib?']);
+  const q = as(w, 'stuart', 'fsd-ask', ['technical', 'does mergeGate live in fsd-lib?']);
   assert.equal(q.status, 0, q.stdout + q.stderr);
-  assert.match(inbox(w, 'mel'), /mergeGate fica no fsd-lib/);
-  const a = as(w, 'mel', 'fsd-say', ['stuart', 'sim, puro, no fsd-lib']);
+  assert.match(inbox(w, 'mel'), /mergeGate live in fsd-lib/);
+  const a = as(w, 'mel', 'fsd-say', ['stuart', 'yes, pure, in fsd-lib']);
   assert.equal(a.status, 0, a.stdout + a.stderr);
-  assert.match(inbox(w, 'stuart'), /sim, puro, no fsd-lib/);
+  assert.match(inbox(w, 'stuart'), /yes, pure, in fsd-lib/);
 });
 
-// F4.6 Bob: QA na sessão nova. O fsd-run-exec é falso aqui (registra e roda o comando; a troca de usuário real é o K9); o tmux é real.
-// No sandbox de um papel o tmux existe, mas o socket é bloqueado: só conta o tmux que abre um terminal. No CI, existir basta (não pula).
+// F4.6 Bob: QA in the new session. fsd-run-exec is fake here (records and runs the command; the real user switch is K9); tmux is real.
+// In a role's sandbox tmux exists, but the socket is blocked: only a tmux that opens a terminal counts. In CI, existing is enough (no skip).
 const tmuxUp = () => {
   const s = `probe-${process.pid}`,
     up = spawnSync('tmux', ['-L', s, 'new-session', '-d', 'sleep 5']).status === 0;
@@ -220,7 +220,7 @@ function bobWorld() {
     `#!/bin/bash\necho "$*" >> ${w.d}/rx.log\ncase "$1" in run) shift 3; exec bash -c "$*" ;; *) exit 0 ;; esac\n`,
   );
   spawnSync('chmod', ['755', rx]);
-  // Socket do tmux próprio (FSD_QA_TMUX): outros testes rodam o fsd-qa do Bob em paralelo e derrubariam o fsd-qa-bob no meio.
+  // Own tmux socket (FSD_QA_TMUX): other tests run Bob's fsd-qa in parallel and would bring fsd-qa-bob down halfway.
   w.env = { ...w.env, HOME: w.d, FSD_RUN_EXEC: rx, FSD_QA_TMUX: `fsd-qa-dry-${process.pid}-${++bobN}` };
   return w;
 }
@@ -234,24 +234,24 @@ for (const [name, second, verdict, state] of [
     try {
       const p = qa(w, 'prep', '220');
       assert.equal(p.status, 0, p.stdout + p.stderr);
-      assert.match(p.stdout, /2 itens/);
+      assert.match(p.stdout, /2 items/);
       assert.match(
         readFileSync(join(w.d, 'rx.log'), 'utf8'),
         new RegExp(`^prep qa-bob-220 https://github.com/.*\\.git ${HEAD}$`, 'm'),
       );
-      assert.match(qa(w, 'run', '1', 'echo um').stdout, /EXIT=0/);
+      assert.match(qa(w, 'run', '1', 'echo one').stdout, /EXIT=0/);
       assert.match(qa(w, 'run', '2', second).stdout, verdict === 'pass' ? /EXIT=0/ : /EXIT=1/);
       if (verdict === 'pass') {
         assert.equal(qa(w, 'verdict', '--all-pass').status, 0);
       } else {
         assert.equal(qa(w, 'verdict', '1', 'PASS').status, 0);
-        assert.match(qa(w, 'verdict', '2', 'FAIL', 'refuses red CI').stdout, /1ª falha guardada/);
+        assert.match(qa(w, 'verdict', '2', 'FAIL', 'refuses red CI').stdout, /1st failure saved/);
         qa(w, 'run', '2', second);
         assert.equal(qa(w, 'verdict', '2', 'FAIL', 'refuses red CI').status, 0);
       }
       const no = qa(w, 'finish');
       assert.equal(no.status, 1);
-      assert.match(no.stdout + no.stderr, /falta --delivery/);
+      assert.match(no.stdout + no.stderr, /missing --delivery/);
       assert.equal(gh(w).prs['220'].reviews.length, 0);
       const e = file(w, 'qa.json', {
         ...example('qa'),
@@ -259,7 +259,7 @@ for (const [name, second, verdict, state] of [
         head: HEAD.slice(0, 7),
         verdict,
         acceptance: [
-          { item: 1, command: 'echo um', exit: 0, result: 'pass' },
+          { item: 1, command: 'echo one', exit: 0, result: 'pass' },
           { item: 2, command: second, exit: verdict === 'pass' ? 0 : 1, result: verdict },
         ],
       });
@@ -274,15 +274,15 @@ for (const [name, second, verdict, state] of [
       } else {
         assert.doesNotMatch(r.body, /Steps to reproduce/);
       }
-      assert.equal(entregas(w, 'qa').length, 1);
+      assert.equal(deliveries(w, 'qa').length, 1);
     } finally {
       spawnSync('tmux', ['-L', w.env.FSD_QA_TMUX, 'kill-server']);
     }
   });
 }
 
-// F4.7 Stuart: o card na sessão nova (worktree na home, um card por vez), uma mensagem da Mel no meio do trabalho entregue no
-// PostToolUse seguinte e o erro de tipo devolvido pelo fsd-verify-hook (o teste dele, em fsd-verify-hook.test.mjs, roda o tsc).
+// F4.7 Stuart: the card in the new session (worktree in the home, one card at a time), a message from Mel in the middle of the work delivered
+// on the next PostToolUse and the type error returned by fsd-verify-hook (its test, in fsd-verify-hook.test.mjs, runs tsc).
 function gitWorld() {
   const w = world();
   const g = (cwd, ...a) => spawnSync('git', a, { cwd, encoding: 'utf8' });
@@ -318,7 +318,7 @@ test('F4.7 Stuart: the card starts in a worktree in his home; a second card is r
 
 test('F4.7 Stuart: a message from Mel during the work reaches him at the next tool call', () => {
   const w = world();
-  assert.equal(as(w, 'mel', 'fsd-say', ['stuart', 'use o mergeGate do fsd-lib']).status, 0);
+  assert.equal(as(w, 'mel', 'fsd-say', ['stuart', 'use the mergeGate from fsd-lib']).status, 0);
   deliver(w);
   const h = spawnSync(join(BIN, 'fsd-session-hook'), {
     input: JSON.stringify({
@@ -331,7 +331,7 @@ test('F4.7 Stuart: a message from Mel during the work reaches him at the next to
     env: { ...process.env, ...w.env, FSD_AGENT: 'stuart' },
   });
   assert.equal(h.status, 0, h.stderr);
-  assert.match(h.stdout, /mel: use o mergeGate do fsd-lib/);
+  assert.match(h.stdout, /mel: use the mergeGate from fsd-lib/);
   const again = spawnSync(join(BIN, 'fsd-session-hook'), {
     input: JSON.stringify({
       hook_event_name: 'PostToolUse',
@@ -342,11 +342,11 @@ test('F4.7 Stuart: a message from Mel during the work reaches him at the next to
     encoding: 'utf8',
     env: { ...process.env, ...w.env, FSD_AGENT: 'stuart' },
   });
-  assert.doesNotMatch(again.stdout, /mergeGate/); // entregue uma vez só
+  assert.doesNotMatch(again.stdout, /mergeGate/); // delivered only once
 });
 
-// F4.8 Kevin: triagem pela entrega (tamanho, coluna, decisão registrada; recusa fecha; decisão do autor vira Deadlock), resposta a um
-// "parado:" e nenhum merge na sessão nova (o deny e o guard: fsd-native-guard.test.mjs).
+// F4.8 Kevin: triage through the delivery (size, column, recorded decision; a refusal closes; an author decision becomes a Deadlock), the
+// answer to a "stalled:" and no merge in the new session (the deny and the guard: fsd-native-guard.test.mjs).
 const triage = (over) => ({ ...example('triage'), ...over });
 test('F4.8 Kevin: triage accepts, sizes and moves the card; an invalid delivery changes nothing', () => {
   const w = world({ issues: { 12: { ...ISSUE, labels: [{ name: 'size:L' }] } } });
@@ -355,7 +355,7 @@ test('F4.8 Kevin: triage accepts, sizes and moves the card; an invalid delivery 
   assert.match(bad.stdout + bad.stderr, /\$\.card/);
   assert.equal(gh(w).issues['12'].comments.length, 0);
   assert.deepEqual(board(w), {});
-  assert.equal(as(w, 'mel', 'fsd-issue', ['triage', '12', '--delivery', file(w, 't1.json', triage())]).status, 1); // só o kevin
+  assert.equal(as(w, 'mel', 'fsd-issue', ['triage', '12', '--delivery', file(w, 't1.json', triage())]).status, 1); // only kevin
   const ok = as(w, 'kevin', 'fsd-issue', ['triage', '12', '--delivery', file(w, 't.json', triage())]);
   assert.equal(ok.status, 0, ok.stdout + ok.stderr);
   const i = gh(w).issues['12'];
@@ -363,10 +363,10 @@ test('F4.8 Kevin: triage accepts, sizes and moves the card; an invalid delivery 
     i.labels.map((l) => l.name),
     ['size:S'],
   );
-  assert.match(i.comments[0].body, /^Decision \(PM, \d{4}-\d\d-\d\d\): Bug com reprodução/);
+  assert.match(i.comments[0].body, /^Decision \(PM, \d{4}-\d\d-\d\d\): Bug with a repro/);
   assert.equal(board(w)['12'], 'Ready for Development (Stuart)');
   assert.match(inbox(w, 'stuart'), /#12/);
-  assert.equal(entregas(w, 'triage').length, 1);
+  assert.equal(deliveries(w, 'triage').length, 1);
 });
 
 test('F4.8 Kevin: declined and duplicate close the issue; an author decision becomes a deadlock with the decision label', () => {
@@ -400,13 +400,13 @@ test('F4.8 Kevin: declined and duplicate close the issue; an author decision bec
   assert.match(i.comments[0].body, /^Deadlock: author decision needed/);
 });
 
-test('F4.8 Kevin: a "parado:" from Stuart reaches Kevin, and the answer reaches Stuart', () => {
+test('F4.8 Kevin: a "stalled:" from Stuart reaches Kevin, and the answer reaches Stuart', () => {
   const w = world();
-  assert.equal(as(w, 'stuart', 'fsd-say', ['kevin', 'parado: #220 entregue; fila: vazia']).status, 0);
+  assert.equal(as(w, 'stuart', 'fsd-say', ['kevin', 'stalled: #220 delivered; queue: empty']).status, 0);
   assert.match(
     inbox(w, 'kevin'),
-    /"from":\s*"stuart"[\s\S]*parado: #220 entregue|parado: #220 entregue[\s\S]*"from":\s*"stuart"/,
+    /"from":\s*"stuart"[\s\S]*stalled: #220 delivered|stalled: #220 delivered[\s\S]*"from":\s*"stuart"/,
   );
-  assert.equal(as(w, 'kevin', 'fsd-say', ['stuart', 'pegue #13']).status, 0);
-  assert.match(inbox(w, 'stuart'), /pegue #13/);
+  assert.equal(as(w, 'kevin', 'fsd-say', ['stuart', 'take #13']).status, 0);
+  assert.match(inbox(w, 'stuart'), /take #13/);
 });

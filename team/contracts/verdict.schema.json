@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "title": "veredito (juiz)",
+ "title": "verdict (judge)",
  "type": "object",
  "additionalProperties": false,
  "required": [

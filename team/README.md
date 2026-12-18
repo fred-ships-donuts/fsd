@@ -1,184 +1,184 @@
-# O time do fsd
+# The fsd team
 
-Identidades GitHub (GitHub Apps), código e operação dos agentes do fred-ships-donuts.
+GitHub identities (GitHub Apps), code and operation of the fred-ships-donuts agents.
 
-**Filosofia: agentes autônomos num time autônomo.** O time funciona sem o autor: cada papel decide, faz e entrega sozinho, e o que travaria esperando alguém se resolve dentro do time. O autor só entra no que é reservado a ele (as regras em `common/team.md`).
+**Philosophy: autonomous agents in an autonomous team.** The team works without the author: each role decides, does and delivers on its own, and what would get stuck waiting for someone is solved inside the team. The author only steps in on what is reserved to the author (the rules in `common/team.md`).
 
-| agente | papel | bot | modelo | esforço | ferramentas cortadas além das comuns |
+| agent | role | bot | model | effort | tools cut besides the common ones |
 |---|---|---|---|---|---|
 | kevin | PM | fsd-kevin[bot] | claude-opus-5-5 | medium | Agent |
-| mel | Arquiteta | fsd-mel[bot] | claude-sonnet-5-5 | medium | nenhuma |
-| stuart | Dev Node/TS | fsd-stuart[bot] | claude-opus-5-5 | medium | nenhuma |
+| mel | Architect | fsd-mel[bot] | claude-sonnet-5-5 | medium | none |
+| stuart | Node/TS Dev | fsd-stuart[bot] | claude-opus-5-5 | medium | none |
 | bob | QA | fsd-bob[bot] | claude-sonnet-5-5 | medium | Agent, WebSearch, WebFetch |
 
-Cada papel é um usuário Linux no container, com uma conversa `claude --bg` própria. O supervisor `fsd-dispatch` (0 token) entrega cada tarefa e cada mensagem como um turno dessa conversa, mescla, limpa e vigia. O fluxo do card está em [CONTRIBUTING.md §2](../CONTRIBUTING.md#2-project-board); a migração do tmux, em [docs/process/native-migration](../docs/process/native-migration/SPEC.md).
+Each role is a Linux user in the container, with its own `claude --bg` conversation. The supervisor `fsd-dispatch` (0 tokens) delivers each task and each message as a turn of that conversation, merges, cleans up and watches. The card flow is in [CONTRIBUTING.md §2](../CONTRIBUTING.md#2-project-board); the migration from tmux, in [docs/process/native-migration](../docs/process/native-migration/SPEC.md).
 
-## Comandos do autor
+## Author commands
 
-Rodam da sua máquina (pelo `docker exec` no container `fsd`, ou `FSD_CONTAINER`) ou no container como root. `bin/fsd-host.mjs` cuida disso; os argumentos vão como lista, nunca por shell.
+They run from your machine (through `docker exec` into the `fsd` container, or `FSD_CONTAINER`) or in the container as root. `bin/fsd-host.mjs` takes care of that; the arguments go as a list, never through a shell.
 
-| Comando | O que faz |
+| Command | What it does |
 |---|---|
-| `fsd-watch [--loop [s]] [--fix]` | estado, último sinal, contexto, tarefa e o que está errado em cada papel; o supervisor, o PAUSE e a fila de avisos. `--fix`: uma rodada do supervisor, se o laço não está no ar |
-| `fsd-stats` | contexto de cada conversa, chamadas e tarefa atual. `cost`: custo por papel e card. `dashboard`: retrabalho, desvios e tempo por coluna |
-| `fsd-agent <papel> claude` | abre a conversa do papel neste terminal (← volta, Ctrl+Z sai; ela segue viva) |
-| `fsd-agent <papel> claude "texto"` | manda o texto como autor; papel parado é religado |
-| `fsd-agent <papel> [comando…]` | shell ou comando com a identidade do papel |
-| `fsd-notify <papel[,papel…]> "texto"` | aviso do autor (`--quiet`: só no próximo turno) |
-| `fsd-stop <papel…\|--all>` | pede o encerramento com handoff, espera `HANDOFF-OK` e para; `--force`, `--no-handoff`, `--relaunch` |
-| `fsd-progress`, `fsd-cleanup --dry`, `fsd-usage.mjs status`, `fsd-session status`, `fsd-dispatch status` | o que está parado, o que seria limpo, o uso da conta, as sessões e o estado do supervisor |
+| `fsd-watch [--loop [s]] [--fix]` | state, last signal, context, task and what is wrong in each role; the supervisor, the PAUSE and the notice queue. `--fix`: one supervisor round, if the loop is not running |
+| `fsd-stats` | context of each conversation, calls and current task. `cost`: cost per role and card. `dashboard`: rework, deviations and time per column |
+| `fsd-agent <role> claude` | opens the role's conversation in this terminal (← goes back, Ctrl+Z leaves; it stays alive) |
+| `fsd-agent <role> claude "text"` | sends the text as the author; a stopped role is restarted |
+| `fsd-agent <role> [command…]` | shell or command with the role's identity |
+| `fsd-notify <role[,role…]> "text"` | author notice (`--quiet`: only on the next turn) |
+| `fsd-stop <role…\|--all>` | asks for the shutdown with a handoff, waits for `HANDOFF-OK` and stops; `--force`, `--no-handoff`, `--relaunch` |
+| `fsd-progress`, `fsd-cleanup --dry`, `fsd-usage.mjs status`, `fsd-session status`, `fsd-dispatch status` | what is stopped, what would be cleaned, the account usage, the sessions and the supervisor state |
 
-`bin/` inteira não entra no seu PATH, porque o `gh` dela passaria por cima do seu: ligue só os comandos acima em `~/.local/bin`.
+Do not put the whole `bin/` on your PATH, because its `gh` would override yours: link only the commands above in `~/.local/bin`.
 
-## O que o supervisor faz a cada rodada
+## What the supervisor does each round
 
-- **Tarefas:** correção primeiro, depois revisão, Ready for Development, arquitetura e triagem, sempre pela posição no quadro. Puxa o Backlog (`dispatch.readyMin` cards em cada fila Ready).
-- **PR:** quem revisa depende do autor (Stuart ou gente: Mel e Bob; Mel: Bob e Kevin; Bob: Mel e Kevin; Kevin: Mel e Bob). PR sem card é trabalho pelo número. Conflito com a develop e CI vermelho voltam ao autor do PR. Com 2 aprovações no último commit, CI verde e sem conflito, mescla.
-- **Mensagens:** quem trabalha recebe na próxima ferramenta; ocioso ou desligado, num turno. Avisos dos comandos são silenciosos (vão no próximo turno). O que ficou na caixa de quem parou volta para a fila.
-- **Esperas** (`fsd-await`, `fsd-wait`): leases com prazo. Com `--when`, acorda quem espera quando a condição acontece ou não pode mais acontecer. Ciclo no mesmo ref, quieto há `deadlock.cycleMin`, vai ao juiz; todos esperando há `deadlock.stallMin`, ao Kevin.
-- **Turno travado:** sem sinal (hook, ferramenta em andamento, statusline) além de `timing.turn`, a sessão é parada e a tarefa volta; a mesma tarefa travada `maxUnstick` vezes fica retida até o card mudar, e o autor é avisado.
-- **Ocioso com tarefa aberta** (um erro da API acabou o turno): recebe a tarefa de novo depois de `turn.idleMin`, até `turn.maxNudges` vezes.
-- **Conversa cheia:** acima de `dispatch.endOfDayAt`, pede o fechamento e abre outra; estourada, aposenta sem pedir nada.
-- **Falha repetida:** 3ª seguida avisa o Kevin, 10ª avisa o autor, com espera crescente entre tentativas; o papel em espera não ocupa a vez dos outros.
-- **Time ou card parado**, PAUSE velho, `blocked` resolvido e label `decision` nova: aviso a quem resolve.
-- **Uso da conta:** vem da statusline das sessões. A partir de `usage.stopPct`, liga `PAUSE` e `PAUSE.usage` e comenta na issue de alerta; sai quando a janela reinicia. `PAUSE` feito à mão fica. `StopFailure` por limite pausa na hora.
-- **Limpeza:** a cada `cleanup.loopSeconds`, tira worktree e branch mesclados há `cleanup.mergedMin`, como cada papel, e o branch remoto. Sujo ou com commit fora da develop fica.
-- **Juiz, fim do dia e issue awaiting-author** (`fsd-judge`, `fsd-eod`, `fsd-admit`).
+- **Tasks:** fix first, then review, Ready for Development, architecture and triage, always by board position. Pulls the Backlog (`dispatch.readyMin` cards in each Ready queue).
+- **PR:** who reviews depends on the author (Stuart or a human: Mel and Bob; Mel: Bob and Kevin; Bob: Mel and Kevin; Kevin: Mel and Bob). A PR without a card is work by its number. A conflict with develop and red CI go back to the PR author. With 2 approvals on the last commit, green CI and no conflict, it merges.
+- **Messages:** a working role gets them at its next tool; an idle or stopped one, in a turn. Command notices are silent (they go on the next turn). What was left in the inbox of a role that stopped goes back to the queue.
+- **Waits** (`fsd-await`, `fsd-wait`): leases with a deadline. With `--when`, wakes the waiting role when the condition happens or can no longer happen. A cycle on the same ref, quiet for `deadlock.cycleMin`, goes to the judge; everyone waiting for `deadlock.stallMin`, to Kevin.
+- **Stuck turn:** no signal (hook, tool running, statusline) beyond `timing.turn`, the session is stopped and the task goes back; the same task stuck `maxUnstick` times is held until the card changes, and the author is notified.
+- **Idle with an open task** (an API error ended the turn): gets the task again after `turn.idleMin`, up to `turn.maxNudges` times.
+- **Full conversation:** above `dispatch.endOfDayAt`, asks for the wrap-up and opens another; overflowed, retires it without asking anything.
+- **Repeated failure:** the 3rd in a row notifies Kevin, the 10th notifies the author, with a growing wait between attempts; the waiting role does not take the others' turn.
+- **Team or card stopped**, old PAUSE, resolved `blocked` and new `decision` label: a notice to whoever resolves it.
+- **Account usage:** comes from the sessions' statusline. From `usage.stopPct`, turns on `PAUSE` and `PAUSE.usage` and comments on the alert issue; lifts when the window resets. A `PAUSE` made by hand stays. A `StopFailure` for the limit pauses at once.
+- **Cleanup:** every `cleanup.loopSeconds`, removes worktrees and branches merged `cleanup.mergedMin` ago, as each role, and the remote branch. Dirty, or with a commit outside develop, it stays.
+- **Judge, end of day and awaiting-author issue** (`fsd-judge`, `fsd-eod`, `fsd-admit`).
 
-Roda de uma cópia fixada (`fsd-dispatch pin`): um PR mesclado não muda o supervisor sem fixar a cópia nova. Diário em `dispatch/journal.jsonl`, log em `/var/log/fsd/dispatch.log`.
+It runs from a pinned copy (`fsd-dispatch pin`): a merged PR does not change the supervisor until the new copy is pinned. Journal in `dispatch/journal.jsonl`, log in `/var/log/fsd/dispatch.log`.
 
-**Alerta ao autor (`fsd-alert`):** toast do Windows ou `notify-send`, a linha em `$FSD_STATE/ALERT` (sempre) e, sem desktop, um comentário na issue `agents.json → alert.issue`. Uma vez por caso.
+**Alert to the author (`fsd-alert`):** a Windows toast or `notify-send`, the line in `$FSD_STATE/ALERT` (always) and, with no desktop, a comment on the issue `agents.json → alert.issue`. Once per case.
 
-## Ajuste desta instalação
+## Tuning this installation
 
-`agents.local.json` no cofre (`~/.config/fsd-agents/`), fora do git, com os mesmos caminhos do `agents.json` e por cima dele, campo a campo. No container, o `fsd-users` o copia para `/etc/fsd/agents.local.json`, do root, no próximo `docker restart fsd`: um papel não muda o próprio limite. Inválido: vale o `agents.json`, com aviso.
+`agents.local.json` in the vault (`~/.config/fsd-agents/`), outside git, with the same paths as `agents.json` and over it, field by field. In the container, `fsd-users` copies it to `/etc/fsd/agents.local.json`, owned by root, on the next `docker restart fsd`: a role does not change its own limit. Invalid: `agents.json` applies, with a warning.
 
     { "agents": { "mel": { "claude": { "model": "claude-sonnet-5-5", "effort": "medium" } } },
       "claude_common": { "context": { "restartAbove": 100000 } }, "timing": { "turn": { "silentMin": 45 } } }
 
-O teto de contexto é um só: `min(limit − outputReserve, restartAbove)`. As faixas 🟡/🔴 avisam antes; acima de `restartAbove` o guard nega tudo, menos o fechamento (`WRAP_BASH` em `bin/fsd-context.mjs`): `fsd-handoff` (commit, push do branch sem PR, passagem, conversa nova), commit, conferências só de leitura, `fsd-pr open`, entrega e `memory_handoff_begin`; o push à mão continua negado. `fsd-restart` pede uma conversa nova.
+There is a single context ceiling: `min(limit − outputReserve, restartAbove)`. The 🟡/🔴 bands warn before it; above `restartAbove` the guard denies everything except the wrap-up (`WRAP_BASH` in `bin/fsd-context.mjs`): `fsd-handoff` (commit, push of the branch without a PR, handoff, new conversation), commit, read-only checks, `fsd-pr open`, delivery and `memory_handoff_begin`; a manual push stays denied. `fsd-restart` asks for a new conversation.
 
-## Mapa dos arquivos
+## File map
 
 ```
 <repo>/team/
-├── bin/                        os comandos (cada um diz o uso no topo) e os módulos .mjs com testes ao lado
-├── contracts/                  o JSON de cada entrega (schema e exemplos)
-├── agents.json                 papéis, modelos, contexto, tempos, supervisor, alerta
-├── claude-settings.json        hooks e deny de todos
-├── redirects.json              fonte única de "ação negada → comando do time" (common/redirects.md é gerado)
-├── mcp.json                    o único MCP: ai-memory
-├── common/team.md              as regras do time, no prompt de todos
-├── agents/<papel>/claude/      CLAUDE.md (o papel), settings.json e settings.session.json, skills/ (todas as do papel, sem link)
-├── setup/                      container, simulação, falsos de teste (stub-claude, fake-gh)
-└── docs/, evals/               fixtures, passo a passo do container, cenários de avaliação
+├── bin/                        the commands (each states its usage at the top) and the .mjs modules with tests next to them
+├── contracts/                  the JSON of each delivery (schema and examples)
+├── agents.json                 roles, models, context, times, supervisor, alert
+├── claude-settings.json        hooks and deny for everyone
+├── redirects.json              single source of "denied action → team command" (common/redirects.md is generated)
+├── mcp.json                    the only MCP: ai-memory
+├── common/team.md              the team rules, in everyone's prompt
+├── agents/<role>/claude/       CLAUDE.md (the role), settings.json and settings.session.json, skills/ (all of the role's, no links)
+├── setup/                      container, simulation, test fakes (stub-claude, fake-gh)
+└── docs/, evals/               fixtures, container step by step, evaluation scenarios
 
-No container
-/etc/fsd/profiles/<papel>/      perfil do papel, do root (settings, prompt, skills, git)
-/var/lib/fsd-state/<papel>/     estado do papel: outbox, inbox, session-state, live, leases, entregas
-/var/lib/fsd-state/PAUSE        o PAUSE do time
-/home/fsd-<papel>/repo, wt/     o clone e os worktrees do papel (0700)
-/home/fsd-dispatch/.config/fsd-agents/dispatch/   o supervisor: tarefas, avisos, falhas, diário, cópias fixadas
-/srv/fsd/team                   o código do time em uso, do root
+In the container
+/etc/fsd/profiles/<role>/       the role's profile, owned by root (settings, prompt, skills, git)
+/var/lib/fsd-state/<role>/      the role's state: outbox, inbox, session-state, live, leases, entregas
+/var/lib/fsd-state/PAUSE        the team PAUSE
+/home/fsd-<role>/repo, wt/      the role's clone and worktrees (0700)
+/home/fsd-dispatch/.config/fsd-agents/dispatch/   the supervisor: tasks, notices, failures, journal, pinned copies
+/srv/fsd/team                   the team code in use, owned by root
 
-No cofre (~/.config/fsd-agents, 600): keys/, ai-memory-tokens/, claude-oauth-token, agents.local.json
+In the vault (~/.config/fsd-agents, 600): keys/, ai-memory-tokens/, claude-oauth-token, agents.local.json
 ```
 
-## Tempos do time
+## Team times
 
-Todos em `agents.json` → `timing`, lidos pelo `bin/fsd-timing.mjs`. Campo faltando é erro. **Ping** é de quanto em quanto tempo algo confere; **prazo** é depois de quanto tempo algo age.
+All in `agents.json` → `timing`, read by `bin/fsd-timing.mjs`. A missing field is an error. A **ping** is how often something checks; a **deadline** is after how long something acts.
 
-| campo | tipo | o que é |
+| field | kind | what it is |
 |---|---|---|
-| `waits.expireMin` | prazo (min) | validade de uma espera sem `--min` |
-| `deadlock.cycleMin` · `stallMin` | prazo (min) | ciclo de esperas quieto vai ao juiz · todos esperando, ao Kevin |
-| `judge.timeoutMin` | prazo (min) | a sessão do juiz que passa disso é morta e o caso vai para o autor |
-| `readyGraceMin` | prazo (min) | `fsd-pr --ready` e `fsd-merge --ready` mostram o PR como parado |
-| `turn.silentMin` · `toolGraceMin` · `toolDefaultMin` | prazo (min) | turno travado: sem ferramenta · folga do Bash · outra ferramenta |
-| `turn.maxUnstick` | contagem | a mesma tarefa travada tantas vezes fica retida |
-| `turn.idleMin` · `maxNudges` | prazo (min), contagem | ocioso com tarefa aberta a recebe de novo |
+| `waits.expireMin` | deadline (min) | validity of a wait without `--min` |
+| `deadlock.cycleMin` · `stallMin` | deadline (min) | a quiet cycle of waits goes to the judge · everyone waiting, to Kevin |
+| `judge.timeoutMin` | deadline (min) | a judge session that runs past it is killed and the case goes to the author |
+| `readyGraceMin` | deadline (min) | `fsd-pr --ready` and `fsd-merge --ready` show the PR as stopped |
+| `turn.silentMin` · `toolGraceMin` · `toolDefaultMin` | deadline (min) | stuck turn: no tool · Bash slack · another tool |
+| `turn.maxUnstick` | count | the same task stuck this many times is held |
+| `turn.idleMin` · `maxNudges` | deadline (min), count | an idle role with an open task gets it again |
 | `turn.watchSeconds` | ping (s) | `fsd-watch --loop` |
-| `cleanup.loopSeconds` · `mergedMin` | ping (s), prazo (min) | limpeza · idade mínima do merge |
-| `progress.stallMin` · `cardMin` · `repeatMin` | prazo (min) | time parado · card parado · o mesmo quadro volta a ser avisado |
-| `progress.everyMin` · `pauseMin` · `inboxMin` | ping, prazo (min) | `fsd-progress` · PAUSE velho · aviso velho na caixa |
-| `stop.pollSeconds` · `waitSeconds` | ping, prazo (s) | `fsd-stop` confere a resposta · desiste |
+| `cleanup.loopSeconds` · `mergedMin` | ping (s), deadline (min) | cleanup · minimum merge age |
+| `progress.stallMin` · `cardMin` · `repeatMin` | deadline (min) | team stopped · card stopped · the same board is notified again |
+| `progress.everyMin` · `pauseMin` · `inboxMin` | ping, deadline (min) | `fsd-progress` · old PAUSE · old notice in the inbox |
+| `stop.pollSeconds` · `waitSeconds` | ping, deadline (s) | `fsd-stop` checks the answer · gives up |
 
-Fluxo novo (`maquinas.md` §8; `turn.maxRetries`, §4.4): obrigatórios já, cada Batch da sua regra os usa. Valor que não é número conta como faltando.
+New flow (`maquinas.md` §8; `turn.maxRetries`, §4.4): already required, each Batch of its rule uses them. A value that is not a number counts as missing.
 
-| campo | tipo | valor |
+| field | kind | value |
 |---|---|---|
-| `turn.maxRetries` | contagem | 3 |
-| `query.answerMin` · `judgeMin` · `adversaryMin` · `adversaryRetryMin` | prazo (min) | 5 · 3 · 10 · 2 |
-| `gate.timeoutMin` · `maxRounds` | prazo (min), contagem | 3 · 2 |
+| `turn.maxRetries` | count | 3 |
+| `query.answerMin` · `judgeMin` · `adversaryMin` · `adversaryRetryMin` | deadline (min) | 5 · 3 · 10 · 2 |
+| `gate.timeoutMin` · `maxRounds` | deadline (min), count | 3 · 2 |
 | `step.maxMin` · `normalMin` · `mergeHintMin` · `splitHintMin` | min | 30 · 12 · 5 · 20 |
-| `stepReview.maxMin` · `fix.maxMin` | teto (min) | 10 · 10 |
-| `call.fireMin` | prazo (min) de um `fire` | 30 |
-| `tray.maxItems` · `recommendedItems` | contagem | 7 · 4 |
+| `stepReview.maxMin` · `fix.maxMin` | ceiling (min) | 10 · 10 |
+| `call.fireMin` | deadline (min) of a `fire` | 30 |
+| `tray.maxItems` · `recommendedItems` | count | 7 · 4 |
 
-`FSD_READY_GRACE` e `FSD_STOP_WAIT` passam por cima num comando só. Os do supervisor (`loopSeconds`, `taskLeaseMin`, `admitEveryMin`, `triggersEveryMin`) ficam em `agents.json` → `dispatch`.
+`FSD_READY_GRACE` and `FSD_STOP_WAIT` override them for a single command. The supervisor's ones (`loopSeconds`, `taskLeaseMin`, `admitEveryMin`, `triggersEveryMin`) live in `agents.json` → `dispatch`.
 
-## Colunas do quadro
+## Board columns
 
-O nome de cada coluna do Status leva o responsável entre parênteses (`Ready for Development (Stuart)`). `bin/fsd-stages.mjs` é o único lugar com os nomes: nome e responsável saem da mesma linha da tabela (a mesma que diz quem é avisado quando um card chega na fila). `stageName()` aceita a chave (`devReady`), o nome com ou sem o responsável, em qualquer caixa, e os nomes antigos; `fsd-board`, `fsd-queue`, `fsd-wait column` e os movimentos de `fsd-lib` comparam sempre por ele, então o código serve com o quadro do GitHub nos nomes velhos ou nos novos. `fsd-board rename [--dry]` põe os nomes de `fsd-stages.mjs` nas opções do GitHub, no lugar (mesmos ids, nenhum card muda de coluna; o estado de antes vai para `$FSD_STATE/board-rename-<data>.json` e o resultado é conferido). Rode uma vez depois do merge de uma mudança de nomes.
+The name of each Status column carries the owner in parentheses (`Ready for Development (Stuart)`). `bin/fsd-stages.mjs` is the only place with the names: name and owner come from the same table row (the same one that says who is notified when a card reaches the queue). `stageName()` accepts the key (`devReady`), the name with or without the owner, in any case, and the old names; `fsd-board`, `fsd-queue`, `fsd-wait column` and the `fsd-lib` moves always compare through it, so the code works with the GitHub board under the old names or the new ones. `fsd-board rename [--dry]` puts the `fsd-stages.mjs` names on the GitHub options, in place (same ids, no card changes column; the state before goes to `$FSD_STATE/board-rename-<date>.json` and the result is checked). Run it once after merging a name change.
 
-## Ação negada → comando do time
+## Denied action → team command
 
-`redirects.json` é a fonte única. Quem lê: o hook `fsd-redirect-hook`, o `fsd-stop-guard` (`authorAsks`, `stopAsks`) e a tabela gerada em `common/redirects.md`.
+`redirects.json` is the single source. Who reads it: the `fsd-redirect-hook` hook, `fsd-stop-guard` (`authorAsks`, `stopAsks`) and the generated table in `common/redirects.md`.
 
-- **Hook** (`PreToolUse`, Bash): casa o comando por token (separa `&&`, `||`, `;`, `|`, ignora `rtk`/`sudo`/`VAR=x`/`cd`/caminho do programa, não olha dentro de aspas nem de heredoc) e nega com `Blocked: <por quê>. Use: <comando>. Do not ask the author.` Só nega: erro de qualquer tipo sai 0 calado. O deny do perfil e o `fsd-native-guard` (que abre `bash -c`, `eval`, `env` e variáveis) seguem de guarda.
-- **Stop `fsd-stop-guard`:** o papel que termina o turno pedindo algo ao autor é bloqueado uma vez com "não espere o autor"; o mesmo pedido de novo em 30 min passa, e o Kevin é avisado. O Kevin fica de fora (`authorAsksSkip`). `fsd-wait --waiting-for author` é recusado.
-- `fsd-redirects --test` confere `docs/redirect-fixtures.tsv`; `--write` reescreve a tabela; `--check` sai 1 se ela estiver velha.
-- `fsd-flow --write` regenera o fluxograma do CONTRIBUTING a partir de `fsd-stages.mjs`; o `npm test` confere.
+- **Hook** (`PreToolUse`, Bash): matches the command by token (splits `&&`, `||`, `;`, `|`, ignores `rtk`/`sudo`/`VAR=x`/`cd`/the program path, does not look inside quotes or a heredoc) and denies with `Blocked: <why>. Use: <command>. Do not ask the author.` It only denies: an error of any kind exits 0 silently. The profile's deny and `fsd-native-guard` (which opens `bash -c`, `eval`, `env` and variables) stay on guard.
+- **Stop `fsd-stop-guard`:** a role that ends the turn asking the author for something is blocked once with "do not wait for the author"; the same request again within 30 min goes through, and Kevin is notified. Kevin is left out (`authorAsksSkip`). `fsd-wait --waiting-for author` is refused.
+- `fsd-redirects --test` checks `docs/redirect-fixtures.tsv`; `--write` rewrites the table; `--check` exits 1 if it is stale.
+- `fsd-flow --write` regenerates the CONTRIBUTING flow diagram from `fsd-stages.mjs`; `npm test` checks it.
 
-## Juiz de impasse
+## Deadlock judge
 
-`fsd-judge <n>` (só como o Kevin; o supervisor o chama) roda uma sessão headless isolada e só de leitura (`claude -p --model sonnet --effort medium`, prompt em `judge-prompt.md`; argv em `bin/fsd-judge.mjs`: só `gh pr view|diff` e `gh issue view` no Bash, nenhum `git` (o `--output` escreve arquivo), `--settings` negando o estado do time, credenciais e arquivos de segredo, e `--json-schema` com o contrato da resposta) sob a trava `$FSD_JUDGE_STATE/judge.lock` (padrão: `$FSD_STATE`; só a trava e o `judged/` mudam de lugar, as credenciais e as esperas seguem no `FSD_STATE`) e devolve um veredito em JSON (Facts, Rule, Verdict). Confiança alta e sem trava: comenta `Decision (judge, …)` no PR/issue e avisa as partes. Confiança baixa, decisão do autor, assunto reservado (#39, #40, `main`, label `decision`), 2º impasse no mesmo PR (`judged/<n>.json`), erro, timeout ou JSON inválido: não aplica nada e imprime o comentário `Deadlock: author decision needed`, que o Kevin posta. `FSD_DRY=1` não comenta, não avisa e não grava; com `FSD_JUDGE_FIXTURE=<arquivo>` lê a resposta do arquivo em vez de chamar o `claude`.
+`fsd-judge <n>` (only as Kevin; the supervisor calls it) runs an isolated, read-only headless session (`claude -p --model sonnet --effort medium`, prompt in `judge-prompt.md`; argv in `bin/fsd-judge.mjs`: only `gh pr view|diff` and `gh issue view` in Bash, no `git` (`--output` writes a file), `--settings` denying the team state, credentials and secret files, and `--json-schema` with the answer contract) under the lock `$FSD_JUDGE_STATE/judge.lock` (default: `$FSD_STATE`; only the lock and `judged/` move, the credentials and the waits stay in `FSD_STATE`) and returns a verdict in JSON (Facts, Rule, Verdict). High confidence and no lock: comments `Decision (judge, …)` on the PR/issue and notifies the parties. Low confidence, an author decision, a reserved matter (#39, #40, `main`, `decision` label), a 2nd deadlock on the same PR (`judged/<n>.json`), an error, a timeout or invalid JSON: applies nothing and prints the comment `Deadlock: author decision needed`, which Kevin posts. `FSD_DRY=1` does not comment, notify or write; with `FSD_JUDGE_FIXTURE=<file>` it reads the answer from the file instead of calling `claude`.
 
-## Operação do container
+## Container operation
 
-O time roda no container, com um usuário Linux por papel (`fsd-kevin`, `fsd-mel`, `fsd-stuart`, `fsd-bob`), o supervisor `fsd-dispatch` (0 token) e o broker de tokens `fsd-broker`. Cada sessão é um `claude --bg` do papel, no sandbox do claude, num cwd do root (`/srv/fsd/cwd/<papel>`), com o clone do papel na home dele (`~/repo`) e o estado em `/var/lib/fsd-state/<papel>`.
+The team runs in the container, with one Linux user per role (`fsd-kevin`, `fsd-mel`, `fsd-stuart`, `fsd-bob`), the supervisor `fsd-dispatch` (0 tokens) and the token broker `fsd-broker`. Each session is a `claude --bg` of the role, in the claude sandbox, in a cwd owned by root (`/srv/fsd/cwd/<role>`), with the role's clone in its home (`~/repo`) and the state in `/var/lib/fsd-state/<role>`.
 
-1. **`team.env`** (modelo em `setup/team.env.example`): `FSD_NATIVE=1`. A versão do time não fica aqui: é o pin do `fsd-team` (passo 8).
-2. **Cofre** (na home do `fsd`, no volume `fsd-home-team`): um token do ai-memory por papel em `~/.config/fsd-agents/ai-memory-tokens/<papel>`, as chaves dos Apps em `~/.config/fsd-agents/keys/*.pem` e o `~/.config/fsd-agents/claude-oauth-token` (login do Claude dos papéis).
-3. **Criar o container** com as três `--security-opt` do sandbox (sem elas, a sessão falha fechado) e quatro volumes nomeados (sem eles, um `docker rm` perde os logins, os clones e o estado). As homes ficam todas no `fsd-home-team`; cada papel tem o próprio clone na home dele, que só ele lê:
+1. **`team.env`** (template in `setup/team.env.example`): `FSD_NATIVE=1`. The team version does not live here: it is the `fsd-team` pin (step 8).
+2. **Vault** (in the `fsd` home, on the `fsd-home-team` volume): one ai-memory token per role in `~/.config/fsd-agents/ai-memory-tokens/<role>`, the App keys in `~/.config/fsd-agents/keys/*.pem` and `~/.config/fsd-agents/claude-oauth-token` (the roles' Claude login).
+3. **Create the container** with the sandbox's three `--security-opt` (without them, the session fails closed) and four named volumes (without them, a `docker rm` loses the logins, the clones and the state). All homes live in `fsd-home-team`; each role has its own clone in its home, which only it reads:
 
    ```
-   docker run -d --name fsd --hostname fsd-<nome> --restart unless-stopped --cap-add NET_ADMIN --device /dev/net/tun \
+   docker run -d --name fsd --hostname fsd-<name> --restart unless-stopped --cap-add NET_ADMIN --device /dev/net/tun \
      --security-opt seccomp=unconfined --security-opt apparmor=unconfined --security-opt systempaths=unconfined \
      --env-file team.env -v fsd-home-team:/home -v fsd-projects:/media/fsd/Projects \
      -v fsd-srv:/srv/fsd -v fsd-state:/var/lib/fsd-state fsd
    ```
 
-4. **Primeira vez:** `docker exec -it fsd entrar` e `fsd-setup` (clone do fsd e cofre). Depois rode `docker restart fsd`, porque o entrypoint só prepara o time nativo quando o container sobe. Sem pin, esse primeiro boot fixa a ponta da `develop` do GitHub.
-5. **Login de cada papel:** sozinho. O `fsd-users` grava o `~/.claude/.credentials.json` de cada papel com o `claude-oauth-token` do cofre (o do `claude setup-token`); um token novo no cofre chega a todos no próximo `docker restart fsd`. A confiança da pasta da sessão também é gravada sozinha.
-6. **Conferir:** `docker logs fsd` mostra o commit em uso (`fsd: time nativo em …`) ou o motivo da falha, e `docker exec fsd fsd-team status` mostra o pin e o que está rodando. Depois rode `docker exec fsd supervisorctl status fsd-broker fsd-dispatch`. Com `FSD_NATIVE=1` e o time não preparado, o `fsd-dispatch` fica em FATAL. O log das rodadas fica em `docker exec fsd tail -f /var/log/fsd/dispatch.log`.
-7. **Pausar:** `docker exec fsd touch /var/lib/fsd-state/PAUSE` (nenhum turno novo; quem trabalha termina). Para voltar, `docker exec fsd rm /var/lib/fsd-state/PAUSE`. Um rate limit numa sessão também liga esse PAUSE, e ele cai quando a janela de uso reseta.
-8. **Atualizar o time:** `docker exec fsd fsd-team pin` e depois `docker restart fsd`. O pin busca a `develop` do GitHub e fixa a ponta dela; se for o commit que já está fixado, nada muda. `fsd-team pin --host` fixa o HEAD do seu clone (`$FSD_REPO`), para rodar o que ainda não foi para a `develop` (só o que tem commit). Só o root muda o pin (validação R19): o time roda de uma cópia do root (`/srv/fsd/team.git`, com `transfer.fsckObjects`), e mexer no clone do host não troca o código dele. O pin fica em `/srv/fsd/team-pin.json` (`sha`, `source`, `at`), no volume `fsd-srv`; o que está rodando, em `/srv/fsd/TEAM_SHA`. Uma mudança no Dockerfile pede rebuild da imagem e recriar o container (`docker rm -f fsd` e o `docker run` acima); os dados ficam nos volumes.
+4. **First time:** `docker exec -it fsd entrar` and `fsd-setup` (fsd clone and vault). Then run `docker restart fsd`, because the entrypoint only prepares the native team when the container starts. Without a pin, this first boot pins the tip of GitHub's `develop`.
+5. **Each role's login:** automatic. `fsd-users` writes each role's `~/.claude/.credentials.json` with the vault's `claude-oauth-token` (the one from `claude setup-token`); a new token in the vault reaches everyone on the next `docker restart fsd`. The trust of the session folder is also written automatically.
+6. **Check:** `docker logs fsd` shows the commit in use (`fsd: native team at …`) or the reason for the failure, and `docker exec fsd fsd-team status` shows the pin and what is running. Then run `docker exec fsd supervisorctl status fsd-broker fsd-dispatch`. With `FSD_NATIVE=1` and the team not prepared, `fsd-dispatch` stays in FATAL. The round log is in `docker exec fsd tail -f /var/log/fsd/dispatch.log`.
+7. **Pause:** `docker exec fsd touch /var/lib/fsd-state/PAUSE` (no new turn; whoever is working finishes). To resume, `docker exec fsd rm /var/lib/fsd-state/PAUSE`. A rate limit in a session also turns on this PAUSE, and it lifts when the usage window resets.
+8. **Update the team:** `docker exec fsd fsd-team pin` and then `docker restart fsd`. The pin fetches GitHub's `develop` and pins its tip; if it is the commit already pinned, nothing changes. `fsd-team pin --host` pins the HEAD of your clone (`$FSD_REPO`), to run what has not reached `develop` yet (only what is committed). Only root changes the pin (validation R19): the team runs from a root-owned copy (`/srv/fsd/team.git`, with `transfer.fsckObjects`), and touching the host clone does not swap its code. The pin lives in `/srv/fsd/team-pin.json` (`sha`, `source`, `at`), on the `fsd-srv` volume; what is running, in `/srv/fsd/TEAM_SHA`. A Dockerfile change needs an image rebuild and recreating the container (`docker rm -f fsd` and the `docker run` above); the data stays in the volumes.
 
-## Segredos
+## Secrets
 
-- **Outra máquina:** os mesmos segredos vão cifrados em `secrets.tar.age`. Na matriz: `bin/fsd-secrets pack` e commit; na remota: `bin/fsd-secrets unpack`. Passo a passo do container em `team/docs/CONTAINER-STEP-BY-STEP.md`; valores da sua instalação em `setup/team.env.example`.
-- **Depois de mover ou renomear arquivos:** `setup/check-paths` (ou `npm run check:paths`) lista todo link, âncora, caminho de script e link simbólico quebrado, com `arquivo:linha`, e sai 1 se houver algum. Só lê; `--root <pasta>` confere outra árvore.
-- **Antes do commit:** `setup/format` (ou `npm run format`) formata com o prettier todo o JS/TS versionado, inclusive os executáveis de node sem extensão (escolhidos pelo shebang), com chaves em todo `if`, `for` e `while`; `--check` só confere, e é o que o CI roda.
-- **Documentação do código:** `setup/check-docs` (ou `npm run check:docs`) confere o JSDoc do que a branch mexeu (o exportado com uma linha tocada) e os tipos do JSDoc nessas linhas; a regra está no [CONTRIBUTING](../CONTRIBUTING.md#code-documentation). Com arquivos na linha de comando, confere só esses.
-- **Antes de mexer em caminhos, setup ou scripts:** `setup/simulate-envs` clona o branch atual em vários layouts (containers com nomes e caminhos diferentes, a matriz, caminho com espaços) e mostra onde quebra; termina com saída 0 só sem falhas.
-- **`keys/<slug>.pem`:** perdeu ou vazou? Gere outra na página do App e apague a antiga.
-- **`claude-oauth-token`:** troca com `claude setup-token`. Salve sem ecoar na tela: `read -rsp "token: " T && umask 077 && printf '%s\n' "$T" > claude-oauth-token && unset T`.
-- **`ai-memory-tokens/<nome>`:** troca com `ai-memory api-key rotate <ID> --json`, gravando o `aim_…` novo no arquivo. Para ver os IDs, use `ai-memory api-key list`.
-- **`cache/`:** são tokens descartáveis.
+- **Another machine:** the same secrets go encrypted in `secrets.tar.age`. On the main machine: `bin/fsd-secrets pack` and commit; on the remote one: `bin/fsd-secrets unpack`. Container step by step in `team/docs/CONTAINER-STEP-BY-STEP.md`; values for your installation in `setup/team.env.example`.
+- **After moving or renaming files:** `setup/check-paths` (or `npm run check:paths`) lists every broken link, anchor, script path and symlink, with `file:line`, and exits 1 if there is any. Read-only; `--root <folder>` checks another tree.
+- **Before committing:** `setup/format` (or `npm run format`) formats all versioned JS/TS with prettier, including the node executables without an extension (picked by the shebang), with braces on every `if`, `for` and `while`; `--check` only checks, and it is what CI runs.
+- **Code documentation:** `setup/check-docs` (or `npm run check:docs`) checks the JSDoc of what the branch touched (exported code with a touched line) and the JSDoc types on those lines; the rule is in [CONTRIBUTING](../CONTRIBUTING.md#code-documentation). With files on the command line, it checks only those.
+- **Before touching paths, setup or scripts:** `setup/simulate-envs` clones the current branch into several layouts (containers with different names and paths, the main machine, a path with spaces) and shows where it breaks; it exits 0 only with no failures.
+- **`keys/<slug>.pem`:** lost or leaked? Generate another on the App page and delete the old one.
+- **`claude-oauth-token`:** rotate with `claude setup-token`. Save it without echoing to the screen: `read -rsp "token: " T && umask 077 && printf '%s\n' "$T" > claude-oauth-token && unset T`.
+- **`ai-memory-tokens/<name>`:** rotate with `ai-memory api-key rotate <ID> --json`, writing the new `aim_…` to the file. To see the IDs, use `ai-memory api-key list`.
+- **`cache/`:** disposable tokens.
 
 ## ai-memory
 
-- Cada agente é um usuário próprio no servidor (`kevin`, `mel`, `stuart`, `bob`), com login web desligado.
-- O handoff que um agente cria volta só para ele.
-- Páginas e sessões do projeto `<workspace>/<projeto>` do ai-memory são compartilhadas com você.
-- Para um agente novo:
-  1. `ai-memory user add-human --username <nome> --role user`;
-  2. `ai-memory user disable --yes <nome>`;
-  3. `ai-memory api-key add --username <nome> --label fsd-<nome> --json`, com o `aim_…` gravado direto em `ai-memory-tokens/<nome>`.
+- Each agent is its own user on the server (`kevin`, `mel`, `stuart`, `bob`), with web login disabled.
+- The handoff an agent creates comes back only to that agent.
+- Pages and sessions of the ai-memory project `<workspace>/<project>` are shared with you.
+- For a new agent:
+  1. `ai-memory user add-human --username <name> --role user`;
+  2. `ai-memory user disable --yes <name>`;
+  3. `ai-memory api-key add --username <name> --label fsd-<name> --json`, with the `aim_…` written straight to `ai-memory-tokens/<name>`.
 
-## Regras no GitHub
+## GitHub rules
 
-- Ruleset `ProtMain` (main): só o Admin (você, bypass always) atualiza/faz merge;
-  PR exige 1 aprovação; merge comum (sem squash). Agentes abrem e aprovam PRs de outros agentes.
-- Interaction limits: collaborators_only, expira 2027-05-08 — renovar.
+- Ruleset `ProtMain` (main): only the Admin (you, bypass always) updates/merges;
+  a PR needs 1 approval; regular merge (no squash). Agents open and approve other agents' PRs.
+- Interaction limits: collaborators_only, expires 2027-05-08 — renew.

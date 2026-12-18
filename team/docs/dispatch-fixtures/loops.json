@@ -1,5 +1,5 @@
 {
- "_comment": "Casos de loops (F1.9): input → expect. replay = a função pura que já reproduz o caso hoje (null: só o decide() da F3.6 vai reproduzir).",
+ "_comment": "loops cases (F1.9): input → expect. replay = the pure function that already replays the case today (null: only decide() from F3.6 will replay it).",
  "cases": [
   {
    "id": "l-usage-stop",
@@ -8,7 +8,7 @@
     {
      "source": "github #193",
      "at": "2026-11-16",
-     "line": "freio por uso da conta"
+     "line": "brake on account usage"
     }
    ],
    "input": {
@@ -80,7 +80,7 @@
     {
      "source": "github PR #222",
      "at": "2026-11-21",
-     "line": "manual → limite → reset mantém o PAUSE manual"
+     "line": "manual → limit → reset keeps the manual PAUSE"
     }
    ],
    "input": {
@@ -108,7 +108,7 @@
     {
      "source": "github #214",
      "at": "2026-11-16",
-     "line": "o endpoint de uso recusa o token do time"
+     "line": "the usage endpoint refuses the team token"
     }
    ],
    "input": {
@@ -131,7 +131,7 @@
     "fix": true
    },
    "expect": {
-    "result": "subiu o laço"
+    "result": "started the loop"
    },
    "replay": null
   },
@@ -145,7 +145,7 @@
     "fix": true
    },
    "expect": {
-    "result": "fsd-cleanup: parado, PAUSE: nada"
+    "result": "fsd-cleanup: stopped, PAUSE: nothing"
    },
    "replay": null
   },
@@ -156,7 +156,7 @@
     {
      "source": "github #197",
      "at": "2026-11-16",
-     "line": "sem root, os agentes sobem o vigia"
+     "line": "without root, the agents start the watcher"
     }
    ],
    "input": {
@@ -177,7 +177,7 @@
     {
      "source": "github #212",
      "at": "2026-11-16",
-     "line": "7 fsd-watch e 18 fsd-cleanup de teste vivos ao mesmo tempo"
+     "line": "7 test fsd-watch and 18 test fsd-cleanup alive at the same time"
     }
    ],
    "input": {

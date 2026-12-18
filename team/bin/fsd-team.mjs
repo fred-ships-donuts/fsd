@@ -1,7 +1,7 @@
-// fsd-team.mjs — o retrato do time para o autor (fsd-watch, fsd-stats, fsd-stop). Só lê.
-//   snapshot()                     { roles: { <papel>: { state, id?, sessionId?, hook, task, cooling, stopped, stuckTimes } }, paused, usagePause, loop, notices, failures }
-//   parseTranscript(text)          { ctx, calls, first, blown, task, branch, text } do fim da conversa (só o agente principal)
-//   box(head, rows)                tabela com bordas
+// fsd-team.mjs — the picture of the team for the author (fsd-watch, fsd-stats, fsd-stop). Read only.
+//   snapshot()                     { roles: { <role>: { state, id?, sessionId?, hook, task, cooling, stopped, stuckTimes } }, paused, usagePause, loop, notices, failures }
+//   parseTranscript(text)          { ctx, calls, first, blown, task, branch, text } from the end of the conversation (main agent only)
+//   box(head, rows)                table with borders
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import * as S from './fsd-session.mjs';
@@ -67,24 +67,24 @@ export function snapshot({ now = clock(), agents } = {}) {
 }
 
 const ACTS = [
-  [/fsd-dev start (\d+)/, (n) => `desenvolve #${n}`],
-  [/fsd-dev start - (\S+)/, (n) => `documento ${n}`],
-  [/fsd-dev sync/, () => 'sincroniza a branch'],
-  [/fsd-arch start (\d+)/, (n) => `passagem #${n}`],
-  [/fsd-arch publish (\d+)/, (n) => `publicou passagem #${n}`],
-  [/fsd-review start (\d+)/, (n) => `revisa PR #${n}`],
-  [/fsd-review post (\d+)/, (n) => `revisou PR #${n}`],
-  [/fsd-review read (\d+)/, (n) => `lê revisão do PR #${n}`],
-  [/fsd-qa prep (\d+)/, (n) => `verifica PR #${n}`],
-  [/fsd-qa finish/, () => 'fechou verificação'],
-  [/fsd-qa bug/, () => 'abriu bug'],
-  [/fsd-pr open/, () => 'abriu/atualizou PR'],
-  [/fsd-issue triage (\d+)/, (n) => `triou #${n}`],
-  [/fsd-issue decide (\d+)/, (n) => `decidiu #${n}`],
-  [/fsd-issue new/, () => 'criou issue'],
-  [/fsd-await (?!fim)(\w+)/, (n) => `espera ${n}`],
-  [/fsd-deliver /, () => 'entregou'],
-  [/fsd-board move "[^"]+" ([\d ]+)/, (n) => `moveu #${n.trim().split(/\s+/).join(' #')}`],
+  [/fsd-dev start (\d+)/, (n) => `develops #${n}`],
+  [/fsd-dev start - (\S+)/, (n) => `document ${n}`],
+  [/fsd-dev sync/, () => 'syncs the branch'],
+  [/fsd-arch start (\d+)/, (n) => `handover #${n}`],
+  [/fsd-arch publish (\d+)/, (n) => `published handover #${n}`],
+  [/fsd-review start (\d+)/, (n) => `reviews PR #${n}`],
+  [/fsd-review post (\d+)/, (n) => `reviewed PR #${n}`],
+  [/fsd-review read (\d+)/, (n) => `reads review of PR #${n}`],
+  [/fsd-qa prep (\d+)/, (n) => `verifies PR #${n}`],
+  [/fsd-qa finish/, () => 'closed verification'],
+  [/fsd-qa bug/, () => 'opened bug'],
+  [/fsd-pr open/, () => 'opened/updated PR'],
+  [/fsd-issue triage (\d+)/, (n) => `triaged #${n}`],
+  [/fsd-issue decide (\d+)/, (n) => `decided #${n}`],
+  [/fsd-issue new/, () => 'created issue'],
+  [/fsd-await (?!fim)(\w+)/, (n) => `waits for ${n}`],
+  [/fsd-deliver /, () => 'delivered'],
+  [/fsd-board move "[^"]+" ([\d ]+)/, (n) => `moved #${n.trim().split(/\s+/).join(' #')}`],
 ];
 const VERB = new RegExp(`(?:^|[\\s;&|(])(${ACTS.map(([r]) => r.source.replace(/\((?!\?)/g, '(?:')).join('|')})`, 'g');
 export function lastAct(cmd) {
@@ -173,4 +173,8 @@ export function box(head, rows) {
   return [...out, line('└', '┴', '┘')].join('\n');
 }
 export const cap = (a) => a[0].toUpperCase() + a.slice(1);
-export const STATE_PT = { working: 'trabalhando', idle: 'ocioso', off: 'desligado', '?': 'não sei' };
+/**
+ * Label shown for each session state (the name is kept because fsd-watch and fsd-stats import it).
+ * @type {Record<string, string>}
+ */
+export const STATE_PT = { working: 'working', idle: 'idle', off: 'off', '?': 'unknown' };

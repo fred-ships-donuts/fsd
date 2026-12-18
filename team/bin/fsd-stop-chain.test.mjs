@@ -1,5 +1,5 @@
-// Validação R29: na sessão nova as portas do Stop formam uma corrente, e o idle só é gravado quando nenhuma bloqueia. R26: a porta da
-// entrega não bloqueia com lease ativo nem no fechamento do dia, avisa o Kevin uma vez e limpa o cartão quando a entrega vale.
+// Validation R29: in the new session the Stop gates form a chain, and idle is saved only when none blocks. R26: the delivery gate
+// does not block with an active lease nor at the end of day, tells Kevin once and clears the card when the delivery is valid.
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,7 +36,7 @@ test('R29: the chain runs the guards in order and the first block wins; outside 
     return { stdout: out[g] || '' };
   };
   assert.equal(M.stopChain({}, { run: run({}) }), null);
-  assert.deepEqual(calls, []); // sem FSD_RUNNER=session
+  assert.deepEqual(calls, []); // without FSD_RUNNER=session
   withRunner(() => {
     assert.deepEqual(M.stopChain({}, { run: run({ 'fsd-stop-guard': '{"decision":"block","reason":"r"}' }) }), {
       decision: 'block',
@@ -44,7 +44,7 @@ test('R29: the chain runs the guards in order and the first block wins; outside 
     });
     assert.deepEqual(calls, ['fsd-context-guard', 'fsd-stop-guard']);
     calls.length = 0;
-    assert.equal(M.stopChain({}, { run: run({ 'fsd-context-guard': 'lixo' }) }), null);
+    assert.equal(M.stopChain({}, { run: run({ 'fsd-context-guard': 'junk' }) }), null);
     assert.equal(calls.length, 2);
   });
 });
@@ -83,7 +83,7 @@ test('R26: after the last block Kevin is told once, and a valid delivery clears 
   }
   assert.equal(M.hook('Stop', {}, 'bob'), null);
   assert.equal(M.hook('Stop', {}, 'bob'), null);
-  assert.equal(readdirSync(M.outboxDir('bob')).length, 1); // um aviso só ao Kevin
+  assert.equal(readdirSync(M.outboxDir('bob')).length, 1); // a single notice to Kevin
   const d = join(process.env.FSD_STATE, 'entregas', 'qa');
   mkdirSync(d, { recursive: true });
   writeFileSync(join(d, '6-x.json'), '{}');

@@ -1,10 +1,10 @@
 {
- "_why": "role: tem de ser",
+ "_why": "role: must be",
  "data": {
   "kind": "qa",
   "card": 12,
   "role": "stuart",
-  "summary": "Os dois itens do aceite passam no head.",
+  "summary": "Both acceptance items pass on the head.",
   "pr": 220,
   "head": "a1b2c3d",
   "verdict": "pass",

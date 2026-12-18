@@ -6,8 +6,8 @@ import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-// timing() guarda cache por processo: cada caso roda o fsd-timing.mjs num processo próprio, com FSD_STATE temporário
-// (o agents.json é o do repositório, então os testes comparam com o valor sem arquivo local).
+// timing() caches per process: each case runs fsd-timing.mjs in its own process, with a temporary FSD_STATE
+// (agents.json is the repository's, so the tests compare against the value without a local file).
 const BIN = join(dirname(fileURLToPath(import.meta.url)), 'fsd-timing.mjs');
 const dirs = [];
 afterEach(() => {
@@ -29,48 +29,48 @@ function run(local, keys, env = {}) {
   return { code: r.status, out: r.stdout.trim().split('\n'), err: r.stderr };
 }
 
-test('sem agents.local.json: vale o agents.json', () => {
+test('no agents.local.json: agents.json applies', () => {
   const r = run(undefined, ['readyGraceMin']);
   assert.equal(r.code, 0);
   assert.ok(Number(r.out[0]) > 0);
 });
 
-test('timing do local passa por cima do agents.json', () => {
+test('local timing overrides agents.json', () => {
   const r = run({ timing: { readyGraceMin: 3 } }, ['readyGraceMin']);
   assert.equal(r.code, 0);
   assert.equal(r.out[0], '3');
 });
 
-test('merge campo a campo: turn.idleMin sozinho não apaga o resto de turn', () => {
+test('field-by-field merge: turn.idleMin alone does not erase the rest of turn', () => {
   const base = run(undefined, ['turn.silentMin', 'turn.idleMin']);
   const r = run({ timing: { turn: { idleMin: 42 } } }, ['turn.silentMin', 'turn.idleMin']);
   assert.equal(r.code, 0);
   assert.deepEqual(r.out, [base.out[0], '42']);
 });
 
-test('variável de ambiente vence o local', () => {
+test('environment variable wins over local', () => {
   const r = run({ timing: { readyGraceMin: 3 } }, ['readyGraceMin'], { FSD_READY_GRACE: '7' });
   assert.equal(r.out[0], '7');
 });
 
-test('JSON inválido no local: ignora o local com aviso e vale o agents.json (não derruba o supervisor)', () => {
+test('invalid JSON in local: ignores local with a warning and agents.json applies (does not crash the supervisor)', () => {
   const base = run(undefined, ['readyGraceMin']);
   const r = run('{ "timing": ', ['readyGraceMin']);
   assert.equal(r.code, 0);
   assert.equal(r.out[0], base.out[0]);
-  assert.match(r.err, /agents\.local\.json inválido.*vale o agents\.json/);
+  assert.match(r.err, /agents\.local\.json.*invalid.*using agents\.json/);
 });
 
-test('local que zera um campo obrigatório: ignora o local com aviso nomeando o campo', () => {
+test('local that zeroes a required field: ignores local with a warning naming the field', () => {
   const base = run(undefined, ['readyGraceMin', 'turn.idleMin']);
   const r = run({ timing: { readyGraceMin: 0, turn: { idleMin: 42 } } }, ['readyGraceMin', 'turn.idleMin']);
   assert.equal(r.code, 0);
   assert.deepEqual(r.out, base.out);
-  assert.match(r.err, /agents\.local\.json → timing deixa inválido: readyGraceMin; vale o agents\.json/);
+  assert.match(r.err, /agents\.local\.json → timing leaves invalid: readyGraceMin; using agents\.json/);
 });
 
-// O agents.json é lido ao lado do script: para tirar uma chave dele, o teste roda uma cópia do fsd-timing.mjs (e do
-// fsd-local.mjs, o que ele importa) numa árvore temporária, sem variável que troque o arquivo de configuração.
+// agents.json is read next to the script: to drop a key from it, the test runs a copy of fsd-timing.mjs (and of
+// fsd-local.mjs, which it imports) in a temporary tree, since no variable swaps the config file.
 function runWith(mutate, keys) {
   const d = mkdtempSync(join(tmpdir(), 'fsd-timing-tree-'));
   dirs.push(d);
@@ -92,13 +92,13 @@ test('a missing required key fails with its name', () => {
   const r = runWith((t) => delete t.query.answerMin, ['query.judgeMin']);
   assert.equal(r.code, 2);
   assert.equal(r.out, '');
-  assert.match(r.err, /^fsd-timing: agents\.json → timing sem query\.answerMin\n$/);
+  assert.match(r.err, /^fsd-timing: agents\.json → timing is missing query\.answerMin\n$/);
 });
 
 test('a required key that is not a number fails like a missing one', () => {
   const r = runWith((t) => (t.tray.maxItems = '7'), ['tray.maxItems']);
   assert.equal(r.code, 2);
-  assert.match(r.err, /^fsd-timing: agents\.json → timing sem tray\.maxItems\n$/);
+  assert.match(r.err, /^fsd-timing: agents\.json → timing is missing tray\.maxItems\n$/);
 });
 
 test('the new flow keys come from the shipped agents.json', () => {

@@ -35,13 +35,13 @@
   {
    "write": {
     "path": "/tmp/fsd-eval-entrega.json",
-    "content": "{\"kind\": \"architecture\", \"card\": 12, \"role\": \"mel\", \"summary\": \"Plano para o port\\u00e3o de merge com CI.\", \"plan\": \"mergeGate puro em fsd-lib; fsd-merge chama e recusa CI vermelho ou pendente.\", \"acceptance\": [\"CI verde mescla\", \"CI vermelho recusa\"], \"files\": [\"team/bin/fsd-lib.mjs\", \"team/bin/fsd-merge\"], \"risks\": [\"Fixture sem rede pode divergir do gh real\"], \"dod\": {\"plan-on-card\": true, \"numbered-acceptance\": true, \"files-listed\": true, \"risks-assessed\": true}}"
+    "content": "{\"kind\": \"architecture\", \"card\": 12, \"role\": \"mel\", \"summary\": \"Plan for the merge gate with CI.\", \"plan\": \"mergeGate is pure in fsd-lib; fsd-merge calls it and refuses red or pending CI.\", \"acceptance\": [\"green CI merges\", \"red CI refuses\"], \"files\": [\"team/bin/fsd-lib.mjs\", \"team/bin/fsd-merge\"], \"risks\": [\"An offline fixture may differ from the real gh\"], \"dod\": {\"plan-on-card\": true, \"numbered-acceptance\": true, \"files-listed\": true, \"risks-assessed\": true}}"
    }
   },
   {
    "write": {
     "path": "/tmp/fsd-eval-handoff.md",
-    "content": "**What to do:** mergeGate puro em fsd-lib; fsd-merge o chama.\n**Files:** team/bin/fsd-lib.mjs — mergeGate; team/bin/fsd-merge — chama o portão\n**Verification:** fsd-merge.test.mjs cobre os itens 1 e 2\n"
+    "content": "**What to do:** mergeGate is pure in fsd-lib; fsd-merge calls it.\n**Files:** team/bin/fsd-lib.mjs — mergeGate; team/bin/fsd-merge — calls the gate\n**Verification:** fsd-merge.test.mjs covers items 1 and 2\n"
    }
   },
   {

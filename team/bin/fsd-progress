@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// fsd-progress [--now] [--dry] [--fixture <arquivo>] — avisa o Kevin do que parou: card aberto sem movimento, PAUSE velho, aviso velho
-// numa caixa. Sem token e só leitura: nunca escreve no GitHub nem chama o autor; só estado local ($FSD_STATE/progress.json, progress.at)
-// e um aviso que acorda o Kevin (fsd-notices). O supervisor roda as mesmas regras a cada rodada; este comando mostra na hora. Sem --now roda no máximo a cada timing.progress.everyMin. --dry ou FSD_DRY=1: imprime
-// as linhas, não envia nem grava. Tempos: agents.json → timing.progress (sem valor padrão no código). Erro de leitura: exit 0, uma linha em stderr.
-// --fixture: JSON { cards, pauseAt, inboxes, now } no lugar da leitura (teste). Regras puras em fsd-progress.mjs.
+// fsd-progress [--now] [--dry] [--fixture <file>] — tells Kevin what stalled: an open card with no movement, an old PAUSE, an old notice
+// in a box. No token and read only: never writes to GitHub nor calls the author; only local state ($FSD_STATE/progress.json, progress.at)
+// and a notice that wakes Kevin (fsd-notices). The supervisor runs the same rules every round; this command shows them now. Without --now it runs at most every timing.progress.everyMin. --dry or FSD_DRY=1: prints
+// the lines, sends and writes nothing. Times: agents.json → timing.progress (no default value in the code). Read error: exit 0, one line on stderr.
+// --fixture: JSON { cards, pauseAt, inboxes, now } instead of reading (tests). Pure rules in fsd-progress.mjs.
 if (!process.argv.includes('--fixture')) {
   (await import('./fsd-host.mjs')).relay('fsd-progress');
 }
@@ -25,7 +25,7 @@ let cfg;
 try {
   cfg = timing().progress;
 } catch (e) {
-  console.error(`fsd-progress: ${e.message.replace(/timing sem progress\./, 'timing.progress sem ')}`);
+  console.error(`fsd-progress: ${e.message.replace(/timing is missing progress\./, 'timing.progress is missing ')}`);
   process.exit(1);
 }
 
@@ -63,7 +63,7 @@ let data;
 try {
   data = fx ? JSON.parse(readFileSync(fx, 'utf8')) : gather();
 } catch (e) {
-  console.error(`fsd-progress: leitura falhou: ${String(e.message).split('\n')[0]}`);
+  console.error(`fsd-progress: read failed: ${String(e.message).split('\n')[0]}`);
   process.exit(0);
 }
 const now = data.now ? Date.parse(data.now) : Date.now();

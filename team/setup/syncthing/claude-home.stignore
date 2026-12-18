@@ -1,4 +1,4 @@
-// segredo ou estado por máquina (estudo §3.4)
+// secret or per-machine state (study §3.4)
 /.credentials.json
 (?d)/sessions
 (?d)/session-env

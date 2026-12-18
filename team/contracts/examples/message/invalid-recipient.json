@@ -1,10 +1,10 @@
 {
- "_why": "to: um de",
+ "_why": "to: one of",
  "data": {
   "kind": "message",
   "from": "stuart",
   "to": "eve",
-  "text": "O plano do #12 cita fsd-lib, mas o portão já existe lá. Sigo pelo fsd-merge?",
+  "text": "The plan for #12 names fsd-lib, but the gate already exists there. Should I go through fsd-merge?",
   "urgent": false,
   "ref": "#12"
  }

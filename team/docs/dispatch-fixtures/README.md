@@ -1,61 +1,61 @@
-# Casos do histórico para o despachador (F1.9)
+# History cases for the dispatcher (F1.9)
 
-> **Histórico.** O vigia do tmux foi removido em 2026-11-25. O destino de cada gatilho no nativo está no campo `native` de `triggers.json`, conferido por `dispatch-fixtures.test.mjs`.
+> **History.** The tmux watcher was removed on 2026-11-25. The native destination of each trigger is in the `native` field of `triggers.json`, checked by `dispatch-fixtures.test.mjs`.
 
-Casos de teste tirados do que o time já viveu: as ações do vigia, as mudanças de coluna do quadro e os avisos. Servem a dois
-momentos:
+Test cases taken from what the team has already lived through: the watcher's actions, the board column changes and the notices.
+They serve two moments:
 
-- **Hoje:** `team/bin/dispatch-fixtures.test.mjs` (no `npm test`) reproduz os casos que já têm uma função pura
+- **Today:** `team/bin/dispatch-fixtures.test.mjs` (in `npm test`) replays the cases that already have a pure function
   (`cardColumn`, `ownersOf`, `uiDialog`, `resetTime`, `shouldAlert`, `contextAction`, `over`, `findStalls`, `findPause`,
-  `findOldNotices`) e confere a cobertura do catálogo.
-- **F3.6:** o `decide()` do `fsd-dispatch` reproduz todos os casos. Cada gatilho gravado tem de gerar a ação equivalente à
-  do vigia, ou a divergência fica explicada.
+  `findOldNotices`) and checks the catalog coverage.
+- **F3.6:** `decide()` in `fsd-dispatch` replays all the cases. Each recorded trigger must produce the action equivalent to the
+  watcher's, or the divergence is explained.
 
-## Arquivos
+## Files
 
-| Arquivo | O que tem |
+| File | What it has |
 |---|---|
-| `triggers.json` | O catálogo: cada gatilho conhecido (`id`, área, gatilho, ação, onde está no código) |
-| `watch.json` | O vigia (`classify()`/`act()` do `fsd-watch`): sessão, painel, contexto, PAUSE, cooldown |
-| `loops.json` | Os laços: uso da conta, limpeza, revive e os achados do `fsd-progress` |
-| `columns.json` | A coluna de um card com PR (`cardColumn`) |
-| `notices.json` | Os avisos: dono da fila, pedido ao autor, alerta |
-| `decide-replay.json` | F3.6: cada gatilho reproduzido no `decide()` (22, executados no teste) ou com a divergência explicada (17: substituído, fim do dia, lease ou permanece no laço) |
-| `board-history.json` | As transições reais do quadro (299 eventos, 49 tipos), com as divergências explicadas |
-| `collect-board-history.mjs` | Regera o `board-history.json` pelo GitHub, só leitura, sem perder as divergências |
+| `triggers.json` | The catalog: each known trigger (`id`, area, trigger, action, where it is in the code) |
+| `watch.json` | The watcher (`classify()`/`act()` of `fsd-watch`): session, pane, context, PAUSE, cooldown |
+| `loops.json` | The loops: account usage, cleanup, revive and the `fsd-progress` findings |
+| `columns.json` | The column of a card with a PR (`cardColumn`) |
+| `notices.json` | The notices: queue owner, request to the author, alert |
+| `decide-replay.json` | F3.6: each trigger replayed in `decide()` (22, run in the test) or with the divergence explained (17: replaced, end of day, lease or stays in the loop) |
+| `board-history.json` | The real board transitions (299 events, 49 types), with the divergences explained |
+| `collect-board-history.mjs` | Regenerates `board-history.json` from GitHub, read only, without losing the divergences |
 
-## Forma de um caso
+## Shape of a case
 
 ```json
 { "id": "c-changes", "trigger": "C.changes", "evidence": [{ "source": "github board #193", "at": "…", "line": "…" }],
   "input": { … }, "expect": { … }, "replay": "cardColumn" }
 ```
 
-- **`evidence`:** de onde o caso veio (linha do `watch.log`, issue, transição do quadro). Fica vazio quando o gatilho existe no
-  código e nunca apareceu no histórico gravado.
-- **`replay`:** `null` quando nenhuma função pura reproduz o caso hoje. Os casos do painel do vigia leem o tmux, então só o
-  `decide()` vai reproduzi-los.
+- **`evidence`:** where the case came from (`watch.log` line, issue, board transition). It is empty when the trigger exists in
+  the code and never showed up in the recorded history. `watch.log` lines are quoted as they were recorded.
+- **`replay`:** `null` when no pure function replays the case today. The watcher's pane cases read tmux, so only `decide()`
+  will replay them.
 
-## O que o teste exige
+## What the test requires
 
-- Todo gatilho do catálogo tem pelo menos um caso.
-- Todo estado do `classify()` e toda ação do `act()` do `fsd-watch` estão no catálogo. Um estado novo no vigia sem caso falha o
-  `npm test`.
-- Toda transição real do quadro está em `TRANSITIONS` (`fsd-stages.mjs`) ou tem uma divergência com categoria:
-  - `legado`: o fluxo ou as colunas antigas;
-  - `manual`: decisão do Kevin, da Mel ou do autor;
-  - `cardColumn`: uma regra automática;
-  - `fsd-issue`: entrada direta numa fila;
-  - `anomalia`: comportamento errado registrado.
+- Every trigger in the catalog has at least one case.
+- Every state of `classify()` and every action of `act()` in `fsd-watch` is in the catalog. A new state in the watcher with no
+  case fails `npm test`.
+- Every real board transition is in `TRANSITIONS` (`fsd-stages.mjs`) or has a divergence with a category:
+  - `legado`: the old flow or columns;
+  - `manual`: a decision by Kevin, Mel or the author;
+  - `cardColumn`: an automatic rule;
+  - `fsd-issue`: direct entry into a queue;
+  - `anomalia`: wrong behavior on record.
 
-## Fontes
+## Sources
 
-O `watch.log` do host tem só o começo (2026-11-09): o resto do histórico do vigia não foi guardado. Os casos de 2026-11-16 vêm
-das issues de incidente:
-- #188: PR sem checks;
-- #193: uso e contexto;
+The host's `watch.log` only has the beginning (2026-11-09): the rest of the watcher history was not kept. The 2026-11-16 cases
+come from the incident issues:
+- #188: PR without checks;
+- #193: usage and context;
 - #197: revive;
-- #212: vigias de teste;
-- #214: endpoint de uso.
+- #212: test watchers;
+- #214: usage endpoint.
 
-As colunas vêm do próprio GitHub (`ProjectV2ItemStatusChangedEvent`).
+The columns come from GitHub itself (`ProjectV2ItemStatusChangedEvent`).

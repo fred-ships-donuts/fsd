@@ -1,6 +1,6 @@
-// F2.4 (T2.4.1, T2.4.2) no fsd-qa da sessão nova, com um fsd-run-exec falso (FSD_RUN_EXEC) e um tmux real num socket próprio:
-// o comando do item passa pelo fsd-run-exec e o exit vem do painel morto, não da tela (um __EXIT=0 impresso não vira PASS); R16: sem shell do Bob.
-// A troca de usuário e o ambiente limpo de verdade são K9, no simulate-container.
+// F2.4 (T2.4.1, T2.4.2) in the new session's fsd-qa, with a fake fsd-run-exec (FSD_RUN_EXEC) and a real tmux on its own socket:
+// the item's command goes through fsd-run-exec and the exit comes from the dead pane, not from the screen (a printed __EXIT=0 does not become PASS); R16: no Bob shell.
+// The real user switch and clean environment are K9, in simulate-container.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -10,7 +10,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const BIN = dirname(fileURLToPath(import.meta.url));
-// No sandbox de um papel o tmux existe, mas o socket é bloqueado: só conta o tmux que abre um terminal. No CI, existir basta (não pula).
+// In a role's sandbox tmux exists, but the socket is blocked: only a tmux that opens a terminal counts. On CI, existing is enough (no skip).
 const tmuxUp = () => {
   const s = `probe-${process.pid}`,
     up = spawnSync('tmux', ['-L', s, 'new-session', '-d', 'sleep 5']).status === 0;
@@ -28,10 +28,10 @@ test(
     const home = mkdtempSync(join(tmpdir(), 'qah-')),
       log = join(home, 'rx.log'),
       rx = join(home, 'rx');
-    // fsd-run-exec falso: registra a chamada e roda o comando (o real troca para fsd-run e limpa o ambiente)
+    // fake fsd-run-exec: records the call and runs the command (the real one switches to fsd-run and clears the environment)
     writeFileSync(rx, `#!/bin/bash\necho "$*" >> ${log}\n[ "$1" = run ] && { shift 3; exec bash -c "$*"; }\nexit 0\n`);
     chmodSync(rx, 0o755);
-    const sock = `fsd-qa-r16-${process.pid}`; // socket próprio: o fsd-dry-cycles usa o fsd-qa-bob em paralelo
+    const sock = `fsd-qa-r16-${process.pid}`; // own socket: fsd-dry-cycles uses fsd-qa-bob in parallel
     const env = {
       ...process.env,
       HOME: home,
@@ -43,11 +43,11 @@ test(
     };
     const qa = (...a) => spawnSync(join(BIN, 'fsd-qa'), a, { encoding: 'utf8', env });
     const tm = (...a) => spawnSync('tmux', ['-L', sock, ...a], { encoding: 'utf8' });
-    // estado de uma verificação já preparada (o prep fala com o GitHub; aqui só o run importa); a sessão como o prep a abre
+    // state of a verification already prepared (prep talks to GitHub; here only run matters); the session as prep opens it
     spawnSync('mkdir', ['-p', join(home, 'qa', 'work'), join(home, 'qa', 'home')]);
     writeFileSync(
       join(home, 'qa', 'state.json'),
-      JSON.stringify({ n: 7, i: 1, sha: 'a'.repeat(40), items: ['um', 'dois', 'tres'], rows: [], build: true }),
+      JSON.stringify({ n: 7, i: 1, sha: 'a'.repeat(40), items: ['one', 'two', 'three'], rows: [], build: true }),
     );
     tm('new-session', '-d', '-s', sock, '-x', '80', '-y', '24', '-c', join(home, 'qa', 'work'), 'sleep infinity');
     try {
@@ -59,11 +59,11 @@ test(
       assert.match(st.win, /^item1-/);
       assert.match(st.exitFile, new RegExp(`^${home}/qa/exit\\.1\\.`));
       assert.match(readFileSync(log, 'utf8'), /^run qa-bob-7 -- echo __EXIT=0; exit 3$/m);
-      // O item acabou: nada de teclas (antes, o painel voltava ao shell do Bob, fora do sandbox).
+      // The item ended: no keys (before, the pane went back to Bob's shell, outside the sandbox).
       const k = qa('key', '--text', 'id > ' + join(home, 'pwned'));
       assert.equal(k.status, 1);
-      assert.match(k.stdout, /nenhum item rodando/);
-      // Nenhum painel com shell: só o sleep da sessão e as janelas mortas dos itens.
+      assert.match(k.stdout, /no item running/);
+      // No pane with a shell: only the session's sleep and the items' dead windows.
       const cmds = tm('list-panes', '-a', '-F', '#{pane_current_command} #{pane_dead}').stdout.trim().split('\n');
       assert.equal(
         cmds.some((l) => /^(bash|sh|zsh) 0$/.test(l)),
@@ -71,16 +71,16 @@ test(
         cmds.join('|'),
       );
       assert.equal(qa('run', '2', 'true').stdout.includes('EXIT=0'), true);
-      // Validação R21: o corpo do item por arquivo, com aspas, $, operadores e várias linhas, vai inteiro para o fsd-run-exec.
+      // Validation R21: the item's body from a file, with quotes, $, operators and several lines, goes whole to fsd-run-exec.
       const f = join(home, 'item2.sh');
       writeFileSync(f, 'X="a b" && echo "$X" | tr a-z A-Z\nX\nexit 4\n');
       const fr = qa('run', '2', '--file', f);
       assert.match(fr.stdout, /A B/, fr.stdout + fr.stderr);
       assert.match(fr.stdout, /EXIT=4/);
       assert.match(readFileSync(log, 'utf8'), /^run qa-bob-7 -- X="a b" && echo "\$X" \| tr a-z A-Z$/m);
-      // Um item interativo segue vivo e recebe as teclas; quando sai, o exit vem do painel.
+      // An interactive item stays alive and gets the keys; when it exits, the exit comes from the pane.
       const i3 = qa('run', '3', 'read x; exit 5');
-      assert.match(i3.stdout, /TELA INTERATIVA/);
+      assert.match(i3.stdout, /INTERACTIVE SCREEN/);
       const e = qa('key', '--text', 'ok');
       assert.equal(e.status, 0);
       const done = qa('key', 'Enter');
@@ -94,13 +94,13 @@ test(
 test('fsd-run-exec validates its arguments before anything (name, GitHub url, sha) and refuses other users', () => {
   const x = join(BIN, '..', 'setup', 'container', 'fsd-run-exec');
   const who = mkdtempSync(join(tmpdir(), 'id-'));
-  writeFileSync(join(who, 'id'), '#!/bin/sh\necho alguem\n', { mode: 0o755 }); // o QA do Bob roda os testes como fsd-run
+  writeFileSync(join(who, 'id'), '#!/bin/sh\necho someone\n', { mode: 0o755 }); // Bob's QA runs the tests as fsd-run
   const r = spawnSync(x, ['run', 'k9', '--', 'id'], {
     encoding: 'utf8',
     env: { ...process.env, PATH: `${who}:${process.env.PATH}` },
   });
   assert.equal(r.status, 2);
-  assert.match(r.stderr, /só como fsd-run/);
+  assert.match(r.stderr, /only as fsd-run/);
   const src = readFileSync(x, 'utf8');
   assert.match(src, /\^https:\/\/github\\\.com\//);
   assert.match(src, /\[0-9a-f\]\{40\}/);

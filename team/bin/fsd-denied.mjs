@@ -1,9 +1,11 @@
-// fsd-denied.mjs — negação do classificador (#160). O hook PermissionDenied só GRAVA (id da linha de redirects.json + tool_use_id,
-// nunca o tool_input); o PreToolUse/PostToolUse seguinte LÊ e consome (uso único, TTL). O tool_use_id evita contar duas vezes. Um arquivo por sessão em <estado>/denied/, 0600, escrita atômica.
+// fsd-denied.mjs — classifier denial (#160). The PermissionDenied hook only RECORDS (id of the redirects.json row + tool_use_id,
+// never the tool_input); the next PreToolUse/PostToolUse READS and consumes it (single use, TTL). The tool_use_id avoids counting twice. One file per session in <state>/denied/, 0600, atomic write.
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-export const UNMATCHED = '_unmatched'; // negação sem linha em redirects.json
+/** Row id recorded for a denial that matches no row in redirects.json. */
+export const UNMATCHED = '_unmatched'; // denial with no row in redirects.json
+/** How long a recorded denial stays pending before {@link consume} ignores it: 10 minutes. */
 export const TTL_MS = 10 * 60 * 1000;
 const SEEN_MAX = 20;
 export const deniedDir = () =>
@@ -24,7 +26,14 @@ function write(dir, f, st) {
   renameSync(t, f);
 }
 
-// Grava a negação (um pendente por vez: uma negação nova sobrescreve a não consumida).  Devolve false se o tool_use_id já foi visto (dedup) ou faltam dados.
+/**
+ * Records a classifier denial for the session (one pending at a time: a new denial overwrites the unconsumed one). Called
+ * by the PermissionDenied hook; never stores the tool input. Writes `<dir>/<session>.json` atomically, mode 0600.
+ * @param {{ dir?: string, session: string, toolUseId: string, id: string, now?: number }} denial `dir`: the folder (default
+ *   {@link deniedDir}) · `session`: the session id · `toolUseId`: the denied call, for dedup · `id`: the redirects.json row
+ *   (or {@link UNMATCHED}) · `now`: the time in milliseconds.
+ * @returns {boolean} `true` when recorded; `false` if the tool_use_id was already seen (dedup) or data is missing.
+ */
 export function record({ dir = deniedDir(), session, toolUseId, id, now = Date.now() }) {
   if (!session || !toolUseId || !id) {
     return false;
@@ -37,7 +46,12 @@ export function record({ dir = deniedDir(), session, toolUseId, id, now = Date.n
   write(dir, f, { pending: { id, toolUseId, at: now }, seen: [...st.seen, toolUseId].slice(-SEEN_MAX) });
   return true;
 }
-// Lê e consome: devolve o id da linha ou null (nada pendente, ou vencido pelo TTL).
+/**
+ * Reads and consumes the session's pending denial (single use), as the next PreToolUse/PostToolUse hook does.
+ * @param {{ dir?: string, session: string, now?: number, ttl?: number }} query `dir`: the folder (default {@link deniedDir})
+ *   · `session`: the session id · `now`: the time in milliseconds · `ttl`: maximum age (default {@link TTL_MS}).
+ * @returns {string | null} The row id, or `null` when nothing is pending or it expired by the TTL.
+ */
 export function consume({ dir = deniedDir(), session, now = Date.now(), ttl = TTL_MS }) {
   if (!session) {
     return null;

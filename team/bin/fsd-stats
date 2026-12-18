@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// fsd-stats — contexto da conversa de cada papel, lido da transcrição pelo wrapper dele (não fala com os agentes, zero tokens). Da sua máquina
-// ou do container.
-// fsd-stats consumo   custo por papel e modelo e por card (T6.3.4) · fsd-stats painel   retrabalho, desvios, consumo e tempo por coluna (T6.5.1)
-// Contexto = entrada + cache lido + cache gravado + saída da última resposta (o número que o fsd-context-guard compara com o limite); sem a
-// transcrição, o que o hook gravou no fim do turno. Tarefa atual: a que o supervisor deu e o último comando fsd-*. Limite útil: agents.json →
-// claude_common.context.limit − outputReserve. "acabou de abrir" = conversa com menos de 5 min.
+// fsd-stats — context of each role's conversation, read from the transcript through its wrapper (does not talk to the agents, zero tokens).
+// From your machine or from the container.
+// fsd-stats cost   cost per role and model and per card (T6.3.4) · fsd-stats dashboard   rework, deviations, usage and time per column (T6.5.1)
+// Context = input + cache read + cache written + output of the last answer (the number fsd-context-guard compares with the limit); without
+// the transcript, what the hook saved at the end of the turn. Current task: the one the supervisor gave and the last fsd-* command. Usable
+// limit: agents.json → claude_common.context.limit − outputReserve. "just opened" = conversation younger than 5 min.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 const [sub, ...extra] = process.argv.slice(2);
 if (extra.length || (sub && !['cost', 'dashboard'].includes(sub))) {
-  console.log('uso: fsd-stats [consumo|painel]');
+  console.log('usage: fsd-stats [cost|dashboard]');
   process.exit(2);
 }
 (await import('./fsd-host.mjs')).relay('fsd-stats');
@@ -47,34 +47,34 @@ const rows = Object.entries(s.roles).map(([r, x]) => {
     T.cap(r),
     T.STATE_PT[x.state],
     ctx ? k(ctx) : '-',
-    t.blown ? 'ESTOUROU' : ctx ? `${Math.round((ctx / LIMIT) * 100)}%` : '-',
+    t.blown ? 'BLOWN' : ctx ? `${Math.round((ctx / LIMIT) * 100)}%` : '-',
     t.calls ? String(t.calls) : '-',
     t.first
-      ? `${hhmm(t.first)}${now - Date.parse(t.first) < 5 * 60000 ? ' (acabou de abrir)' : ''}`
+      ? `${hhmm(t.first)}${now - Date.parse(t.first) < 5 * 60000 ? ' (just opened)' : ''}`
       : x.sessionId
         ? '-'
-        : 'sem conversa',
+        : 'no conversation',
     doing + br,
   ];
 });
 console.log(
   T.box(
     [
-      'Agente',
-      'Estado',
-      'Contexto agora',
-      `% do útil (${Math.round(LIMIT / 1000)}k)`,
-      'Chamadas na conversa',
-      'Conversa começou',
-      'Tarefa atual',
+      'Agent',
+      'State',
+      'Context now',
+      `% of usable (${Math.round(LIMIT / 1000)}k)`,
+      'Calls in conversation',
+      'Conversation started',
+      'Current task',
     ],
     rows,
   ),
 );
 if (s.error) {
-  console.log(`sessões não lidas: ${s.error}`);
+  console.log(`sessions not read: ${s.error}`);
 }
-// Auditoria (F3.8): os relatórios do fsd-audit em $FSD_STATE/audit/, somados por papel. Sem relatório, nada.
+// Audit (F3.8): the fsd-audit reports in $FSD_STATE/audit/, summed per role. No report, nothing.
 const by = {};
 let files = [];
 try {
@@ -92,7 +92,7 @@ for (const f of files) {
 const roles = Object.keys(by).sort();
 if (roles.length) {
   console.log(
-    `\ndesvios (fsd-audit): ${roles
+    `\ndeviations (fsd-audit): ${roles
       .map(
         (r) =>
           `${r} ${

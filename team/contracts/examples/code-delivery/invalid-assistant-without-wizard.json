@@ -1,10 +1,10 @@
 {
- "_why": "$.wizard: obrigatório porque a entrega muda src/cli/wizard/steps.ts",
+ "_why": "$.wizard: required because the delivery changes src/cli/wizard/steps.ts",
  "data": {
   "kind": "code-delivery",
   "card": 12,
   "role": "stuart",
-  "summary": "mergeGate com CI e teste negativo.",
+  "summary": "mergeGate with CI and a negative test.",
   "pr": 220,
   "head": "a1b2c3d",
   "branch": "fix/merge-ci",

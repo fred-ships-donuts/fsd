@@ -1,164 +1,164 @@
-# fsd em container: passo a passo
+# fsd in a container: step by step
 
-Este tutorial monta o ambiente do fsd (Claude, git, Node, agentes) dentro de um **container Docker**, em **Windows, Mac ou Linux**. O resultado é igual à matriz.
+This tutorial sets up the fsd environment (Claude, git, Node, agents) inside a **Docker container**, on **Windows, Mac or Linux**. The result is the same as the hub.
 
-⏱️ São uns **30 minutos** na primeira vez. Depois, é só ligar e usar.
+⏱️ It takes about **30 minutes** the first time. After that, just start it and use it.
 
-**Você vai precisar de:**
-- a sua conta do **GitHub**, da **Tailscale** e do **Claude**;
-- a **senha dos segredos** (a do `secrets.tar.age`);
-- o arquivo **`team.env`** da sua instalação (IP da matriz, ID do Syncthing, endereço do cofre privado). Ele mora no cofre privado, ao lado do `secrets.tar.age`. O modelo, com os campos, é o `team/setup/team.env.example`;
-- acesso à **matriz** por uns 2 minutos, para colar um comando nela;
-- a matriz **ligada**.
+**You will need:**
+- your **GitHub**, **Tailscale** and **Claude** accounts;
+- the **secrets password** (the one for `secrets.tar.age`);
+- the **`team.env`** file of your installation (hub IP, Syncthing ID, private vault address). It lives in the private vault, next to `secrets.tar.age`. The template, with the fields, is `team/setup/team.env.example`;
+- access to the **hub** for about 2 minutes, to paste a command there;
+- the hub **turned on**.
 
-> **Como usar os comandos:** copie uma linha, cole no terminal e aperte **Enter**. Espere terminar antes da próxima.
+> **How to use the commands:** copy a line, paste it in the terminal and press **Enter**. Wait for it to finish before the next one.
 
 ---
 
-## 1. Instalar o Docker
+## 1. Install Docker
 
 **Windows**
-1. Baixe o **Docker Desktop** em [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/) e instale. Deixe marcada a opção **WSL 2**.
-2. Reinicie o computador.
-3. Abra o Docker Desktop e espere a baleia 🐳 parar de se mexer, perto do relógio.
-4. O seu terminal é o **Terminal** ou o **PowerShell**: aperte ⊞ e digite o nome.
+1. Download **Docker Desktop** from [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/) and install it. Leave the **WSL 2** option checked.
+2. Restart the computer.
+3. Open Docker Desktop and wait for the whale 🐳 near the clock to stop moving.
+4. Your terminal is **Terminal** or **PowerShell**: press ⊞ and type the name.
 
 **Mac**
-1. Veja o tipo do seu Mac em  → **Sobre este Mac**: **Apple M1/M2/M3/M4** ou **Intel**.
-2. Baixe a versão certa do **Docker Desktop** no mesmo link e arraste-a para **Aplicativos**.
-3. Abra o Docker e espere a baleia 🐳 parar de se mexer, na barra de cima.
-4. O seu terminal é o **Terminal**: aperte ⌘ + Espaço e digite "Terminal".
+1. Check your Mac type in  → **About This Mac**: **Apple M1/M2/M3/M4** or **Intel**.
+2. Download the right version of **Docker Desktop** from the same link and drag it to **Applications**.
+3. Open Docker and wait for the whale 🐳 in the top bar to stop moving.
+4. Your terminal is **Terminal**: press ⌘ + Space and type "Terminal".
 
-**Linux** (no Terminal, que abre com Ctrl + Alt + T)
+**Linux** (in the Terminal, which opens with Ctrl + Alt + T)
 ```
 curl -fsSL https://get.docker.com | sudo sh
 ```
 ```
 sudo usermod -aG docker $USER
 ```
-Depois, saia da sua conta e entre de novo.
+Then log out of your account and log in again.
 
-**Teste:** `docker run --rm hello-world` tem de mostrar **"Hello from Docker!"**.
+**Test:** `docker run --rm hello-world` must show **"Hello from Docker!"**.
 
-> No Windows e no Mac, o Docker Desktop tem de estar **aberto** sempre que você usar o container, mesmo pelo terminal.
-
----
-
-## 2. Baixar o Dockerfile
-
-1. Crie uma pasta vazia chamada **`fsd`**: em **Documentos** no Windows, ou na pasta pessoal no Mac e no Linux.
-2. No GitHub, abra `fred-ships-donuts/fsd` e depois o arquivo `team/setup/container/Dockerfile`.
-3. Clique em **⬇ Download raw file** e salve na pasta `fsd`. O nome tem de ser exatamente **`Dockerfile`**, sem `.txt`.
-4. Ponha na mesma pasta o seu **`team.env`**. O nome tem de ser exatamente `team.env`.
+> On Windows and Mac, Docker Desktop must be **open** whenever you use the container, even from the terminal.
 
 ---
 
-## 3. Criar o container
+## 2. Download the Dockerfile
 
-No terminal, entre na pasta:
+1. Create an empty folder named **`fsd`**: in **Documents** on Windows, or in your home folder on Mac and Linux.
+2. On GitHub, open `fred-ships-donuts/fsd` and then the file `team/setup/container/Dockerfile`.
+3. Click **⬇ Download raw file** and save it in the `fsd` folder. The name must be exactly **`Dockerfile`**, with no `.txt`.
+4. Put your **`team.env`** in the same folder. The name must be exactly `team.env`.
+
+---
+
+## 3. Create the container
+
+In the terminal, go into the folder:
 
 - Windows: `cd $HOME\Documents\fsd`
-- Mac e Linux: `cd ~/fsd`
+- Mac and Linux: `cd ~/fsd`
 
-**Construa a imagem.** Leva uns 5 minutos. Não esqueça o **ponto** no final:
+**Build the image.** It takes about 5 minutes. Do not forget the **dot** at the end:
 ```
 docker build -t fsd .
 ```
 
-**Crie o container.** Troque `fsd-notebook` por um nome seu, sempre começando com `fsd-`:
+**Create the container.** Replace `fsd-notebook` with a name of your own, always starting with `fsd-`:
 ```
 docker run -d --name fsd --hostname fsd-notebook --env-file team.env --restart unless-stopped --cap-add NET_ADMIN --device /dev/net/tun -v fsd-home:/home/fsd -v fsd-projects:/media/fsd/Projects fsd
 ```
 
-> Deu erro com `/dev/net/tun`? Rode `docker rm -f fsd` e repita o comando **sem** `--cap-add NET_ADMIN --device /dev/net/tun`.
+> Got an error about `/dev/net/tun`? Run `docker rm -f fsd` and repeat the command **without** `--cap-add NET_ADMIN --device /dev/net/tun`.
 
-> **Vai ligar o time nativo** (`FSD_NATIVE=1` no `team.env`)? Use o `docker run` da seção "Time nativo (E6)" do [README do time](../README.md#operação-do-container). Ele leva três `--security-opt` a mais, sem as quais o sandbox das sessões não sobe, e quatro volumes, com todas as homes juntas no `fsd-home-team`.
+> **Turning on the native team** (`FSD_NATIVE=1` in `team.env`)? Use the `docker run` from the "Native team (E6)" section of the [team README](../README.md#container-operation). It has three more `--security-opt`, without which the session sandbox does not start, and four volumes, with all the homes together in `fsd-home-team`.
 
 ---
 
-## 4. Configurar (uma vez só)
+## 4. Configure (only once)
 
-**Entre no container:**
+**Enter the container:**
 ```
 docker exec -it fsd entrar
 ```
-Pelo Docker Desktop, também dá: **Containers → fsd → aba Exec**. Lá, digite `entrar`.
+From Docker Desktop you can also use **Containers → fsd → Exec tab**. There, type `entrar`.
 
-**Rode o assistente:**
+**Run the wizard:**
 ```
 fsd-setup
 ```
 
-Ele faz quase tudo sozinho. Quando aparecer o **👉 amarelo**, é a sua vez:
+It does almost everything by itself. When the **yellow 👉** shows up, it is your turn:
 
-| Etapa | O que fazer |
+| Step | What to do |
 |---|---|
-| **1. Tailscale** | Abra o link que aparecer, entre com a **mesma conta da matriz** e clique em **Connect**. |
-| **2. GitHub** | Abra o link, cole o código de 8 letras e clique em **Authorize**. |
-| **4. Segredos** | Digite a senha. As letras não aparecem enquanto você digita, e isso é normal. |
-| **5. Matriz** | Copie a linha `fsd-accept …`, cole num terminal **da matriz** e aperte Enter. (Na matriz, o comando existe em `~/.local/bin`. Se não achar, rode `ln -sfn <repo>/team/bin/fsd-accept ~/.local/bin/`.) |
-| **7. Claude** | Aperte Enter. O Claude abre. Digite `/login` e siga o link **com a conta dos agentes**: a do `FSD_CLAUDE_ACCOUNT` no `team.env`, a mesma do token OAuth do cofre (não a do trabalho). No fim, digite `/exit`. Conta errada: o passo falha; no Claude, `/logout` e `/login` com a conta certa. |
+| **1. Tailscale** | Open the link it shows, sign in with the **same account as the hub** and click **Connect**. |
+| **2. GitHub** | Open the link, paste the 8-letter code and click **Authorize**. |
+| **4. Secrets** | Type the password. The letters do not show while you type, and that is normal. |
+| **5. Hub** | Copy the `fsd-accept …` line, paste it in a terminal **on the hub** and press Enter. (On the hub, the command is in `~/.local/bin`. If it is not there, run `ln -sfn <repo>/team/bin/fsd-accept ~/.local/bin/`.) |
+| **7. Claude** | Press Enter. Claude opens. Type `/login` and follow the link **with the agents' account**: the one in `FSD_CLAUDE_ACCOUNT` in `team.env`, the same as the vault's OAuth token (not the work one). At the end, type `/exit`. Wrong account: the step fails; in Claude, `/logout` and `/login` with the right account. |
 
-Termina com **🎉 Pronto!**.
+It ends with **🎉 Done!**.
 
-> Deu erro ou fechou sem querer? Rode `fsd-setup` de novo. Ele continua de onde parou.
+> Got an error or closed it by accident? Run `fsd-setup` again. It picks up where it stopped.
 
-> **Copiar e colar no terminal:**
-> - Windows: selecione o texto e aperte Ctrl+C. Para colar, Ctrl+V ou botão direito.
-> - Mac: ⌘+C e ⌘+V.
-> - Linux: Ctrl+Shift+C e Ctrl+Shift+V.
+> **Copy and paste in the terminal:**
+> - Windows: select the text and press Ctrl+C. To paste, Ctrl+V or right-click.
+> - Mac: ⌘+C and ⌘+V.
+> - Linux: Ctrl+Shift+C and Ctrl+Shift+V.
 >
-> Ctrl+C **sem** texto selecionado interrompe o comando que está rodando.
+> Ctrl+C **without** selected text interrupts the running command.
 
 ---
 
-## 5. Abrir o código no VS Code
+## 5. Open the code in VS Code
 
-**Uma vez só:** instale o [VS Code](https://code.visualstudio.com/) e, na aba **Extensões**, a extensão **Dev Containers**, da Microsoft.
+**Only once:** install [VS Code](https://code.visualstudio.com/) and, in the **Extensions** tab, the **Dev Containers** extension by Microsoft.
 
-**Para abrir:**
-1. Aperte **F1** e escolha **Dev Containers: Attach to Running Container…**.
-2. Escolha **/fsd**.
-3. A janela abre direto no código. O terminal dela, em **Terminal → New Terminal**, já está dentro do container.
+**To open:**
+1. Press **F1** and choose **Dev Containers: Attach to Running Container…**.
+2. Choose **/fsd**.
+3. The window opens straight into the code. Its terminal, in **Terminal → New Terminal**, is already inside the container.
 
-**Da próxima vez:** use **File → Open Recent**.
+**Next time:** use **File → Open Recent**.
 
-> Abriu numa pasta vazia? Use **File → Open Folder…** e digite `/media/fsd/Projects/projetos/fred-ships-donuts`.
+> Opened an empty folder? Use **File → Open Folder…** and type `/media/fsd/Projects/projetos/fred-ships-donuts`.
 
 ---
 
-## Dia a dia
+## Day to day
 
-| Quero… | Faço… |
+| I want to… | I do… |
 |---|---|
-| **Começar** | Abra o Docker Desktop (Windows e Mac). Rode `docker start fsd` e abra o VS Code. |
-| **Trabalhar** | No terminal do VS Code: `claude`, `git` e `npm`. O time se vê e se comanda da sua máquina: `fsd-watch`, `fsd-stats`, `fsd-agent <papel> claude`, `fsd-stop`. |
-| **Parar** | Rode `git push`. Espere `fsd-sync-pair status` mostrar `falta receber 0`. Depois, `docker stop fsd`. |
+| **Start** | Open Docker Desktop (Windows and Mac). Run `docker start fsd` and open VS Code. |
+| **Work** | In the VS Code terminal: `claude`, `git` and `npm`. You watch and command the team from your machine: `fsd-watch`, `fsd-stats`, `fsd-agent <role> claude`, `fsd-stop`. |
+| **Stop** | Run `git push`. Wait for `fsd-sync-pair status` to show `to receive 0`. Then, `docker stop fsd`. |
 
-**Usar esta máquina no lugar da matriz:** no começo, o container só **recebe** as configurações da matriz. Quando for trabalhar nele, e **só com a matriz parada**, rode `fsd-sync-pair promote`.
+**Using this machine in place of the hub:** at first, the container only **receives** the settings from the hub. When you are going to work on it, and **only with the hub stopped**, run `fsd-sync-pair promote`.
 
-> ✋ Uma máquina por vez: nunca use o Claude no container e na matriz ao mesmo tempo.
+> ✋ One machine at a time: never use Claude in the container and on the hub at the same time.
 
 ---
 
-## Problemas comuns
+## Common problems
 
-| Mensagem | Solução |
+| Message | Fix |
 |---|---|
-| `Cannot connect to the Docker daemon` | O Docker Desktop está fechado. Abra e espere a baleia. No Linux: `sudo systemctl start docker`. |
-| `permission denied` (Linux) | Saia da sua conta e entre de novo, depois do `usermod` (passo 1). |
-| O build fala em `buildx` ou `heredoc` (Linux) | Rode `sudo apt install docker-buildx`. |
-| `container name "/fsd" is already in use` | O container já existe: use `docker start fsd`. |
-| `defina FSD_HUB no team.env` | O container foi criado sem `--env-file team.env`. Rode `docker rm -f fsd` e repita o comando do passo 3 na pasta onde está o `team.env`. |
-| O passo 1 não alcança a matriz | A matriz está desligada ou fora da Tailscale, ou você entrou com outra conta da Tailscale. |
-| O passo 5 fica nos pontinhos `....` | A linha `fsd-accept` não foi colada na matriz, ou deu erro lá. |
-| Ver os logs dos serviços | `docker exec fsd tail -20 /var/log/fsd/tunnel.log`. Os outros são `syncthing.log` e `tailscaled.log`. |
+| `Cannot connect to the Docker daemon` | Docker Desktop is closed. Open it and wait for the whale. On Linux: `sudo systemctl start docker`. |
+| `permission denied` (Linux) | Log out of your account and log in again, after the `usermod` (step 1). |
+| The build mentions `buildx` or `heredoc` (Linux) | Run `sudo apt install docker-buildx`. |
+| `container name "/fsd" is already in use` | The container already exists: use `docker start fsd`. |
+| `set FSD_HUB in team.env` | The container was created without `--env-file team.env`. Run `docker rm -f fsd` and repeat the command from step 3 in the folder where `team.env` is. |
+| Step 1 does not reach the hub | The hub is off or outside Tailscale, or you signed in with another Tailscale account. |
+| Step 5 stays on the dots `....` | The `fsd-accept` line was not pasted on the hub, or it failed there. |
+| See the service logs | `docker exec fsd tail -20 /var/log/fsd/tunnel.log`. The others are `syncthing.log` and `tailscaled.log`. |
 
 ---
 
-## Apagar o container
+## Delete the container
 
-⚠️ Isto apaga **tudo** o que está nele:
+⚠️ This deletes **everything** in it:
 ```
 docker rm -f fsd
 ```
@@ -166,11 +166,11 @@ docker rm -f fsd
 docker volume rm fsd-home fsd-projects
 ```
 
-Na matriz, apague também as três coisas com o nome do container (ex.: `fsd-notebook`):
-- a linha no `~/.ssh/authorized_keys`;
-- o dispositivo no Syncthing;
-- a máquina no painel da Tailscale.
+On the hub, also delete the three things with the container's name (e.g. `fsd-notebook`):
+- the line in `~/.ssh/authorized_keys`;
+- the device in Syncthing;
+- the machine in the Tailscale admin console.
 
-**Computador perdido ou roubado:** faça isso **na hora** e troque todos os segredos do cofre privado (chaves dos GitHub Apps, tokens do ai-memory e do Claude).
+**Lost or stolen computer:** do this **right away** and rotate all the secrets in the private vault (GitHub App keys, ai-memory and Claude tokens).
 
-> **Atalho:** os dois computadores são do mesmo tipo (Intel/AMD com Intel/AMD, ou Apple M com Apple M)? Então dá para copiar a imagem pronta em vez de construir: `docker save fsd -o fsd.tar` num, `docker load -i fsd.tar` no outro. Depois, siga do "Crie o container" em diante.
+> **Shortcut:** are both computers the same type (Intel/AMD with Intel/AMD, or Apple M with Apple M)? Then you can copy the ready image instead of building it: `docker save fsd -o fsd.tar` on one, `docker load -i fsd.tar` on the other. Then follow from "Create the container" on.
