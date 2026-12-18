@@ -1,0 +1,170 @@
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { readTextOrNull, writeTextAtomic } from '../core/fs.js';
+import { commitChanges, dirtyPaths, gitHead, gitRoot } from '../core/git.js';
+import { findTask, nookPaths } from '../core/nook.js';
+import {
+  commandsToRun,
+  failedRows,
+  judgeProofs,
+  parseItems,
+  parseProofs,
+  proofsSummary,
+  renderProofs,
+  stripAnsi,
+  type CommandResult,
+} from '../core/proofs.js';
+import { realEnv, type Env } from '../core/scope.js';
+import { stepProblems } from '../core/stepCheck.js';
+import { PLAN_FILE } from '../core/taskFiles.js';
+import { invalidMessage, notFoundMessage, notInBenchMessage } from '../plan/task.js';
+import { EXIT_FAILED, EXIT_OK } from '../exitCodes.js';
+import { consoleIo, type Io } from './io.js';
+
+// `fsd check …` (docs/spec/check/flavor.md): a stage of the document chain checked by a script, not by the agent's
+// judgement. Non-interactive, project scope, Unix only for now; messages in English; exit 0 when everything passed.
+
+/** Runs one shell command in a folder and returns what it printed and its exit code. */
+export type CommandRunner = (command: string, cwd: string) => CommandResult;
+
+/** What a test can replace: where lines are printed, the project, the platform and how a command runs. */
+export interface CheckCommandOptions {
+  io?: Io;
+  env?: Env;
+  platform?: NodeJS.Platform;
+  run?: CommandRunner;
+}
+
+/** The message on Windows, where `fsd check` does not run yet. */
+export const UNIX_ONLY = 'fsd check runs on Unix only for now';
+
+/**
+ * Runs `command` in `/bin/sh` from `cwd`, with no timeout, and keeps stdout followed by stderr without color codes.
+ *
+ * @param command The command as written in the Tray.
+ * @param cwd The project root.
+ * @returns The exit code (1 when the shell could not start or a signal ended it) and the output.
+ */
+export const shellRunner: CommandRunner = (command, cwd) => {
+  const result = spawnSync('/bin/sh', ['-c', command], { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  const output = `${result.stdout ?? ''}${result.stderr ?? ''}${result.error ? `${result.error.message}\n` : ''}`;
+  return { code: result.status ?? 1, output: stripAnsi(output) };
+};
+
+class CheckError extends Error {}
+
+function guarded(io: Io, body: () => number): number {
+  try {
+    return body();
+  } catch (error) {
+    io.err(
+      error instanceof CheckError ? error.message : `error: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return EXIT_FAILED;
+  }
+}
+
+/**
+ * `fsd check taste <task>`: proves each acceptance item of `nook/kitchen/<task>/flavor.md` with the `## Proofs` of
+ * `nook/bench/<task>/plan.md`, writes `nook/bench/<task>/proofs.md` and prints the summary and one line per failure.
+ *
+ * @param name The task slug, as typed.
+ * @param options Where to print, the project, the platform and how commands run (for tests).
+ * @returns 0 when every proof passed on a clean tree, 1 otherwise or on an error.
+ */
+export function checkTasteCommand(name: string, options: CheckCommandOptions = {}): number {
+  const io = options.io ?? consoleIo;
+  return guarded(io, () => {
+    if ((options.platform ?? process.platform) === 'win32') {
+      throw new CheckError(UNIX_ONLY);
+    }
+    const env = options.env ?? realEnv();
+    const task = findTask(env, name);
+    if (task === undefined) {
+      throw new CheckError(notFoundMessage(name));
+    }
+    if (task.invalid) {
+      throw new CheckError(invalidMessage(task));
+    }
+    if (task.dir !== 'bench') {
+      throw new CheckError(notInBenchMessage(task));
+    }
+    const nook = nookPaths(env);
+    const flavorRel = `nook/kitchen/${task.slug}/flavor.md`;
+    const items = parseItems(readTextOrNull(join(nook.root, 'kitchen', task.slug, 'flavor.md')) ?? '');
+    if (items.length === 0) {
+      throw new CheckError(`no acceptance items in ${flavorRel} (run: write the Flavor first)`);
+    }
+    const folder = join(nook.dirs.bench, task.slug);
+    const section = parseProofs(readFileSync(join(folder, PLAN_FILE), 'utf8'));
+    const run = options.run ?? shellRunner;
+    const results = new Map<string, CommandResult>();
+    for (const command of commandsToRun(section, items)) {
+      results.set(command, run(command, env.cwd));
+    }
+    const root = gitRoot(env.cwd);
+    const report = {
+      task: task.slug,
+      head: (root && gitHead(root.top)) ?? 'none',
+      dirty: root ? dirtyPaths(root.top, `${root.prefix}nook/`) : [],
+      rows: judgeProofs(items, section, results),
+      outputs: [...results].map(([command, result]) => ({ command, result })),
+    };
+    writeTextAtomic(join(folder, 'proofs.md'), renderProofs(report));
+    for (const line of proofsSummary(report)) {
+      io.out(line);
+    }
+    for (const row of report.rows.filter((row) => row.result !== 'pass')) {
+      io.out(`  ${row.item}: ${row.result} - ${row.proof}`);
+    }
+    return failedRows(report.rows) === 0 && report.dirty.length === 0 ? EXIT_OK : EXIT_FAILED;
+  });
+}
+
+/** The flags of `fsd check step`: `--staged`, `--message` and `--message-file`. */
+export interface CheckStepOptions {
+  staged?: boolean;
+  message?: string;
+  messageFile?: string;
+}
+
+/**
+ * `fsd check step`: refuses a commit that weakens a test (docs/spec/check/flavor.md), against HEAD.
+ *
+ * @param stepOptions `staged` reads only the index; `message` or `messageFile` carries the `Test deleted:` lines.
+ * @param options Where to print, the project and the platform (for tests).
+ * @returns 0 with `step check: ok`, 1 with one line per refusal or on an error.
+ */
+export function checkStepCommand(stepOptions: CheckStepOptions = {}, options: CheckCommandOptions = {}): number {
+  const io = options.io ?? consoleIo;
+  return guarded(io, () => {
+    if ((options.platform ?? process.platform) === 'win32') {
+      throw new CheckError(UNIX_ONLY);
+    }
+    const env = options.env ?? realEnv();
+    const root = gitRoot(env.cwd);
+    if (root === null) {
+      throw new CheckError('not a git repository (run: git init)');
+    }
+    const message =
+      stepOptions.messageFile !== undefined
+        ? readFileSync(resolve(env.cwd, stepOptions.messageFile), 'utf8')
+        : (stepOptions.message ?? '');
+    const changes = commitChanges(root.top, stepOptions.staged === true);
+    if (changes === null) {
+      io.out('step check: ok (no HEAD to compare with)');
+      return EXIT_OK;
+    }
+    const problems = stepProblems(changes, message, `${root.prefix}nook/`);
+    if (problems.length === 0) {
+      io.out('step check: ok');
+      return EXIT_OK;
+    }
+    for (const problem of problems) {
+      io.err(problem);
+    }
+    io.err(`step check: ${problems.length} problem(s)`);
+    return EXIT_FAILED;
+  });
+}

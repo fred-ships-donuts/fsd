@@ -11,7 +11,7 @@ description: >
   files of the task by hand; anything outside the project scope.
   Triggers: "task", "tasks", "work on the task", "next step of the task", "plan the task", "finish the task",
   "nook/bench", "bench".
-license: UNLICENSED
+license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
   version: "1.0.0-alpha.2"

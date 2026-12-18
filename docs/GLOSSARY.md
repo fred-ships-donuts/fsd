@@ -22,7 +22,9 @@ For architecture details, see:
 | Dough | FSD principles and foundation (see `FSD-DOUGH.md`) |
 | Kitchen | Conceptual project preparation layer; also holds the per-delivery preparation documents (`nook/kitchen/<slug>/`) |
 | Bench | Active workspace directory for task folders |
-| Oven | Execution coordination layer |
+| Oven | Execution environment where Recipes run; decides nothing |
+| Expo | Reads the Tickets and calls the Jobs in the order of the Recipe; applies written rules only, never judges |
+| Chef | Human owner of the project; outside the line except for Admission, PAUSE and resume |
 | Donuts (Artifacts) | Generated output |
 | Rack | Showcase layer for finished work |
 | Step | A `NN-<slug>.yaml` in a task folder; the unit the agent starts and finishes |
@@ -48,6 +50,32 @@ Each delivery moves through six documents. Each one answers one question and poi
 | Taste | QA REVIEW | QA | Does the real app meet the acceptance criteria? |
 
 Step is not a new term: the TASK stage is the existing Step (`NN-<slug>.yaml`). Paths are in `FSD-DIRECTORY-STRUCTURE.md`.
+
+---
+
+## Team terms
+
+| Term | Meaning |
+|---|---|
+| Batch | One issue = one card = one PR |
+| Station | A stop of the chain with its owner Baker (1 Product … 5 Merge) |
+| Bake time | Time ceiling of a Station |
+| Ticket | Typed record of every action and interaction |
+| Job | What the Expo gives a Baker in one turn |
+| Step (team usage) | One verifiable commit of the Batch branch, at most 30 min |
+| Fix | Commit that corrects a delivered Step, at most 10 min |
+| Gate | Automatic adversarial attack on a judgment Ticket |
+| Query | Typed question between Bakers about the current card |
+| Answer | Grounded answer to a Query |
+| Heard | The asker accepts the Answer (or the deadline passes) |
+| Send back | The asker returns the Answer with a reason |
+| Re-route | The asked Baker sends the Query to the right Baker, once |
+| Call | The single message Ticket, with three types: Fire, Up, Heads up |
+| Fire | A Baker asks another for an action with a deadline |
+| Up | Closes a Fire |
+| Heads up | Informs only; `to: chef` reaches the Chef |
+| Proof | A Baker waits for a PR condition, up to 15 min |
+| 86 | Issue closed without merge (`86ed` is its final state) |
 
 ---
 
@@ -123,7 +151,19 @@ A Step is a `NN-<slug>.yaml` file in a task folder. It has a `title`, a `status`
 
 ### Oven
 
-The Oven is the execution coordination layer. It manages the execution lifecycle and invokes workflows. Its runtime state lives in `.fsd/oven/`.
+The Oven is the execution environment where Recipes run. It decides nothing. Its runtime state lives in `.fsd/oven/`.
+
+---
+
+### Expo
+
+The Expo reads the Tickets and calls the Jobs in the order of the Recipe. It applies written rules only and never judges.
+
+---
+
+### Chef
+
+The Chef is the human owner of the project. The Chef stays outside the line except for Admission, PAUSE and resume.
 
 ---
 
