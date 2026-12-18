@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { findSkill } from '../core/catalog.js';
+import { defaultSkillPath } from '../core/claudeLink.js';
 import { readConfig } from '../core/config.js';
 import { readRegistry } from '../core/registry.js';
 import { fetchLatestVersion, installLatest, isGlobalInstall } from '../core/selfUpdate.js';
@@ -29,7 +30,8 @@ export async function updateSkillsCommand(
       // --force replaces originals only for skills that should be linked (SPEC 5.3).
       .map(([skillName, entry]) => ({
         name: skillName,
-        destination: entry.path,
+        // The skill's own folder, never the recorded path: a tampered registry must not point the update elsewhere.
+        destination: defaultSkillPath(scope, skillName, context.env),
         onConflict: context.force && entry.linked !== false ? ('replace' as const) : ('keep' as const),
       }));
     return planInstall(scope, requests, context.env);

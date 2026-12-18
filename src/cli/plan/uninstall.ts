@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+import { defaultSkillPath } from '../core/claudeLink.js';
 import { readRegistry, skillState } from '../core/registry.js';
 import { realEnv, type Env, type Scope } from '../core/scope.js';
 import { addItem, emptyPlan, snapshotOf, type Plan } from './types.js';
@@ -11,6 +13,11 @@ export function planUninstall(scope: Scope, names: string[], env: Env = realEnv(
     const entry = registry.skills[name];
     if (!entry) {
       plan.errors.push(`skill ${name} is not installed`);
+      continue;
+    }
+    if (resolve(entry.path) !== defaultSkillPath(scope, name, env)) {
+      // A tampered registry must not make the removal delete another folder.
+      plan.errors.push(`skill ${name} is registered at ${entry.path}, not at its own folder; nothing removed`);
       continue;
     }
     const missing = skillState(entry, entry.version) === 'missing';
