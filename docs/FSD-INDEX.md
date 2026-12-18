@@ -9,7 +9,7 @@ This is the entry point for the FSD documentation. It says what each document co
 | 1 | `FSD-CONCEPT.md` | Vision, identity and the donut philosophy |
 | 2 | `FSD-DOUGH.md` | Foundation principles that guide decisions |
 | 3 | `FSD-IMPLEMENTATION-STRATEGY.md` | How FSD evolves: phases and compatibility rules |
-| 4 | `FSD-ARCHITECTURE.md` | Conceptual model and layers (CLI, Kitchen, Bench, Oven, Cookbook, Bakers, Skills, Donuts, Rack, Fridge) |
+| 4 | `FSD-ARCHITECTURE.md` | Conceptual model and layers (CLI, Kitchen, Bench, Oven (execution environment), Cookbook, Bakers, Skills, Donuts, Rack, Fridge) |
 | 5 | `FSD-DIRECTORY-STRUCTURE.md` | Directories created in a project (`nook/` and `.fsd/`) and the task lifecycle |
 | 6 | `GLOSSARY.md` | Definition of each term |
 | 7 | `spec/MAP.md` | Behavior of the `fsd` CLI |

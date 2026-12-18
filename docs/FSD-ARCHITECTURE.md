@@ -37,7 +37,7 @@ Kitchen
 ↓  
 Bench  
 ↓  
-Oven  
+Oven (execution environment)  
 ↓  
 Cookbook (Recipes)  
 ↓  
@@ -99,13 +99,11 @@ The Bench does not store logs or execution state. The `status` of a task lives i
 
 # Oven
 
-The Oven is the execution coordination layer.
+The Oven is the execution environment where Recipes run. It decides nothing.
 
-Responsibilities:
-
-- manage execution lifecycle;
-- coordinate components;
-- invoke workflows.
+- Recipes run inside the Oven; its runtime state lives in `.fsd/oven/`.
+- The one who calls the work is the Expo: it reads the Tickets and calls the Jobs in the order of the Recipe, applying written rules only (see `GLOSSARY.md`).
+- The Chef, the human owner of the project, stays outside the line except for Admission, PAUSE and resume.
 
 The Oven should remain independent from specific development domains.
 
