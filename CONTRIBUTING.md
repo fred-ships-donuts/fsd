@@ -54,6 +54,8 @@ O relatório da seção 5 segue o Taste em todos os tamanhos: `Result` (`pass` o
 
 As skills do time que produzem e consomem esses documentos ficam em `team/agents/<agente>/claude/skills/`, na pasta do agente que as usa: as de processo, as de projeto e as técnicas. Não há cópia nem link em outro lugar: a fonte é a própria skill. O mapa completo está em `team/README.md`. Elas são escritas em inglês, com nome no padrão oficial (gerúndio); o prefixo `fsd-` fica reservado às skills que o produto entrega.
 
+Uma skill do produto baseada numa skill de terceiros segue o nosso padrão, não o da original: o nome com o prefixo `fsd-` (por exemplo, a `coding-guidelines` do agent-skills virou `fsd-coding`), o mesmo frontmatter das outras `fsd-` (`license: UNLICENSED`, `metadata.author`, `metadata.version`) e a mesma estrutura de seções. O texto é escrito por nós. Uma seção `## Origin` no fim cita a skill de origem, o autor, o link e a licença dela; quando a licença exige atribuição (CC-BY, Apache), o código portado também a cita no cabeçalho. Uma skill de origem sem licença só empresta ideias, nunca texto.
+
 ## 2. Project (quadro)
 
 O Project da organização (`agents.json` → `board`), campo **Status**:
