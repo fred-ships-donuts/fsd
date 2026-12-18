@@ -7,16 +7,16 @@
 
 ## Feasible
 
-| Item | Decisão |
+| Item | Decision |
 |---|---|
-| Linguagem | TypeScript (ESM, `module: nodenext`, `strict`) |
-| React com TSX | Componentes em arquivos `.tsx`; `jsx: react-jsx` no `tsconfig.json` (sem `import React` em cada arquivo); `@types/react` em dev |
-| Execução em desenvolvimento | `tsx` (`npm run dev` roda `src/cli/fsd.ts` direto, sem compilar); o build de produção é `tsc` → `dist/` |
-| Runtime | Node >= 22 (exigência do Ink 8) |
-| Parser de CLI | `commander`: comandos `init`, `update` e `update skill`, ajuda gerada e erros de uso padronizados. A versão usa `-v` (não o `-V` padrão do commander) |
-| Interface interativa | Ink 8 (React para terminal); ver apêndice A |
-| Dependências de runtime | `commander`, `ink`, `react` (>= 19.3), `yaml` (>= 2.9, eemeli/yaml: frontmatter e passos das tasks, 4.5) |
-| Binário | Um só: `fsd` → `dist/cli/fsd.js` |
+| Language | TypeScript (ESM, `module: nodenext`, `strict`) |
+| React with TSX | Components in `.tsx` files; `jsx: react-jsx` in `tsconfig.json` (no `import React` in each file); `@types/react` in dev |
+| Development run | `tsx` (`npm run dev` runs `src/cli/fsd.ts` directly, without compiling); the production build is `tsc` → `dist/` |
+| Runtime | Node >= 22 (required by Ink 8) |
+| CLI parser | `commander`: `init`, `update` and `update skill` commands, generated help and standardized usage errors. The version uses `-v` (not commander's default `-V`) |
+| Interactive interface | Ink 8 (React for the terminal); see appendix A |
+| Runtime dependencies | `commander`, `ink`, `react` (>= 19.3), `yaml` (>= 2.9, eemeli/yaml: frontmatter and task steps, 4.5) |
+| Binary | Only one: `fsd` → `dist/cli/fsd.js` |
 
 ## Risks
 

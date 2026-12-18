@@ -1,4 +1,4 @@
-# Wizard Apagar flow
+# Wizard Uninstall flow
 
 - Stage: Flavor
 - Owner: PM + Architect
@@ -7,19 +7,19 @@
 
 ## Behavior
 
-### 6.8 Fluxo Apagar
+### 6.8 Uninstall flow
 
-| # | Passo | Conteúdo | Observação |
+| # | Step | Content | Note |
 |---|---|---|---|
-| 1 | Escopo | Global ou local | |
-| 2 | Skills | Skills que constam no `installed.json` do escopo, com versão e estado (`missing` incluído) | Lê só o registro; nada é descoberto em `.fsd/skills/`. Escolha individual ou `Selecionar todas`. |
-| 3 | Resumo | Skills a apagar + confirmar | Último passo. Ao confirmar, apaga. |
+| 1 | Scope | Global or local | |
+| 2 | Skills | Skills listed in the scope's `installed.json`, with version and state (`missing` included) | Reads only the registry; nothing is discovered in `.fsd/skills/`. Individual choice or `Select all`. |
+| 3 | Summary | Skills to delete + confirm | Last step. On confirm, it deletes. |
 
-- Remove a pasta registrada (campo `path`) e a entrada do registro. Skill `missing`: só limpa a entrada.
-- Nunca apaga pastas que o usuário criou por outros meios; só o que está no registro.
-- Se o escopo não tem nenhuma skill registrada, mostra `nothing installed` e volta ao menu.
-- Não altera `config.json`.
-- A remoção segue as fases de 6.9: Verificar; Preparar (diário); Aplicar (move a pasta registrada e o nosso link para a área de apoio); Registrar (tira as entradas do `installed.json`); Concluir (apaga o apoio). Falha antes de Registrar devolve tudo.
+- Removes the registered folder (`path` field) and the registry entry. `missing` skill: only clears the entry.
+- Never deletes folders the user created by other means; only what is in the registry.
+- If the scope has no registered skill, shows `nothing installed` and goes back to the menu.
+- Does not change `config.json`.
+- The removal follows the phases of 6.9: Verify; Prepare (journal); Apply (moves the registered folder and our link to the backup area); Register (removes the entries from `installed.json`); Finish (deletes the backup). A failure before Register puts everything back.
 
 ## Inputs
 
@@ -35,4 +35,4 @@ None
 
 ## Acceptance
 
-### A1 12.9 `Apagar` remove apenas as skills escolhidas e as entradas delas no registro.
+### A1 12.9 `Uninstall` removes only the chosen skills and their entries in the registry.

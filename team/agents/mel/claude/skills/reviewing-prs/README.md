@@ -9,7 +9,7 @@ Reviews a PR against its handoff and the architecture, and publishes the review 
 | | |
 |---|---|
 | **Who and when** | **Mel**, when a PR waits for her review |
-| **Input** | the PR diff, the handoff on the issue, `docs/ARQUITETURA.md` |
+| **Input** | the PR diff, the handoff on the issue, `docs/ARCHITECTURE.md` |
 | **Output** | the review (`approve` or `changes`) and, in the new session, the `revisao` delivery |
 | **Refuses** | to publish if the PR got a new commit after `fsd-review start` |
 

@@ -7,50 +7,50 @@
 
 ## Behavior
 
-### 6.4 Barra de progresso do rodapé
+### 6.4 Footer progress bar
 
-- No fluxo Instalar a barra representa os passos 1 a 7 (o menu não conta); no fluxo Apagar (6.8), os passos 1 a 3. Cada passo concluído preenche sua fração: `passos concluídos / total de passos`.
-- O passo Conflitos é condicional. Quando não se aplica, tira 1 do total (6 ou 5) e a barra é recalculada. Mudar a seleção de skills ou o escopo muda o total.
-- A barra fica **cheia ao concluir o último passo** (o resumo). Em um passo ainda em andamento ela mostra só os passos já concluídos.
-- Voltar com `←` diminui a barra.
-- Com `NO_COLOR` ou terminal sem cor, a barra usa só os símbolos, sem cor.
+- In the Install flow the bar represents steps 1 to 7 (the menu does not count); in the Uninstall flow (6.8), steps 1 to 3. Each completed step fills its fraction: `passos concluídos / total de passos`.
+- The Conflicts step is conditional. When it does not apply, it takes 1 off the total (6 or 5) and the bar is recalculated. Changing the skill selection or the scope changes the total.
+- The bar is **full when the last step is completed** (the summary). On a step still in progress it shows only the steps already completed.
+- Going back with `←` shrinks the bar.
+- With `NO_COLOR` or a terminal without color, the bar uses only the symbols, without color.
 
-### 6.5 Temas
+### 6.5 Themes
 
-- Um tema define as cores da interface: cabeçalho, título do passo, item em foco, item marcado, dica de teclas, barra de progresso (parte cheia e vazia), sucesso, aviso e erro.
-- Temas: **Donut** (padrão, cores do emoji 🍩 na fonte Noto Color Emoji: cobertura de chocolate, massa dourada e laranja, cobertura rosa, granulado azul e vermelho), **Morango**, **Chocolate ao leite** e **Granulado**. As três últimas são alternativas à Donut para comparação; os valores estão em `docs/PALETAS-DONUT.md`.
-- O passo **Tema** do fluxo Instalar (6) escolhe o tema e mostra a pré-visualização na própria tela. O tema gravado é o que vale desde a abertura da CLI.
-- O campo `theme` do `config.json` (8.2) guarda o nome do tema. Um valor desconhecido cai no Donut.
-- Os símbolos (marcador de seleção, setas, preenchimento da barra) são um conjunto único, Unicode; não há escolha de símbolos nem alternativa ASCII na v1 (decidido em 2026-11-09, #14).
-- Os quatro temas ficam; não há paleta única final. Na v1 o tema é só aparência, sem outra utilidade (decidido em 2026-11-09, #15).
+- A theme defines the interface colors: header, step title, focused item, checked item, key hint, progress bar (full and empty part), success, warning and error.
+- Themes: **Donut** (default, colors of the 🍩 emoji in the Noto Color Emoji font: chocolate frosting, golden and orange dough, pink frosting, blue and red sprinkles), **Strawberry**, **Milk chocolate** and **Sprinkles**. The last three are alternatives to Donut for comparison; the values are in `docs/DONUT-PALETTES.md`.
+- The **Theme** step of the Install flow (6) chooses the theme and shows the preview on the screen itself. The saved theme applies from the moment the CLI opens.
+- The `theme` field of `config.json` (8.2) stores the theme name. An unknown value falls back to Donut.
+- The symbols (selection marker, arrows, bar fill) are a single Unicode set; there is no choice of symbols nor an ASCII alternative in v1 (decided on 2026-11-09, #14).
+- The four themes stay; there is no single final palette. In v1 the theme is appearance only, with no other use (decided on 2026-11-09, #15).
 
-### 6.7 Pendências do layout
+### 6.7 Open layout items
 
-1. ~~**Logotipo e itens do cabeçalho**~~: decidido, e descrito por inteiro em 6.10 (a rosquinha, o nome, o layout responsivo e os testes). O emoji 🍩 é gerado uma vez a partir da fonte Noto Color Emoji e guardado em `emojiDonut.ts`, removido em 2026-11-07: hoje a rosquinha é o mapa de pixels da 6.12. O destino (`~/.fsd/skills`) saiu do cabeçalho.
-3. ~~**Símbolos**~~: decidido (2026-11-09, #14): o conjunto Unicode único é o definitivo; sem alternativa ASCII na v1.
-4. ~~**Largura do terminal**~~: decidido em 6.10 e 6.11: o cabeçalho segue a janela a partir de 17 linhas e 18 colunas (os mínimos exatos estão em 6.10; abaixo deles, o cabeçalho de uma linha), e o corpo corta o que não cabe em vez de comprimir.
-5. ~~**Paleta final**~~: decidido (2026-11-09, #15): os quatro temas continuam no passo Tema, com Donut como padrão (6.5).
+1. ~~**Logo and header items**~~: decided, and described in full in 6.10 (the donut, the name, the responsive layout and the tests). The 🍩 emoji is generated once from the Noto Color Emoji font and stored in `emojiDonut.ts`, removed on 2026-11-07: today the donut is the pixel map of 6.12. The destination (`~/.fsd/skills`) left the header.
+3. ~~**Symbols**~~: decided (2026-11-09, #14): the single Unicode set is final; no ASCII alternative in v1.
+4. ~~**Terminal width**~~: decided in 6.10 and 6.11: the header follows the window from 17 rows and 18 columns (the exact minimums are in 6.10; below them, the one-line header), and the body cuts off what does not fit instead of compressing.
+5. ~~**Final palette**~~: decided (2026-11-09, #15): the four themes remain in the Theme step, with Donut as the default (6.5).
 
-### 6.11 Redesenho e janelas pequenas
+### 6.11 Redraw and small windows
 
-- **Redesenho** (`ui/terminal/frameWriter.ts`, instalado por `ui/run.ts`): o Ink apaga o quadro anterior linha por linha e escreve o novo em pedaços, o que depois de um redimensionamento mostra tela em branco ou quadro rasgado. O escritor troca isso por um diff de linhas contra o quadro anterior, com posição absoluta de cada linha, em **uma única escrita** entre BSU e ESU (DEC 2026) quando o terminal é conhecido por respeitá-los (VTE 0.68 ou mais novo, kitty, ghostty, iTerm2, WezTerm, alacritty…; nunca no tmux; `FSD_SYNC=1` ou `0` força). No resize (ou no primeiro quadro) todas as linhas são reescritas, cada uma apagando o resto da linha, e o fim da tela é apagado; **a tela nunca é apagada antes de pintar**, então o terminal que ignora BSU também não mostra tela em branco. O cursor fica na última linha. O apagamento de linhas que o Ink faz sozinho ao estreitar a janela é descartado (ele apagaria o que o diff acha que está na tela) e o quadro seguinte é escrito inteiro.
-- **Resize** (`ui/run.ts`): o tamanho entra no `App` como propriedade e um ouvinte de `resize` registrado antes do Ink chama `rerender` de forma síncrona, ignorando eventos de mesmo tamanho; sai um quadro só, já no tamanho novo.
-- **Janelas baixas e estreitas**: cabeçalho e rodapé não encolhem; o corpo corta o que não cabe (`overflowY` oculto, com o conteúdo interno sem encolher) em vez de comprimir as linhas umas sobre as outras. Abaixo de 20 linhas o cabeçalho dos passos vira uma linha, abaixo de 12 o rodapé perde a barra de progresso, o texto longo é cortado com `…` e as listas rolam para manter a linha focada visível (`listRows`).
-- **Desempenho**: `NODE_ENV=production` por `env.ts` (o React em modo de desenvolvimento é bem mais lento); o cabeçalho tem um só tamanho (6.12), então a rosquinha é desenhada uma vez e as figuras só são recompostas quando a janela muda.
-- **Verificado** no gnome-terminal real (VTE 0.76): 80 passos de redimensionamento (974 × 682 → 1374 × 784 → 700 × 380 e de volta), com a janela à esquerda e à direita do monitor, sem nenhuma amostra em branco. O arrasto foi com `wmctrl` (em passos); **não foi verificado** o arrasto com o mouse nem outros terminais, e o arrasto não foi repetido depois da troca do layout para o teto de 35% e as fontes de 2 e 4 linhas.
-- **Sextantes**: vêm de uma fonte reserva (Noto Sans Symbols2) no gnome-terminal; em outra fonte ou terminal podem sair desalinhados. Só as letras de 2 linhas dependem deles.
-- **Testes** (removidos em 2026-11-07, ver 6.12): `frameWriter.test.ts` (diff, uma escrita, BSU/ESU, passagem de sequências que não são quadro, apagamento do Ink), `App.test.tsx` ("wizard in small windows": de 100 × 30 a 24 × 5, mais a rolagem da lista) e `resize.test.ts` (o programa de verdade num tmux: nenhum quadro maior que a janela, e o que sobra na tela depois de cada resize).
+- **Redraw** (`ui/terminal/frameWriter.ts`, installed by `ui/run.ts`): Ink erases the previous frame line by line and writes the new one in pieces, which after a resize shows a blank screen or a torn frame. The writer replaces this with a line diff against the previous frame, with the absolute position of each line, in **a single write** between BSU and ESU (DEC 2026) when the terminal is known to honor them (VTE 0.68 or newer, kitty, ghostty, iTerm2, WezTerm, alacritty…; never in tmux; `FSD_SYNC=1` or `0` forces it). On resize (or on the first frame) all lines are rewritten, each one erasing the rest of the line, and the end of the screen is erased; **the screen is never cleared before painting**, so a terminal that ignores BSU does not show a blank screen either. The cursor stays on the last line. The line erasing that Ink does on its own when the window narrows is discarded (it would erase what the diff thinks is on screen) and the next frame is written in full.
+- **Resize** (`ui/run.ts`): the size enters the `App` as a prop and a `resize` listener registered before Ink calls `rerender` synchronously, ignoring same-size events; a single frame comes out, already at the new size.
+- **Short and narrow windows**: header and footer do not shrink; the body cuts off what does not fit (`overflowY` hidden, with the inner content not shrinking) instead of compressing the lines on top of each other. Below 20 rows the step header becomes one line, below 12 the footer loses the progress bar, long text is cut with `…` and the lists scroll to keep the focused line visible (`listRows`).
+- **Performance**: `NODE_ENV=production` via `env.ts` (React in development mode is much slower); the header has a single size (6.12), so the donut is drawn once and the figures are recomposed only when the window changes.
+- **Verified** on the real gnome-terminal (VTE 0.76): 80 resize steps (974 × 682 → 1374 × 784 → 700 × 380 and back), with the window on the left and on the right of the monitor, with no blank sample. The drag was done with `wmctrl` (in steps); dragging with the mouse and other terminals were **not verified**, and the drag was not repeated after the layout changed to the 35% cap and the 2- and 4-row fonts.
+- **Sextants**: they come from a fallback font (Noto Sans Symbols2) in gnome-terminal; in another font or terminal they may come out misaligned. Only the 2-row letters depend on them.
+- **Tests** (removed on 2026-11-07, see 6.12): `frameWriter.test.ts` (diff, one write, BSU/ESU, pass-through of sequences that are not a frame, Ink's erasing), `App.test.tsx` ("wizard in small windows": from 100 × 30 to 24 × 5, plus list scrolling) and `resize.test.ts` (the real program in a tmux: no frame larger than the window, and what is left on screen after each resize).
 
-### 6.12 O cabeçalho definitivo (2026-11-07)
+### 6.12 The final header (2026-11-07)
 
-Substitui o que 6.10 e 6.11 dizem sobre tamanhos e moldura; o resto deles é histórico.
+Replaces what 6.10 and 6.11 say about sizes and frame; the rest of them is history.
 
-- **Um só tamanho, o do 80 × 24, em qualquer janela.** Nada escala com a janela: a rosquinha é sempre a de 22 × 9 células e as três palavras (`FRED`, `SHIPS`, `DONUTS`), empilhadas, são sempre as de 3 linhas cada (9 linhas de conteúdo). Janela estreita demais para os dois: só as palavras; nem elas: só a rosquinha; nem isso (ou menos de 9 linhas livres acima do menu): o cabeçalho de uma linha.
-- **Sem moldura.** O cabeçalho do menu e a caixa das telas de passos não têm borda (a azul `#90C0E0` saiu); o título dessas telas continua no azul da paleta. O cabeçalho do menu ocupa 9 linhas, o das telas de passos 2 a 3.
-- **A rosquinha é um mapa de pixels feito à mão** (`src/cli/ui/art/donut.ts`, `DONUT_MAP_22X9`: 44 × 27 pixels, 1 pixel = 1 sextante, paleta fixa de 9 cores, o preto é o fundo do terminal). Cada grupo de 2 × 3 pixels usa no máximo 2 cores (limite da célula). Só muda por ordem explícita do autor.
-- **As palavras** são a fonte de pixels de 3 linhas de `src/cli/ui/art/words.ts`: letras de 8 pixels de altura (9 com a sombra), hastes de 3 e barras de 2, sombra de 1 pixel à direita e embaixo na cobertura `#875B4F`; numa célula com corpo, sombra e vazio, o vazio toma a cor da sombra. Cores: corpo na massa `#F5B03E`, sombra na cobertura `#875B4F` (a paleta da rosquinha, `docs/PALETAS-DONUT.md`). Por todo o cabeçalho (de uma borda à outra, sobre o fundo, as letras e a rosquinha) **caem granulados** (bastões de 3 pixels, em diagonal ou deitados, rosa, azul, vermelho, rosa claro e amarelo, cada um com movimento próprio: velocidade, deriva para um lado, balanço em curva ou em zigue-zague e giro, `src/cli/ui/art/snow.ts`), como neve; sobre a letra e a rosquinha só aparecem onde a célula cabe (duas cores no máximo), nas partes cheias.
-- **Versões: só git.** O versionamento físico (pastas SemVer, `save.sh`, `logos/`, `words/`, `header/`) e a trava dos trechos congelados (`check-frozen.mjs`) foram abolidos em 2026-11-07; existe só o arquivo em uso, e o histórico é o do git.
-- **Código antigo do cabeçalho** (a reamostragem do emoji, `emojiDonut.ts`, e as fontes de 6, 4 e 2 linhas) foi removido na reorganização de 2026-11-07, assim como os testes.
+- **A single size, the 80 × 24 one, in any window.** Nothing scales with the window: the donut is always the 22 × 9-cell one and the three words (`FRED`, `SHIPS`, `DONUTS`), stacked, are always the 3-row ones each (9 content rows). Window too narrow for both: only the words; not even them: only the donut; not even that (or fewer than 9 free rows above the menu): the one-line header.
+- **No frame.** The menu header and the box of the step screens have no border (the blue `#90C0E0` one is gone); the title of those screens stays in the palette's blue. The menu header takes 9 rows, the step screens' header 2 to 3.
+- **The donut is a hand-made pixel map** (`src/cli/ui/art/donut.ts`, `DONUT_MAP_22X9`: 44 × 27 pixels, 1 pixel = 1 sextant, fixed palette of 9 colors, black is the terminal background). Each group of 2 × 3 pixels uses at most 2 colors (cell limit). It changes only by explicit order of the author.
+- **The words** are the 3-row pixel font in `src/cli/ui/art/words.ts`: letters 8 pixels tall (9 with the shadow), 3-pixel stems and 2-pixel bars, a 1-pixel shadow to the right and below in the frosting `#875B4F`; in a cell with body, shadow and empty space, the empty space takes the shadow color. Colors: body in the dough `#F5B03E`, shadow in the frosting `#875B4F` (the donut's palette, `docs/DONUT-PALETTES.md`). Across the whole header (from edge to edge, over the background, the letters and the donut) **sprinkles fall** (3-pixel rods, diagonal or lying flat, pink, blue, red, light pink and yellow, each with its own motion: speed, drift to one side, curved or zigzag sway and spin, `src/cli/ui/art/snow.ts`), like snow; over the letters and the donut they appear only where the cell allows (two colors at most), in the solid parts.
+- **Versions: git only.** The physical versioning (SemVer folders, `save.sh`, `logos/`, `words/`, `header/`) and the lock on frozen sections (`check-frozen.mjs`) were abolished on 2026-11-07; only the file in use exists, and the history is git's.
+- **Old header code** (the emoji resampling, `emojiDonut.ts`, and the 6-, 4- and 2-row fonts) was removed in the 2026-11-07 reorganization, as were the tests.
 
 ## Inputs
 
@@ -66,6 +66,6 @@ None
 
 ## Acceptance
 
-### A1 12.13 A barra de progresso chega a 100% somente ao concluir o resumo, e usa 5 passos no fluxo Instalar quando os conflitos não se aplicam (6 quando se aplicam).
-### A2 12.14 Tema e auto-update escolhidos aparecem pré-selecionados e valem desde as primeiras telas na execução seguinte.
-### A3 12.29 O passo Conflitos só aparece quando há conflito, e o total de passos acompanha escolhas de escopo e de skills (7, 6 ou 5).
+### A1 12.13 The progress bar reaches 100% only when the summary is completed, and uses 5 steps in the Install flow when conflicts do not apply (6 when they do).
+### A2 12.14 The chosen theme and auto-update appear preselected and apply from the first screens on the next run.
+### A3 12.29 The Conflicts step appears only when there is a conflict, and the total number of steps follows the scope and skill choices (7, 6 or 5).

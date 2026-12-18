@@ -17,8 +17,11 @@ export interface Palette {
 
 export const DEFAULT_THEME = 'donut';
 
-// `donut` is the palette of the hand-tuned 🍩 (art/donut.ts), the same colours as the picture (default); the others are
-// alternatives to compare (docs/PALETAS-DONUT.md).
+/**
+ * The wizard themes by id, each with the label the Theme step shows. `donut` is the palette of the hand-tuned 🍩
+ * (art/donut.ts), the same colours as the picture (default); the others are alternatives to compare
+ * (docs/DONUT-PALETTES.md).
+ */
 export const themes: Record<string, { label: string; palette: Palette }> = {
   donut: {
     label: 'Donut',
@@ -36,7 +39,7 @@ export const themes: Record<string, { label: string; palette: Palette }> = {
     },
   },
   morango: {
-    label: 'Morango',
+    label: 'Strawberry',
     palette: {
       header: '#ff8fb8',
       title: '#ffd27a',
@@ -51,7 +54,7 @@ export const themes: Record<string, { label: string; palette: Palette }> = {
     },
   },
   chocolate: {
-    label: 'Chocolate ao leite',
+    label: 'Milk chocolate',
     palette: {
       header: '#e8c39e',
       title: '#d9a25f',
@@ -66,7 +69,7 @@ export const themes: Record<string, { label: string; palette: Palette }> = {
     },
   },
   granulado: {
-    label: 'Granulado',
+    label: 'Sprinkles',
     palette: {
       header: '#90c0e0',
       title: '#f070a0',

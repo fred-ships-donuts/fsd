@@ -9,10 +9,10 @@
 
 ### 5.1 `fsd init`
 
-- Não aceita argumentos. Qualquer argumento é erro de uso (exit 1).
-- Em terminal com TTY, abre o assistente (seção 6).
-- Sem TTY (CI, pipe), não abre nada: `fsd init requires an interactive terminal` e exit 1. TTY é um terminal interativo, com teclado e tela; o menu não funciona sem ele.
-- Antes de abrir o menu, aplica o auto-update da CLI se estiver ligado (7).
+- Takes no arguments. Any argument is a usage error (exit 1).
+- In a terminal with a TTY, it opens the wizard (section 6).
+- Without a TTY (CI, pipe), it opens nothing: `fsd init requires an interactive terminal` and exit 1. A TTY is an interactive terminal, with keyboard and screen; the menu does not work without it.
+- Before opening the menu, it applies the CLI auto-update if it is on (7).
 
 ## Inputs
 
@@ -28,4 +28,4 @@ None
 
 ## Acceptance
 
-### A1 12.2 `fsd init` com argumento sai com 1; sem TTY sai com 1 e não escreve nada.
+### A1 12.2 `fsd init` with an argument exits with 1; without a TTY it exits with 1 and writes nothing.

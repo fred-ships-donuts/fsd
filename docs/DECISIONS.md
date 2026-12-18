@@ -1,6 +1,6 @@
 # Decisions
 
-Decisions that came from `SPEC.md` §13 "Decididos" (#56). Text is verbatim, in Portuguese. Entries already described in a Flavor link to it; the Flavor is the current behavior, this file keeps when and why it was decided. New decisions are added at the top of their date with `fsd-issue decide`.
+Decisions that came from `SPEC.md` §13 "Decididos" (#56). The text was translated to English (#405); section names of the old SPEC stay in Portuguese. Entries already described in a Flavor link to it; the Flavor is the current behavior, this file keeps when and why it was decided. New decisions are added at the top of their date with `fsd-issue decide`.
 
 ## 2026-12-11
 
@@ -8,25 +8,25 @@ Decisions that came from `SPEC.md` §13 "Decididos" (#56). Text is verbatim, in 
 
 ## 2026-11-07
 
-- **Tasks do `nook/` (2026-11-07)**: o agente executa o trabalho pelas skills, e a CLI só organiza os arquivos (o Oven continua conceitual nesta versão). Cada task é uma pasta com `plan.md` (spec e plano, `status` no frontmatter) e passos `NN-<slug>.yaml` com `status` próprio. O nome é o slug do título, único no `nook/`. Comandos da CLI movem as tasks entre bench → rack → fridge. O `.gitignore` do projeto recebe só `.fsd/cache/` e `.fsd/logs/`. A primeira fatia do framework `nook/` é esse ciclo (4.5, 5.5).
-- **Tasks do `nook/`, detalhes (decididos pelo autor em 2026-11-07, depois das revisões do Arquiteto e do Node Typescript Developer)**: comandos `fsd task new|list|done|archive` e `fsd task step add|start|done|skip`; status dos passos `pending | in_progress | done | skipped`, e um passo que deixou de fazer sentido é fechado com `task step skip` (não há `remove`); `task done` exige os passos fechados, sem `--force`; tasks só no escopo de projeto; `task new` fora da raiz do projeto (sem `nook/` nem `.fsd/` no `cwd`) só dá erro, sem `--init`; sem volta `rack → bench` (sem `reopen`; um bug achado depois vira task nova); dependência `yaml` (eemeli/yaml); slug com mapa pequeno para `ß`, `æ`, `ø`, `ł`, `đ`, `œ`, `þ`; a skill `fsd-nook-tasks` pede confirmação antes do `done` e nunca arquiva; os passos não aparecem no assistente.
+- **Tasks in `nook/` (2026-11-07)**: the agent does the work through the skills, and the CLI only organizes the files (the Oven stays conceptual in this version). Each task is a folder with `plan.md` (spec and plan, `status` in the frontmatter) and `NN-<slug>.yaml` steps with their own `status`. The name is the slug of the title, unique in `nook/`. CLI commands move the tasks across bench → rack → fridge. The project's `.gitignore` only gets `.fsd/cache/` and `.fsd/logs/`. The first slice of the `nook/` framework is this cycle (4.5, 5.5).
+- **Tasks in `nook/`, details (decided by the author on 2026-11-07, after the reviews by the Architect and the Node Typescript Developer)**: commands `fsd task new|list|done|archive` and `fsd task step add|start|done|skip`; step status `pending | in_progress | done | skipped`, and a step that no longer makes sense is closed with `task step skip` (there is no `remove`); `task done` requires the steps to be closed, without `--force`; tasks only in the project scope; `task new` outside the project root (no `nook/` or `.fsd/` in the `cwd`) only fails, without `--init`; no way back `rack → bench` (no `reopen`; a bug found later becomes a new task); `yaml` dependency (eemeli/yaml); slug with a small map for `ß`, `æ`, `ø`, `ł`, `đ`, `œ`, `þ`; the `fsd-nook-tasks` skill asks for confirmation before `done` and never archives; the steps do not appear in the wizard.
 
 ## Before 2026-11-07
 
-- **Distribuição**: npm, pacote `fred-ships-donuts`, comando `fsd`; o catálogo vai dentro do pacote. Uso via `npx -p fred-ships-donuts fsd init`. Ver `docs/spec/packaging/flavor.md`.
-- **Comandos**: binário único `fsd` com `init`, `update`, `update skill [nome]`, `-h`/`--help` e `-v`/`--version`, em `commander`. Atalhos: `-u` = `update`, `-u -s [nome]` = `update skill [nome]`. `fsd` sem argumentos mostra a ajuda. Instalar e apagar só no assistente. Ver `docs/spec/commands/flavor.md`.
-- **Atualizações**: `fsd update` atualiza a CLI; `fsd update skill [nome]` atualiza as skills; `fsd init` atualiza a CLI se `autoUpdate` estiver ligado; `updateSkills` faz o `fsd update` atualizar também as skills. `Instalar` já atualiza skills desatualizadas. Ver `docs/spec/update/flavor.md`.
-- **Catálogo**: uma pasta por skill, `src/skills/<nome>/`, só em inglês (#404). Ver `docs/spec/catalog/flavor.md`.
-- **Versão**: `metadata.version` no frontmatter, semver com pré-release. Ver `docs/spec/catalog/flavor.md`.
-- **Arquivos instalados**: sem `evals/` nem `README.md`. Ver `docs/spec/catalog/flavor.md`.
-- **Dados da CLI**: em `.fsd/` (global `~/.fsd`, projeto `./.fsd`), com `oven/`, `cache/` e `logs/`; a CLI é agnóstica a serviços de agentes (não há campo nem passo de agente); `fsd init` cria a estrutura base (4.2) ao confirmar o fluxo Instalar; `installed.json` é a fonte da verdade e a CLI não varre o diretório do Claude. Ver `docs/spec/state/flavor.md`.
-- **Preferências**: `~/.fsd/config.json` com tema, `autoUpdate` e `updateSkills`. Ver `docs/spec/config/flavor.md`.
-- **Troca do Clack pelo Ink**: o rascunho antigo usava `@clack/prompts`, que não oferece tela fixa com cabeçalho, rodapé e barra de progresso em todas as telas (apêndice A); por isso a interface foi reescrita em Ink. Ver `docs/spec/wizard-screen/rise.md`.
-- **Destino das skills**: `.fsd/skills/<nome>` em ambos os escopos (`~/.fsd/skills` e `./.fsd/skills`); a CLI cria links simbólicos `.claude/skills/<nome>` para elas. Falha no link desfaz a instalação da skill; skill de mesmo nome é conflito, com escolha entre substituir e manter a original. Ver `docs/spec/state/flavor.md`.
-- **Interface**: sem escolha de símbolos (conjunto único); voltar com `←`; no passo Skills tudo começa marcado, e a seleção altera o total de passos. Ver `docs/spec/wizard-screen/flavor.md`.
-- **Catálogo**: a cópia antiga `fsd-padroes-codigo-csharp/` foi apagada; só vale `src/skills/<nome>/`.
-- **Interface**: Ink 8 com React >= 19.3, escrita em TSX (`jsx: react-jsx`), desenvolvida com `tsx`; fixa Node >= 22. Ver `docs/spec/wizard-screen/flavor.md`. Ver `docs/spec/stack/rise.md`.
-- **Assistente**: menu (Instalar, Apagar, Sair); fluxo Instalar com escopo, skills, conflitos (condicional), auto-update, tema e resumo; fluxo Apagar com escopo, skills e resumo; barra de progresso no rodapé. Ver `docs/spec/wizard/flavor.md`.
+- **Distribution**: npm, package `fred-ships-donuts`, command `fsd`; the catalog ships inside the package. Use through `npx -p fred-ships-donuts fsd init`. See `docs/spec/packaging/flavor.md`.
+- **Commands**: single `fsd` binary with `init`, `update`, `update skill [nome]`, `-h`/`--help` and `-v`/`--version`, in `commander`. Shortcuts: `-u` = `update`, `-u -s [nome]` = `update skill [nome]`. `fsd` without arguments shows the help. Install and remove only in the wizard. See `docs/spec/commands/flavor.md`.
+- **Updates**: `fsd update` updates the CLI; `fsd update skill [nome]` updates the skills; `fsd init` updates the CLI if `autoUpdate` is on; `updateSkills` makes `fsd update` also update the skills. `Install` already updates outdated skills. See `docs/spec/update/flavor.md`.
+- **Catalog**: one folder per skill, `src/skills/<nome>/`, English only (#404). See `docs/spec/catalog/flavor.md`.
+- **Version**: `metadata.version` in the frontmatter, semver with pre-release. See `docs/spec/catalog/flavor.md`.
+- **Installed files**: without `evals/` or `README.md`. See `docs/spec/catalog/flavor.md`.
+- **CLI data**: in `.fsd/` (global `~/.fsd`, project `./.fsd`), with `oven/`, `cache/` and `logs/`; the CLI is agnostic to agent services (there is no agent field or step); `fsd init` creates the base structure (4.2) when the Install flow is confirmed; `installed.json` is the source of truth and the CLI does not scan the Claude directory. See `docs/spec/state/flavor.md`.
+- **Preferences**: `~/.fsd/config.json` with theme, `autoUpdate` and `updateSkills`. See `docs/spec/config/flavor.md`.
+- **Replacing Clack with Ink**: the old draft used `@clack/prompts`, which does not offer a fixed screen with header, footer and progress bar on every screen (appendix A); that is why the interface was rewritten in Ink. See `docs/spec/wizard-screen/rise.md`.
+- **Skill destination**: `.fsd/skills/<nome>` in both scopes (`~/.fsd/skills` and `./.fsd/skills`); the CLI creates `.claude/skills/<nome>` symbolic links to them. A link failure undoes the install of the skill; a skill with the same name is a conflict, with a choice between replacing and keeping the original. See `docs/spec/state/flavor.md`.
+- **Interface**: no choice of symbols (single set); go back with `←`; in the Skills step everything starts checked, and the selection changes the total number of steps. See `docs/spec/wizard-screen/flavor.md`.
+- **Catalog**: the old copy `fsd-padroes-codigo-csharp/` was deleted; only `src/skills/<nome>/` counts.
+- **Interface**: Ink 8 with React >= 19.3, written in TSX (`jsx: react-jsx`), developed with `tsx`; pins Node >= 22. See `docs/spec/wizard-screen/flavor.md`. See `docs/spec/stack/rise.md`.
+- **Wizard**: menu (Install, Remove, Exit); Install flow with scope, skills, conflicts (conditional), auto-update, theme and summary; Remove flow with scope, skills and summary; progress bar in the footer. See `docs/spec/wizard/flavor.md`.
 
 ## Pending (not decisions)
 

@@ -9,13 +9,13 @@ description: Explains the fsd CLI from the architect's side: where each spec and
 
 | Topic | Source |
 |---|---|
-| Layers, what lives where and why | `docs/ARQUITETURA.md` ("Code layout", "Tests") |
+| Layers, what lives where and why | `docs/ARCHITECTURE.md` ("Code layout", "Tests") |
 | Product behavior, messages, formats | `docs/spec/<area>/flavor.md`; `docs/spec/MAP.md` resolves "SPEC x.y" |
 | Decisions and their reasons | `docs/DECISIONS.md` and the `Decision (PM/author, …)` comments on issues |
 | Vocabulary | `docs/GLOSSARY.md` |
 | Code | `fsd-map ask "<question>" --source`, `fsd-map callers <symbol>` |
 
-A handoff or a review that contradicts one of these is wrong until that source changes first. The spec is Kevin's; ARQUITETURA is yours.
+A handoff or a review that contradicts one of these is wrong until that source changes first. The spec is Kevin's; ARCHITECTURE is yours.
 
 ## Contracts (changing them needs a schema version and a migration)
 

@@ -7,30 +7,30 @@
 
 ## Behavior
 
-Decisão do autor (PM, 2026-11-15). Só no escopo de projeto (`<cwd>/nook/bakers/`); o escopo global não tem `nook/`.
+Author's decision (PM, 2026-11-15). Project scope only (`<cwd>/nook/bakers/`); the global scope has no `nook/`.
 
-**Arquivo.** Um Baker é `nook/bakers/<name>.md`. `<name>` é um slug (regra de `docs/spec/task-files/flavor.md#45-tasks-no-nook`) e é o id que uma Recipe (#21) usa. Quem escreve é o usuário; a CLI não cria, edita nem valida esses arquivos nesta versão, e nada executa um Baker.
+**File.** A Baker is `nook/bakers/<name>.md`. `<name>` is a slug (rule in `docs/spec/task-files/flavor.md#45-tasks-in-nook`) and is the id a Recipe (#21) uses. The user writes it; the CLI does not create, edit or validate these files in this version, and nothing runs a Baker.
 
-**Formato.** Markdown com frontmatter YAML. O corpo Markdown é opcional e livre, só para pessoas: nada o lê.
+**Format.** Markdown with YAML frontmatter. The Markdown body is optional and free, for people only: nothing reads it.
 
-**Baker inválido.** É informado com o motivo e ignorado por inteiro (nunca usado em parte) quando: o YAML não é lido; falta um campo obrigatório ou ele tem o tipo errado; o nome do arquivo não é um slug válido (maiúsculas incluídas); `name` difere do nome do arquivo sem `.md`. Essa última regra é o que garante que o `name` é único.
+**Invalid Baker.** It is reported with the reason and ignored entirely (never partly used) when: the YAML cannot be read; a required field is missing or has the wrong type; the file name is not a valid slug (uppercase letters included); `name` differs from the file name without `.md`. This last rule is what guarantees that `name` is unique.
 
-**Resolução das skills.** Cada nome em `skills` é procurado em `.fsd/installed.json`, que é a fonte da verdade (`docs/spec/state/flavor.md#43-registro-installedjson`), primeiro no escopo de projeto e depois no global. Nunca se varre `.fsd/skills/` (isso corrige o texto do issue #22, que citava essa pasta). Usam-se os estados de `docs/spec/state/flavor.md#44-estado-de-uma-skill`. Uma skill `not installed` ou `missing` não invalida o Baker: é informada como não instalada, com o comando que resolve (`fsd init`, fluxo Instalar). `installed.json` ausente ou ilegível: toda skill é `not installed`.
+**Skill resolution.** Each name in `skills` is looked up in `.fsd/installed.json`, which is the source of truth (`docs/spec/state/flavor.md#43-installedjson-registry`), first in the project scope and then in the global one. `.fsd/skills/` is never scanned (this corrects the text of issue #22, which cited that folder). The states of `docs/spec/state/flavor.md#44-skill-state` are used. A skill that is `not installed` or `missing` does not invalidate the Baker: it is reported as not installed, with the command that fixes it (`fsd init`, Install flow). `installed.json` absent or unreadable: every skill is `not installed`.
 
-**Instalação não cria Baker.** `nook/bakers/` continua vazio (`docs/spec/state/flavor.md`, linhas 35 e 37, e A6 12.20).
+**Installation does not create a Baker.** `nook/bakers/` stays empty (`docs/spec/state/flavor.md`, lines 35 and 37, and A6 12.20).
 
 ## Inputs
 
-Pasta `<cwd>/nook/bakers/`; nome do arquivo `<name>.md` (slug). Campos do frontmatter, nomes exatos em minúsculas:
+Folder `<cwd>/nook/bakers/`; file name `<name>.md` (slug). Frontmatter fields, exact lowercase names:
 
-| Campo | Tipo | Obrigatório |
+| Field | Type | Required |
 |---|---|---|
-| `name` | texto não vazio, igual ao nome do arquivo sem `.md` | sim |
-| `responsibilities` | lista de textos curtos não vazios, ao menos um | sim |
-| `craft` | texto curto não vazio, só descritivo (metadado) | sim |
-| `skills` | lista de nomes de skills do catálogo; ausente = nenhuma | não |
+| `name` | non-empty text, equal to the file name without `.md` | yes |
+| `responsibilities` | list of short non-empty texts, at least one | yes |
+| `craft` | short non-empty text, descriptive only (metadata) | yes |
+| `skills` | list of catalog skill names; absent = none | no |
 
-Exemplo completo, `nook/bakers/backend-engineer.md` (a Recipe do #21 reusa este Baker):
+Full example, `nook/bakers/backend-engineer.md` (the Recipe of #21 reuses this Baker):
 
 ```markdown
 ---
@@ -48,7 +48,7 @@ Notes for people; nothing reads this body.
 
 ## Outputs and messages
 
-Não existe comando, então não há código de saída. Textos, `<arquivo>` é o nome com `.md`:
+There is no command, so there is no exit code. Texts, `<arquivo>` is the name with `.md`:
 
 - `Baker <arquivo> is invalid: <reason>`
 - `<reason>`: `name "<x>" differs from the file name`; `missing field <campo>`; `field <campo> has the wrong type`; `invalid file name`; `invalid YAML: <parser>`.
@@ -56,35 +56,35 @@ Não existe comando, então não há código de saída. Textos, `<arquivo>` é o
 
 ## Edge cases
 
-- Chave desconhecida no frontmatter: ignorada, sem erro (compatível com o futuro).
-- `Backend.md`, ou qualquer nome com maiúscula ou fora do slug: inválido, também em sistemas de arquivos que não distinguem caixa.
-- Arquivo que não termina em `.md`, e subpastas: ignorados.
-- `responsibilities` vazia, ou com item vazio: inválido (`field responsibilities has the wrong type`).
-- Skill em `skills` com estado `outdated`: resolvida normalmente, sem aviso.
-- Duas skills iguais na lista: aceitas, sem erro.
+- Unknown key in the frontmatter: ignored, without error (forward compatible).
+- `Backend.md`, or any name with an uppercase letter or not a slug: invalid, also on case-insensitive file systems.
+- A file that does not end in `.md`, and subfolders: ignored.
+- `responsibilities` empty, or with an empty item: invalid (`field responsibilities has the wrong type`).
+- Skill in `skills` with state `outdated`: resolved normally, without a warning.
+- Two identical skills in the list: accepted, without error.
 
 ## Acceptance
 
-### A1 Um Baker válido é aceito
+### A1 A valid Baker is accepted
 
-Criar `nook/bakers/backend-engineer.md` com o exemplo acima e as duas skills instaladas: nenhum erro, nenhuma nota de skill.
+Create `nook/bakers/backend-engineer.md` with the example above and the two skills installed: no error, no skill note.
 
-### A2 `name` diferente do nome do arquivo invalida o Baker
+### A2 A `name` different from the file name invalidates the Baker
 
-Trocar `name` para `backend` no arquivo `backend-engineer.md`: sai `Baker backend-engineer.md is invalid: name "backend" differs from the file name` e o Baker é ignorado.
+Change `name` to `backend` in the `backend-engineer.md` file: it prints `Baker backend-engineer.md is invalid: name "backend" differs from the file name` and the Baker is ignored.
 
-### A3 Campo obrigatório ausente invalida o Baker
+### A3 A missing required field invalidates the Baker
 
-Remover `craft`: sai `Baker backend-engineer.md is invalid: missing field craft`.
+Remove `craft`: it prints `Baker backend-engineer.md is invalid: missing field craft`.
 
-### A4 Uma skill instalada é resolvida
+### A4 An installed skill is resolved
 
-Com `fsd-step` em `.fsd/installed.json` (projeto ou global), ela é resolvida sem nota.
+With `fsd-step` in `.fsd/installed.json` (project or global), it is resolved without a note.
 
-### A5 Skill fora do `installed.json` não invalida o Baker
+### A5 A skill outside `installed.json` does not invalidate the Baker
 
-Remover `fsd-step` do registro: o Baker continua válido e sai `Baker backend-engineer: skill fsd-step is not installed (run fsd init, Install flow)`.
+Remove `fsd-step` from the registry: the Baker stays valid and it prints `Baker backend-engineer: skill fsd-step is not installed (run fsd init, Install flow)`.
 
-### A6 O fluxo Instalar não cria Baker
+### A6 The Install flow does not create a Baker
 
-Confirmar o fluxo Instalar em um projeto vazio e rodar `ls -A nook/bakers`: não lista nada.
+Confirm the Install flow in an empty project and run `ls -A nook/bakers`: it lists nothing.

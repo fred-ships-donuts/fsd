@@ -7,74 +7,74 @@
 
 ## Behavior
 
-### 6.1 Estrutura de toda tela
+### 6.1 Structure of every screen
 
 ```
-┌─ cabeçalho ─────────────────────────────────────────────┐
-│  <logotipo>                                             │
-│  <nome da CLI>  v<versão>   <outros itens do cabeçalho> │
+┌─ header ────────────────────────────────────────────────┐
+│  <logo>                                                 │
+│  <CLI name>  v<version>   <other header items>          │
 └─────────────────────────────────────────────────────────┘
 
-  <título do passo>
-  <conteúdo do passo: menu, lista, seleção ou resumo>
+  <step title>
+  <step content: menu, list, selection or summary>
 
-  [██████░░░░░░░░░░░░░░░░░░]  passo 3 de 7        <rodapé>
+  [██████░░░░░░░░░░░░░░░░░░]  step 3 of 7        <footer>
 ```
 
-- **Cabeçalho**: na tela inicial, o emoji 🍩 em blocos de caractere e o nome `FRED` / `SHIPS` / `DONUTS` em letras de pixel, empilhados à direita da rosquinha, dentro de uma moldura que ocupa a largura da janela e no máximo 35% da altura (o conteúdo fica alinhado à esquerda). Tudo acompanha o tamanho da janela, com o 80 × 24 como tamanho de partida; as regras, os tamanhos e a origem das imagens estão em 6.10. Nos passos, o cabeçalho é uma moldura pequena (ou uma linha, em janela baixa) com o nome da CLI, a versão (a de `package.json`), o escopo e o passo atual. Sem cor, volta o logotipo de uma linha.
-- **Corpo**: um passo por tela. O assistente ocupa o terminal inteiro (largura e altura, acompanhando redimensionamento) e roda na tela alternativa do terminal; ao sair, o terminal volta ao que era antes.
-- **Rodapé**: barra de progresso (6.4) e a dica de teclas do passo (ex.: `↑↓ mover · espaço marcar · enter confirmar · ← voltar`).
+- **Header**: on the start screen, the 🍩 emoji in character blocks and the name `FRED` / `SHIPS` / `DONUTS` in pixel letters, stacked to the right of the donut, inside a frame that takes the window width and at most 35% of the height (the content is left-aligned). Everything follows the window size, with 80 × 24 as the starting size; the rules, the sizes and the origin of the images are in 6.10. In the steps, the header is a small frame (or one line, in a short window) with the CLI name, the version (the one in `package.json`), the scope and the current step. Without color, the one-line logo comes back.
+- **Body**: one step per screen. The wizard takes the whole terminal (width and height, following resizes) and runs in the terminal's alternate screen; on exit, the terminal returns to what it was before.
+- **Footer**: progress bar (6.4) and the step's key hint (e.g. `↑↓ move · space mark · enter confirm · ← back`).
 
-### 6.2 Fluxos e passos
+### 6.2 Flows and steps
 
-O menu (passo 0) escolhe o fluxo. Fora da contagem da barra. `Sair` encerra com 0.
+The menu (step 0) chooses the flow. It is not counted by the bar. `Exit` exits with 0.
 
-| Menu | Efeito |
+| Menu | Effect |
 |---|---|
-| `Instalar` | Fluxo de instalação (abaixo). Também atualiza as skills: uma skill registrada com versão menor que a do catálogo é instalada por cima. Não há item "Atualizar" no menu. |
-| `Apagar` | Fluxo de remoção (6.8). |
-| `Sair` | Encerra com 0. |
+| `Install` | Install flow (below). It also updates the skills: a registered skill with a lower version than the catalog's is installed over. There is no "Update" item in the menu. |
+| `Uninstall` | Uninstall flow (6.8). |
+| `Exit` | Exits with 0. |
 
-**Fluxo Instalar**
+**Install flow**
 
-| # | Passo | Conteúdo | Observação |
+| # | Step | Content | Note |
 |---|---|---|---|
-| 1 | Escopo | Global (`~/.fsd/skills`) ou local (`./.fsd/skills`) | |
-| 2 | Skills | `Selecionar todas` ou escolha individual | **Começa com todas marcadas.** Cada item mostra nome, versão e o estado no escopo (4.4). |
-| 4 | Conflitos | Para cada skill escolhida que tem uma de mesmo nome que não é nossa (regra 3), os caminhos em conflito e a escolha entre as três opções | **Condicional**: só aparece se houver conflito no escopo escolhido. |
-| 5 | Atualização | Duas opções: atualizar a CLI ao abrir `fsd init` (`autoUpdate`) e fazer o `fsd update` atualizar também as skills (`updateSkills`) | Seção 7. |
-| 6 | Tema | Donut (padrão), Morango, Chocolate ao leite, Granulado | O usuário escolhe as cores; a pré-visualização aparece na própria tela. |
-| 7 | Resumo | Tudo que foi escolhido + confirmar e instalar | Último passo. Ao confirmar, cria a estrutura base (4.2), executa a instalação e mostra o resultado de cada skill. |
+| 1 | Scope | Global (`~/.fsd/skills`) or local (`./.fsd/skills`) | |
+| 2 | Skills | `Select all` or individual choice | **Starts with all checked.** Each item shows name, version and the state in the scope (4.4). |
+| 4 | Conflicts | For each chosen skill that has one with the same name that is not ours (rule 3), the conflicting paths and the choice among the three options | **Conditional**: only appears if there is a conflict in the chosen scope. |
+| 5 | Update | Two options: update the CLI when opening `fsd init` (`autoUpdate`) and make `fsd update` also update the skills (`updateSkills`) | Section 7. |
+| 6 | Theme | Donut (default), Strawberry, Milk chocolate, Sprinkles | The user chooses the colors; the preview appears on the screen itself. |
+| 7 | Summary | Everything that was chosen + confirm and install | Last step. On confirmation, it creates the base structure (4.2), runs the installation and shows the result for each skill. |
 
-Regras da instalação, aplicadas ao confirmar o resumo:
+Installation rules, applied when the summary is confirmed:
 
-1. "Já instalada" significa constar no `installed.json` do escopo. Se consta: com a versão do catálogo maior, instala por cima (`upgrade`); igual ou menor, `skip (up to date)`, sem erro.
-2. Estado `missing` (consta no registro, pasta apagada à mão): reinstala e atualiza o registro.
-3. Se já existe uma skill de mesmo nome que não é nossa, é um **conflito**: uma pasta em `.fsd/skills/<nome>` que não consta no registro, ou qualquer coisa em `.claude/skills/<nome>` que não seja o link para a nossa. O passo **Conflitos** (4) avisa de cada conflito, mostra os caminhos e pede uma escolha por conflito:
-   - **Manter a original e pular a nossa** (`keep`, **padrão**): nada é alterado; resultado `skip` com aviso.
-   - **Instalar a nossa e manter a original** (`unlinked`): a nossa é instalada em `.fsd/skills/<nome>` e registrada com `linked: false`, **sem** criar o link; o Claude Code continua carregando a original. O usuário liga a nossa depois com `fsd link skill <nome>` (5.4). Só existe quando a original está em `.claude/skills/<nome>`; se a original é uma pasta em `.fsd/skills/<nome>`, o caminho é o mesmo da nossa e restam `keep` e `replace`.
-   - **Substituir a original pela nossa** (`replace`): a original é trocada pela nossa e o link é criado. A original só é apagada depois que a skill inteira deu certo (regra 9).
-   O resumo mostra a escolha feita em cada conflito. Essas são as únicas checagens fora do registro, feitas no momento de gravar.
-4. Instalar por cima remove a pasta registrada e copia de novo (substituição completa, sem merge, para não deixar arquivos órfãos).
-5. Cria o diretório de destino se não existir. Preserva o bit de execução dos scripts (`scripts/*.py`).
-6. Registra a skill em `.fsd/installed.json` do escopo (versão, caminho e datas). Nada é gravado dentro da pasta da skill. O registro é o último passo, gravado só depois da cópia e do link (quando há link) terem dado certo.
-7. Sem conflito algum, o passo Conflitos é pulado.
-8. A estrutura base (4.2) é criada pelo assistente na fase Preparar (6.9), depois da confirmação do resumo. `plan/install.ts` **não** a cria (só o destino da skill e o `installed.json`), para que `fsd update skill` nunca a crie.
-9. **Tudo ou nada:** a execução depois da confirmação acontece em fases (6.9). Se qualquer fase falhar, a CLI desfaz tudo o que a tentativa fez e devolve o que deslocou, reporta `<ação> failed and was undone (<fase>: <motivo>)`, onde `<ação>` é `install`, `upgrade`, `remove` ou `enable` (a ação do plano; num plano misto vale a primeira que se aplica: install > upgrade > enable), e sai com exit 1. Se o desfazer também falhar, acrescenta `; undo failed (<motivo>); run fsd again to recover`.
-10. **Interrupção antes de confirmar.** Enquanto o resumo não é confirmado, nada é gravado: `ctrl+c` em qualquer passo (inclusive na tela do resumo, antes do `enter`) sai com 130 e deixa o disco idêntico ao de antes (sem `nook/`, `.fsd/`, `.claude/` nem `config.json` novos). Uma instalação feita logo em seguida, no fluxo normal, termina sem erro e sem sobras: uma pasta por skill em `.fsd/skills`, um único link por skill em `.claude/skills` apontando para ela, uma entrada por skill no registro, sem arquivos temporários nem cópias duplicadas, e as demais execuções (`skip (up to date)`) não mudam nada.
-11. **Interrupção durante a execução.** `ctrl+c` durante as fases desfaz a tentativa e sai com 130; se o processo morrer sem poder desfazer (kill, queda de energia), a próxima execução recupera pelo diário da execução, antes de qualquer outra coisa (6.9).
+1. "Already installed" means listed in the scope's `installed.json`. If it is listed: with a higher catalog version, it installs over (`upgrade`); equal or lower, `skip (up to date)`, with no error.
+2. State `missing` (listed in the registry, folder deleted by hand): reinstalls and updates the registry.
+3. If a skill with the same name that is not ours already exists, it is a **conflict**: a folder in `.fsd/skills/<nome>` that is not listed in the registry, or anything in `.claude/skills/<nome>` that is not the link to ours. The **Conflicts** step (4) warns about each conflict, shows the paths and asks for one choice per conflict:
+   - **Keep the original and skip ours** (`keep`, **default**): nothing is changed; result `skip` with a warning.
+   - **Install ours and keep the original** (`unlinked`): ours is installed in `.fsd/skills/<nome>` and registered with `linked: false`, **without** creating the link; Claude Code keeps loading the original. The user links ours later with `fsd link skill <nome>` (5.4). It exists only when the original is in `.claude/skills/<nome>`; if the original is a folder in `.fsd/skills/<nome>`, the path is the same as ours and only `keep` and `replace` remain.
+   - **Replace the original with ours** (`replace`): the original is swapped for ours and the link is created. The original is deleted only after the whole skill has succeeded (rule 9).
+   The summary shows the choice made for each conflict. These are the only checks outside the registry, made at write time.
+4. Installing over removes the registered folder and copies again (full replacement, no merge, so no orphan files are left).
+5. Creates the destination directory if it does not exist. Preserves the execute bit of the scripts (`scripts/*.py`).
+6. Registers the skill in the scope's `.fsd/installed.json` (version, path and dates). Nothing is written inside the skill folder. The registry is the last step, written only after the copy and the link (when there is a link) have succeeded.
+7. With no conflict at all, the Conflicts step is skipped.
+8. The base structure (4.2) is created by the wizard in the Prepare phase (6.9), after the summary is confirmed. `plan/install.ts` does **not** create it (only the skill destination and the `installed.json`), so that `fsd update skill` never creates it.
+9. **All or nothing:** execution after confirmation happens in phases (6.9). If any phase fails, the CLI undoes everything the attempt did and restores what it displaced, reports `<ação> failed and was undone (<fase>: <motivo>)`, where `<ação>` is `install`, `upgrade`, `remove` or `enable` (the plan's action; in a mixed plan the first that applies wins: install > upgrade > enable), and exits with exit 1. If the undo also fails, it appends `; undo failed (<motivo>); run fsd again to recover`.
+10. **Interruption before confirming.** While the summary is not confirmed, nothing is written: `ctrl+c` at any step (including on the summary screen, before `enter`) exits with 130 and leaves the disk identical to before (no new `nook/`, `.fsd/`, `.claude/` or `config.json`). An installation done right after, in the normal flow, finishes with no error and no leftovers: one folder per skill in `.fsd/skills`, a single link per skill in `.claude/skills` pointing to it, one entry per skill in the registry, no temporary files or duplicate copies, and further runs (`skip (up to date)`) change nothing.
+11. **Interruption during execution.** `ctrl+c` during the phases undoes the attempt and exits with 130; if the process dies without being able to undo (kill, power loss), the next run recovers from the run journal, before anything else (6.9).
 
-Navegação: `enter` avança, `←` (seta para a esquerda) volta ao passo anterior mantendo as escolhas, `ctrl+c` cancela sem escrever nada (exit 130). Nada é gravado em disco antes da confirmação no resumo.
+Navigation: `enter` advances, `←` (left arrow) goes back to the previous step keeping the choices, `ctrl+c` cancels without writing anything (exit 130). Nothing is written to disk before confirmation in the summary.
 
-Implementação: cada passo é um componente Ink em `.tsx`; `useInput` trata as teclas, e cabeçalho e rodapé são componentes comuns a todas as telas.
+Implementation: each step is an Ink component in `.tsx`; `useInput` handles the keys, and header and footer are components shared by all screens.
 
-### 6.3 Resultado
+### 6.3 Result
 
-Depois de confirmar o resumo, cada skill mostra uma linha de resultado (`install`, `upgrade`, `remove` ou `skip`, com versão e destino; o resultado de `unlinked` é `install` com a nota `original kept, not linked`), na paleta da CLI. A CLI termina com exit 0, ou 1 se houve falha de I/O. A confirmação do fluxo Instalar também grava as preferências (8.2).
+After the summary is confirmed, each skill shows a result line (`install`, `upgrade`, `remove` or `skip`, with version and destination; the result of `unlinked` is `install` with the note `original kept, not linked`), in the CLI palette. The CLI ends with exit 0, or 1 if there was an I/O failure. Confirming the Install flow also writes the preferences (8.2).
 
-### 6.6 Entrada sem terminal
+### 6.6 Input without a terminal
 
-O assistente nunca abre sem TTY (`fsd init`). Ver 5.1.
+The wizard never opens without a TTY (`fsd init`). See 5.1.
 
 ## Inputs
 
@@ -90,9 +90,9 @@ None
 
 ## Acceptance
 
-### A1 12.3 O passo Skills do assistente mostra exatamente as skills de `src/skills/` que têm `SKILL.md`, com o estado de cada uma.
-### A2 12.10 Uma skill de mesmo nome que não é nossa (pasta em `.fsd/skills` fora do registro, ou qualquer coisa em `.claude/skills/<nome>`) nunca é alterada sem que o usuário escolha substituir no resumo, e nunca é removida pelo `Apagar`.
-### A3 12.12 No assistente, `ctrl+c` não grava nada em `~/.fsd`; `←` volta ao passo anterior mantendo as escolhas.
-### A4 12.19 O menu do assistente não tem "Atualizar": `Instalar` atualiza as skills desatualizadas.
-### A5 12.23 Em conflito de skill de mesmo nome, o passo Conflitos oferece `keep` (padrão), `unlinked` e `replace`; com `keep` nada muda no disco; com `replace` a original some só depois do sucesso e o link é o nosso.
-### A6 12.24 Com `unlinked`, a original continua intacta e carregada pelo Claude Code, a nossa existe em `.fsd/skills/<nome>` com `linked: false` e sem link, e o `Apagar` da nossa não toca a original.
+### A1 12.3 The wizard's Skills step shows exactly the skills in `src/skills/` that have a `SKILL.md`, with the state of each one.
+### A2 12.10 A skill with the same name that is not ours (a folder in `.fsd/skills` outside the registry, or anything in `.claude/skills/<nome>`) is never changed unless the user chooses to replace it in the summary, and is never removed by `Uninstall`.
+### A3 12.12 In the wizard, `ctrl+c` writes nothing to `~/.fsd`; `←` goes back to the previous step keeping the choices.
+### A4 12.19 The wizard menu has no "Update": `Install` updates the outdated skills.
+### A5 12.23 In a same-name skill conflict, the Conflicts step offers `keep` (default), `unlinked` and `replace`; with `keep` nothing changes on disk; with `replace` the original disappears only after success and the link is ours.
+### A6 12.24 With `unlinked`, the original stays intact and loaded by Claude Code, ours exists in `.fsd/skills/<nome>` with `linked: false` and no link, and `Uninstall` of ours does not touch the original.

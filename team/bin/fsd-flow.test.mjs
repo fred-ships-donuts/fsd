@@ -127,7 +127,7 @@ test('the real CONTRIBUTING.md is up to date; links without copies', () => {
   assert.equal(quiet(() => main(['--check'], DOC))[0], 0);
   for (const f of ['team/README.md', 'team/common/team.md']) {
     const t = readFileSync(join(ROOT, f), 'utf8');
-    assert.ok(t.includes('CONTRIBUTING.md#2-project-quadro'), f);
+    assert.ok(t.includes('CONTRIBUTING.md#2-project-board'), f);
     assert.ok(!t.includes('flowchart') && !t.includes('flow:start'), f);
   }
 });

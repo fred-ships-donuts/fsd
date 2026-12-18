@@ -7,9 +7,9 @@
 
 ## Behavior
 
-### 8.2 Configuração persistida
+### 8.2 Persisted configuration
 
-As preferências do assistente ficam em `~/.fsd/config.json`. É uma configuração do usuário: **não existe `config.json` no escopo de projeto**.
+The wizard preferences live in `~/.fsd/config.json`. It is a user configuration: **there is no `config.json` in the project scope**.
 
 ```json
 {
@@ -21,10 +21,10 @@ As preferências do assistente ficam em `~/.fsd/config.json`. É uma configuraç
 }
 ```
 
-- Escopo e seleção de skills **não** são persistidos; só tema, `autoUpdate` e `updateSkills` (mais o `lastUpdateCheck`).
-- O arquivo é lido ao abrir a CLI: o tema gravado vale já no cabeçalho e no menu, e os passos Atualização e Tema vêm pré-selecionados com os valores gravados.
-- É gravado só quando o usuário confirma o resumo do fluxo Instalar, junto com a instalação. Cancelar e o fluxo Apagar não gravam nada.
-- Arquivo ausente, ilegível ou com `schema` desconhecido: a CLI usa os padrões, sem erro, e o sobrescreve na próxima confirmação.
+- Scope and skill selection are **not** persisted; only theme, `autoUpdate` and `updateSkills` (plus `lastUpdateCheck`).
+- The file is read when the CLI opens: the saved theme already applies to the header and the menu, and the Updates and Theme steps come preselected with the saved values.
+- It is written only when the user confirms the summary of the Install flow, together with the install. Cancelling and the Remove flow write nothing.
+- Missing file, unreadable file or unknown `schema`: the CLI uses the defaults, without an error, and overwrites it on the next confirmation.
 
 ## Inputs
 

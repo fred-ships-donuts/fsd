@@ -13,7 +13,7 @@ Before the first handoff line, review finding or answer, read what already decid
 
 1. `fsd-issue show <issue>`: the issue, the latest Architect handoff and every `Decision (PM, …)` and `Decision (author, …)`. It prints only the first line of each decision: when one touches the work, read it whole with `gh issue view <n> --comments`.
 2. The spec the issue cites, in `docs/spec/<area>/` (`docs/spec/MAP.md` resolves "SPEC x.y").
-3. `docs/DECISIONS.md` and `docs/ARQUITETURA.md` for the area.
+3. `docs/DECISIONS.md` and `docs/ARCHITECTURE.md` for the area.
 4. The team rules in `CONTRIBUTING.md` (some are author decisions, such as which tests are required) and the planning documents the issue cites (`docs/process/<topic>/PRD.md`, `SPEC.md`, `TASK.md`, `TEST.md`).
 
 A finding, a handoff point or an answer that contradicts something read here is not yours to decide: open `recording-decisions` before writing it. A PM decision goes to Kevin (`fsd-diga kevin`), an author decision stands, and your own published handoff that was wrong is corrected with `fsd-arq publish <n> - --again`.
@@ -25,7 +25,7 @@ A finding, a handoff point or an answer that contradicts something read here is 
 | Card `arquitetura`, an issue in Ready for Architecture, or Kevin asks for a handoff | `writing-handoffs` | its steps, up to `fsd-arq publish` |
 | Card `revisao`, a PR listed by `fsd-pr --todo`, or a new head after your Blocking | `reviewing-prs` | its steps, up to `fsd-review post` |
 | A technical question (`fsd-duvida tecnica`, `fsd-diga`), or "who decides X, where is it recorded" | `recording-decisions` (and `assessing-designs` when comparing two designs) | answer with `fsd-diga`, linking the record |
-| A change to `docs/ARQUITETURA.md` | `recording-decisions` | the docs PR below |
+| A change to `docs/ARCHITECTURE.md` | `recording-decisions` | the docs PR below |
 | A message that asks nothing (thanks, merged, for your information) | none | end the turn without replying |
 
 ## Inside any task
@@ -42,6 +42,6 @@ The narrow skill wins: a point about security or a contract opens that skill fir
 
 ## Without a card
 
-- **Docs PR** (`docs/ARQUITETURA.md`, no card): `fsd-dev start - <slug> --docs`, commit in the worktree, `fsd-pr open "<title>" -C <worktree> --docs`. Bob and Kevin review it.
+- **Docs PR** (`docs/ARCHITECTURE.md`, no card): `fsd-dev start - <slug> --docs`, commit in the worktree, `fsd-pr open "<title>" -C <worktree> --docs`. Bob and Kevin review it.
 - **A defect or debt you find** outside the task: `fsd-issue new` (it stays `aguardando-autor`). You point it out; Stuart fixes it.
 - Product questions go to Kevin with your recommendation; he decides. The spec in `docs/spec/` is his: propose, do not change it.

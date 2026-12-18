@@ -63,7 +63,7 @@ F-40a. Base: o corpo deste issue, as melhorias do CP2 e o motor em `feat/nook-ta
 - `src/cli/engine/ops.ts`: `writeText` e `rename`.
 - `src/cli/core/runJournal.ts`: o tipo v2, a conversão do v1, `readJournal` com a união e `deadRunPaths`.
 - `src/cli/core/fs.ts`: só se faltar algo. `writeTextAtomic` e `updateTextFile` já existem desde a F-37.
-- `docs/ARQUITETURA.md`: a linha do `engine/` com o núcleo e os clientes.
+- `docs/ARCHITECTURE.md`: a linha do `engine/` com o núcleo e os clientes.
 
 ## Riscos
 

@@ -20,11 +20,11 @@
    - **Before planning, call `recoverRuns` on the project cache**, warnings to stderr. It only touches dead runs and writes nothing when there are none.
    - Then `planTaskMove`. `error` → stderr, exit 1. `already` → stdout, exit 0, no engine. `move` → run `taskRun`.
    - Output: `done` prints `moved <t> to nook/rack`, `archive` prints `moved <t> to nook/fridge`, exit 0. `cancelled` → `EXIT_CANCELLED` (130). Any other `Stop` → exit 1 with the message. `busy` uses the same text as `commands/guards.ts`.
-4. **`docs/ARQUITETURA.md`:** add `plan/task.ts` and `engine/taskRun.ts` to the layer lists.
+4. **`docs/ARCHITECTURE.md`:** add `plan/task.ts` and `engine/taskRun.ts` to the layer lists.
 
 **Why recover before planning (decision of this handoff):** an agent repeats a command after a timeout, and the timeout can kill the process. If `task done` dies between the relocate and the commit, the disk has `rack/<t>` with `status: done`, which looks coherent. Without recovering first, the repeat prints `already done` (exit 0), and the next engine run (maybe an `install` days later) undoes the journal and puts the task back in `bench`, unseen. Recovering first, the repeat sees the task back in `bench` and moves it again, which is the right result. `step` and `list` do not recover: `step` refuses a task outside `bench`, and `list` only reads.
 
-**Files:** new `src/cli/plan/task.ts`, `src/cli/engine/taskRun.ts` (+ tests next to them, `node:test`); changed `src/cli/commands/task.ts`, `src/cli/fsd.ts`, `docs/ARQUITETURA.md`. Nothing in `core/` unless a read query is missing.
+**Files:** new `src/cli/plan/task.ts`, `src/cli/engine/taskRun.ts` (+ tests next to them, `node:test`); changed `src/cli/commands/task.ts`, `src/cli/fsd.ts`, `docs/ARCHITECTURE.md`. Nothing in `core/` unless a read query is missing.
 
 **Contracts:** messages as in What to do; new ones for Kevin to add to the SPEC 5.5 table: `task <t> failed and was undone (<phase>: <reason>)` (the core's label format) and `nook/<dir> is a symbolic link`. `already exists` in verify reuses the existing row. Exit codes: 0, 1, 130.
 
