@@ -48,10 +48,10 @@ Every write in `.fsd/` is atomic (writes to a temporary file and renames it).
 {
   "schema": 1,
   "skills": {
-    "fsd-csharp-code-standard": {
+    "fsd-flavor": {
       "scope": "global",
       "version": "1.0.0-alpha.2",
-      "path": "/home/fulano/.fsd/skills/fsd-csharp-code-standard",
+      "path": "/home/fulano/.fsd/skills/fsd-flavor",
       "installedAt": "2026-10-31T12:00:00.000Z",
       "updatedAt": "2026-10-31T12:00:00.000Z"
     }

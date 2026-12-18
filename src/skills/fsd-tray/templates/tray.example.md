@@ -15,6 +15,13 @@ Register `report export <name>` and read the report lines.
 
 Quote every field and write line by line; refuse an empty report.
 
+## Proofs
+
+Run unit: `npm test`
+
+A1: run unit | ✔ A1 export writes a CSV file
+A2: run unit | ✔ A2 empty report is refused
+
 ## Files touched
 
 - `src/report/export.ts` — new, the command and the CSV writer.

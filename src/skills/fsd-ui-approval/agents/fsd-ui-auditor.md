@@ -1,7 +1,7 @@
 ---
 name: fsd-ui-auditor
 description: '**REVIEW AGENT** — Delegate Phase 2 "Audit" of the fsd-ui-approval skill: tries to knock down the favorable statuses (OK, OK (code), N/A) that fsd-ui-inspector wrote in `items.json`, reopening the screen in the real browser and checking whether the evidence supports each status against the interface checklist. It can only worsen a status, never improve it. Returns `audit.json` with one opinion per reviewed item. An empty finding is a legitimate result. USE FOR: the "Audit" step of the fsd-ui-approval skill, after items.json is complete. DO NOT USE FOR: inspecting the screen from scratch; giving the verdict; fixing code; promoting a status; re-inspecting what is already Fail or Not verified.'
-license: UNLICENSED
+license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
   version: "1.0.0-alpha.1"
