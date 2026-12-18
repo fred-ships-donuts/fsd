@@ -2,6 +2,10 @@
 
 Decisions that came from `SPEC.md` §13 "Decididos" (#56). The text was translated to English (#405); section names of the old SPEC stay in Portuguese. Entries already described in a Flavor link to it; the Flavor is the current behavior, this file keeps when and why it was decided. New decisions are added at the top of their date with `fsd-issue decide`.
 
+## 2026-12-11
+
+- **Kitchen terms (Chef, 2026-12-11)**: the Oven is the execution environment where Recipes run and decides nothing; its runtime state stays in `.fsd/oven/`. The Expo is the coordinator: it reads the Tickets and calls the Jobs in the order of the Recipe, applying written rules only. The author is called the Chef. The kitchen calls are Call (the single message Ticket), Fire, Up and Heads up; Heard accepts an Answer; 86 is an issue closed without merge. See `GLOSSARY.md` (#375).
+
 ## 2026-11-07
 
 - **Tasks in `nook/` (2026-11-07)**: the agent does the work through the skills, and the CLI only organizes the files (the Oven stays conceptual in this version). Each task is a folder with `plan.md` (spec and plan, `status` in the frontmatter) and `NN-<slug>.yaml` steps with their own `status`. The name is the slug of the title, unique in `nook/`. CLI commands move the tasks across bench → rack → fridge. The project's `.gitignore` only gets `.fsd/cache/` and `.fsd/logs/`. The first slice of the `nook/` framework is this cycle (4.5, 5.5).

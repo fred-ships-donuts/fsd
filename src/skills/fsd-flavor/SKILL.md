@@ -8,7 +8,7 @@ description: >
   DO NOT USE FOR: the other stages of the document chain, namely `fsd-craving` (previous stage) and `fsd-rise` (next stage); editing the previous document;
   moving task folders by hand.
   Triggers: "flavor", "SPEC", "specify the behavior", "write the spec", "acceptance items".
-license: UNLICENSED
+license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
   version: "1.0.0-alpha.1"

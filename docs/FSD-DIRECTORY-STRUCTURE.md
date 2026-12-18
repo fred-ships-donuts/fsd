@@ -15,7 +15,7 @@ my-project/
 │   └── fridge/            # Cold storage archive
 │
 └── .fsd/                  # Internal system and execution state
-    ├── oven/              # Execution orchestration state
+    ├── oven/              # Runtime state of the Oven (execution environment)
     ├── cache/             # Internal caches
     └── logs/              # Execution logs
 ```

@@ -20,7 +20,7 @@ description: >
   Triggers: "approve the ui", "approve the ux", "interface approval", "interface checklist", "check the
   screen against the checklist", "re-inspect the screen", "ui approval", "approve ui", "review ui against
   checklist".
-license: UNLICENSED
+license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
   version: "1.0.0-alpha.1"

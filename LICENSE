@@ -1,0 +1,35 @@
+FSD (Fred Ships Donuts) Proprietary License
+
+Copyright (c) 2026 Frederico Jacobi. All rights reserved.
+
+This license covers everything in this repository and in the packages built
+from it, including the source code, the skills under src/skills/, their
+agents, templates and scripts, the team tooling under team/, and the
+documentation (together, the "Software").
+
+1. No license by visibility. The Software is publicly visible so that it can
+   be hosted and reviewed. Being able to read or download it does not grant
+   any right to use it.
+
+2. Paid license required. Using, running, installing, copying, modifying,
+   merging, publishing, distributing, sublicensing or selling the Software, in
+   whole or in part, requires a separate, paid, written license issued by the
+   copyright holder. Without such a license, none of these rights is granted.
+
+3. Contact. To obtain a license, contact the copyright holder through
+   https://github.com/fredericojacobi.
+
+4. Third-party material. Some portions are adapted from works of third
+   parties under their own licenses (for example, CC-BY-4.0 material from
+   agent-skills by Tech Leads Club). Those portions keep their original
+   license and attribution, which are stated in the header of the files that
+   contain them. This license does not restrict any right that anyone has to
+   the original third-party works.
+
+5. No warranty. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+   KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+   EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+   FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OF OR OTHER
+   DEALINGS IN THE SOFTWARE.
