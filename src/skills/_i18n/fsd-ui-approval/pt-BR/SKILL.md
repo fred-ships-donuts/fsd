@@ -21,7 +21,7 @@ description: >
   Triggers: "aprovar a ui", "aprovar o ux", "aprovação de interface", "checklist de interface", "conferir a
   tela contra o checklist", "reinspecionar a tela", "ui approval", "approve ui", "review ui against
   checklist".
-license: UNLICENSED
+license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
   version: "1.0.0-alpha.1"

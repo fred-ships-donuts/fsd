@@ -16,9 +16,13 @@ First public version (v1.0.0, [#12](https://github.com/fred-ships-donuts/fsd/iss
 - `fsd task new`, `fsd task list` and `fsd task step add` create and list the tasks of `nook/` and add steps to them; `fsd task done` and `fsd task archive` move a task through `nook/bench`, `nook/rack` and `nook/fridge`. ([#27](https://github.com/fred-ships-donuts/fsd/pull/27), [#2](https://github.com/fred-ships-donuts/fsd/issues/2), [#57](https://github.com/fred-ships-donuts/fsd/pull/57), [#7](https://github.com/fred-ships-donuts/fsd/issues/7))
 - `--json` on `fsd task new`, `fsd task list` and `fsd task step add`, for agents that read the output. ([#67](https://github.com/fred-ships-donuts/fsd/pull/67), [#18](https://github.com/fred-ships-donuts/fsd/issues/18))
 - Baker definitions in `nook/bakers/` and Recipes in `nook/cookbook/` are read and validated, with an error that names the file and the field. ([#107](https://github.com/fred-ships-donuts/fsd/pull/107), [#99](https://github.com/fred-ships-donuts/fsd/issues/99), [#108](https://github.com/fred-ships-donuts/fsd/pull/108), [#103](https://github.com/fred-ships-donuts/fsd/issues/103))
-- Skills catalog with one skill per document of the work chain (Craving, Rise, Flavor, Taste, Tray, Step), the code-standard and UI-approval skills, and `fsd-nook-tasks`, which plans tasks and reads `nook/kitchen/`. ([#66](https://github.com/fred-ships-donuts/fsd/pull/66), [#52](https://github.com/fred-ships-donuts/fsd/issues/52), [#46](https://github.com/fred-ships-donuts/fsd/pull/46), [#9](https://github.com/fred-ships-donuts/fsd/issues/9), [#106](https://github.com/fred-ships-donuts/fsd/pull/106), [#97](https://github.com/fred-ships-donuts/fsd/issues/97))
+- Skills catalog with one skill per document of the work chain (Craving, Rise, Flavor, Taste, Tray, Step), the UI-approval skill, and `fsd-nook-tasks`, which plans tasks and reads `nook/kitchen/`. ([#66](https://github.com/fred-ships-donuts/fsd/pull/66), [#52](https://github.com/fred-ships-donuts/fsd/issues/52), [#46](https://github.com/fred-ships-donuts/fsd/pull/46), [#9](https://github.com/fred-ships-donuts/fsd/issues/9), [#106](https://github.com/fred-ships-donuts/fsd/pull/106), [#97](https://github.com/fred-ships-donuts/fsd/issues/97))
 - `fsd check taste <task>` proves each acceptance item of the Flavor with the proofs of the task's `plan.md` and writes `proofs.md`; `fsd check step` refuses a commit that deletes, skips or weakens a test. Unix only for now. ([#395](https://github.com/fred-ships-donuts/fsd/issues/395))
 - Install adds `nook/` entries to the project `.gitignore`. ([#49](https://github.com/fred-ships-donuts/fsd/pull/49), [#8](https://github.com/fred-ships-donuts/fsd/issues/8))
+
+### Changed
+
+- fsd is proprietary: use requires a paid license from the author (`LICENSE`). It replaces the ISC license of `package.json` and the `UNLICENSED` of the skills. ([#401](https://github.com/fred-ships-donuts/fsd/issues/401))
 
 ### Fixed
 

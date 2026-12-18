@@ -8,7 +8,7 @@ description: >
   DO NOT USE FOR: the other stages of the document chain, namely `fsd-flavor` (next stage); editing the previous document;
   moving task folders by hand.
   Triggers: "craving", "PRD", "write the problem", "what problem are we solving", "new delivery idea".
-license: UNLICENSED
+license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
   version: "1.0.0-alpha.1"

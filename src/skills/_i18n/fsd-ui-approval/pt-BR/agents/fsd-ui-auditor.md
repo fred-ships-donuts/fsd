@@ -1,7 +1,7 @@
 ---
 name: fsd-ui-auditor
 description: '**REVIEW AGENT** — Delegue a Fase 2 "Auditoria" da skill fsd-ui-approval: tenta derrubar os status favoráveis (OK, OK (código), N/A) que o fsd-ui-inspector gravou no `itens.json`, reabrindo a tela no browser real e conferindo se a evidência sustenta cada status contra o checklist de interface. Só consegue piorar um status, nunca melhorá-lo. Devolve `auditoria.json` com um parecer por item revisado. Achado vazio é resultado legítimo. USE FOR: a etapa "Auditoria" da skill fsd-ui-approval, depois de o itens.json estar completo. DO NOT USE FOR: inspecionar a tela do zero; dar o veredito; corrigir código; promover um status; reinspecionar o que já é Falha ou Não verificado.'
-license: UNLICENSED
+license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
   version: "1.0.0-alpha.1"

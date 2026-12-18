@@ -4,7 +4,7 @@ Approves, or rejects, the already developed interface of a screen: checks the im
 real browser against the interface checklist (12 groups, 66 items, 20 blocking), with status and proof on
 every item, and delivers the verdict and the pending items. One skill, two agents, four phases.
 
-> **Version:** 1.0.0-alpha.1 · **License:** UNLICENSED · **Author:** Frederico Jacobi.
+> **Version:** 1.0.0-alpha.1 · **License:** Proprietary (see LICENSE) · **Author:** Frederico Jacobi.
 > The source of truth for behavior is [`SKILL.md`](SKILL.md).
 
 ## What characterizes this skill
