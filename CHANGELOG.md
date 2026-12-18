@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-17
+
 First public version (v1.0.0, [#12](https://github.com/fred-ships-donuts/fsd/issues/12)). What v1 ships, by feature:
 
 ### Added
@@ -32,4 +34,5 @@ First public version (v1.0.0, [#12](https://github.com/fred-ships-donuts/fsd/iss
 - `fsd task done` and `fsd task archive` name the right action in their failure messages, and a failed save no longer marks the change as committed. ([#62](https://github.com/fred-ships-donuts/fsd/pull/62), [#31](https://github.com/fred-ships-donuts/fsd/issues/31), [#65](https://github.com/fred-ships-donuts/fsd/pull/65), [#59](https://github.com/fred-ships-donuts/fsd/issues/59))
 - `fsd update skill` and `fsd uninstall` only touch the skill's own folder: a path in `installed.json` that points elsewhere (with `..` or through a symbolic link) is refused instead of written or deleted.
 
-[Unreleased]: https://github.com/fred-ships-donuts/fsd/commits/develop
+[Unreleased]: https://github.com/fred-ships-donuts/fsd/compare/v1.0.0...develop
+[1.0.0]: https://github.com/fred-ships-donuts/fsd/releases/tag/v1.0.0
