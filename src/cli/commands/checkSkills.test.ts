@@ -9,7 +9,7 @@ import { parseProofs } from '../core/proofs.js';
 
 const repo = join(import.meta.dirname, '..', '..', '..');
 const skill = (name: string, file = 'SKILL.md'): string =>
-  readFileSync(join(repo, 'src/skills/_i18n', name, 'en', file === 'SKILL.md' ? file : `templates/${file}`), 'utf8');
+  readFileSync(join(repo, 'src/skills', name, file === 'SKILL.md' ? file : `templates/${file}`), 'utf8');
 
 describe('fsd check in the chain skills', () => {
   it('A8 the Tray template and example carry a ## Proofs section that fsd check taste reads', () => {

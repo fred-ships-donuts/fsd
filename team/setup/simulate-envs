@@ -112,7 +112,7 @@ mkenv() { # nome repo home FSD_REPO(set|unset) links(container|host) node_module
     chk "fsd task: new/step/done/archive/list" run bash -c 'cd "$1/proj" && f(){ node "$0/dist/cli/fsd.js" "$@"; } && f task new "Sim task" && f task step add sim-task passo && f task step done sim-task 1 && f task done sim-task && f task archive sim-task && f task list --all | grep -q "sim-task  archived"' "$repo" "$home"
   fi
   # 6. skills: arquivos citados existem
-  local miss=0; for sk in "$repo"/src/skills/_i18n/*/*/SKILL.md; do d=$(dirname "$sk"); while read -r p; do [ -n "$p" ] && [ ! -e "$d/$p" ] && { bad "skill ${d#$repo/} cita $p"; miss=1; }; done < <(grep -oE '(scripts|references|templates)/[A-Za-z0-9_./-]+[A-Za-z0-9_]' "$sk" | sort -u); done; [ $miss = 0 ] && ok "skills: arquivos citados existem"
+  local miss=0; for sk in "$repo"/src/skills/*/SKILL.md; do d=$(dirname "$sk"); while read -r p; do [ -n "$p" ] && [ ! -e "$d/$p" ] && { bad "skill ${d#$repo/} cita $p"; miss=1; }; done < <(grep -oE '(scripts|references|templates)/[A-Za-z0-9_./-]+[A-Za-z0-9_]' "$sk" | sort -u); done; [ $miss = 0 ] && ok "skills: arquivos citados existem"
   # 7. fsd-map pelo atalho: mapa fora do repo, HOME sem rastro do motor
   if [ -n "$MAPENG" ]; then
     local eng="$BASE/eng-$n"; cp -a "$MAPENG" "$eng"   # cópia própria: o patch do fsd-map reescreve arquivos do motor

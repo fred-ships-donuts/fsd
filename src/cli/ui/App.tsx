@@ -6,14 +6,7 @@ import { EXIT_CANCELLED, EXIT_FAILED, EXIT_OK } from '../exitCodes.js';
 import { formatResult } from '../plan/types.js';
 import { startingChoices, type InstallChoices } from '../wizard/choices.js';
 import { executeInstall, executeUninstall } from '../wizard/execute.js';
-import {
-  catalogRows,
-  conflictsFor,
-  gitignoreNoteFor,
-  installedRows,
-  languageApplies,
-  languageOptions,
-} from '../wizard/queries.js';
+import { catalogRows, conflictsFor, gitignoreNoteFor, installedRows } from '../wizard/queries.js';
 import { progressFraction, stepLabel, stepsFor, type Flow, type StepId } from '../wizard/steps.js';
 import { Footer } from './components/Footer.js';
 import { Header } from './components/Header.js';
@@ -44,6 +37,12 @@ export interface AppProps {
   terminal?: TerminalSize;
 }
 
+/**
+ * The interactive wizard of `fsd init` (SPEC 6): the menu, the Install and Uninstall flows, and the run screen.
+ *
+ * @param props The CLI version, the exit callback, the last update check and the terminal.
+ * @returns The wizard tree.
+ */
 export function App({ version, onExit, lastUpdateCheck, terminal }: AppProps) {
   const { exit } = useApp();
   const size = useTerminalSize(terminal);
@@ -61,14 +60,12 @@ export function App({ version, onExit, lastUpdateCheck, terminal }: AppProps) {
     () => (screen.kind === 'menu' ? [] : conflictsFor(choices)),
     [choices.scope, choices.skills, screen.kind],
   );
-  const hasLang = languageApplies(choices.skills, catalog);
-  const langs = languageOptions(choices.skills, catalog);
   const flow: Flow = screen.kind === 'step' ? screen.flow : 'install';
   const gitignoreNote = useMemo(
     () => (flow === 'install' && screen.kind !== 'menu' ? safeNote(choices.scope) : null),
     [flow, choices.scope, screen.kind],
   );
-  const steps = stepsFor(flow, hasLang, flow === 'install' && conflicts.length > 0);
+  const steps = stepsFor(flow, flow === 'install' && conflicts.length > 0);
   const theme = resolveTheme(choices.theme);
 
   const updateChoices = (patch: Partial<InstallChoices>) => setChoices((current) => ({ ...current, ...patch }));
@@ -110,9 +107,6 @@ export function App({ version, onExit, lastUpdateCheck, terminal }: AppProps) {
       }
       if (flow === 'uninstall' && removal.length === 0) {
         return;
-      }
-      if (flow === 'install' && hasLang && !langs.includes(choices.lang)) {
-        updateChoices({ lang: langs[0] ?? '' });
       }
     }
     if (screen.step === 'summary') {
@@ -206,8 +200,6 @@ export function App({ version, onExit, lastUpdateCheck, terminal }: AppProps) {
             onRemoval={setRemoval}
             catalog={catalog}
             installed={installed}
-            langs={langs}
-            hasLang={hasLang}
             conflicts={conflicts}
             gitignoreNote={gitignoreNote}
             maxRows={listRows(size.rows, size.columns)}

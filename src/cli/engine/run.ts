@@ -91,7 +91,7 @@ const stagingPath = (item: InstallItem, id: string): string => `${item.destinati
 function stage(tx: Transaction, item: InstallItem, id: string): void {
   const staging = stagingPath(item, id);
   tx.ensureDirs(dirname(staging));
-  tx.copyDir(item.variantDir, staging);
+  tx.copyDir(item.sourceDir, staging);
 }
 
 function applyItem(tx: Transaction, plan: Plan, item: PlanItem, id: string): void {
@@ -151,7 +151,6 @@ function register(tx: Transaction, plan: Plan, now: Date): void {
       const previous = registry.skills[item.name];
       const entry: Entry = {
         scope: plan.scope,
-        lang: item.lang,
         version: item.version,
         path: item.destination,
         installedAt: previous?.installedAt ?? stamp,

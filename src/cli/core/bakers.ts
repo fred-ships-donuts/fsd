@@ -136,47 +136,30 @@ export function readBakers(env: Env): BakerReport {
   return report;
 }
 
-export type BakerLang = 'en' | 'pt-BR';
-
-const REASON: Record<BakerLang, (reason: BakerReason) => string> = {
-  en: (r) => {
-    switch (r.kind) {
-      case 'name-differs':
-        return `name "${r.name}" differs from the file name`;
-      case 'missing-field':
-        return `missing field ${r.field}`;
-      case 'wrong-type':
-        return `field ${r.field} has the wrong type`;
-      case 'bad-file-name':
-        return 'invalid file name';
-      case 'bad-yaml':
-        return `invalid YAML: ${r.parser}`;
-    }
-  },
-  'pt-BR': (r) => {
-    switch (r.kind) {
-      case 'name-differs':
-        return `name "${r.name}" difere do nome do arquivo`;
-      case 'missing-field':
-        return `falta o campo ${r.field}`;
-      case 'wrong-type':
-        return `o campo ${r.field} tem o tipo errado`;
-      case 'bad-file-name':
-        return 'nome de arquivo inválido';
-      case 'bad-yaml':
-        return `YAML inválido: ${r.parser}`;
-    }
-  },
-};
-
-/** The text of an invalid Baker or of a skill note, in `lang`. */
-export function bakerMessage(item: InvalidBaker | SkillNote, lang: BakerLang): string {
-  if ('reason' in item) {
-    return lang === 'en'
-      ? `Baker ${item.file} is invalid: ${REASON.en(item.reason)}`
-      : `Baker ${item.file} é inválido: ${REASON['pt-BR'](item.reason)}`;
+function reasonText(r: BakerReason): string {
+  switch (r.kind) {
+    case 'name-differs':
+      return `name "${r.name}" differs from the file name`;
+    case 'missing-field':
+      return `missing field ${r.field}`;
+    case 'wrong-type':
+      return `field ${r.field} has the wrong type`;
+    case 'bad-file-name':
+      return 'invalid file name';
+    case 'bad-yaml':
+      return `invalid YAML: ${r.parser}`;
   }
-  return lang === 'en'
-    ? `Baker ${item.baker}: skill ${item.skill} is not installed (run fsd init, Install flow)`
-    : `Baker ${item.baker}: a skill ${item.skill} não está instalada (rode fsd init, fluxo Instalar)`;
+}
+
+/**
+ * The text of an invalid Baker or of a skill note.
+ *
+ * @param item The invalid Baker, or the note about a skill it needs.
+ * @returns One line, in English.
+ */
+export function bakerMessage(item: InvalidBaker | SkillNote): string {
+  if ('reason' in item) {
+    return `Baker ${item.file} is invalid: ${reasonText(item.reason)}`;
+  }
+  return `Baker ${item.baker}: skill ${item.skill} is not installed (run fsd init, Install flow)`;
 }

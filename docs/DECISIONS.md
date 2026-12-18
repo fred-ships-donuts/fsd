@@ -16,7 +16,7 @@ Decisions that came from `SPEC.md` §13 "Decididos" (#56). Text is verbatim, in 
 - **Distribuição**: npm, pacote `fred-ships-donuts`, comando `fsd`; o catálogo vai dentro do pacote. Uso via `npx -p fred-ships-donuts fsd init`. Ver `docs/spec/packaging/flavor.md`.
 - **Comandos**: binário único `fsd` com `init`, `update`, `update skill [nome]`, `-h`/`--help` e `-v`/`--version`, em `commander`. Atalhos: `-u` = `update`, `-u -s [nome]` = `update skill [nome]`. `fsd` sem argumentos mostra a ajuda. Instalar e apagar só no assistente. Ver `docs/spec/commands/flavor.md`.
 - **Atualizações**: `fsd update` atualiza a CLI; `fsd update skill [nome]` atualiza as skills; `fsd init` atualiza a CLI se `autoUpdate` estiver ligado; `updateSkills` faz o `fsd update` atualizar também as skills. `Instalar` já atualiza skills desatualizadas. Ver `docs/spec/update/flavor.md`.
-- **Catálogo**: único formato `_i18n/<nome>/<lang>/`; a CLI pergunta o idioma. Ver `docs/spec/catalog/flavor.md`.
+- **Catálogo**: uma pasta por skill, `src/skills/<nome>/`, só em inglês (#404). Ver `docs/spec/catalog/flavor.md`.
 - **Versão**: `metadata.version` no frontmatter, semver com pré-release. Ver `docs/spec/catalog/flavor.md`.
 - **Arquivos instalados**: sem `evals/` nem `README.md`. Ver `docs/spec/catalog/flavor.md`.
 - **Dados da CLI**: em `.fsd/` (global `~/.fsd`, projeto `./.fsd`), com `oven/`, `cache/` e `logs/`; a CLI é agnóstica a serviços de agentes (não há campo nem passo de agente); `fsd init` cria a estrutura base (4.2) ao confirmar o fluxo Instalar; `installed.json` é a fonte da verdade e a CLI não varre o diretório do Claude. Ver `docs/spec/state/flavor.md`.
@@ -24,9 +24,9 @@ Decisions that came from `SPEC.md` §13 "Decididos" (#56). Text is verbatim, in 
 - **Troca do Clack pelo Ink**: o rascunho antigo usava `@clack/prompts`, que não oferece tela fixa com cabeçalho, rodapé e barra de progresso em todas as telas (apêndice A); por isso a interface foi reescrita em Ink. Ver `docs/spec/wizard-screen/rise.md`.
 - **Destino das skills**: `.fsd/skills/<nome>` em ambos os escopos (`~/.fsd/skills` e `./.fsd/skills`); a CLI cria links simbólicos `.claude/skills/<nome>` para elas. Falha no link desfaz a instalação da skill; skill de mesmo nome é conflito, com escolha entre substituir e manter a original. Ver `docs/spec/state/flavor.md`.
 - **Interface**: sem escolha de símbolos (conjunto único); voltar com `←`; no passo Skills tudo começa marcado, e a seleção altera o total de passos. Ver `docs/spec/wizard-screen/flavor.md`.
-- **Catálogo**: a cópia antiga `fsd-padroes-codigo-csharp/` foi apagada; só vale `_i18n/`.
+- **Catálogo**: a cópia antiga `fsd-padroes-codigo-csharp/` foi apagada; só vale `src/skills/<nome>/`.
 - **Interface**: Ink 8 com React >= 19.3, escrita em TSX (`jsx: react-jsx`), desenvolvida com `tsx`; fixa Node >= 22. Ver `docs/spec/wizard-screen/flavor.md`. Ver `docs/spec/stack/rise.md`.
-- **Assistente**: menu (Instalar, Apagar, Sair); fluxo Instalar com escopo, skills, idioma (condicional), auto-update, tema e resumo; fluxo Apagar com escopo, skills e resumo; barra de progresso no rodapé. Ver `docs/spec/wizard/flavor.md`.
+- **Assistente**: menu (Instalar, Apagar, Sair); fluxo Instalar com escopo, skills, conflitos (condicional), auto-update, tema e resumo; fluxo Apagar com escopo, skills e resumo; barra de progresso no rodapé. Ver `docs/spec/wizard/flavor.md`.
 
 ## Pending (not decisions)
 

@@ -29,7 +29,6 @@ export async function updateSkillsCommand(
       // --force replaces originals only for skills that should be linked (SPEC 5.3).
       .map(([skillName, entry]) => ({
         name: skillName,
-        lang: entry.lang,
         destination: entry.path,
         onConflict: context.force && entry.linked !== false ? ('replace' as const) : ('keep' as const),
       }));

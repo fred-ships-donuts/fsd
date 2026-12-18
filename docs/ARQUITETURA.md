@@ -37,7 +37,7 @@ Regras:
 
 **`commands/`**: `init.ts`, `update.ts`, `link.ts`, `task.ts` (`fsd task …`: mensagens, `--json` do `list` e exit code); `guards.ts` (as checagens comuns aos comandos que gravam fora do motor: `withTaskLock`, que toma a trava do projeto e recusa quando há outra execução em andamento). Exceção ao motor, como o `config.json`: `task new` e `task step add|start|done|skip` gravam um único arquivo por `core/fs.ts` (`createTextFile`, `updateTextFile`), sem diário, dentro da trava do projeto (recusam quando há outra execução em andamento); `skillPlans.ts` é o que `update skill` e `link skill` têm em comum (escopos, rodar um plano por escopo, relatório e exit code); `io.ts` é a saída.
 
-**`wizard/`**: `choices.ts` (o que o usuário escolheu e o estado inicial), `steps.ts` (passos e progresso, puro), `queries.ts` (linhas do catálogo, instaladas, idiomas, conflitos), `execute.ts` (montar o pedido e as preferências, planejar e executar).
+**`wizard/`**: `choices.ts` (o que o usuário escolheu e o estado inicial), `steps.ts` (passos e progresso, puro), `queries.ts` (linhas do catálogo, instaladas, conflitos), `execute.ts` (montar o pedido e as preferências, planejar e executar).
 
 **`ui/`**:
 - `run.ts` monta o Ink no terminal (tamanho como propriedade, resize síncrono, escritor de quadros).
@@ -79,7 +79,7 @@ src/
       scope.ts          # escopos global e projeto, caminhos (.fsd/, nook/), estrutura base, escopos com registro
       fs.ts             # consultas ao disco (lstat, link aponta para, ancestrais que faltam) e gravação atômica
       semver.ts         # comparação e validação de versões
-      catalog.ts        # catálogo src/skills/_i18n: listSkills(), findSkill(), frontmatter, filtro de cópia
+      catalog.ts        # catálogo src/skills: listSkills(), findSkill(), frontmatter, filtro de cópia
       registry.ts       # installed.json: leitura e estado de uma skill (4.4)
       config.ts         # config.json: tema, autoUpdate, updateSkills, lastUpdateCheck
       claudeLink.ts     # caminho do link .claude/skills/<nome> e destino padrão da skill
@@ -116,7 +116,7 @@ src/
     wizard/             # regras do assistente, sem React
       choices.ts        # o que o usuário escolheu
       steps.ts          # passos de cada fluxo e progresso (6.2, 6.4)
-      queries.ts        # o que as telas mostram: catálogo, instaladas, idiomas, conflitos
+      queries.ts        # o que as telas mostram: catálogo, instaladas, conflitos
       execute.ts        # planejar e executar depois da confirmação do resumo
     ui/                 # assistente (6), em Ink + TSX
       run.ts            # monta o assistente no terminal: tamanho, resize síncrono, escritor de quadros
@@ -130,7 +130,7 @@ src/
       labels.ts         # textos dos passos, fases e escolhas de conflito
       theme.ts          # temas e símbolos (contexto React)
   skills/               # catálogo (conteúdo, não é código)
-    _i18n/<nome>/<lang>/
+    <nome>/SKILL.md
 ```
 
 - `engine/run.ts` executa os planos de `plan/` em fases e recebe, opcionalmente, as operações que podem falhar (copiar, mover, criar o link, gravar registro e config) como parâmetro, com as reais por padrão. Uma falha pode ser injetada por esse ponto, sem depender de permissões do sistema de arquivos.
@@ -155,8 +155,8 @@ Testes unitários são regra do projeto (decisão do autor de 2026-11-15, que su
 - **Fases (6.9)**: falha injetada em cada fase 1 a 4 desfaz a execução inteira (inclusive as skills que já tinham sido aplicadas), e depois da fase 4 nada é desfeito; estado que muda entre o resumo e a fase Verificar; `ctrl+c`/`SIGTERM` entre operações; `Apagar` e `update skill` pelas mesmas fases; o `fsd init` ao abrir e o `lastUpdateCheck` em memória não criam arquivo algum.
 - **Recuperação (regra 11 e 6.9)**: criar à mão um `run-<id>/` com diário de uma execução morta (e outro de uma execução viva) e conferir a recuperação ou o `another fsd run is in progress`. Em ambos os casos a pasta de preparo `*.fsd-new-*` da execução morta também some, e a tentativa seguinte não vê falso conflito.
 - **Cabeçalho (6.10 e 6.11)**: qualidade da rosquinha contra o emoji em todas as alturas, layout do cabeçalho em todas as janelas de 20 a 200 colunas por 10 a 60 linhas (teto de 35%), fontes de pixel do nome, escritor de quadros, assistente em janelas pequenas e redimensionamento do programa real num tmux; a lista completa está em 6.10 e 6.11.
-- **Assistente**: o cálculo da barra e a lista de passos dos dois fluxos (com e sem o passo de idioma) como funções puras. Os componentes podem ser testados com `ink-testing-library`. A validação final é manual, em um terminal real.
+- **Assistente**: o cálculo da barra e a lista de passos dos dois fluxos (com e sem o passo Conflitos) como funções puras. Os componentes podem ser testados com `ink-testing-library`. A validação final é manual, em um terminal real.
 - **Binário**: executar `fsd`, `fsd -h`, `fsd --help`, `fsd -v`, `fsd --version`, `fsd foo`, `fsd init x` e `fsd init` sem TTY e conferir saída e exit code.
-- **Catálogo**: cada skill tem `SKILL.md` com `name` igual ao diretório e `metadata.version` semver válido (pré-release incluído); toda variante de idioma de uma mesma skill tem o mesmo `name` e o mesmo `metadata.version`.
+- **Catálogo**: cada skill tem `SKILL.md` com `name` igual ao diretório e `metadata.version` semver válido (pré-release incluído).
 
 Critério de aceitação (antigo SPEC 12.27): Os testes de rollback rodam e passam em qualquer usuário (inclusive root) e plataforma, sem depender de permissões do sistema de arquivos.

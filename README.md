@@ -10,7 +10,7 @@ npx -p fred-ships-donuts fsd init      # or: npm i -g fred-ships-donuts && fsd i
 
 | Command | What it does |
 |---|---|
-| `fsd init` | Opens the interactive wizard (install and uninstall skills, scope, language, theme, updates). Needs a terminal. |
+| `fsd init` | Opens the interactive wizard (install and uninstall skills, scope, theme, updates). Needs a terminal. |
 | `fsd update`, `fsd -u` | Updates the fsd CLI itself (global installs only). |
 | `fsd update skill [name]`, `fsd update -s [name]`, `fsd -u -s [name]` | Updates the installed skills (all, or only `name`). A skill of the same name that is in the way is kept and reported (exit 1). |
 | `fsd update skill [name] --force`, `... -f`, `fsd -u -s -f [name]` | The same, replacing the original that is in the way. |

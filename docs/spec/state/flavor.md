@@ -50,7 +50,6 @@ Toda gravação em `.fsd/` é atômica (escreve em arquivo temporário e renomei
   "skills": {
     "fsd-flavor": {
       "scope": "global",
-      "lang": "en",
       "version": "1.0.0-alpha.2",
       "path": "/home/fulano/.fsd/skills/fsd-flavor",
       "installedAt": "2026-10-31T12:00:00.000Z",
@@ -91,8 +90,8 @@ None
 
 ## Acceptance
 
-### A1 12.4 Instalar todas as skills em um `HOME` vazio cria cada uma com a árvore idêntica à do catálogo no idioma escolhido (menos `evals/` e `README.md`), em `<destino>/<name>/`, e as registra no `installed.json`.
-### A2 12.6 Escolher `en` em uma skill com idiomas instala só a árvore `en`.
+### A1 12.4 Instalar todas as skills em um `HOME` vazio cria cada uma com a árvore idêntica à do catálogo (menos `evals/` e `README.md`), em `<destino>/<name>/`, e as registra no `installed.json`.
+### A2 12.6 Removido (#404).
 ### A3 12.7 No escopo de projeto, o assistente escreve só em `./.fsd` (incluindo `./.fsd/skills`), `./.claude/skills` (apenas os links) e `./nook`, e não toca em `~/.claude`, `~/.fsd` nem `~/nook`, exceto o `config.json` (8.2).
 ### A4 12.8 Instalar uma skill registrada com versão menor que a do catálogo faz `upgrade` e mantém o registro coerente.
 ### A5 12.11 Apagar a pasta de uma skill à mão faz o assistente mostrar `missing`; instalar a restaura e `Apagar` limpa a entrada.

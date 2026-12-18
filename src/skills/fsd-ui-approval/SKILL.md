@@ -265,7 +265,7 @@ report and the script output are enough for the gate.
 
 ## Output Behavior
 
-Conversational, not robotic. Interact in the language the user is writing in (detect it from the user's messages; do not ask). Reports and generated documents stay in English. At any moment the human needs to know how far the approval
+Conversational, not robotic. At any moment the human needs to know how far the approval
 has gone and what is missing. When closing, say: the verdict, the counts, the blocking pending items with the
 next step, where `report.md` is, and that **nothing was committed or published**. Rejected or inconclusive:
 the next step is to fix or unblock the item, and then re-inspect.

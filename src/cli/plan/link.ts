@@ -17,7 +17,6 @@ export function planLink(scope: Scope, names: string[], force: boolean, env: Env
       name,
       action,
       version: entry.version,
-      lang: entry.lang,
       destination: entry.path,
       note,
       ...(conflict ? { conflict } : {}),

@@ -23,6 +23,7 @@ First public version (v1.0.0, [#12](https://github.com/fred-ships-donuts/fsd/iss
 
 ### Changed
 
+- **BREAKING** fsd is English only: the skills are one English folder each (`src/skills/<name>/`), the wizard has no Language step, and `installed.json` no longer records a language (an old `lang` is ignored). Baker and Recipe messages are in English only. ([#404](https://github.com/fred-ships-donuts/fsd/issues/404))
 - fsd is proprietary: use requires a paid license from the author (`LICENSE`). It replaces the ISC license of `package.json` and the `UNLICENSED` of the skills. ([#401](https://github.com/fred-ships-donuts/fsd/issues/401))
 
 ### Fixed

@@ -9,7 +9,7 @@ How to write and maintain the product skills under `src/skills`: names and descr
 | | |
 |---|---|
 | **Who and when** | **Stuart**, when creating or changing a skill under `src/skills` |
-| **Reference** | `src/skills/_i18n/fsd-ui-approval/en/` |
+| **Reference** | `src/skills/fsd-ui-approval/` |
 | **Output** | a skill with SKILL.md, references, scripts and evals |
 
 ## Files

@@ -24,7 +24,6 @@ export function planUninstall(scope: Scope, names: string[], env: Env = realEnv(
         name,
         action: 'remove',
         version: entry.version,
-        lang: entry.lang,
         destination: entry.path,
         ...(missing ? { note: 'folder already missing; entry cleared' } : {}),
       },

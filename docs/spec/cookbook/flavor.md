@@ -57,11 +57,11 @@ Notes for people; nothing reads this body.
 
 ## Outputs and messages
 
-Não existe comando, então não há código de saída. Textos (en / pt-BR), `<arquivo>` com `.md`:
+Não existe comando, então não há código de saída. Textos, `<arquivo>` com `.md`:
 
-- `Recipe <arquivo> is invalid: <reason>` / `Recipe <arquivo> é inválida: <motivo>`
-- `<reason>`: `name "<x>" differs from the file name` / `name "<x>" difere do nome do arquivo`; `missing field <campo>` / `falta o campo <campo>`; `field <campo> has the wrong type` / `o campo <campo> tem o tipo errado`; `invalid file name` / `nome de arquivo inválido`; `invalid YAML: <parser>` / `YAML inválido: <parser>`; `step <n>: Baker <baker> not found or invalid` / `passo <n>: Baker <baker> ausente ou inválido`.
-- `Recipe <name>: skill <skill> is not installed (run fsd init, Install flow)` / `Recipe <name>: a skill <skill> não está instalada (rode fsd init, fluxo Instalar)`
+- `Recipe <arquivo> is invalid: <reason>`
+- `<reason>`: `name "<x>" differs from the file name`; `missing field <campo>`; `field <campo> has the wrong type`; `invalid file name`; `invalid YAML: <parser>`; `step <n>: Baker <baker> not found or invalid`.
+- `Recipe <name>: skill <skill> is not installed (run fsd init, Install flow)`
 
 ## Edge cases
 

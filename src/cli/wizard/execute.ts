@@ -1,4 +1,3 @@
-import { listSkills, skillLangs, type Skill } from '../core/catalog.js';
 import { readConfig, type Config } from '../core/config.js';
 import { realEnv, type Env, type Scope } from '../core/scope.js';
 import { runPlan, type RunOptions, type RunOutcome } from '../engine/run.js';
@@ -16,21 +15,8 @@ export interface ExecuteOptions {
   lastUpdateCheck?: string | undefined;
 }
 
-// The skill's language: the one chosen when the skill has it, else its first.
-const pickLang = (skill: Skill | undefined, wanted: string): string | undefined => {
-  const langs = skill ? skillLangs(skill) : [];
-  return langs.includes(wanted) ? wanted : langs[0];
-};
-
 function installRequests(choices: InstallChoices): InstallRequest[] {
-  const catalog = listSkills();
-  return choices.skills.map((name) => {
-    const lang = pickLang(
-      catalog.find((skill) => skill.name === name),
-      choices.lang,
-    );
-    return { name, ...(lang ? { lang } : {}), onConflict: conflictChoiceOf(choices, name) };
-  });
+  return choices.skills.map((name) => ({ name, onConflict: conflictChoiceOf(choices, name) }));
 }
 
 function preferences(choices: InstallChoices, env: Env, lastUpdateCheck: string | undefined): Config {

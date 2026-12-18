@@ -18,7 +18,6 @@ import {
 
 export interface InstallRequest {
   name: string;
-  lang?: string;
   // What to do when a skill of the same name that is not ours is in the way (SPEC 6.2 rule 3). Default: keep.
   onConflict?: ConflictChoice;
   // Overrides the default `<scope>/.fsd/skills/<name>` (used with a registered path).
@@ -27,7 +26,15 @@ export interface InstallRequest {
 
 const NOT_OURS = 'folder exists and is not managed by fsd';
 
-// Install and upgrade rules (SPEC 6.2). Reads the disk and decides; changes nothing.
+/**
+ * Install and upgrade rules (SPEC 6.2). Reads the disk and decides; changes nothing.
+ *
+ * @param scope Where the skills go.
+ * @param requests The skills to install, each with what to do on a conflict.
+ * @param env Where the scopes live.
+ * @param extras The base structure and the preferences to write with the run.
+ * @returns The plan: items with work, every result, and the errors found.
+ */
 export function planInstall(
   scope: Scope,
   requests: InstallRequest[],
@@ -64,38 +71,31 @@ export function planInstall(
     const conflicts = conflictPaths(scope, skill.name, destination, env);
     const choice = request.onConflict ?? 'keep';
     const unlinkedByChoice = entry?.linked === false;
-    const result = (
-      action: ActionResult['action'],
-      lang: string,
-      note?: string,
-      conflict?: string[],
-    ): ActionResult => ({
+    const result = (action: ActionResult['action'], note?: string, conflict?: string[]): ActionResult => ({
       name: skill.name,
       action,
       version,
-      lang,
       destination,
       ...(note ? { note } : {}),
       ...(conflict ? { conflict } : {}),
     });
     const base = { name: skill.name, expectConflicts: conflicts, entrySnapshot: snapshotOf(entry) };
-    const skip = (lang: string, note: string, conflict?: string[]) =>
-      plan.results.push(result('skip', lang, note, conflict));
+    const skip = (note: string, conflict?: string[]) => plan.results.push(result('skip', note, conflict));
 
     if (state === 'up to date') {
       // Installed and current: at most the link needs work.
       const relink = (note: string, replaceLink: boolean) =>
-        addItem(plan, { kind: 'link', ...base, destination, replaceLink, result: result('link', entry!.lang, note) });
+        addItem(plan, { kind: 'link', ...base, destination, replaceLink, result: result('link', note) });
       if (isLinkTo(link, destination)) {
-        skip(entry!.lang, 'up to date');
+        skip('up to date');
       } else if (unlinkedByChoice && choice !== 'replace') {
-        skip(entry!.lang, 'up to date');
+        skip('up to date');
       } else if (!exists(link)) {
         relink('link restored', false);
       } else if (choice === 'replace') {
         relink('replaced the original', true);
       } else {
-        skip(entry!.lang, 'up to date', conflicts);
+        skip('up to date', conflicts);
       }
       continue;
     }
@@ -104,24 +104,11 @@ export function planInstall(
     const keepUnlinked =
       unlinkedByChoice && choice === 'keep' && conflicts.length > 0 && conflicts.every((path) => path === link);
     if (conflicts.length > 0 && choice === 'keep' && !keepUnlinked) {
-      skip(request.lang ?? '', NOT_OURS, conflicts);
+      skip(NOT_OURS, conflicts);
       continue;
     }
     if (conflicts.length > 0 && choice === 'unlinked' && conflicts.includes(destination)) {
-      skip(request.lang ?? '', NOT_OURS, conflicts);
-      continue;
-    }
-
-    const variants = skill.variants;
-    const variant = request.lang
-      ? variants.find((candidate) => candidate.lang === request.lang)
-      : variants.length === 1
-        ? variants[0]
-        : undefined;
-    if (!variant) {
-      plan.errors.push(
-        `skill ${skill.name}: language '${request.lang ?? ''}' not available (${variants.map((v) => v.lang).join(', ')})`,
-      );
+      skip(NOT_OURS, conflicts);
       continue;
     }
 
@@ -136,13 +123,12 @@ export function planInstall(
     addItem(plan, {
       kind: 'install',
       ...base,
-      variantDir: variant.dir,
-      lang: variant.lang,
+      sourceDir: skill.dir,
       version,
       destination,
       link: !unlinked && (choice === 'replace' || !unlinkedByChoice),
       replaceLink: !unlinked && conflicts.includes(link),
-      result: result(state === 'outdated' ? 'upgrade' : 'install', variant.lang, note),
+      result: result(state === 'outdated' ? 'upgrade' : 'install', note),
     });
   }
   // Named by the first rule that matches: install > upgrade > enable.

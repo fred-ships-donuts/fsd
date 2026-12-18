@@ -24,7 +24,7 @@ const registry = () =>
   };
 const link = () => join(t.env.cwd, '.claude/skills', name);
 const install = () =>
-  planInstall('project', [{ name, lang: 'en', onConflict: 'keep' }], t.env, {
+  planInstall('project', [{ name, onConflict: 'keep' }], t.env, {
     ensureBase: true,
     config: { theme: 'x', autoUpdate: false, updateSkills: false } as never,
   });
@@ -46,7 +46,7 @@ describe('runPlan (skills client)', () => {
 
   it('10b. upgrade over an installed skill replaces it and keeps the registry entry', async () => {
     await runPlan(install());
-    const outcome = await runPlan(planInstall('project', [{ name, lang: 'en', onConflict: 'keep' }], t.env, {}));
+    const outcome = await runPlan(planInstall('project', [{ name, onConflict: 'keep' }], t.env, {}));
     assert.equal(outcome.status, 'done');
     assert.equal(existsSync(join(root(), 'skills', name, 'SKILL.md')), true);
     assert.equal(registry().skills[name] !== undefined, true);
@@ -80,7 +80,7 @@ describe('runPlan (skills client)', () => {
     const counted = tempEnv();
     let total = 0;
     try {
-      const probe = planInstall('project', [{ name, lang: 'en', onConflict: 'keep' }], counted.env, {
+      const probe = planInstall('project', [{ name, onConflict: 'keep' }], counted.env, {
         ensureBase: true,
       });
       const counting = {} as Record<string, unknown>;
@@ -138,7 +138,7 @@ describe('runPlan (skills client)', () => {
     const reg = registry();
     reg.skills[name]!.version = '0.0.0';
     writeFileSync(join(root(), 'installed.json'), JSON.stringify(reg));
-    const upgrade = planInstall('project', [{ name, lang: 'en', onConflict: 'keep' }], t.env, {});
+    const upgrade = planInstall('project', [{ name, onConflict: 'keep' }], t.env, {});
     assert.equal(upgrade.label, 'upgrade');
     assert.equal(await failed(upgrade, opsFailing('move')), 'upgrade failed and was undone (apply: boom)');
   });
