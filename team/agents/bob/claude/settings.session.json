@@ -1,5 +1,5 @@
 {
-  "_comment": "Time nativo (F4.2, T4.2.1): o que a sessão nova do bob não faz, além do settings.json. Juntado pelo fsd-users no perfil do root. Base: o inventário X1 (estudos, T0.1.1); a tabela de casos em team/docs/deny-table.tsv.",
+  "_comment": "Native team (F4.2, T4.2.1): what the new bob session does not do, besides settings.json. Merged by fsd-users into the root profile. Basis: the X1 inventory (studies, T0.1.1); the case table in team/docs/deny-table.tsv.",
   "permissions": {
     "deny": [
       "Bash(env)",
@@ -40,7 +40,7 @@
       "Bash(fsd-dev start*)",
       "Bash(fsd-pr open*)",
       "Bash(fsd-issue decide*)",
-      "Bash(fsd-arq*)",
+      "Bash(fsd-arch*)",
       "Edit(//srv/fsd/repo/**)",
       "Write(//srv/fsd/repo/**)"
     ]

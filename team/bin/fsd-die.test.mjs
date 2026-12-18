@@ -1,4 +1,4 @@
-// fsd-lib die: a biblioteca lança; só o processo que não trata o erro sai, com a mensagem e o código de sempre.
+// fsd-lib die: the library throws; only a process that does not handle the error exits, with the usual message and code.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -18,9 +18,9 @@ const script = (body) => {
 };
 
 test('an uncaught die prints the message as it is and exits with its code', () => {
-  const r = script("L.die('linha 1\\nlinha 2', 3);");
+  const r = script("L.die('line 1\\nline 2', 3);");
   assert.equal(r.status, 3);
-  assert.equal(r.stdout, 'linha 1\nlinha 2\n');
+  assert.equal(r.stdout, 'line 1\nline 2\n');
   assert.equal(r.stderr, '');
   assert.equal(script("L.die('x');").status, 1);
   const a = script("await (async () => { L.die('async', 4); })();");
@@ -36,13 +36,13 @@ test('an uncaught die prints the message as it is and exits with its code', () =
 
 test('a caller can handle die: catch sees the code, finally runs, the process goes on', () => {
   const c = script(
-    "try { L.die('falhou', 4); } catch (e) { console.log('pego', e.code, e.message); } console.log('segue');",
+    "try { L.die('failed', 4); } catch (e) { console.log('caught', e.code, e.message); } console.log('goes on');",
   );
   assert.equal(c.status, 0);
-  assert.equal(c.stdout, 'pego 4 falhou\nsegue\n');
-  const f = script("try { L.die('falhou', 4); } finally { console.log('limpeza'); }");
+  assert.equal(c.stdout, 'caught 4 failed\ngoes on\n');
+  const f = script("try { L.die('failed', 4); } finally { console.log('cleanup'); }");
   assert.equal(f.status, 4);
-  assert.equal(f.stdout, 'limpeza\nfalhou\n');
+  assert.equal(f.stdout, 'cleanup\nfailed\n');
   const r = script("try { L.run('false', []); } catch (e) { console.log('run', e.code); }");
   assert.equal(r.status, 0);
   assert.equal(r.stdout, 'run 4\n');

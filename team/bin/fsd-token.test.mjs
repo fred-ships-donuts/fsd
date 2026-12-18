@@ -1,5 +1,5 @@
-// fsd-token (F1.6): body com repositories/permissions por papel, timeout, .tmp único e URL substituível. Sem api.github.com:
-// um servidor local guarda o body e responde um token; outro nunca responde.
+// fsd-token (F1.6): body with repositories/permissions per role, timeout, unique .tmp and swappable URL. No api.github.com:
+// one local server records the body and answers a token; another never answers.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -81,7 +81,7 @@ test('the cache is reused only for the same body; no .tmp is left behind', async
     assert.equal(r.seen.length, 1);
     const f = join(d, 'cache', 'stuart.json');
     const c = JSON.parse(readFileSync(f, 'utf8'));
-    writeFileSync(f, JSON.stringify({ ...c, body: '{"permissions":{"workflows":"write"}}' })); // token cunhado com outro body
+    writeFileSync(f, JSON.stringify({ ...c, body: '{"permissions":{"workflows":"write"}}' })); // token minted with another body
     assert.equal((await run(['stuart'], { FSD_STATE: d, FSD_GITHUB_API: r.url })).out, 'tok-2');
     const both = await Promise.all([
       run(['mel'], { FSD_STATE: d, FSD_GITHUB_API: r.url }),
@@ -101,7 +101,7 @@ test('the cache is reused only for the same body; no .tmp is left behind', async
 });
 
 test('stalled network: fails with code 3, well under 15 s', async () => {
-  const s = await server(() => {}); // aceita e nunca responde
+  const s = await server(() => {}); // accepts and never answers
   try {
     const t = Date.now();
     const o = await run(['kevin'], {
@@ -110,9 +110,9 @@ test('stalled network: fails with code 3, well under 15 s', async () => {
       FSD_TOKEN_TIMEOUT_MS: '800',
     });
     assert.equal(o.code, 3);
-    assert.match(o.err, /sem resposta.*timeout/);
+    assert.match(o.err, /no response.*timeout/);
     assert.ok(Date.now() - t < 5000);
-    assert.match(readFileSync(join(BIN, 'fsd-mint.mjs'), 'utf8'), /FSD_TOKEN_TIMEOUT_MS\) \|\| 10000/); // padrão de 10 s < 15 s
+    assert.match(readFileSync(join(BIN, 'fsd-mint.mjs'), 'utf8'), /FSD_TOKEN_TIMEOUT_MS\) \|\| 10000/); // 10 s default < 15 s
   } finally {
     s.closeAllConnections();
     s.close();
@@ -122,5 +122,5 @@ test('stalled network: fails with code 3, well under 15 s', async () => {
 test('an unknown agent is refused before any request', async () => {
   const o = await run(['nobody'], { FSD_STATE: state(), FSD_GITHUB_API: 'http://127.0.0.1:9' });
   assert.equal(o.code, 2);
-  assert.match(o.err, /agente desconhecido/);
+  assert.match(o.err, /unknown agent/);
 });

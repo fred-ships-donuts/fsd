@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// fsd-agent <kevin|mel|stuart|bob> [comando…] — um shell, ou o comando dado, com a identidade do papel (usuário Unix, token, git e PATH dele),
-// no container do time. Da sua máquina ou do container como root.
-// fsd-agent <papel> claude            abre a conversa do papel neste terminal (claude attach; ← volta, Ctrl+Z sai; ela segue viva)
-// fsd-agent <papel> claude "texto"    manda o texto como autor: o supervisor entrega num turno. Papel parado (fsd-stop) é religado
-// Saída: a do comando · 1 papel desligado · 2 uso · 4 container fora do ar.
+// fsd-agent <kevin|mel|stuart|bob> [command…] — a shell, or the given command, with the role's identity (its Unix user, token, git
+// and PATH), in the team container. From your machine or from the container as root.
+// fsd-agent <role> claude            opens the role's conversation in this terminal (claude attach; ← goes back, Ctrl+Z leaves; it stays alive)
+// fsd-agent <role> claude "text"     sends the text as the author: the supervisor delivers it in a turn. A stopped role (fsd-stop) is relaunched
+// Exit: the command's · 1 role is off · 2 usage · 4 container is down.
 import { spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,10 +15,10 @@ const out = (m, c) => {
   process.exit(c);
 };
 if (!ROLES.includes(role)) {
-  out(`uso: fsd-agent <${ROLES.join('|')}> [comando…] | fsd-agent <papel> claude ["texto"]`, 2);
+  out(`usage: fsd-agent <${ROLES.join('|')}> [command…] | fsd-agent <role> claude ["text"]`, 2);
 }
 if (ROLES.includes(process.env.FSD_AGENT)) {
-  out('fsd-agent: é do autor; de uma sessão de papel, fale com o colega por fsd-diga', 2);
+  out('fsd-agent: it is for the author; from a role session, talk to a teammate with fsd-say', 2);
 }
 const user = `fsd-${role}`,
   env = H.roleEnv(role),
@@ -27,27 +27,27 @@ const user = `fsd-${role}`,
 const need = (r) => {
   if (r.status === 4 || H.dockerDown(r)) {
     out(
-      `fsd-agent: ${H.dockerDown(r) ? `o container ${H.container()} não está no ar (docker start ${H.container()})` : r.stderr}`,
+      `fsd-agent: ${H.dockerDown(r) ? `the container ${H.container()} is not running (docker start ${H.container()})` : r.stderr}`,
       4,
     );
   }
   return r;
 };
 const call = (argv, o = {}) => need(H.runAs(user, argv, { env, cwd: `/home/${user}`, ...o }));
-// Ordem ao supervisor: como o fsd-dispatch, com a voz do autor.
+// An order to the supervisor: as fsd-dispatch, with the author's voice.
 const team = (name, ...args) =>
   need(H.runAs('fsd-dispatch', [`${H.TEAM_BIN}/${name}`, ...args], { env: H.supervisorEnv() }));
 if (cmd[0] === 'claude') {
   const text = cmd.slice(1).join(' ').trim();
   if (cmd.slice(1).some((x) => /^--?[a-z]/i.test(x))) {
     out(
-      'fsd-agent: as opções do claude são fixas no nativo (perfil do root); modelo e esforço: agents.json → agents.<papel>.claude',
+      'fsd-agent: the claude options are fixed in the native team (root profile); model and effort: agents.json → agents.<role>.claude',
       2,
     );
   }
   if (text) {
-    const back = team('fsd-stop', '--religar', role);
-    if (/religado/.test(back.stdout)) {
+    const back = team('fsd-stop', '--relaunch', role);
+    if (/relaunched/.test(back.stdout)) {
       console.log(back.stdout.trim());
     }
     const r = team('fsd-notify', role, text);
@@ -59,14 +59,14 @@ if (cmd[0] === 'claude') {
   try {
     list = JSON.parse(r.stdout || '[]');
   } catch {
-    out(`fsd-agent: não li as sessões de ${role} (${(r.stderr || r.stdout || '').trim().split('\n')[0]})`, 4);
+    out(`fsd-agent: could not read the sessions of ${role} (${(r.stderr || r.stdout || '').trim().split('\n')[0]})`, 4);
   }
   const live = (Array.isArray(list) ? list : []).find(
     (a) => a.kind === 'background' && a.name === role && (a.pid != null || a.status != null),
   );
   if (!live) {
     out(
-      `${role} está desligado. Para falar: fsd-agent ${role} claude "texto"; a conversa abre com a próxima tarefa ou mensagem.`,
+      `${role} is off. To talk: fsd-agent ${role} claude "text"; the conversation opens with the next task or message.`,
       1,
     );
   }

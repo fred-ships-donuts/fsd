@@ -37,7 +37,7 @@ test('waits grow up to 30 min; the first retry is in the next round', () => {
   assert.equal(waiting(s, turn(), T + 30 * MIN - 1), true);
   assert.equal(waiting(s, turn(), T + 30 * MIN), false);
   assert.equal(waiting(s, turn('bob'), T), false);
-  assert.equal(waiting(s, turn('mel', 'outra'), T), false);
+  assert.equal(waiting(s, turn('mel', 'other'), T), false);
   assert.equal(waiting(fail({}, turn(), 'x', T).store, turn(), T), false);
 });
 test('cooling: only actions of a role, the latest deadline; success and a day of silence forget', () => {

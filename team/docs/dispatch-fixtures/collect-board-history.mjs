@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// collect-board-history.mjs [saída] — lê do GitHub (só leitura, gh do autor ou do agente) as mudanças de coluna do quadro
-// (ProjectV2ItemStatusChangedEvent) de todos os issues e PRs do repositório e grava board-history.json: uma linha por tipo de
-// transição (de → para, quem moveu), com a contagem e o primeiro e o último exemplo. Sem parênteses do responsável no nome
-// (o nome da coluna mudou com o tempo). As divergências explicadas (divergences) do arquivo anterior são mantidas.
+// collect-board-history.mjs [output] — reads from GitHub (read only, the author's or an agent's gh) the board column changes
+// (ProjectV2ItemStatusChangedEvent) of every issue and PR in the repository and writes board-history.json: one line per
+// transition type (from → to, who moved it), with the count and the first and last example. The owner in parentheses is dropped
+// from the name (the column name changed over time). The explained divergences of the previous file are kept.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -79,4 +79,4 @@ const out = {
   divergences: prev.divergences || {},
 };
 writeFileSync(OUT, JSON.stringify(out, null, 1) + '\n');
-console.log(`${events.length} eventos, ${out.transitions.length} tipos de transição → ${OUT}`);
+console.log(`${events.length} events, ${out.transitions.length} transition types → ${OUT}`);

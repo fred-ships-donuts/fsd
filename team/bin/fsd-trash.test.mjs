@@ -1,4 +1,4 @@
-// F1.10: fsd-trash recusa /home/<usuário> (o padrão antigo /home/*/ nunca casava) e esvazia pela data de entrada, não pelo mtime.
+// F1.10: fsd-trash refuses /home/<user> (the old /home/*/ pattern never matched) and empties by entry date, not by mtime.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -24,7 +24,7 @@ test('refuses /home/<user>, $HOME, the repo and any folder that holds them (dry)
     }
     const r = trash([p], { FSD_DRY: '1', FSD_REPO: repo, FSD_TRASH_DIR: mkdtempSync(join(tmpdir(), 'tr-')) });
     assert.equal(r.status, 1, p);
-    assert.match(r.stderr, /recusado/, p);
+    assert.match(r.stderr, /refused/, p);
   }
   const inside = join(repo, 'x');
   writeFileSync(inside, '');

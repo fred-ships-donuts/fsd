@@ -1,9 +1,9 @@
-// fsd-cleanup.mjs — o que o fsd-cleanup decide e o que cada papel limpa na própria home (SPEC 1.10 da migração nativa).
-//   plan({ merged, open, remote, now, mergedMin })   { list: [{ branch, sha, n, ageMin, remote }], skipped: [{ branch, why }] }   pura
-//        merged: PRs mesclados [{ number, headRefName, headRefOid, mergedAt }] · open: nomes de branch com PR aberto · remote: Map(nome → sha)
-//   cleanRole({ repo, home, list })                  na home de um papel: [{ branch, done: [passos] } | { branch, why }]; sem nada dele, nada
-// Nada é forçado: worktree sujo, commit fora da develop ou branch que andou depois do merge ficam, com o motivo.
-// CLI (o verbo cleanup do fsd-session-exec, como o papel): node fsd-cleanup.mjs role <arquivo.json>   imprime o JSON de cleanRole
+// fsd-cleanup.mjs — what fsd-cleanup decides and what each role cleans in its own home (SPEC 1.10 of the native migration).
+//   plan({ merged, open, remote, now, mergedMin })   { list: [{ branch, sha, n, ageMin, remote }], skipped: [{ branch, why }] }   pure
+//        merged: merged PRs [{ number, headRefName, headRefOid, mergedAt }] · open: branch names with an open PR · remote: Map(name → sha)
+//   cleanRole({ repo, home, list })                  in a role's home: [{ branch, done: [steps] } | { branch, why }]; nothing of its own, nothing
+// Nothing is forced: a dirty worktree, a commit outside develop or a branch that moved after the merge stay, with the reason.
+// CLI (the cleanup verb of fsd-session-exec, as the role): node fsd-cleanup.mjs role <file.json>   prints the cleanRole JSON
 import { readFileSync, existsSync, realpathSync } from 'node:fs';
 import { join, sep, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -21,12 +21,23 @@ export const valid = (x) =>
   !PROTECTED.has(x.branch) &&
   SHA.test(x.sha || '');
 
+/**
+ * Decides which merged branches can be cleaned. Pure. The newest merge of each name wins (a reused branch has several PRs);
+ * protected names, branches with an open PR, merges younger than `mergedMin` and branches that moved after the merge are
+ * skipped, with the reason.
+ * @param {{ merged?: Array<{ number: number, headRefName: string, headRefOid: string, mergedAt: string }>, open?: string[], remote?: Map<string, string>, now: number, mergedMin: number | string }} input
+ *   `merged`: the merged PRs · `open`: branch names with an open PR · `remote`: remote branch name to its sha · `now`: the
+ *   current time in milliseconds · `mergedMin`: minimum minutes since the merge.
+ * @returns {{ list: Array<{ branch: string, sha: string, n: number, ageMin: number, remote: boolean }>, skipped: Array<{ branch: string, why: string }> }}
+ *   `list`: the branches to clean, with the merged commit, the PR number, the age in minutes and whether the remote branch
+ *   still exists · `skipped`: the branches left alone and why.
+ */
 export function plan({ merged = [], open = [], remote = new Map(), now, mergedMin }) {
   const list = [],
     skipped = [],
     busy = new Set(open),
     seen = new Set();
-  // O merge mais novo de cada nome vale: um branch reaproveitado tem vários PRs.
+  // The newest merge of each name wins: a reused branch has several PRs.
   for (const p of [...merged].sort((a, b) => Date.parse(b.mergedAt) - Date.parse(a.mergedAt))) {
     const branch = p.headRefName;
     if (!branch || seen.has(branch) || PROTECTED.has(branch)) {
@@ -36,25 +47,25 @@ export function plan({ merged = [], open = [], remote = new Map(), now, mergedMi
     const skip = (why) => skipped.push({ branch, why });
     const at = Date.parse(p.mergedAt);
     if (!valid({ branch, sha: p.headRefOid })) {
-      skip('nome ou commit fora do padrão');
+      skip('name or commit out of pattern');
       continue;
     }
     if (busy.has(branch)) {
-      skip('PR aberto');
+      skip('open PR');
       continue;
     }
     if (!Number.isFinite(at)) {
-      skip('sem a hora do merge');
+      skip('no merge time');
       continue;
     }
     const ageMin = Math.floor((now - at) / 60000);
     if (ageMin < Number(mergedMin)) {
-      skip(`mesclado há ${ageMin} min (mínimo ${mergedMin})`);
+      skip(`merged ${ageMin} min ago (minimum ${mergedMin})`);
       continue;
     }
     const there = remote.get(branch);
     if (there && there !== p.headRefOid) {
-      skip('o branch tem commit depois do merge');
+      skip('the branch has a commit after the merge');
       continue;
     }
     list.push({ branch, sha: p.headRefOid, n: p.number, ageMin, remote: !!there });
@@ -69,6 +80,16 @@ const real = (p) => {
     return resolve(p);
   }
 };
+/**
+ * Cleans, in a role's home, the local branches (and their worktrees under `~/wt`) that {@link plan} listed. Nothing is
+ * forced: a dirty worktree, a worktree outside `~/wt`, a commit outside develop or a branch that moved stays, with the reason.
+ * Entries that are invalid or that are not local branches of `repo` are ignored. Runs git (fetches develop from origin).
+ * @param {{ repo: string, home: string, list: Array<{ branch: string, sha: string }> }} input `repo`: the role's clone ·
+ *   `home`: the role's home · `list`: the `list` of {@link plan}.
+ * @returns {Array<{ branch: string, done: string[] } | { branch: string, why: string }>} Per branch, the steps done
+ *   (`worktree`, `local branch`) or why it stayed. Empty when none of the branches is local.
+ * @throws {Error} When the local branches of `repo` cannot be read.
+ */
 export function cleanRole({ repo, home, list }) {
   const git = (cwd, ...a) => {
     const r = spawnSync('git', ['-C', cwd, ...a], { encoding: 'utf8', timeout: 120000 });
@@ -80,7 +101,7 @@ export function cleanRole({ repo, home, list }) {
   };
   const heads = git(repo, 'for-each-ref', '--format=%(refname:short) %(objectname)', 'refs/heads');
   if (!heads.ok) {
-    throw new Error(`não li os branches de ${repo}: ${heads.err}`);
+    throw new Error(`could not read the branches of ${repo}: ${heads.err}`);
   }
   const local = new Map(
     heads.out
@@ -103,29 +124,29 @@ export function cleanRole({ repo, home, list }) {
     return out;
   }
   if (!git(repo, 'fetch', '-q', '--no-write-fetch-head', 'origin', 'develop:refs/remotes/origin/develop').ok) {
-    return mine.map((x) => ({ branch: x.branch, why: 'fetch da develop falhou' }));
+    return mine.map((x) => ({ branch: x.branch, why: 'fetch of develop failed' }));
   }
   for (const { branch } of mine) {
     const tip = local.get(branch),
       path = trees.get(branch),
       skip = (why) => out.push({ branch, why });
     if (!git(repo, 'merge-base', '--is-ancestor', tip, 'refs/remotes/origin/develop').ok) {
-      skip('commit fora da develop');
+      skip('commit outside develop');
       continue;
     }
     const done = [];
     if (path && existsSync(path)) {
       if (!(real(path) + sep).startsWith(real(join(home, 'wt')) + sep)) {
-        skip(`worktree fora de ~/wt (${path})`);
+        skip(`worktree outside ~/wt (${path})`);
         continue;
       }
       const st = git(path, 'status', '--porcelain');
       if (!st.ok) {
-        skip(`não li o worktree: ${st.err}`);
+        skip(`could not read the worktree: ${st.err}`);
         continue;
       }
       if (st.out) {
-        skip('worktree com arquivos modificados ou novos');
+        skip('worktree with modified or new files');
         continue;
       }
       const rm = git(repo, 'worktree', 'remove', path);
@@ -136,7 +157,7 @@ export function cleanRole({ repo, home, list }) {
       done.push('worktree');
     }
     git(repo, 'worktree', 'prune');
-    // Com o commit esperado: se o branch andou no meio, o git recusa.
+    // With the expected commit: if the branch moved in the meantime, git refuses.
     const del = git(repo, 'update-ref', '-d', `refs/heads/${branch}`, tip);
     if (!del.ok) {
       skip(`branch: ${del.err}`);
@@ -145,14 +166,14 @@ export function cleanRole({ repo, home, list }) {
     try {
       markSet(branch, { issue: null, agent: null }, { repo });
     } catch {}
-    out.push({ branch, done: [...done, 'branch local'] });
+    out.push({ branch, done: [...done, 'local branch'] });
   }
   return out;
 }
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [cmd, file] = process.argv.slice(2);
   if (cmd !== 'role' || !file) {
-    console.error('uso: node fsd-cleanup.mjs role <arquivo.json>');
+    console.error('usage: node fsd-cleanup.mjs role <file.json>');
     process.exit(2);
   }
   try {

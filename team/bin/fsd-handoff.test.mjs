@@ -68,11 +68,11 @@ function world({ agent = 'stuart', issues = {}, prs = {} } = {}) {
       mkdirSync(join(st, 'session-state'), { recursive: true });
       writeFileSync(
         join(st, 'session-state', `${agent}.task.json`),
-        JSON.stringify({ kind: 'entrega-codigo', contract: 'entrega-codigo', n, at: 0 }),
+        JSON.stringify({ kind: 'code-delivery', contract: 'code-delivery', n, at: 0 }),
       );
       if (delivered) {
-        mkdirSync(join(st, 'entregas', 'entrega-codigo'), { recursive: true });
-        writeFileSync(join(st, 'entregas', 'entrega-codigo', `${n}-1.json`), '{}');
+        mkdirSync(join(st, 'entregas', 'code-delivery'), { recursive: true });
+        writeFileSync(join(st, 'entregas', 'code-delivery', `${n}-1.json`), '{}');
       }
     },
   };
@@ -185,7 +185,7 @@ test('state alone: worktree with its PR, the task and its delivery; gh down does
   assert.equal(r.status, 0, r.stdout);
   const h = g(w, 'rev-parse', '--short', 'HEAD');
   assert.ok(r.lines.includes(`  fix/5-a ${h} dirty=1 unpushed=0 pr=#7 ${w}`), r.stdout);
-  assert.ok(r.lines.includes('  task: entrega-codigo #5, delivery: yes'));
+  assert.ok(r.lines.includes('  task: code-delivery #5, delivery: yes'));
   assert.equal(line(r, 'state'), 'state: done: 1 worktree, 0 unpushed, 1 dirty, task #5 with delivery');
   assert.equal(r.lines.length, 3);
   const down = x.run(['--state'], { FSD_GH: '/bin/false' });
@@ -274,7 +274,7 @@ test('note alone: the handoff text from the state, with next_steps to complete',
   const r = x.run(['--note']);
   assert.equal(r.status, 0);
   assert.ok(
-    r.lines.some((l) => l.includes('task: entrega-codigo #5, delivery no')),
+    r.lines.some((l) => l.includes('task: code-delivery #5, delivery no')),
     r.stdout,
   );
   assert.ok(

@@ -1,0 +1,158 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "code-delivery delivery (stuart)",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "kind",
+  "card",
+  "role",
+  "summary",
+  "pr",
+  "head",
+  "branch",
+  "acceptance",
+  "tests",
+  "files",
+  "dod"
+ ],
+ "properties": {
+  "kind": {
+   "type": "string",
+   "const": "code-delivery"
+  },
+  "card": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "role": {
+   "type": "string",
+   "enum": [
+    "stuart",
+    "mel",
+    "kevin",
+    "bob"
+   ]
+  },
+  "summary": {
+   "type": "string",
+   "minLength": 10
+  },
+  "pr": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "head": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{7,40}$"
+  },
+  "branch": {
+   "type": "string",
+   "pattern": "^[a-z]+/"
+  },
+  "acceptance": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "item",
+     "commit",
+     "test",
+     "result"
+    ],
+    "properties": {
+     "item": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{7,40}$"
+     },
+     "test": {
+      "type": "string",
+      "minLength": 3
+     },
+     "result": {
+      "type": "string",
+      "const": "pass"
+     }
+    }
+   }
+  },
+  "tests": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "command",
+    "passed"
+   ],
+   "properties": {
+    "command": {
+     "type": "string",
+     "minLength": 3
+    },
+    "passed": {
+     "type": "boolean",
+     "const": true
+    }
+   }
+  },
+  "files": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "wizard": {
+   "type": "string",
+   "minLength": 10
+  },
+  "dod": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "tests-pass",
+    "acceptance-covered",
+    "pr-formatted",
+    "no-secrets",
+    "verified-after-edit"
+   ],
+   "properties": {
+    "tests-pass": {
+     "type": "boolean"
+    },
+    "acceptance-covered": {
+     "type": "boolean"
+    },
+    "pr-formatted": {
+     "type": "boolean"
+    },
+    "no-secrets": {
+     "type": "boolean"
+    },
+    "verified-after-edit": {
+     "type": "boolean"
+    }
+   }
+  }
+ },
+ "x-dod": [
+  "tests-pass",
+  "acceptance-covered",
+  "pr-formatted",
+  "no-secrets",
+  "verified-after-edit"
+ ],
+ "x-trace": true,
+ "x-when-files": {
+  "wizard": [
+   "src/cli/wizard/",
+   "src/cli/ui/"
+  ]
+ }
+}

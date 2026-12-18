@@ -1,5 +1,5 @@
-// F4.1: a sessão do papel sobe com argv e settings fixos (T4.1.2), recusa sem hooks, ai-memory, login ou túnel (T4.1.3, com o stub e
-// as variantes dele), o guard pede o fim do dia na sessão nova (T4.1.4) e o vigia antigo ignora papel em runner "session" (T4.1.5).
+// F4.1: the role's session starts with fixed argv and settings (T4.1.2), refuses without hooks, ai-memory, login or tunnel (T4.1.3, with
+// the stub and its variants), the guard asks for the end of day in the new session (T4.1.4) and the old watcher ignores a role in runner "session" (T4.1.5).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:net';
@@ -34,7 +34,7 @@ test('T4.1.2: argv per role — bypass, only the root-owned profile settings, th
     ]);
   }
   const sx = readFileSync(join(TEAM, 'setup', 'container', 'fsd-session-exec'), 'utf8');
-  // R40: o MCP do papel (do root, com o --config do ai-memory) quando existe, senão o do time. R39: o prompt entra pelo stdin.
+  // R40: the role's MCP (owned by root, with the ai-memory --config) when it exists, otherwise the team's. R39: the prompt goes in through stdin.
   assert.match(sx, /--mcp-config "\$MCP" --strict-mcp-config "\$\{PLUGIN\[@\]\}" "\$@" < "\$pf"/);
   assert.match(sx, /PLUGIN=\(--plugin-dir "\/etc\/fsd\/profiles\/\$role\/plugin"\)/);
   assert.match(sx, /MCP="\$TEAM\/mcp\.json"; \[ -f "\/etc\/fsd\/profiles\/\$role\/mcp\.json" \]/);
@@ -47,7 +47,7 @@ test('the team settings carry every hook the session needs; an empty profile mis
   const empty = join(mkdtempSync(join(tmpdir(), 'pf-')), 's.json');
   writeFileSync(empty, '{}');
   assert.ok(hooksMissing([empty]).length >= 5);
-  assert.ok(hooksMissing([empty]).includes('ai-memory: nenhum hook'));
+  assert.ok(hooksMissing([empty]).includes('ai-memory: no hook'));
   assert.equal(aiMemoryOf([TEAM_SETTINGS], '/h').bin, '/h/.local/lib/ai-memory/ai-memory');
   assert.equal(aiMemoryOf([TEAM_SETTINGS], '/h').port, 49374);
 });
@@ -74,15 +74,15 @@ test('T4.1.3: all present → no reason; each stub variant is refused with its r
   try {
     assert.deepEqual(await check({ settingsFiles: [TEAM_SETTINGS], claude: STUB, home, probe: open }), []);
     assert.deepEqual(await check({ settingsFiles: [TEAM_SETTINGS], claude: STUB, home, probe: closed }), [
-      'túnel do ai-memory fechado (127.0.0.1:49374)',
+      'ai-memory tunnel closed (127.0.0.1:49374)',
     ]);
     assert.match(
       (
         await check({ settingsFiles: [TEAM_SETTINGS], claude: STUB, home: await world({ binary: false }), probe: open })
       ).join(),
-      /ai-memory não instalado/,
+      /ai-memory not installed/,
     );
-    // T2.5.2: o perfil da sessão chama o hook sem --auth-token; aí o token tem de estar no arquivo do data dir.
+    // T2.5.2: the session profile calls the hook without --auth-token; then the token must be in the data dir file.
     const prof = join(home, 'profile.json');
     const t = JSON.parse(readFileSync(TEAM_SETTINGS, 'utf8'));
     for (const l of Object.values(t.hooks)) {
@@ -95,21 +95,21 @@ test('T4.1.3: all present → no reason; each stub variant is refused with its r
     writeFileSync(prof, JSON.stringify(t));
     assert.equal(aiMemoryOf([TEAM_SETTINGS], home).tokenFile, null);
     assert.deepEqual(await check({ settingsFiles: [prof], claude: STUB, home, probe: open }), [
-      `sem o token do ai-memory (${home}/.local/share/ai-memory/auth-token)`,
+      `no ai-memory token (${home}/.local/share/ai-memory/auth-token)`,
     ]);
     mkdirSync(join(home, '.local', 'share', 'ai-memory'), { recursive: true });
     writeFileSync(join(home, '.local', 'share', 'ai-memory', 'auth-token'), 'aim_x\n');
     assert.deepEqual(await check({ settingsFiles: [prof], claude: STUB, home, probe: open }), []);
     env({ STUB_NOT_LOGGED_IN: '1' });
     assert.deepEqual(await check({ settingsFiles: [TEAM_SETTINGS], claude: STUB, home, probe: open }), [
-      'claude sem login (claude auth status: loggedIn false)',
+      'claude not logged in (claude auth status: loggedIn false)',
     ]);
     delete process.env.STUB_NOT_LOGGED_IN;
     const empty = join(home, 'empty.json');
     writeFileSync(empty, '{}');
     assert.match(
       (await check({ settingsFiles: [empty], claude: STUB, home, probe: open })).join(),
-      /hook faltando \(PostToolUse: fsd-session-hook\)/,
+      /missing hook \(PostToolUse: fsd-session-hook\)/,
     );
   } finally {
     if (keep === undefined) {
@@ -153,13 +153,13 @@ test('D6: fsd-session refuses to start a bypass session outside the isolated set
     },
   });
   assert.equal(r.status, 1);
-  assert.match(r.stdout, /sem isolamento.*D6/);
+  assert.match(r.stdout, /not isolated.*D6/);
 });
 
 test('T4.1.4: the context guard asks to close the day', () => {
   assert.match(
     wrapUpReason(250000, 200000),
-    /Feche o dia agora: rode fsd-handoff \(.*push sem abrir PR.*\), grave a passagem com memory_handoff_begin/,
+    /Close the day now: run fsd-handoff \(.*push without opening a PR.*\), save the handoff with memory_handoff_begin/,
   );
   assert.doesNotMatch(wrapUpReason(250000, 200000), /fsd-restart/);
 });
@@ -167,7 +167,7 @@ test('T4.1.4: the context guard asks to close the day', () => {
 test('T0.2.3: a hook whose script is missing fails open in claude, so the preflight refuses it', async () => {
   const TEAMDIR = join(dirname(TEAM_SETTINGS));
   assert.deepEqual(
-    hookScriptsMissing([TEAM_SETTINGS], { home: '/nada', team: TEAMDIR }).filter(
+    hookScriptsMissing([TEAM_SETTINGS], { home: '/nowhere', team: TEAMDIR }).filter(
       (p) => !p.endsWith('ai-memory/ai-memory'),
     ),
     [],
@@ -183,7 +183,7 @@ test('T0.2.3: a hook whose script is missing fails open in claude, so the prefli
   assert.deepEqual(hookScriptsMissing([f], { home: d, team: d }), [`${d}/bin/fsd-native-guard`]);
   assert.match(
     (await check({ settingsFiles: [f], claude: STUB, home: d, team: d, probe: async () => true })).join(),
-    /script do hook ausente \(.*fsd-native-guard\)/,
+    /hook script missing \(.*fsd-native-guard\)/,
   );
 });
 
@@ -198,5 +198,5 @@ test('E6: run through a symlinked team dir (/srv/fsd/team → team-<sha>), the p
     env: { ...process.env, FSD_PREFLIGHT_CLAUDE: STUB },
   });
   assert.equal(r.status, 1, r.stdout + r.stderr);
-  assert.match(r.stdout, /a sessão não sobe/);
+  assert.match(r.stdout, /the session does not start/);
 });

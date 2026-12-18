@@ -11,7 +11,7 @@ const g = (d, ...a) => {
   assert.equal(r.status, 0, r.stderr);
   return r.stdout.trim();
 };
-// origin com develop; clone no branch develop; o origin avança N commits.
+// origin with develop; clone on the develop branch; origin moves N commits ahead.
 function setup(ahead = 1) {
   const root = mkdtempSync(join(tmpdir(), 'fsd-follow-'));
   const o = join(root, 'o');
@@ -33,11 +33,11 @@ function setup(ahead = 1) {
   return { o, c };
 }
 
-test('em dia: nada a fazer', () => {
+test('up to date: nothing to do', () => {
   const { c } = setup(0);
   assert.equal(checkoutState(c).state, 'ok');
 });
-test('atrás, em develop e limpo: avança por ff-only', () => {
+test('behind, on develop and clean: moves by ff-only', () => {
   const { c } = setup(2);
   assert.equal(checkoutState(c).state, 'behind');
   assert.equal(checkoutState(c).behind, 2);
@@ -45,17 +45,17 @@ test('atrás, em develop e limpo: avança por ff-only', () => {
   assert.equal(r.moved, true);
   assert.equal(g(c, 'rev-parse', 'HEAD'), g(c, 'rev-parse', 'origin/develop'));
 });
-test('mudança local: não toca em nada e diz o motivo', () => {
+test('local change: touches nothing and says why', () => {
   const { c } = setup();
   writeFileSync(join(c, 'f'), 'local');
   const before = g(c, 'rev-parse', 'HEAD');
   const r = followDevelop(c);
   assert.equal(r.state, 'dirty');
-  assert.match(r.msg, /mudanças locais/);
+  assert.match(r.msg, /local changes/);
   assert.equal(g(c, 'rev-parse', 'HEAD'), before);
   assert.equal(g(c, 'status', '--porcelain', '-uno'), 'M f');
 });
-test('outro branch: não toca em nada', () => {
+test('another branch: touches nothing', () => {
   const { c } = setup();
   g(c, 'checkout', '-q', '-b', 'feature/x');
   const before = g(c, 'rev-parse', 'HEAD');
@@ -64,7 +64,7 @@ test('outro branch: não toca em nada', () => {
   assert.match(r.msg, /feature\/x/);
   assert.equal(g(c, 'rev-parse', 'HEAD'), before);
 });
-test('develop local com commit próprio (divergiu): ff-only recusa e não muda nada', () => {
+test('local develop with its own commit (diverged): ff-only refuses and changes nothing', () => {
   const { c } = setup();
   writeFileSync(join(c, 'g'), 'x');
   g(c, 'add', '.');

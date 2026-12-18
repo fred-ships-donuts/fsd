@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { context } from './fsd-context.mjs';
 
-// context() lê o agents.json do repositório e o agents.local.json de $FSD_STATE (um diretório temporário aqui).
+// context() reads the repository's agents.json and the agents.local.json of $FSD_STATE (a temporary directory here).
 const dirs = [];
 const oldState = process.env.FSD_STATE;
 const withLocal = (obj) => {
@@ -27,61 +27,61 @@ afterEach(() => {
   }
 });
 
-test('sem agents.local.json: vale o agents.json', () => {
+test('without agents.local.json: agents.json applies', () => {
   withLocal();
-  const c = context('agente-inexistente');
+  const c = context('no-such-agent');
   assert.ok(c.limit > 0 && c.bands.normal.urgentAt > 0);
 });
 
-test('merge profundo: um campo de bands no local não apaga o resto de bands', () => {
+test('deep merge: one field of bands in the local file does not erase the rest of bands', () => {
   withLocal();
-  const base = context('agente-inexistente');
+  const base = context('no-such-agent');
   withLocal({ claude_common: { context: { bands: { normal: { urgentAt: 99 } } } } });
-  const c = context('agente-inexistente');
+  const c = context('no-such-agent');
   assert.equal(c.bands.normal.urgentAt, 99);
   assert.equal(c.bands.normal.mediumAt, base.bands.normal.mediumAt);
   assert.deepEqual(c.bands.heavy, base.bands.heavy);
   assert.equal(c.limit, base.limit);
 });
 
-test('precedência: json comum < local comum < local do agente (o agents.json não tem override de agente para testar)', () => {
+test('precedence: common json < common local < agent local (agents.json has no agent override to test)', () => {
   withLocal();
-  const base = context('agente-inexistente');
-  // 2º nível: agents.<nome>.context do agents.json, que também está no repositório; usa o agente real mais próximo.
-  const nivel2 = context('stuart');
+  const base = context('no-such-agent');
+  // 2nd level: agents.<name>.context of agents.json, which is also in the repository; uses the closest real agent.
+  const level2 = context('stuart');
   withLocal({
     claude_common: { context: { limit: 111111, restartAbove: 55555 } },
     agents: { stuart: { context: { restartAbove: 77777 } } },
   });
   const stuart = context('stuart');
-  assert.equal(stuart.limit, 111111, 'local comum vence o json');
-  assert.equal(stuart.restartAbove, 77777, 'local do agente vence o local comum');
-  assert.equal(context('agente-inexistente').restartAbove, 55555, 'sem entrada do agente, vale o local comum');
-  assert.equal(stuart.marginTokens, nivel2.marginTokens, 'o que o local não toca fica como no json');
-  assert.equal(base.marginTokens, nivel2.marginTokens);
+  assert.equal(stuart.limit, 111111, 'common local wins over the json');
+  assert.equal(stuart.restartAbove, 77777, 'agent local wins over common local');
+  assert.equal(context('no-such-agent').restartAbove, 55555, 'without an agent entry, common local applies');
+  assert.equal(stuart.marginTokens, level2.marginTokens, 'what the local file does not touch stays as in the json');
+  assert.equal(base.marginTokens, level2.marginTokens);
 });
 
-test('o local do agente vale só para aquele agente', () => {
+test('the agent local applies only to that agent', () => {
   withLocal();
-  const comum = context('agente-inexistente');
+  const common = context('no-such-agent');
   const stuart = context('stuart');
   withLocal({ agents: { stuart: { context: { heavyFactor: 9 } } } });
   assert.equal(context('stuart').heavyFactor, 9);
-  assert.equal(context('agente-inexistente').heavyFactor, comum.heavyFactor, 'outro agente não é afetado');
+  assert.equal(context('no-such-agent').heavyFactor, common.heavyFactor, 'another agent is not affected');
   assert.equal(context('stuart').limit, stuart.limit);
 });
 
-test('JSON inválido em agents.local.json: erro claro, não valores do json', () => {
+test('invalid JSON in agents.local.json: a clear error, not the json values', () => {
   withLocal('{ "claude_common": ');
-  assert.throws(() => context('stuart'), /agents\.local\.json inválido/);
+  assert.throws(() => context('stuart'), /agents\.local\.json is invalid/);
 });
 
-test('local que deixa um campo obrigatório inválido: erro de configuração nomeando o campo', () => {
+test('a local file that leaves a required field invalid: configuration error naming the field', () => {
   withLocal({ claude_common: { context: { limit: 0 } } });
-  assert.throws(() => context('stuart'), /context sem .*limit/);
+  assert.throws(() => context('stuart'), /context missing .*limit/);
 });
 
-test('valor que não é objeto no local substitui o do json (arrays e escalares não se mesclam)', () => {
+test('a non-object value in the local file replaces the json one (arrays and scalars do not merge)', () => {
   withLocal({ claude_common: { context: { bands: 5 } } });
   assert.throws(() => context('stuart'), /bands\.normal\.urgentAt/);
 });

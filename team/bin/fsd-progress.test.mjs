@@ -24,11 +24,11 @@ test('findStalls reports only the oldest quiet card, with its owner', () => {
   });
   assert.equal(r.length, 1);
   assert.equal(r[0].key, 'stall:#2');
-  assert.equal(r[0].line, 'parado: #2 em In Review há 90 min, dono: mel/bob');
+  assert.equal(r[0].line, 'stalled: #2 in In Review for 90 min, owner: mel/bob');
 });
 test('findStalls names column and owner of a Ready for Development card', () => {
   const [f] = findStalls({ now: NOW, stallMin: 20, cards: [card(7, 'Ready for Development (Stuart)', 25)] });
-  assert.equal(f.line, 'parado: #7 em Ready for Development há 25 min, dono: stuart');
+  assert.equal(f.line, 'stalled: #7 in Ready for Development for 25 min, owner: stuart');
 });
 test('findStalls: recent movement, Backlog, Done and blocked are ignored; the limit is inclusive', () => {
   const cards = [
@@ -49,7 +49,7 @@ test('findPause and findOldNotices thresholds and lines', () => {
   assert.deepEqual(findPause({ now: NOW, pauseMin: 120, pauseAt: ago(119) }), []);
   assert.deepEqual(findPause({ now: NOW, pauseMin: 120, pauseAt: null }), []);
   const [p] = findPause({ now: NOW, pauseMin: 120, pauseAt: ago(130), path: '/x/PAUSE' });
-  assert.equal(p.line, 'PAUSE ligado há 130 min (/x/PAUSE); o arquivo fica, é do autor');
+  assert.equal(p.line, "PAUSE on for 130 min (/x/PAUSE); the file stays, it is the author's");
   const r = findOldNotices({
     now: NOW,
     inboxMin: 15,
@@ -57,7 +57,7 @@ test('findPause and findOldNotices thresholds and lines', () => {
   });
   assert.deepEqual(
     r.map((f) => f.line),
-    ['aviso parado há 40 min na caixa de mel (2 na fila)'],
+    ["notice waiting for 40 min in mel's box (2 in the queue)"],
   );
 });
 test('buildCards takes the latest of board, issue, PR and last commit', () => {
@@ -81,7 +81,7 @@ test('buildCards takes the latest of board, issue, PR and last commit', () => {
   assert.equal(cards[0].blocked, true);
 });
 
-// CLI: estado isolado, fixture no lugar da leitura; o aviso vai para a fila que acorda o Kevin (fsd-notices).
+// CLI: isolated state, a fixture instead of reading; the notice goes to the queue that wakes Kevin (fsd-notices).
 function run(args, fx, dir, extra = {}) {
   const f = join(dir, 'fx.json');
   writeFileSync(f, JSON.stringify(fx));
@@ -100,7 +100,7 @@ test('CLI: stalled card → one notice to Kevin; recent movement → none; repea
   const stale = { now: new Date(NOW).toISOString(), cards: [card(9, 'Ready for Development (Stuart)', 45)] };
   const r1 = run(['--now'], stale, dir);
   assert.equal(r1.status, 0, r1.stderr);
-  assert.match(r1.stdout, /parado: #9 em Ready for Development há 45 min, dono: stuart/);
+  assert.match(r1.stdout, /stalled: #9 in Ready for Development for 45 min, owner: stuart/);
   const lines = inbox(dir);
   assert.equal(lines.length, 1);
   assert.equal(JSON.parse(lines[0]).from, 'supervisor');
@@ -113,7 +113,7 @@ test('CLI: stalled card → one notice to Kevin; recent movement → none; repea
 test('CLI: --dry prints, sends and persists nothing', () => {
   const dir = mkdtempSync(join(tmpdir(), 'prog-'));
   const r = run(['--dry'], { now: new Date(NOW).toISOString(), cards: [card(9, 'Developing (Stuart)', 45)] }, dir);
-  assert.match(r.stdout, /parado: #9/);
+  assert.match(r.stdout, /stalled: #9/);
   assert.equal(inbox(dir).length, 0);
   assert.equal(existsSync(join(dir, 'progress.json')), false);
 });
@@ -125,8 +125,8 @@ test('CLI: old PAUSE and old notice each give one line; PAUSE stays', () => {
     { now: new Date(NOW).toISOString(), cards: [], pauseAt: ago(500), inboxes: { mel: [{ t: ago(60) }] } },
     dir,
   );
-  assert.match(r.stdout, /PAUSE ligado há 500 min/);
-  assert.match(r.stdout, /caixa de mel/);
+  assert.match(r.stdout, /PAUSE on for 500 min/);
+  assert.match(r.stdout, /mel's box/);
   assert.equal(existsSync(join(dir, 'PAUSE')), true);
 });
 test('CLI never writes to GitHub', () => {
@@ -135,7 +135,7 @@ test('CLI never writes to GitHub', () => {
   }
 });
 
-test('a lista de PRs não pede commits (limite de 500.000 nós do GraphQL, #194)', () => {
+test('the PR list does not ask for commits (GraphQL limit of 500,000 nodes, #194)', () => {
   assert.ok(!PR_FIELDS.split(',').includes('commits'));
   assert.match(readFileSync(BIN + 'fsd-progress', 'utf8'), /\['pr', 'list', '--state', 'open', '--json', PR_FIELDS/);
 });

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { conflictFiles, refuseConflicting } from './fsd-conflict.mjs';
 
-test('conflictFiles: os nomes entre a árvore e a linha em branco, sem repetir', () => {
+test('conflictFiles: the names between the tree and the blank line, without repeats', () => {
   const out = [
     'e2a6a99',
     'team/bin/fsd-watch',
@@ -15,14 +15,14 @@ test('conflictFiles: os nomes entre a árvore e a linha em branco, sem repetir',
   assert.deepEqual(conflictFiles(out), ['team/bin/fsd-watch', 'team/setup/simulate-envs']);
 });
 
-test('conflictFiles: sem conflito (só a árvore), vazio ou indefinido → nenhum arquivo', () => {
+test('conflictFiles: no conflict (only the tree), empty or undefined → no file', () => {
   assert.deepEqual(conflictFiles('e2a6a99\n'), []);
   assert.deepEqual(conflictFiles('e2a6a99'), []);
   assert.deepEqual(conflictFiles(''), []);
   assert.deepEqual(conflictFiles(undefined), []);
 });
 
-test('refuseConflicting: recusa só CONFLICTING, e diz quem recusa e o PR', () => {
+test('refuseConflicting: refuses only CONFLICTING, and names who refuses and the PR', () => {
   const m = refuseConflicting({ number: 140, mergeable: 'CONFLICTING' }, 'fsd-review');
   assert.match(m, /#140/);
   assert.match(m, /fsd-review/);

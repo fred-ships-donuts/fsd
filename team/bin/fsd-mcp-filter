@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// fsd-mcp-filter <comando> [args…] — repassa o MCP stdio (JSON-RPC, uma mensagem por linha) para o comando
-// e só troca result.instructions da resposta ao initialize (MCP antigo) ou ao server/discover (MCP 2026) pela versão curta de common/ai-memory-instructions.md.
-// Segurança: guarda o hash do texto original no 1º uso (cache/); se o original mudar, NÃO troca (repassa o
-// texto completo) e avisa no stderr, para nenhuma regra nova ficar escondida. Para aceitar o texto novo depois
-// de revisar a versão curta: apague cache/ai-memory-instructions.sha256.
+// fsd-mcp-filter <command> [args…] — passes the stdio MCP (JSON-RPC, one message per line) through to the command
+// and only replaces result.instructions of the reply to initialize (old MCP) or to server/discover (MCP 2026) with the short version in common/ai-memory-instructions.md.
+// Safety: stores the hash of the original text on first use (cache/); if the original changes, it does NOT replace it (passes the
+// full text through) and warns on stderr, so no new rule stays hidden. To accept the new text after
+// reviewing the short version: delete cache/ai-memory-instructions.sha256.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -39,7 +39,7 @@ const swap = (orig) => {
     return SHORT;
   }
   process.stderr.write(
-    'fsd-mcp-filter: as instruções do ai-memory mudaram; repassando o texto completo. Revise common/ai-memory-instructions.md e apague cache/ai-memory-instructions.sha256.\n',
+    'fsd-mcp-filter: the ai-memory instructions changed; passing the full text through. Review common/ai-memory-instructions.md and delete cache/ai-memory-instructions.sha256.\n',
   );
   return orig;
 };
@@ -64,8 +64,8 @@ createInterface({ input: child.stdout, crlfDelay: Infinity }).on('line', (l) => 
         m.result.instructions = swap(o);
         log(
           m.result.instructions === o
-            ? 'instruções originais (hash mudou)'
-            : `instruções trocadas (${o.length} → ${m.result.instructions.length} chars)`,
+            ? 'original instructions (hash changed)'
+            : `instructions replaced (${o.length} → ${m.result.instructions.length} chars)`,
         );
         initId = null;
         l = JSON.stringify(m);

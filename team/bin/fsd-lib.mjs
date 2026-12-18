@@ -1,5 +1,5 @@
-// fsd-lib.mjs — código comum dos comandos fsd-* (agentes do fred-ships-donuts).
-// Saídas curtas, uma linha quando possível. Códigos de saída: 0 ok · 1 regra não cumprida · 2 uso · 3 transitório · 4 GitHub/rede.
+// fsd-lib.mjs — shared code of the fsd-* commands (the fred-ships-donuts agents).
+// Short output, one line when possible. Exit codes: 0 ok · 1 rule not met · 2 usage · 3 transient · 4 GitHub/network.
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   readFileSync,
@@ -18,7 +18,11 @@ export const BIN = dirname(fileURLToPath(import.meta.url));
 export const ROOT = join(BIN, '..');
 export const CFG = JSON.parse(readFileSync(join(ROOT, 'agents.json'), 'utf8'));
 export const REPO = process.env.FSD_REPO_SLUG || CFG.board?.repo || 'fred-ships-donuts/fsd';
-// Tipos de branch (<tipo>/<n>-<slug> com tarefa, <tipo>/<slug> sem): os mesmos tipos de commit do commitlint, mais feature.
+/**
+ * Branch types (<type>/<n>-<slug> with a task, <type>/<slug> without one): the commitlint commit types, plus feature.
+ *
+ * @type {string[]}
+ */
 export const BRANCH_TYPES = [
   'feature',
   'feat',
@@ -33,13 +37,18 @@ export const BRANCH_TYPES = [
   'style',
   'revert',
 ];
-export const REPO_DIR = process.env.FSD_REPO || join(BIN, '..', '..'); // o clone em que team/bin/ mora
+/**
+ * The clone that team/bin/ lives in (FSD_REPO overrides it).
+ *
+ * @type {string}
+ */
+export const REPO_DIR = process.env.FSD_REPO || join(BIN, '..', '..');
 export const ME = process.env.FSD_AGENT || '';
 export const AGENTS = Object.keys(CFG.agents);
 export const today = () => new Date().toISOString().slice(0, 10);
 export const REVIEWERS = CFG.reviewers || ['mel', 'bob'];
-// Dono de cada coluna: quem é avisado quando um card chega nela (fora os avisos próprios de cada comando).
-// Etapas do quadro e donos de cada fila: só em fsd-stages.mjs.
+// Owner of each column: who is notified when a card reaches it (apart from each command's own notices).
+// Board stages and the owners of each queue: only in fsd-stages.mjs.
 import { STAGE, OWNERS, WHO, stageName, ownersOf } from './fsd-stages.mjs';
 import { timing } from './fsd-timing.mjs';
 import { cardColumn, prFromGh } from './fsd-column.mjs';
@@ -48,8 +57,8 @@ export { cardColumn, prFromGraphQL, prFromGh, PR_GRAPHQL } from './fsd-column.mj
 const NAME = String(process.argv[1] || 'fsd')
   .split('/')
   .pop();
-// die lança; nunca sai do processo. Quem chama pode tratar (o laço do fsd-dispatch falha a rodada e segue); sem tratamento, o comando
-// termina aqui, com a mensagem como ela é e o código dela. Outro erro leva o nome do comando na frente (ENOENT → 2, sem código → 4).
+// die throws; it never exits the process. The caller may handle it (the fsd-dispatch loop fails the round and goes on); unhandled, the
+// command ends here, with the message as it is and its code. Any other error gets the command name in front (ENOENT → 2, no code → 4).
 class Fatal extends Error {
   constructor(msg, code) {
     super(msg);
@@ -81,7 +90,15 @@ export const firstLine = (s) =>
     .filter(Boolean)
     .slice(-1)[0] || '';
 
-// Roda um comando; em erro, sai com a última linha útil do stderr (sem dump).
+/**
+ * Runs a command; on error, exits with the last useful stderr line (no dump).
+ *
+ * @param {string} cmd The executable.
+ * @param {string[]} args Its arguments.
+ * @param {{ input?: string, allowFail?: boolean, cwd?: string }} [opts] input: stdin; allowFail: return the result
+ *   instead of dying; cwd: working directory.
+ * @returns {any} The trimmed stdout, or { ok, out, err } with allowFail.
+ */
 export function run(cmd, args, { input, allowFail = false, cwd } = {}) {
   const r = spawnSync(cmd, args, {
     input,
@@ -93,19 +110,28 @@ export function run(cmd, args, { input, allowFail = false, cwd } = {}) {
     killSignal: 'SIGKILL',
   });
   if ((r.error || r.signal) && !allowFail) {
-    die(`${cmd} ${args[0] ?? ''}: sem resposta (${r.error?.code || r.signal}); tente de novo`, 3);
+    die(`${cmd} ${args[0] ?? ''}: no response (${/** @type {any} */ (r.error)?.code || r.signal}); try again`, 3);
   }
   if (r.status !== 0 && !allowFail) {
-    die(`${cmd} ${args[0] ?? ''} falhou: ${firstLine(r.stderr || r.stdout).slice(0, 200)}`, 4);
+    die(`${cmd} ${args[0] ?? ''} failed: ${firstLine(r.stderr || r.stdout).slice(0, 200)}`, 4);
   }
   return allowFail
     ? { ok: r.status === 0, out: (r.stdout || '').trim(), err: firstLine(r.stderr || r.stdout) }
     : (r.stdout || '').trim();
 }
-// FSD_GH: um gh no lugar do wrapper, só para testes e ciclos dry (team/setup/fake-gh). Sem token nem rede: quem o usa só engana a si mesmo.
+/**
+ * The gh to run. FSD_GH: a gh in place of the wrapper, only for tests and dry cycles (team/setup/fake-gh). No token and no
+ * network: whoever uses it only fools themselves.
+ *
+ * @type {string}
+ */
 export const GH = process.env.FSD_GH || join(BIN, 'gh');
 export const gh = (args, o) => run(GH, args, o);
-// Escrita no GitHub/quadro/avisos: com FSD_DRY=1 só imprime o que faria (para testes).
+/**
+ * Writes to GitHub/the board/notices: with FSD_DRY=1 they only print what they would do (for tests).
+ *
+ * @type {boolean}
+ */
 export const DRY = !!process.env.FSD_DRY;
 export function write(cmd, args, o = {}) {
   if (DRY) {
@@ -118,18 +144,33 @@ export function write(cmd, args, o = {}) {
 }
 export const ghw = (args, o) => write(GH, args, o);
 export const ghJson = (args) => JSON.parse(gh(args) || 'null');
-// Tamanho do issue pela label size:S|M|L (null sem label). A documentação escala por ele: S só o essencial, L a cadeia toda.
+/**
+ * Size of the issue from the size:S|M|L label. Documentation scales by it: S only the essentials, L the whole chain.
+ *
+ * @param {any} i The issue JSON (with labels).
+ * @returns {string | null} 'S', 'M' or 'L'; null without the label.
+ */
 export const sizeOf = (i) =>
   ((i.labels || []).map((l) => l.name).find((x) => /^size:[SML]$/.test(x)) || '').slice(5) || null;
 
-// Logins: "app/fsd-kevin", "fsd-kevin[bot]" e "fsd-kevin" são a mesma pessoa.
+/**
+ * Normalizes a login: "app/fsd-kevin", "fsd-kevin[bot]" and "fsd-kevin" are the same person.
+ *
+ * @param {string} l The login.
+ * @returns {string} The login without the "app/" prefix and the "[bot]" suffix.
+ */
 export const norm = (l) =>
   String(l || '')
     .replace(/^app\//, '')
     .replace(/\[bot\]$/, '');
 export const meLogin = () => (ME ? `fsd-${ME}` : '');
 
-// Issues fechados pelo PR (mesma regra do GitHub, aceita "Closes: #N").
+/**
+ * Issues closed by the PR (the same rule as GitHub, accepts "Closes: #N").
+ *
+ * @param {string} body The PR body.
+ * @returns {number[]} The issue numbers, without repeats.
+ */
 export function closes(body) {
   const out = new Set();
   for (const m of String(body || '').matchAll(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+#(\d+)/gi)) {
@@ -140,20 +181,33 @@ export function closes(body) {
 
 const PR_FIELDS =
   'number,title,url,state,isDraft,baseRefName,headRefName,headRefOid,author,reviews,mergeable,body,mergeCommit,reviewRequests,statusCheckRollup,reviewDecision,updatedAt';
+/**
+ * Reads a PR from gh, with the reviews marked by markBots. Dies with 1 when the PR does not exist and 4 when gh fails.
+ *
+ * @param {number | string} n The PR number.
+ * @returns {any} The gh PR JSON.
+ */
 export function pr(n) {
   const r = run(GH, ['pr', 'view', String(n), '--json', PR_FIELDS], { allowFail: true });
   if (!r.ok) {
     die(
-      /not found|Could not resolve/i.test(r.err) ? `PR #${n} não encontrado` : `gh falhou: ${r.err.slice(0, 200)}`,
+      /not found|Could not resolve/i.test(r.err) ? `PR #${n} not found` : `gh failed: ${r.err.slice(0, 200)}`,
       /not found|Could not resolve/i.test(r.err) ? 1 : 4,
     );
   }
   return markBots(JSON.parse(r.out));
 }
 export const openPrs = () => markBots(ghJson(['pr', 'list', '--state', 'open', '--limit', '100', '--json', PR_FIELDS]));
-// O gh tira o "[bot]" do login nas revisões: um usuário humano chamado fsd-mel ficaria igual ao App (A10; o repositório é
-// público e esses logins de usuário estão livres). Uma consulta GraphQL só (um alias por PR) traz o __typename de cada revisão
-// e marca author.bot. Revisão sem marca (fora das últimas 100) não conta. Falha do gh derruba o comando, como no pr().
+/**
+ * Marks author.bot on each review. gh strips "[bot]" from the login in reviews: a human user called fsd-mel would look the
+ * same as the App (A10; the repository is public and those user logins are free). A single GraphQL query (one alias per PR)
+ * brings the __typename of each review. A review without the mark (outside the last 100) does not count. A gh failure ends
+ * the command, as in pr().
+ *
+ * @param {any} prs A PR JSON or a list of them.
+ * @param {(q: string) => any} [query] Runs the GraphQL query (gh by default).
+ * @returns {any} The same prs, marked in place.
+ */
 export function markBots(prs, query = (q) => ghJson(['api', 'graphql', '-f', `query=${q}`])) {
   const list = (Array.isArray(prs) ? prs : [prs]).filter((p) => p?.number && p.reviews?.length);
   if (!list.length) {
@@ -177,16 +231,27 @@ export function markBots(prs, query = (q) => ghJson(['api', 'graphql', '-f', `qu
   }
   return prs;
 }
-// Revisor do time = um dos Apps do time (slug de agents.json). Bot pela marca do GraphQL (markBots) ou pelo login com "[bot]" /
-// "app/", que só App tem (usuário não pode ter esses caracteres). Usuário humano com o mesmo nome não conta.
+/**
+ * The team's bot logins. A team reviewer = one of the team's Apps (slug from agents.json). A bot by the GraphQL mark
+ * (markBots) or by a login with "[bot]" / "app/", which only an App has (a user cannot have those characters). A human
+ * user with the same name does not count.
+ *
+ * @type {Set<string>}
+ */
 export const TEAM_BOTS = new Set(AGENTS.map((a) => CFG.agents[a].slug || `fsd-${a}`));
 export function isTeamBot(author) {
   const l = String(author?.login || '');
   return TEAM_BOTS.has(norm(l)) && (author?.bot === true || /\[bot\]$|^app\//.test(l));
 }
 
-// Revisões: a última decisiva de cada bot do time (APPROVED / CHANGES_REQUESTED / DISMISSED), em ordem cronológica.
-// Revisão de quem não é bot do time (isTeamBot) não aprova nem pede mudança (A10).
+/**
+ * Reviews: the last decisive one from each team bot (APPROVED / CHANGES_REQUESTED / DISMISSED), in chronological order.
+ * A review from someone who is not a team bot (isTeamBot) neither approves nor requests changes (A10).
+ *
+ * @param {any} p The PR JSON.
+ * @returns {{ author: string, approvers: string[], stale: string[], changes: string[], last: Map<string, any> }} The
+ *   author, who approved the head, who approved an older commit, who requested changes, and the last review of each.
+ */
 export function reviewState(p) {
   const author = norm(p.author?.login);
   const last = new Map();
@@ -207,11 +272,17 @@ export function reviewState(p) {
       changes.push(who);
     } else if (r.state === 'APPROVED') {
       (r.commit?.oid === p.headRefOid ? approvers : stale).push(who);
-    } // sem commit não dá para dizer que é do head: antiga
+    } // without a commit there is no telling it is from the head: stale
   }
   return { author, approvers, stale, changes, last };
 }
-// Situação de um agente diante do PR: author | todo | ok | stale | changes
+/**
+ * Where an agent stands on the PR.
+ *
+ * @param {any} p The PR JSON.
+ * @param {string} [login] The agent login (the current agent by default).
+ * @returns {string} author | todo | ok | stale | changes, or '-' without a login.
+ */
 export function myStatus(p, login = meLogin()) {
   const { author, last } = reviewState(p);
   if (!login) {
@@ -230,7 +301,14 @@ export function myStatus(p, login = meLogin()) {
   return r.commit?.oid && r.commit.oid !== p.headRefOid ? 'stale' : 'ok';
 }
 
-// Quadro e avisos: nunca derrubam o comando principal; devolvem um resumo curto.
+/**
+ * Moves cards on the board. Board and notices never bring the main command down; they return a short summary.
+ *
+ * @param {string} col The column (stage key or name).
+ * @param {number[]} nums The card numbers.
+ * @param {{ quiet?: boolean }} [opts] quiet: fsd-board does not notify the column owners.
+ * @returns {string} The summary ('' without cards).
+ */
 export function board(col, nums, { quiet = true } = {}) {
   if (!nums.length) {
     return '';
@@ -244,17 +322,24 @@ export function board(col, nums, { quiet = true } = {}) {
   }
   return r.ok
     ? `${nums.map((n) => '#' + n).join(',')}→${col}`
-    : `quadro não atualizado (${r.err.replace(/^fsd-board: /, '').slice(0, 80)})`;
+    : `board not updated (${r.err.replace(/^fsd-board: /, '').slice(0, 80)})`;
 }
-// Aviso de um comando: devolve { delivered, queued } (para quem saiu, para quem não saiu). Use noticeSummary(r) para imprimir. Sem wake, vai
-// junto do próximo turno do destino: a tarefa que o supervisor manda já diz o que fazer, e abrir um turno só para o aviso custaria à toa.
+/**
+ * A command's notice. Use noticeSummary(r) to print the result. Without wake, it goes with the target's next turn: the
+ * task the supervisor sends already says what to do, and opening a turn just for the notice would cost for nothing.
+ *
+ * @param {string[]} agents The targets (with or without the fsd- prefix).
+ * @param {string} text The notice.
+ * @param {{ wake?: boolean }} [opts] wake: open a turn for the target now.
+ * @returns {{ delivered: string[], queued: string[] }} Who got it and who did not.
+ */
 export function notify(agents, text, { wake = false } = {}) {
   const res = { delivered: [], queued: [] };
   const to = [...new Set(agents.map((a) => a.replace(/^fsd-/, '')).filter((a) => AGENTS.includes(a) && a !== ME))];
   if (!to.length) {
     return res;
   }
-  // Dry run (FSD_DRY) não entrega nem enfileira nada: passa por write(), que só imprime. Chamado direto, o fsd-notify trata o FSD_DRY sozinho.
+  // A dry run (FSD_DRY) neither delivers nor queues anything: it goes through write(), which only prints. Called directly, fsd-notify handles FSD_DRY itself.
   const r = (DRY ? write : run)(join(BIN, 'fsd-notify'), [to.join(','), text, ...(wake ? [] : ['--quiet'])], {
     allowFail: true,
   });
@@ -269,15 +354,27 @@ export function notify(agents, text, { wake = false } = {}) {
   }
   return res;
 }
+/**
+ * One line for the result of notify().
+ *
+ * @param {{ delivered: string[], queued: string[] }} r The notify() result.
+ * @returns {string} "notified: … | not notified: …" ('' when nobody).
+ */
 export const noticeSummary = (r) =>
   [
-    r.delivered.length ? `avisados: ${r.delivered.join(',')}` : '',
-    r.queued.length ? `não avisados: ${r.queued.join(',')}` : '',
+    r.delivered.length ? `notified: ${r.delivered.join(',')}` : '',
+    r.queued.length ? `not notified: ${r.queued.join(',')}` : '',
   ]
     .filter(Boolean)
     .join(' | ');
-// Caixa de avisos não entregues: <estado do agente>/inbox/<agente>, uma linha JSON por aviso. Só nomes de agents.json viram caminho.
-// No time nativo a caixa fica na pasta do papel (roleStateDir), que o supervisor grava pela ACL do grupo fsd-dispatch.
+/**
+ * Inbox of undelivered notices: <agent state>/inbox/<agent>, one JSON line per notice. Only agents.json names become a
+ * path. In the native team the inbox is in the role folder (roleStateDir), which the supervisor writes through the
+ * fsd-dispatch group ACL.
+ *
+ * @param {string} [agent] The agent (the stateDir() inbox without one).
+ * @returns {string} The inbox folder.
+ */
 export const inboxDir = (agent) => join(agent ? roleStateDir(agent) : stateDir(), 'inbox');
 export const inboxValid = (a) => typeof a === 'string' && /^[a-z0-9_-]+$/.test(a) && AGENTS.includes(a);
 const inboxFile = (a) => {
@@ -291,7 +388,12 @@ export function inboxAppend(agent, from, text) {
   mkdirSync(inboxDir(agent), { recursive: true });
   appendFileSync(f, JSON.stringify({ t: new Date().toISOString(), from, text }) + '\n');
 }
-// Esvazia por rename: um aviso que chega durante a leitura cai num arquivo novo, sem perda nem leitura dupla.
+/**
+ * Empties the inbox by rename: a notice that arrives during the read lands in a new file, with no loss and no double read.
+ *
+ * @param {string} agent The agent.
+ * @returns {{ t: string, from: string, text: string }[]} The notices, oldest first.
+ */
 export function inboxDrain(agent) {
   const f = inboxFile(agent);
   const tmp = `${f}.${process.pid}`;
@@ -332,26 +434,51 @@ export function inboxCount(agent) {
 }
 export const noticeLine = (n) => `[${n.t.slice(0, 16).replace('T', ' ')}] ${n.from}: ${n.text}`;
 export const stateDir = () => process.env.FSD_STATE || join(process.env.HOME || '', '.config', 'fsd-agents');
-// Validação R1: no time nativo (FSD_STATE_ROOT, padrão do container /var/lib/fsd-state) cada papel guarda o estado em
-// $FSD_STATE_ROOT/<papel>: dono o papel, grupo fsd-dispatch, 2770 com ACL padrão para o papel e o supervisor (fsd-users). Outbox,
-// caixa, estado do hook, cartão, tarefa, leases e entregas de um papel moram ali, e o supervisor lê e grava a pasta de cada um.
-// Sem FSD_STATE_ROOT (testes de um uid só), tudo fica no stateDir().
+/**
+ * Validation R1: in the native team (FSD_STATE_ROOT, the container default is /var/lib/fsd-state) each role keeps its
+ * state in $FSD_STATE_ROOT/<role>: owned by the role, group fsd-dispatch, 2770 with a default ACL for the role and the
+ * supervisor (fsd-users). A role's outbox, inbox, hook state, card, task, leases and deliveries live there, and the
+ * supervisor reads and writes each one's folder. Without FSD_STATE_ROOT (single-uid tests), everything stays in stateDir().
+ *
+ * @returns {string} The state root ('' without one).
+ */
 export const stateRoot = () => process.env.FSD_STATE_ROOT || '';
+/**
+ * The state folder of a role: $FSD_STATE_ROOT/<role>, or stateDir() without a root.
+ *
+ * @param {string} role The agent.
+ * @returns {string} The folder.
+ * @throws {Error} `unknown agent: <role>` when the role is not in agents.json (only with a root).
+ */
 export function roleStateDir(role) {
   if (!stateRoot()) {
     return stateDir();
   }
   if (!AGENTS.includes(role)) {
-    throw new Error(`agente desconhecido: ${role}`);
+    throw new Error(`unknown agent: ${role}`);
   }
   return join(stateRoot(), role);
 }
-// Validação R12: um PAUSE só para o time nativo, na raiz do estado; sem raiz, o PAUSE de sempre.
+/**
+ * Validation R12: a PAUSE that stops only the native team, at the state root; without a root, the usual PAUSE.
+ *
+ * @param {string} [name] The file name (PAUSE by default).
+ * @returns {string} The path.
+ */
 export const pausePath = (name = 'PAUSE') => join(stateRoot() || stateDir(), name);
-// Arquivo de estado de papel: com a raiz (ACL), o modo pedido vale também para o grupo, senão a máscara da ACL zera o acesso do
-// supervisor e o do papel; sem a raiz, o modo de sempre.
+/**
+ * Mode for a role state file: with the root (ACL), the requested mode also applies to the group, otherwise the ACL mask
+ * zeroes the access of the supervisor and of the role; without the root, the usual mode.
+ *
+ * @param {number} mode The file mode.
+ * @returns {number} The mode to use.
+ */
 export const shareMode = (mode) => (stateRoot() ? mode | ((mode & 0o700) >> 3) : mode);
-// Detector de impasse (#91). Relógio: FSD_NOW (ms ou data ISO) faz o tempo "simulado" dos testes; sem ele, Date.now().
+/**
+ * Clock of the deadlock detector (#91): FSD_NOW (ms or an ISO date) gives the tests a "simulated" time; without it, Date.now().
+ *
+ * @returns {number} Now, in ms.
+ */
 export const clock = () => {
   const v = process.env.FSD_NOW;
   if (v) {
@@ -362,11 +489,25 @@ export const clock = () => {
   }
   return Date.now();
 };
-// Última atividade de um PR/issue (ms): updated_at move com comentário, revisão, label e push. Mover o card no quadro NÃO conta: aceito, sem consultar o quadro.
+/**
+ * Last activity of a PR/issue: updated_at moves with a comment, review, label and push. Moving the card on the board does
+ * NOT count: accepted, so the board is not queried.
+ *
+ * @param {number | string} ref The number (with or without #).
+ * @returns {number} The time in ms.
+ */
 export const activityOf = (ref) =>
   Date.parse(ghJson(['api', `repos/${REPO}/issues/${String(ref).replace(/^#/, '')}`]).updated_at);
-// Pura: sem arquivo, rede nem Date.now(); tudo entra por parâmetro. activityOf só é chamada para candidatos, no máximo uma vez por ref.
-// DEADLOCK: ciclo de esperas no mesmo ref, quieto há cycleMin. STALLED: ref sem ciclo em que todos esperam e nada se mexe há stallMin.
+/**
+ * Finds stuck waits. Pure: no file, network or Date.now(); everything comes in by parameter. activityOf is only called for
+ * candidates, at most once per ref. DEADLOCK: a cycle of waits on the same ref, quiet for cycleMin. STALLED: a ref without a
+ * cycle where everyone waits and nothing moves for stallMin.
+ *
+ * @param {any[]} waits The waits ({ agent, for, ref, what, since }).
+ * @param {{ now: number, activityOf: (ref: string) => number, cycleMin: number, stallMin: number }} opts now in ms, the
+ *   last activity of a ref in ms, and the minutes for each kind.
+ * @returns {{ kind: string, ref: string, line: string, sig: string, key: string }[]} The findings.
+ */
 export function findDeadlocks(waits, { now, activityOf: act, cycleMin, stallMin }) {
   const groups = new Map();
   for (const w of waits) {
@@ -439,10 +580,18 @@ export function findDeadlocks(waits, { now, activityOf: act, cycleMin, stallMin 
   }
   return out;
 }
-// Memória persistida ($FSD_STATE/<arquivo>.json = { chave: sig }): o supervisor reinicia, então a memória não pode ficar no processo.
-// Devolve só o que é novo ou mudou; guarda o que está presente e esquece o que sumiu (o mesmo achado formado de novo vale de novo).
-// Só o Kevin grava (persist = ME === 'kevin'): quem não é o Kevin lê sem consumir, para o aviso do Kevin não se perder. O supervisor
-// e o fsd-progress passam persist: true.
+/**
+ * Persisted memory ($FSD_STATE/<file>.json = { key: sig }): the supervisor restarts, so the memory cannot live in the process.
+ * Returns only what is new or changed; keeps what is present and forgets what is gone (the same finding formed again counts
+ * again). Only Kevin writes (persist = ME === 'kevin'): whoever is not Kevin reads without consuming, so Kevin's notice is not
+ * lost. The supervisor and fsd-progress pass persist: true.
+ *
+ * @param {string} name The file name in the state folder.
+ * @param {{ key: string, sig: string }[]} findings The current findings.
+ * @param {boolean} [all] Return every finding, not only the new ones.
+ * @param {boolean} [persist] Save the current findings.
+ * @returns {any[]} The new (or all) findings.
+ */
 export function seenNew(name, findings, all = false, persist = ME === 'kevin') {
   const file = join(stateDir(), name);
   let seen = {};
@@ -462,9 +611,14 @@ export function seenNew(name, findings, all = false, persist = ME === 'kevin') {
 }
 export const deadlocksNew = (findings, all = false) => seenNew('deadlocks.json', findings, all);
 
-// Cards com a label `blocked` cujo bloqueio acabou. O bloqueio vem do ÚLTIMO comentário que começa com "Blocked by #<m>[, #<k>]: <o que destrava>";
-// com todos os #<m> fora de OPEN (fechados, ou PR mesclado/fechado) o card entra: { key, sig, line }. Bloqueio ainda aberto, ou card sem esse comentário,
-// não entra. Uma chamada ao GitHub por card bloqueado (a lista só custa uma). O script nunca tira a label: é do Kevin.
+/**
+ * Cards with the `blocked` label whose block is over. The block comes from the LAST comment that starts with
+ * "Blocked by #<m>[, #<k>]: <what unblocks it>"; with every #<m> out of OPEN (closed, or PR merged/closed) the card is in.
+ * A block still open, or a card without that comment, is not. One GitHub call per blocked card (the list costs only one).
+ * The script never removes the label: that is Kevin's.
+ *
+ * @returns {{ key: string, sig: string, line: string }[]} The unblocked cards.
+ */
 export function unblocked() {
   const out = [];
   for (const i of ghJson([
@@ -498,7 +652,7 @@ export function unblocked() {
     out.push({
       key: `#${i.number}`,
       sig: refs.join(','),
-      line: `desbloqueado: #${i.number} (${refs.map((m) => '#' + m).join(', ')} fechado)`,
+      line: `unblocked: #${i.number} (${refs.map((m) => '#' + m).join(', ')} closed)`,
     });
   }
   return out;
@@ -506,7 +660,13 @@ export function unblocked() {
 export const unblockedNew = (findings, all = false) => seenNew('blocked.json', findings, all);
 export const agentOf = (login) => norm(login).replace(/^fsd-/, '');
 
-// Seção de aceite de um issue: do título "Acceptance"/"Como verificar"/"aceite" até o próximo título de mesmo nível ou acima.
+/**
+ * Acceptance section of an issue: from the "Acceptance" heading (or the Portuguese "aceite"/"Como verificar" of older
+ * issues) to the next heading of the same level or above.
+ *
+ * @param {string} body The issue body.
+ * @returns {{ found: boolean, items: string[] }} Whether the section exists, and its items (or its lines without a list).
+ */
 export function acceptance(body) {
   const lines = String(body || '').split('\n');
   let on = false,
@@ -534,9 +694,15 @@ export function acceptance(body) {
   const fallback = items.length ? items : out.map((l) => l.trim()).filter((l) => l && !/^#/.test(l));
   return { found: on, items: fallback };
 }
+/**
+ * Reads the file given as an argument; '-' reads standard input. Dies with 2 without a file.
+ *
+ * @param {string} f The path, or '-'.
+ * @returns {string} The content.
+ */
 export function readArgFile(f) {
   if (!f || f.startsWith('--')) {
-    die('faltou o arquivo (ou - para ler da entrada padrão)', 2);
+    die('missing file (or - to read standard input)', 2);
   }
   return f === '-' ? readFileSync(0, 'utf8') : readFileSync(f, 'utf8');
 }
@@ -553,22 +719,47 @@ export function saveState(file, s) {
 }
 export { existsSync };
 
-// Cards de uma coluna do quadro: [números]. Quadro fora do ar ou não configurado: [] (quem chama decide se isso basta).
+/**
+ * Cards in a board column. Board down or not configured: [] (the caller decides whether that is enough).
+ *
+ * @param {string} col The column (stage key or name).
+ * @returns {number[]} The card numbers.
+ */
 export function columnCards(col) {
   const r = run(join(BIN, 'fsd-board'), ['list', stageName(col)], { allowFail: true });
   const m = r.ok && r.out.match(/\((\d+)\):\s*(.*)/);
   return m ? (m[2].match(/(?<![A-Za-z])#(\d+)/g) || []).map((x) => Number(x.slice(1))) : [];
 }
-// Os cards do desenvolvedor em andamento: Changes Requested e Developing (nessa ordem), com a coluna de cada um. Espera por revisão não conta.
+/**
+ * The developer's cards in progress: Changes Requested and Developing (in that order), with each one's column. Waiting for
+ * review does not count.
+ *
+ * @returns {{ n: number, col: string }[]} The cards.
+ */
 export function devCards() {
   return [STAGE.changes, STAGE.dev].flatMap((col) => columnCards(col).map((n) => ({ n, col })));
 }
-// Um card por vez (#185): só Developing conta; Changes Requested é fila. `pulling` = o card pedido já tem PR (correção).
+/**
+ * One card at a time (#185): only Developing counts; Changes Requested is a queue.
+ *
+ * @param {{ n: number, col: string }[]} cards The developer's cards (devCards()).
+ * @param {number} n The requested card.
+ * @param {boolean} pulling The requested card already has a PR (a fix).
+ * @returns {{ refuse: { n: number, col: string } | null, back: number[] }} The card that blocks the start, and the cards
+ *   to send back.
+ */
 export function oneCardRule(cards, n, pulling) {
   const dev = cards.filter((c) => c.col === STAGE.dev && c.n !== n);
   return pulling ? { refuse: null, back: dev.map((c) => c.n) } : { refuse: dev[0] || null, back: [] };
 }
-// Move o card de um PR para a coluna que cardColumn calcula (#187); null (fechado, draft) deixa o card onde está. `p` é o JSON do gh (L.pr).
+/**
+ * Moves the card of a PR to the column cardColumn computes (#187); null (closed, draft) leaves the card where it is.
+ *
+ * @param {any} p The gh PR JSON (L.pr).
+ * @param {{ pulled?: boolean, state?: string }} [opts] pulled: the card was pulled back to Developing; state: overrides
+ *   the PR state.
+ * @returns {string} The board() summary ('' when the card stays).
+ */
 export function boardPr(p, { pulled = false, state } = {}) {
   const n = prFromGh(p);
   if (state) {
@@ -577,16 +768,21 @@ export function boardPr(p, { pulled = false, state } = {}) {
   const col = cardColumn(n, { pulled });
   return col ? board(col, closes(p.body)) : '';
 }
-// ciState: 'green' só com todos os jobs de REQUIRED_CI presentes e SUCCESS; 'red' se algum falhou; 'pending' se falta
-// job ou algum não terminou (inclui "ainda sem checks").
 /**
- * Os jobs do workflow regression.yml que têm de estar verdes para um PR ir a Ready to Merge e ser mesclado (#152).
- * Job novo no workflow só bloqueia o merge depois de entrar aqui.
+ * The jobs of the regression.yml workflow that must be green for a PR to go to Ready to Merge and be merged (#152).
+ * A new job in the workflow only blocks the merge after it is added here.
  *
  * @type {readonly string[]}
  */
 export const REQUIRED_CI = ['build', 'test', 'paths', 'format', 'docs', 'shellcheck'];
 const CI_BAD = ['FAILURE', 'CANCELLED', 'TIMED_OUT', 'ACTION_REQUIRED', 'STARTUP_FAILURE', 'ERROR'];
+/**
+ * The regression CI state of a PR.
+ *
+ * @param {any} p The PR JSON (with statusCheckRollup).
+ * @returns {string} 'green' only with every REQUIRED_CI job present and SUCCESS; 'red' if any failed; 'pending' if a job
+ *   is missing or has not finished (includes "no checks yet").
+ */
 export function ciState(p) {
   const by = new Map(
     (p.statusCheckRollup || []).filter((c) => c.workflowName === 'regression').map((c) => [c.name, c]),
@@ -597,21 +793,29 @@ export function ciState(p) {
   }
   return res.every((c) => c && c.status === 'COMPLETED' && c.conclusion === 'SUCCESS') ? 'green' : 'pending';
 }
-// 2 aprovações e CI verde → Ready to Merge (Kevin) + avisa o autor.
+/**
+ * 2 approvals and green CI: moves to Ready to Merge (Kevin) and notifies the author.
+ *
+ * @param {any} p The PR JSON.
+ * @returns {string} The summary of the move and the notice.
+ */
 export function promote(p) {
   const n = p.number;
   const cl = closes(p.body);
   const author = agentOf(p.author?.login);
   return [
     board(STAGE.mergeReady, cl),
-    noticeSummary(notify([author], `PR #${n} tem 2 aprovações e CI verde: o supervisor mescla.`)),
+    noticeSummary(notify([author], `PR #${n} has 2 approvals and green CI: the supervisor merges.`)),
   ]
     .filter(Boolean)
     .join(' | ');
 }
-// Depois de uma revisão: mudança pedida → Changes Requested (Stuart) + avisa o autor (e, se ele está em outro card, manda terminar o commit,
-// devolver o card novo para Ready for Development e ir para a correção); 2 aprovações atuais → Ready to Merge (Kevin) + avisa o autor.
-// A decisão pura de afterReview (sem gh nem avisos): 'changes' | 'promote' | 'hold-ci' (2 aprovações, CI não verde) | 'count'.
+/**
+ * The pure decision of afterReview (no gh and no notices).
+ *
+ * @param {any} p The PR JSON.
+ * @returns {string} 'changes' | 'promote' | 'hold-ci' (2 approvals, CI not green) | 'count'.
+ */
 export function reviewOutcome(p) {
   const s = reviewState(p);
   if (s.changes.length) {
@@ -622,6 +826,14 @@ export function reviewOutcome(p) {
   }
   return 'count';
 }
+/**
+ * After a review: changes requested → Changes Requested (Stuart) + notifies the author (and, if they are on another card,
+ * tells them to finish the commit, return the new card to Ready for Development and go to the fix); 2 current approvals →
+ * Ready to Merge (Kevin) + notifies the author.
+ *
+ * @param {number} n The PR number.
+ * @returns {string} The summary of the move and the notices.
+ */
 export function afterReview(n) {
   const p = pr(n);
   const s = reviewState(p);
@@ -631,14 +843,14 @@ export function afterReview(n) {
   if (reviewOutcome(p) === 'changes') {
     const other = devCards().filter((c) => !cl.includes(c.n) && c.col === STAGE.dev);
     const rework = other.length
-      ? ` Você está em ${other.map((c) => '#' + c.n).join(', ')} (${STAGE.dev}): termine o commit atual, devolva o card com fsd-board move "${STAGE.devReady}" ${other.map((c) => c.n).join(' ')} (mantenha o worktree) e vá para a correção.`
+      ? ` You are on ${other.map((c) => '#' + c.n).join(', ')} (${STAGE.dev}): finish the current commit, return the card with fsd-board move "${STAGE.devReady}" ${other.map((c) => c.n).join(' ')} (keep the worktree) and go to the fix.`
       : '';
     return [
       board(col, cl),
       noticeSummary(
         notify(
           [author],
-          `PR #${n}: mudanças pedidas por ${s.changes.join(',') || 'conflito'}. Veja a revisão.${rework}`,
+          `PR #${n}: changes requested by ${s.changes.join(',') || 'conflict'}. Read the review.${rework}`,
         ),
       ),
     ]
@@ -649,11 +861,11 @@ export function afterReview(n) {
     const ci = ciState(p);
     if (reviewOutcome(p) === 'hold-ci') {
       return [
-        `2 aprovações, CI ${ci}: o card fica onde está`,
+        `2 approvals, CI ${ci}: the card stays where it is`,
         noticeSummary(
           notify(
             [author],
-            `PR #${n} tem 2 aprovações, mas o CI da regressão está ${ci}: o card só vai para ${STAGE.mergeReady} com o CI verde.`,
+            `PR #${n} has 2 approvals, but the regression CI is ${ci}: the card only goes to ${STAGE.mergeReady} with green CI.`,
             { wake: ci === 'red' },
           ),
         ),
@@ -663,48 +875,63 @@ export function afterReview(n) {
     }
     return promote(p);
   }
-  return `aprovações ${s.approvers.length}/2`;
+  return `approvals ${s.approvers.length}/2`;
 }
 
-// Portão de merge, decisão pura: as razões que impedem o merge (vazio = pode entrar) e se o GitHub ainda calcula o conflito.
-// Exige 2 aprovações atuais, nenhum pedido de mudança, base develop, sem conflito e o CI da regressão verde: vermelho ou
-// pendente recusa (o ruleset da develop também exige os jobs, este portão só recusa antes de chamar o GitHub).
-// Validação R22 (decisão do autor): PR de código (do Stuart) só entra com a aprovação da Mel (revisão) e do Bob (QA).
+/**
+ * Validation R22 (the author's decision): a code PR (from Stuart) only gets in with the approval of Mel (review) and Bob (QA).
+ *
+ * @type {Record<string, string[]>}
+ */
 export const MUST_APPROVE = { stuart: ['mel', 'bob'] };
 const missingApprovers = (p, s) =>
   (MUST_APPROVE[agentOf(p.author?.login)] || []).filter((r) => !s.approvers.map(agentOf).includes(r));
+/**
+ * Merge gate, a pure decision. Requires 2 current approvals, no change request, base develop, no conflict and a green
+ * regression CI: red or pending refuses (the develop ruleset also requires the jobs, this gate only refuses before calling
+ * GitHub).
+ *
+ * @param {any} p The PR JSON.
+ * @returns {{ fail: string[], approvers: string[], calculating: boolean }} The reasons that block the merge (empty = it
+ *   can get in), the approvers, and whether GitHub is still computing the conflict.
+ */
 export function mergeGate(p) {
   const s = reviewState(p);
   const fail = [];
   if (p.state !== 'OPEN') {
-    fail.push(`estado ${p.state}`);
+    fail.push(`state ${p.state}`);
   }
   if (p.isDraft) {
     fail.push('draft');
   }
   if (p.baseRefName !== 'develop') {
-    fail.push(`base ${p.baseRefName} (só develop; a main é do autor)`);
+    fail.push(`base ${p.baseRefName} (develop only; main belongs to the author)`);
   }
   if (p.mergeable === 'CONFLICTING') {
-    fail.push('conflito com a develop');
+    fail.push('conflict with develop');
   }
   if (s.approvers.length < 2) {
-    fail.push(`${s.approvers.length}/2 aprovações atuais${s.stale.length ? ` (antigas: ${s.stale.join(',')})` : ''}`);
+    fail.push(`${s.approvers.length}/2 current approvals${s.stale.length ? ` (stale: ${s.stale.join(',')})` : ''}`);
   }
   const miss = missingApprovers(p, s);
   if (miss.length) {
-    fail.push(`falta a aprovação de ${miss.join(', ')} (PR de código)`);
+    fail.push(`missing approval from ${miss.join(', ')} (code PR)`);
   }
   if (s.changes.length) {
-    fail.push(`mudanças pedidas por ${s.changes.join(',')}`);
+    fail.push(`changes requested by ${s.changes.join(',')}`);
   }
   const ci = ciState(p);
   if (ci !== 'green') {
-    fail.push(`CI da regressão ${ci === 'red' ? 'vermelho' : 'pendente'} (${REQUIRED_CI.join(', ')})`);
+    fail.push(`regression CI ${ci === 'red' ? 'red' : 'pending'} (${REQUIRED_CI.join(', ')})`);
   }
   return { fail, approvers: s.approvers, calculating: p.mergeable === 'UNKNOWN' };
 }
-// PRs prontos para entrar: abertos, não draft, base develop, 2+ aprovações atuais, sem pedido de mudança, sem conflito, CI verde.
+/**
+ * PRs ready to get in: open, not draft, base develop, 2+ current approvals, no change request, no conflict, green CI.
+ *
+ * @param {any} p The PR JSON.
+ * @returns {boolean} Whether the PR is ready.
+ */
 export const ready = (p) => {
   const s = reviewState(p);
   return (
@@ -718,9 +945,14 @@ export const ready = (p) => {
     ciState(p) === 'green'
   );
 };
-// Prontos "parados": de agentes (PR do autor só por número), com a 2ª aprovação há mais de agents.json → timing.readyGraceMin
-// (FSD_READY_GRACE passa por cima).
-// Assim o autor do PR mescla primeiro; --now ignora a espera.
+/**
+ * "Idle" ready PRs: from agents (an author PR only by number), with the 2nd approval older than agents.json →
+ * timing.readyGraceMin (FSD_READY_GRACE overrides it). So the PR author merges first; --now skips the wait.
+ *
+ * @param {any} p The PR JSON.
+ * @param {boolean} [now] Skip the wait (--now on the command line by default).
+ * @returns {boolean} Whether the PR is ready and idle.
+ */
 export function readyIdle(p, now = process.argv.includes('--now')) {
   if (!ready(p) || !AGENTS.includes(agentOf(p.author?.login))) {
     return false;
@@ -732,12 +964,17 @@ export function readyIdle(p, now = process.argv.includes('--now')) {
   const t = s.approvers.map((w) => Date.parse(s.last.get(w)?.submittedAt || 0)).sort((x, y) => x - y)[1] || 0;
   return Date.now() - t > Number(timing().readyGraceMin) * 60000;
 }
-// PRs que um revisor (mel, bob) precisa olhar agora; os outros agentes não revisam por padrão.
+/**
+ * PRs a reviewer (mel, bob) needs to look at now; the other agents do not review by default.
+ *
+ * @param {string} login The reviewer login.
+ * @returns {any[]} The PRs to review.
+ */
 export function todo(login) {
   const me = login.replace(/^fsd-/, '');
   const rev = REVIEWERS.includes(me);
   if (!rev && me !== 'kevin') {
-    die(`só ${REVIEWERS.join(', ')} e kevin (PRs de revisores) revisam; ${login} não tem fila de revisão`, 2);
+    die(`only ${REVIEWERS.join(', ')} and kevin (reviewer PRs) review; ${login} has no review queue`, 2);
   }
   return openPrs().filter(
     (p) =>
@@ -747,13 +984,19 @@ export function todo(login) {
       ['todo', 'stale'].includes(myStatus(p, login)),
   );
 }
+/**
+ * Reads an issue from gh. Dies with 1 when the issue does not exist and 4 when gh fails.
+ *
+ * @param {number | string} n The issue number.
+ * @returns {any} The gh issue JSON (number, title, body, state, labels, comments).
+ */
 export function issue(n) {
   const r = run(GH, ['issue', 'view', String(n), '--json', 'number,title,body,state,labels,comments'], {
     allowFail: true,
   });
   if (!r.ok) {
     die(
-      /not found|Could not resolve/i.test(r.err) ? `issue #${n} não encontrado` : `gh falhou: ${r.err.slice(0, 200)}`,
+      /not found|Could not resolve/i.test(r.err) ? `issue #${n} not found` : `gh failed: ${r.err.slice(0, 200)}`,
       /not found|Could not resolve/i.test(r.err) ? 1 : 4,
     );
   }
@@ -763,13 +1006,21 @@ export const handoffOf = (i) =>
   [...(i.comments || [])]
     .reverse()
     .find((c) => /^\*\*(Architect handoff|Arquiteto: passagem)\*\*/i.test(c.body.trim()));
+/**
+ * Clips a text to max lines and a number of characters.
+ *
+ * @param {string} t The text.
+ * @param {number} max The maximum number of lines.
+ * @param {number} [chars] The maximum number of characters.
+ * @returns {string} The text, with "… +N lines" or "… (+N characters; use --full)" when cut.
+ */
 export const clip = (t, max, chars = 2500) => {
   const l = String(t || '')
     .trim()
     .split('\n');
-  let o = l.length > max ? l.slice(0, max).join('\n') + `\n… +${l.length - max} linhas` : l.join('\n');
+  let o = l.length > max ? l.slice(0, max).join('\n') + `\n… +${l.length - max} lines` : l.join('\n');
   if (o.length > chars) {
-    o = o.slice(0, chars) + ` … (+${o.length - chars} caracteres; use --full)`;
+    o = o.slice(0, chars) + ` … (+${o.length - chars} characters; use --full)`;
   }
   return o;
 };

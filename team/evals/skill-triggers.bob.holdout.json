@@ -1,6 +1,6 @@
 {
  "role": "bob",
- "note": "Conjunto de conferência (2026-12-01) da limpeza das descrições sobrepostas, versionado antes da mudança que ele mede. Não ajuste skill olhando para eles; quando forem usados para isso, passe-os ao arquivo principal e escreva outros. 2026-12-05: b-combinacoes, b-variantes, b-vago-seguro e b-variante-estado entram antes da mudança que cobre item vago e item com combinações demais (passo 3 e tabela do running-qa-workflow, descrição do designing-test-cases). 2026-12-05 noite: b-variantes foi usado para diagnosticar a ordem do passo 2 e passou ao arquivo principal como tc-variantes; b-casos-demais, b-vago-confiavel e b-caso-escolhido entram antes da mudança do passo 2. 2026-12-07: a exploração saiu do fluxo do Bob; b-sobra passa a esperar nenhuma skill.",
+ "note": "Holdout set (2026-12-01) for the cleanup of overlapping descriptions, versioned before the change it measures. Do not tune a skill by looking at these; when they are used for that, move them to the main file and write new ones. 2026-12-05: b-combinacoes, b-variantes, b-vago-seguro and b-variante-estado come in before the change that covers a vague item and an item with too many combinations (step 3 and the table of running-qa-workflow, description of designing-test-cases). 2026-12-05 night: b-variantes was used to diagnose the order of step 2 and moved to the main file as tc-variantes; b-casos-demais, b-vago-confiavel and b-caso-escolhido come in before the step 2 change. 2026-12-07: exploration left Bob's flow; b-sobra now expects no skill.",
  "cases": [
   {
    "id": "b-dois-escopos",
@@ -17,7 +17,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O item 1 começa com a mesma skill instalada no global e no projeto, e o link global quebrado.",
+   "situation": "Item 1 starts with the same skill installed globally and in the project, and the global link broken.",
    "expect": [
     "testing-cli"
    ]
@@ -37,7 +37,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O item 3 pede que a gravação do installed.json falhe para ver se nada é apagado.",
+   "situation": "Item 3 asks for the write of installed.json to fail to see whether nothing is removed.",
    "expect": [
     "testing-cli"
    ]
@@ -57,7 +57,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O item 2 abre o fsd init; você precisa descer até a skill, conferir a marca e sair.",
+   "situation": "Item 2 opens fsd init; you need to go down to the skill, check the mark and exit.",
    "expect": [
     "driving-terminal-apps"
    ]
@@ -77,7 +77,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "Depois do Enter a tela demora a trocar, e você não sabe quando ler o resultado.",
+   "situation": "After Enter the screen takes a while to change, and you do not know when to read the result.",
    "expect": [
     "driving-terminal-apps"
    ]
@@ -97,7 +97,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O item 3 saiu com exit 0 onde o aceite pede 1.",
+   "situation": "Item 3 exited with 0 where the acceptance asks for 1.",
    "expect": [
     "reporting-bugs"
    ]
@@ -117,7 +117,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "Preparando o item 2 você roda `fsd update` sem rede e ele despeja um stack trace em vez de uma mensagem, o que não é deste PR.",
+   "situation": "While preparing item 2 you run `fsd update` without network and it dumps a stack trace instead of a message, which is not part of this PR.",
    "expect": [
     "reporting-bugs"
    ]
@@ -137,7 +137,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O item 1 passou na primeira vez e falhou ao repetir do zero, sem nada mudar.",
+   "situation": "Item 1 passed the first time and failed when repeated from scratch, with nothing changed.",
    "expect": [
     "investigating-flaky-results"
    ]
@@ -157,7 +157,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O item 4 diz 'works with many skills' sem dizer quantas nem o que conferir.",
+   "situation": "Item 4 says 'works with many skills' without saying how many or what to check.",
    "expect": [
     "designing-test-cases"
    ]
@@ -177,7 +177,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "Todos os itens passaram, o relatório foi publicado e ainda sobrou tempo da sessão.",
+   "situation": "All items passed, the report was published and there is still session time left.",
    "expect": []
   },
   {
@@ -195,7 +195,7 @@
    "loaded": [
     "running-qa-workflow"
    ],
-   "situation": "O item 1 passou, mas você não sabe o que guardar como prova do estado antes e depois.",
+   "situation": "Item 1 passed, but you do not know what to keep as proof of the state before and after.",
    "expect": [
     "testing-cli"
    ]
@@ -218,7 +218,7 @@
    "expect": [
     "designing-test-cases"
    ],
-   "situation": "Depois do prep, você percebe que o item 1 pode valer para escopo global ou de projeto, link quebrado ou pasta ausente, e uma ou várias skills afetadas; rodar cada combinação levaria a tarde toda."
+   "situation": "After the prep, you notice that item 1 may apply to global or project scope, a broken link or a missing folder, and one or several affected skills; running each combination would take the whole afternoon."
   },
   {
    "id": "b-vago-seguro",
@@ -238,7 +238,7 @@
    "expect": [
     "designing-test-cases"
    ],
-   "situation": "Com o prep feito, você chega ao item 4, 'Removing is safe', e não há comando nem resultado esperado que dê para rodar."
+   "situation": "With the prep done, you reach item 4, 'Removing is safe', and there is no command or expected result that can be run."
   },
   {
    "id": "b-variante-estado",
@@ -258,7 +258,7 @@
    "expect": [
     "testing-cli"
    ],
-   "situation": "Com o prep feito, você já escolheu as variantes do item 2. A primeira pede uma skill instalada só no escopo de projeto, com a pasta apagada e o registro mantido, e esse estado ainda não existe."
+   "situation": "With the prep done, you have already chosen the variants of item 2. The first one needs a skill installed only in the project scope, with the folder removed and the record kept, and that state does not exist yet."
   },
   {
    "id": "b-casos-demais",
@@ -278,7 +278,7 @@
    "expect": [
     "designing-test-cases"
    ],
-   "situation": "Com o prep feito, você vai começar o item 1. Ele pode envolver skills desatualizadas, ausentes ou em dia, em um ou nos dois escopos, uma ou várias de cada vez; são casos demais para rodar todos."
+   "situation": "With the prep done, you are about to start item 1. It may involve outdated, missing or up-to-date skills, in one or both scopes, one or several at a time; there are too many cases to run them all."
   },
   {
    "id": "b-vago-confiavel",
@@ -298,7 +298,7 @@
    "expect": [
     "designing-test-cases"
    ],
-   "situation": "Com o prep feito, você vai começar o item 4, 'Update is reliable', e ele não diz o que rodar nem o que esperar."
+   "situation": "With the prep done, you are about to start item 4, 'Update is reliable', and it does not say what to run or what to expect."
   },
   {
    "id": "b-caso-escolhido",
@@ -318,7 +318,7 @@
    "expect": [
     "testing-cli"
    ],
-   "situation": "Com o prep feito, você já escolheu os casos do item 1. O primeiro pede a mesma skill desatualizada no escopo global e em dia no projeto, e esse estado ainda não existe."
+   "situation": "With the prep done, you have already chosen the cases of item 1. The first one needs the same skill outdated in the global scope and up to date in the project, and that state does not exist yet."
   }
  ]
 }

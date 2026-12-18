@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { world, gitRepo, PR, RV, GREEN, issue, json, TEAM, exe } from '../setup/cmd-world.mjs';
 const { STAGE: COL } = await import('./fsd-stages.mjs');
-const ex = json(join(TEAM, 'contracts', 'examples', 'entrega-codigo', 'valid.json'));
+const ex = json(join(TEAM, 'contracts', 'examples', 'code-delivery', 'valid.json'));
 
 test('listing: one line per PR with reviews, stale, changes, conflict, draft, closes and who you are; closed and missing', () => {
   const x = world({
@@ -22,22 +22,22 @@ test('listing: one line per PR with reviews, stale, changes, conflict, draft, cl
   const all = r().stdout;
   assert.match(
     all,
-    /#1 b→develop fsd-stuart \| aprov 1 \(fsd-mel\) \| antigas fsd-bob \| merge MERGEABLE \| fecha #9 \| head aaaaaaa \| você ok/,
+    /#1 b→develop fsd-stuart \| approvals 1 \(fsd-mel\) \| stale fsd-bob \| merge MERGEABLE \| closes #9 \| head aaaaaaa \| you ok/,
   );
-  assert.match(all, /#2 .*\[draft\].*mudanças fsd-bob \| merge CONFLICTING \| fecha -/);
-  assert.match(all, /#3 .*você author/);
+  assert.match(all, /#2 .*\[draft\].*changes fsd-bob \| merge CONFLICTING \| closes -/);
+  assert.match(all, /#3 .*you author/);
   assert.match(r('4').stdout, /#4 MERGED ccccccc \| pr 4/);
   assert.match(r('5').stdout, /^#5 CLOSED \|/);
   assert.equal(r('99').status, 1);
   assert.equal(r('x').status, 2);
-  assert.equal(r('--todo').stdout, 'nada\n');
+  assert.equal(r('--todo').stdout, 'nothing\n');
   assert.match(r('--todo', 'bob').stdout, /#1 aaaaaaa\n#3 aaaaaaa/);
   assert.match(r('--mine').stdout, /#3/);
   assert.match(r('--mine', 'fsd-stuart').stdout, /#1 [\s\S]*#2 /);
-  assert.equal(r('--mine', 'kevin').stdout, 'nada\n');
+  assert.equal(r('--mine', 'kevin').stdout, 'nothing\n');
   assert.equal(r('--todo', 'stuart').status, 2);
-  assert.equal(r('--ready').stdout, 'nada\n');
-  assert.equal(world().run('fsd-pr').stdout, 'nenhum PR aberto\n');
+  assert.equal(r('--ready').stdout, 'nothing\n');
+  assert.equal(world().run('fsd-pr').stdout, 'no open PR\n');
   assert.match(world({ agent: '', prs: { 1: PR(1, 'stuart') } }).run('fsd-pr').stdout, /head aaaaaaa\n/);
   const rd = world({
     agent: 'kevin',
@@ -51,11 +51,11 @@ test('reply: only with changes asked; the comment, the new request, the column a
     issues: { 9: issue(9) },
     board: { 9: COL.changes },
   });
-  const f = x.put('t', 'não é um defeito');
+  const f = x.put('t', 'it is not a defect');
   const r = x.run('fsd-pr', ['reply', '1', f]);
   assert.equal(r.status, 0, r.stdout);
-  assert.match(r.stdout, /PR #1 respondido; revisão pedida de novo a fsd-bob \| #9→In Review/);
-  assert.equal(x.gh().prs[1].comments[0].body, 'não é um defeito');
+  assert.match(r.stdout, /PR #1 answered; review requested again from fsd-bob \| #9→In Review/);
+  assert.equal(x.gh().prs[1].comments[0].body, 'it is not a defect');
   assert.deepEqual(x.gh().prs[1].reviewRequests, [{ login: 'fsd-bob' }]);
   assert.equal(x.col(9), COL.review);
   assert.equal(x.outbox('stuart')[0].quiet, undefined);
@@ -63,7 +63,7 @@ test('reply: only with changes asked; the comment, the new request, the column a
   for (const a of [['reply'], ['reply', '1'], ['reply', 'x', f]]) {
     assert.equal(x.run('fsd-pr', a).status, 2);
   }
-  assert.equal(x.run('fsd-pr', ['reply', '1', '-'], {}, 'pelo stdin').status, 0);
+  assert.equal(x.run('fsd-pr', ['reply', '1', '-'], {}, 'from stdin').status, 0);
 });
 function dev({ issueN, agent = 'stuart', runner = '', prs, gh, body = '' } = {}) {
   const r = gitRepo(),
@@ -83,13 +83,13 @@ function dev({ issueN, agent = 'stuart', runner = '', prs, gh, body = '' } = {})
 }
 test('open: a new PR with a task, then an update with the reply and the verification', () => {
   const d = dev({ issueN: 9 });
-  const a = d.open(['fix: x', '--verified', '-', '--dev', 'mudou y'], {}, 'npm test');
+  const a = d.open(['fix: x', '--verified', '-', '--dev', 'changed y'], {}, 'npm test');
   assert.equal(a.status, 0, a.stdout + a.stderr);
   assert.match(a.stdout, /PR #100 https.*#9→In Review/);
   const p = d.x.gh().prs[100];
   assert.match(
     p.body,
-    /^Closes #9\n\n## What changed\n- fix: x \(#9\)\n\n## How I verified it\nnpm test\n\n## Deviations from the SPEC\nmudou y\n$/,
+    /^Closes #9\n\n## What changed\n- fix: x \(#9\)\n\n## How I verified it\nnpm test\n\n## Deviations from the SPEC\nchanged y\n$/,
   );
   assert.ok(d.remote('fix/9-x'));
   assert.equal(d.x.col(9), COL.review);
@@ -97,12 +97,12 @@ test('open: a new PR with a task, then an update with the reply and the verifica
   writeFileSync(join(d.dir, 'z'), '');
   d.g(d.dir, 'add', '-A');
   d.g(d.dir, 'commit', '-q', '-m', 'fix: y (#9)');
-  const b = d.open(['--reply', '-', '--verified', d.x.put('v', 'de novo')], {}, 'feito');
+  const b = d.open(['--reply', '-', '--verified', d.x.put('v', 'again')], {}, 'done');
   assert.equal(b.status, 0, b.stdout + b.stderr);
-  assert.match(b.stdout, /PR #100 atualizado/);
+  assert.match(b.stdout, /PR #100 updated/);
   assert.deepEqual(
     d.x.gh().prs[100].comments.map((c) => c.body.split('\n')[0]),
-    ['feito', `Re-verified on ${d.g(d.dir, 'rev-parse', '--short', 'HEAD')}:`],
+    ['done', `Re-verified on ${d.g(d.dir, 'rev-parse', '--short', 'HEAD')}:`],
   );
   assert.equal(d.open(['--docs', 'x']).status, 2);
   const o = dev();
@@ -125,37 +125,41 @@ test('open refuses before any push: wrong use, branch, closed issue, nothing new
     assert.match(r.stdout, re);
     assert.equal(d.remote('chore/x') + d.remote('fix/9-x'), '');
   };
-  no(dev(), [], /uso: fsd-pr open/, 2);
-  no(dev(), ['t', '--verified', '-', '--reply', '-'], /só um de --verified/, 2, {}, 'x');
+  no(dev(), [], /usage: fsd-pr open/, 2);
+  no(dev(), ['t', '--verified', '-', '--reply', '-'], /only one of --verified/, 2, {}, 'x');
   const nt = dev();
   const r = nt.open(['--docs', '--verified', nt.x.put('v', 'x')]);
-  assert.match(r.stdout, /PR novo precisa de título/);
+  assert.match(r.stdout, /a new PR needs a title/);
   const nv = dev();
-  assert.match(nv.open(['t', '--verified', nv.x.put('v', ' ')]).stdout, /PR novo precisa de --verified/);
+  assert.match(nv.open(['t', '--verified', nv.x.put('v', ' ')]).stdout, /a new PR needs --verified/);
   const b = dev();
-  b.g(b.dir, 'branch', '-m', 'qualquer');
-  no(b, ['t', '--docs'], /fora do padrão/);
+  b.g(b.dir, 'branch', '-m', 'whatever');
+  no(b, ['t', '--docs'], /outside the pattern/);
   const c = dev({ issueN: 9 });
   c.x.setGh((s) => {
     s.issues[9].state = 'CLOSED';
   });
-  no(c, ['t', '--docs'], /issue #9 da tarefa não está aberto/);
+  no(c, ['t', '--docs'], /the task's issue #9 is not open/);
   const e = dev();
   e.g(e.dir, 'reset', '-q', '--hard', 'origin/develop');
-  no(e, ['t', '--docs'], /nenhum commit novo/);
+  no(e, ['t', '--docs'], /no new commit/);
   const w = dev();
   w.g(w.dir, 'commit', '-q', '--allow-empty', '-m', 'wip');
-  no(w, ['t', '--docs'], /commit fora da regra \(sem tarefa\)[\s\S]*wip\n {4}✖ {3}subject may not be empty\ncorrija/);
+  no(
+    w,
+    ['t', '--docs'],
+    /commit outside the rule \(no task\)[\s\S]*wip\n {4}✖ {3}subject may not be empty\nfix the message/,
+  );
   const t = dev({ issueN: 9 });
   t.g(t.dir, 'commit', '-q', '--allow-empty', '-m', 'wip');
-  no(t, ['t', '--docs'], /tarefa #9: o cabeçalho termina com \(#9\)/);
+  no(t, ['t', '--docs'], /task #9: the header ends with \(#9\)/);
   const k = dev();
-  writeFileSync(join(k.dir, 'f'), 'meu\n');
+  writeFileSync(join(k.dir, 'f'), 'mine\n');
   k.g(k.dir, 'commit', '-qam', 'fix: f');
-  writeFileSync(join(k.repo, 'f'), 'outro\n');
+  writeFileSync(join(k.repo, 'f'), 'other\n');
   k.g(k.repo, 'commit', '-qam', 'fix: g');
   k.g(k.repo, 'push', '-q', 'origin', 'develop');
-  no(k, ['t', '--docs'], /conflito com a develop; nada foi enviado\. Arquivos:\n {2}f\n/);
+  no(k, ['t', '--docs'], /conflicts with develop; nothing was sent\. Files:\n {2}f\n/);
   const og = dev();
   const bin = join(og.d, 'bin');
   mkdirSync(bin);
@@ -163,7 +167,7 @@ test('open refuses before any push: wrong use, branch, closed issue, nothing new
     join(bin, 'git'),
     `case "$*" in *merge-tree*) echo "error: unknown option" >&2; exit 129;; esac; exec /usr/bin/git "$@"`,
   );
-  no(og, ['t', '--docs'], /exige git ≥ 2\.38/, 3, { PATH: `${bin}:${process.env.PATH}` });
+  no(og, ['t', '--docs'], /needs git ≥ 2\.38/, 3, { PATH: `${bin}:${process.env.PATH}` });
 });
 test('open in the session: the delivery is required and checked for a task; a documents branch without a task goes without', () => {
   const mk = () => dev({ issueN: 9, runner: 'session' });
@@ -175,7 +179,7 @@ test('open in the session: the delivery is required and checked for a task; a do
   let d = mk();
   let r = d.open(['fix: x', '--verified', '-'], env(d), 'x');
   assert.equal(r.status, 1);
-  assert.match(r.stdout, /entrega inválida: nada foi enviado\.\n- falta --entrega/);
+  assert.match(r.stdout, /invalid delivery: nothing was sent\.\n- missing --delivery/);
   assert.equal(d.remote('fix/9-x'), '');
   d = mk();
   const good = (o = {}) =>
@@ -187,26 +191,26 @@ test('open in the session: the delivery is required and checked for a task; a do
       acceptance: [1, 2].map((item) => ({ ...ex.acceptance[0], item })),
       ...o,
     });
-  r = d.open(['fix: x', '--verified', '-', '--entrega', good()], env(d), 'x');
+  r = d.open(['fix: x', '--verified', '-', '--delivery', good()], env(d), 'x');
   assert.equal(r.status, 0, r.stdout);
-  assert.match(r.stdout, /entrega 9-/);
-  assert.equal(d.x.deliveries('entrega-codigo')[0].pr, 100);
+  assert.match(r.stdout, /delivery 9-/);
+  assert.equal(d.x.deliveries('code-delivery')[0].pr, 100);
   for (const bad of [
     { card: 8 },
     { head: 'b'.repeat(40) },
-    { branch: 'outro' },
+    { branch: 'other' },
     { role: 'mel' },
     { acceptance: [ex.acceptance[0]] },
   ]) {
     d = mk();
-    r = d.open(['fix: x', '--verified', '-', '--entrega', good(bad)], env(d), 'x');
+    r = d.open(['fix: x', '--verified', '-', '--delivery', good(bad)], env(d), 'x');
     assert.equal(r.status, 1, JSON.stringify(bad));
     assert.equal(d.remote('fix/9-x'), '');
   }
   const k = dev({ agent: 'kevin', runner: 'session' });
   assert.equal(k.open(['docs: x', '--docs']).status, 0);
 });
-test('open in the session: a branch that changes the wizard needs entrega.wizard, which goes to the "## Wizard" of the PR', () => {
+test('open in the session: a branch that changes the wizard needs delivery.wizard, which goes to the "## Wizard" of the PR', () => {
   const d = dev({ issueN: 9, runner: 'session' });
   d.x.put('.fsd/marks.json', { 'fix/9-x': { issue: '9' } });
   mkdirSync(join(d.dir, 'src', 'cli', 'wizard'), { recursive: true });
@@ -222,22 +226,22 @@ test('open in the session: a branch that changes the wizard needs entrega.wizard
       acceptance: [1, 2].map((item) => ({ ...ex.acceptance[0], item })),
       ...o,
     });
-  const open = (o) => d.open(['fix: x', '--verified', '-', '--entrega', e(o)], { FSD_AGENT: 'stuart' }, 'x');
-  let r = open(); // files não cita o assistente, mas o diff do branch muda
+  const open = (o) => d.open(['fix: x', '--verified', '-', '--delivery', e(o)], { FSD_AGENT: 'stuart' }, 'x');
+  let r = open(); // files does not mention the wizard, but the branch's diff changes it
   assert.equal(r.status, 1);
-  assert.match(r.stdout, /\$\.wizard: obrigatório porque a entrega muda src\/cli\/wizard\/steps\.ts/);
+  assert.match(r.stdout, /\$\.wizard: required because the delivery changes src\/cli\/wizard\/steps\.ts/);
   assert.equal(d.remote('fix/9-x'), '');
-  r = open({ wizard: 'Esc no passo 2 volta ao passo 1.' });
+  r = open({ wizard: 'Esc on step 2 goes back to step 1.' });
   assert.equal(r.status, 0, r.stdout);
   assert.match(
     d.x.gh().prs[100].body,
-    /## Deviations from the SPEC\nNone\.\n\n## Wizard\nEsc no passo 2 volta ao passo 1\.\n$/,
+    /## Deviations from the SPEC\nNone\.\n\n## Wizard\nEsc on step 2 goes back to step 1\.\n$/,
   );
-  r = open({ wizard: 'Agora Esc no passo 2 sai do assistente.' }); // PR que já existe: a seção é trocada, não repetida
+  r = open({ wizard: 'Now Esc on step 2 leaves the wizard.' }); // a PR that already exists: the section is replaced, not repeated
   assert.equal(r.status, 0, r.stdout);
   const b = d.x.gh().prs[100].body;
   assert.equal(b.match(/## Wizard/g).length, 1);
-  assert.match(b, /^Closes #9\n[\s\S]*## Wizard\nAgora Esc no passo 2 sai do assistente\.\n$/);
+  assert.match(b, /^Closes #9\n[\s\S]*## Wizard\nNow Esc on step 2 leaves the wizard\.\n$/);
 });
 test('open: right after the push, a stale head of GitHub does not send the card back', () => {
   const d = dev({ issueN: 9 });
@@ -248,7 +252,7 @@ test('open: right after the push, a stale head of GitHub does not send the card 
   });
   d.x.put('board.json', { 9: COL.changes });
   d.g(d.dir, 'commit', '-q', '--allow-empty', '-m', 'fix: z (#9)');
-  assert.match(d.open(['--docs', '--verified', d.x.put('v', 'x')]).stdout, /atualizado/);
+  assert.match(d.open(['--docs', '--verified', d.x.put('v', 'x')]).stdout, /updated/);
   assert.equal(d.x.col(9), COL.review);
 });
 test('commitlint missing: installed once with npm ci; fails clearly without package.json, npm, or the tool in it; an old lock is taken', async () => {
@@ -265,14 +269,14 @@ test('commitlint missing: installed once with npm ci; fails clearly without pack
     };
   };
   let d = mk();
-  assert.match(d.go().stdout, /falta o commitlint e não há package\.json/);
+  assert.match(d.go().stdout, /commitlint is missing and there is no package\.json/);
   d = mk();
   writeFileSync(join(d.repo, 'package.json'), '{}');
-  d.npm('echo quebrou >&2; exit 1');
-  assert.match(d.go().stdout, /npm ci falhou em .*quebrou/);
+  d.npm('echo broke >&2; exit 1');
+  assert.match(d.go().stdout, /npm ci failed in .*broke/);
   assert.equal(existsSync(join(d.repo, '.git', 'fsd-npm-ci.lock')), false);
   d.npm('exit 0');
-  assert.match(d.go().stdout, /npm ci terminou mas o commitlint não veio/);
+  assert.match(d.go().stdout, /npm ci finished but commitlint did not come/);
   d.npm(
     `mkdir -p ${d.repo}/node_modules/.bin; printf '#!/bin/sh\\nexit 0\\n' > ${d.repo}/node_modules/.bin/commitlint; chmod +x ${d.repo}/node_modules/.bin/commitlint`,
   );
@@ -282,7 +286,7 @@ test('commitlint missing: installed once with npm ci; fails clearly without pack
   utimesSync(lock, old, old);
   const r = d.go();
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /rodando npm ci/);
+  assert.match(r.stdout, /running npm ci/);
   assert.doesNotMatch(d.go().stdout, /npm ci/);
   const w = mk();
   writeFileSync(join(w.repo, 'package.json'), '{}');
@@ -298,5 +302,5 @@ test('commitlint missing: installed once with npm ci; fails clearly without pack
   );
   const q = w.go();
   assert.equal(q.status, 0, q.stdout);
-  assert.doesNotMatch(q.stdout, /rodando npm ci/);
+  assert.doesNotMatch(q.stdout, /running npm ci/);
 });

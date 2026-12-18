@@ -1,0 +1,47 @@
+#!/usr/bin/env node
+// fsd-deliver <file.json> [--acceptance N] | fsd-deliver template <kind> — validates a delivery against its kind's contract (team/contracts/<kind>.schema.json),
+// with the Definition of Done and acceptance traceability (N = acceptance items on the card), and saves a valid one to
+// $FSD_STATE/entregas/<kind>/<card>-<time>.json. The supervisor only moves the card with a saved delivery (F3.7, T3.7.2).
+// Invalid: saves nothing, lists the errors and says how to fix them (exit 1). Wrong usage: exit 2.
+import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs';
+import { join } from 'node:path';
+import { checkDelivery, saveDelivery, DIR, KINDS } from './fsd-contract.mjs';
+
+const args = process.argv.slice(2);
+// fsd-deliver template <kind>: the contract's valid example as a starting point (it validates as is; change the values).
+if (args[0] === 'template') {
+  if (!KINDS().includes(args[1])) {
+    console.log(`usage: fsd-deliver template <${KINDS().join('|')}>`);
+    process.exit(2);
+  }
+  process.stdout.write(readFileSync(join(DIR, 'examples', args[1], 'valid.json'), 'utf8'));
+  process.stderr.write('fsd-deliver template is now fsd-ticket model\n'); // stdout unchanged: it usually goes to a file
+  process.exit(0);
+}
+const file = args.find((a) => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--acceptance');
+const ai = args.indexOf('--acceptance');
+const acceptance = ai >= 0 ? Number(args[ai + 1]) : undefined;
+if (!file || (ai >= 0 && !(Number.isInteger(acceptance) && acceptance > 0))) {
+  console.log('usage: fsd-deliver <file.json> [--acceptance N]');
+  process.exit(2);
+}
+let data;
+try {
+  data = JSON.parse(readFileSync(file, 'utf8'));
+} catch (e) {
+  console.log(`fsd-deliver: ${file} is not valid JSON (${String(e.message).split('\n')[0]})`);
+  process.exit(1);
+}
+const { kind, errors } = checkDelivery(data, { acceptance });
+if (errors.length) {
+  console.log(
+    `invalid delivery (${kind ?? 'no kind'}, ${errors.length} error${errors.length > 1 ? 's' : ''}): nothing was saved and the card does not move.`,
+  );
+  for (const e of errors) {
+    console.log(`- ${e}`);
+  }
+  console.log(`Fix the file and run again: fsd-deliver ${file}${ai >= 0 ? ` --acceptance ${acceptance}` : ''}`);
+  process.exit(1);
+}
+const out = saveDelivery(data);
+console.log(`valid ${kind} delivery${data.card ? ` #${data.card}` : ''} → ${out}`);

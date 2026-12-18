@@ -1,4 +1,4 @@
-// fsd-session por inteiro: pelo wrapper (container) e direto; ligar, turno, parar, aposentar e religar, com cada resposta do claude.
+// fsd-session end to end: through the wrapper (container) and directly; start, turn, stop, retire and wake, with each claude answer.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
@@ -11,7 +11,7 @@ process.env.FSD_STATE = mkdtempSync(join(tmpdir(), 'sf-'));
 const S = await import('./fsd-session.mjs');
 const exe = (f, b) => writeFileSync(f, `#!/bin/sh\n${b}\n`, { mode: 0o755 });
 const U = (n) => `${String(n).repeat(8)}-1111-4111-8111-111111111111`;
-// sudo falso: registra a chamada e o prompt; $W/agents-<papel> é a lista; start/resume respondem com $W/bg.
+// Fake sudo: records the call and the prompt; $W/agents-<role> is the list; start/resume answer with $W/bg.
 function via({ root = true, body = '' } = {}) {
   const w = mkdtempSync(join(tmpdir(), 'sv-')),
     st = join(w, 'st');
@@ -80,8 +80,8 @@ test('wrapper: a new session starts by the file of the prompt, closed to others,
       root,
       body: `[ "$1" = start ] && echo '[{"id":"abcdef12","kind":"background","name":"mel","sessionId":"${U(1)}"}]' > ${'$(dirname "$0")'}/agents-mel`,
     });
-    ok(x.run(['turn', 'mel', 'faça X']), /mel com turno novo na conversa 11111111/);
-    assert.equal(x.file('prompt'), 'faça X');
+    ok(x.run(['turn', 'mel', 'do X']), /mel has a new turn in conversation 11111111/);
+    assert.equal(x.file('prompt'), 'do X');
     assert.equal(x.file('modes'), modes);
     assert.equal(x.stored().mel.sessionId, U(1));
     assert.equal(x.stored().mel.active, true);
@@ -111,7 +111,7 @@ test('wrapper: idle → stop and resume; off → resume; working → refused', (
   });
   b.stored({ mel: { sessionId: U(1) } });
   off(b);
-  ok(b.run(['turn', 'mel', 'oi']));
+  ok(b.run(['turn', 'mel', 'hi']));
   assert.ok(!b.calls().some((c) => / stop /.test(c)));
   assert.equal(b.stored().mel.sessionId, U(2));
   const c = via();
@@ -119,16 +119,16 @@ test('wrapper: idle → stop and resume; off → resume; working → refused', (
   c.live('mel');
   mkdirSync(join(c.w, 'root', 'mel', 'session-state'));
   writeFileSync(join(c.w, 'root', 'mel', 'session-state', 'mel.json'), '{"state":"working"}');
-  no(c.run(['turn', 'mel', 'oi']), 1, /trabalhando/);
+  no(c.run(['turn', 'mel', 'hi']), 1, /is working/);
 });
 test('the list of sessions cannot be read: nothing is opened, for every command and every way it fails', () => {
   const ways = {
-    exit: 'echo "sem login" >&2; exit 1',
-    said: 'echo "na saída"; exit 1',
+    exit: 'echo "not logged in" >&2; exit 1',
+    said: 'echo "on stdout"; exit 1',
     mute: 'exit 7',
-    lixo: 'echo lixo; exit 0',
+    junk: 'echo junk; exit 0',
     obj: 'echo "{}"; exit 0',
-    nulo: 'echo null; exit 0',
+    nil: 'echo null; exit 0',
   };
   for (const [k, b] of Object.entries(ways)) {
     for (const a of [
@@ -143,7 +143,7 @@ test('the list of sessions cannot be read: nothing is opened, for every command 
       x.stored({ mel: { sessionId: U(1), active: true } });
       const r = x.run(a);
       assert.notEqual(r.status, 0, `${k} ${a}`);
-      assert.match(r.stdout, /não consegui ler as sessões de kevin: /);
+      assert.match(r.stdout, /could not read the sessions of kevin: /);
       assert.ok(!x.calls().some((c) => / (start|resume|stop) /.test(c)));
       assert.deepEqual(x.stored(), { mel: { sessionId: U(1), active: true } });
     }
@@ -180,49 +180,49 @@ test('the conversation is gone: a turn opens a new one, boot forgets it; any oth
   };
   const t = gone();
   t.put('bg', 'No conversation found · backgrounded · abcdef12 · x');
-  ok(t.run(['turn', 'mel', 'oi']), /a conversa 11111111 de mel sumiu; abrindo uma sessão nova/);
+  ok(t.run(['turn', 'mel', 'hi']), /conversation 11111111 of mel is gone; opening a new session/);
   assert.equal(t.stored().mel.sessionId, U(3));
-  assert.match(t.file('prompt'), /Sessão nova[\s\S]*oi/);
+  assert.match(t.file('prompt'), /New session[\s\S]*hi/);
   const b = gone();
-  ok(b.run(['boot']), /boot religou mel/);
+  ok(b.run(['boot']), /boot woke mel/);
   assert.deepEqual(b.stored().mel, { active: false, lastSessionId: U(1) });
   const f = gone();
-  f.put('bg', 'quebrou feio\nresto');
-  no(f.run(['turn', 'mel', 'oi']), 4, /claude --bg falhou \(quebrou feio resto\)/);
+  f.put('bg', 'broke badly\nrest');
+  no(f.run(['turn', 'mel', 'hi']), 4, /claude --bg failed \(broke badly rest\)/);
 });
 test('claude does not say the id, or the session never shows up: exit 4, and a copy already up is stopped', () => {
   const x = via();
-  x.put('bg', 'nada');
-  no(x.run(['turn', 'mel', 'oi']), 4, /não disse o id da sessão de mel \(nada\)/);
+  x.put('bg', 'nothing');
+  no(x.run(['turn', 'mel', 'hi']), 4, /did not tell the session id of mel \(nothing\)/);
   assert.ok(!x.calls().some((c) => / stop /.test(c)));
   const y = via();
   off(y);
-  no(y.run(['turn', 'mel', 'oi']), 4, /não disse o id/);
+  no(y.run(['turn', 'mel', 'hi']), 4, /did not tell the session id/);
   assert.match(y.calls().at(-1), /mel stop abcdef12/);
 });
 test('stop, retire, boot and status by the wrapper; a new day reads the handoff first', () => {
   const x = via();
   x.stored({ mel: { sessionId: U(1), active: true } });
   x.live('mel');
-  ok(x.run(['stop', 'mel']), /mel parado/);
+  ok(x.run(['stop', 'mel']), /mel stopped/);
   assert.equal(x.stored().mel.active, false);
   assert.match(x.calls().at(-1), /mel stop abcdef12/);
   const none = via();
-  ok(none.run(['stop', 'bob']), /bob parado/);
+  ok(none.run(['stop', 'bob']), /bob stopped/);
   ok(none.run(['retire', 'kevin']));
   assert.equal(none.stored().kevin.lastSessionId, null);
-  ok(none.run(['boot']), /religou ninguém/);
+  ok(none.run(['boot']), /woke nobody/);
   const r = via({
     body: `[ "$1" = start ] && echo '[{"id":"abcdef12","kind":"background","sessionId":"${U(4)}"}]' > ${'$(dirname "$0")'}/agents-mel`,
   });
   r.stored({ mel: { sessionId: U(1), active: true } });
   r.live('mel');
-  ok(r.run(['retire', 'mel']), /aposentado/);
+  ok(r.run(['retire', 'mel']), /retired/);
   assert.equal(r.stored().mel.lastSessionId, U(1));
   assert.equal(r.stored().mel.sessionId, undefined);
   off(r);
-  ok(r.run(['turn', 'mel', 'oi']));
-  assert.match(r.file('prompt'), /leia o handoff/);
+  ok(r.run(['turn', 'mel', 'hi']));
+  assert.match(r.file('prompt'), /read the handoff/);
   const s = via();
   s.stored({ mel: { sessionId: U(1) }, bob: {} });
   s.live('mel');
@@ -234,14 +234,14 @@ test('a session that does not stop is not retired nor resumed on top', () => {
   for (const a of [
     ['stop', 'mel'],
     ['retire', 'mel'],
-    ['turn', 'mel', 'oi'],
+    ['turn', 'mel', 'hi'],
   ]) {
-    const x = via({ body: '[ "$1" = stop ] && { echo "não parou" >&2; exit 1; }' });
+    const x = via({ body: '[ "$1" = stop ] && { echo "did not stop" >&2; exit 1; }' });
     x.stored({ mel: { sessionId: U(1), active: true } });
     x.live('mel');
     const r = x.run(a);
     assert.equal(r.status, 4, `${a}: ${r.stdout}`);
-    assert.match(r.stdout, /não parou/);
+    assert.match(r.stdout, /did not stop/);
     assert.equal(x.stored().mel.active, true);
     assert.equal(x.stored().mel.sessionId, U(1));
     assert.ok(!x.calls().some((c) => / resume /.test(c)));
@@ -250,7 +250,7 @@ test('a session that does not stop is not retired nor resumed on top', () => {
 test('usage and isolation: bad arguments exit 2; without isolation no session starts', () => {
   for (const a of [
     [],
-    ['nada'],
+    ['nothing'],
     ['turn'],
     ['turn', 'zeca', 'x'],
     ['turn', 'mel'],
@@ -258,10 +258,10 @@ test('usage and isolation: bad arguments exit 2; without isolation no session st
     ['stop', 'zeca'],
     ['retire', 'zeca'],
   ]) {
-    no(via().run(a), 2, /uso: fsd-session/);
+    no(via().run(a), 2, /usage: fsd-session/);
   }
   for (const a of [['start', 'mel', 'x'], ['turn', 'mel', 'x'], ['boot']]) {
-    no(via().run(a, { FSD_SESSION_VIA: '' }), 1, /sem isolamento/);
+    no(via().run(a, { FSD_SESSION_VIA: '' }), 1, /not isolated/);
   }
 });
 test('plans: bgId, planTurn, planStop and planBoot in every state', () => {
@@ -277,7 +277,7 @@ test('plans: bgId, planTurn, planStop and planBoot in every state', () => {
   for (const st of [undefined, {}, null]) {
     assert.deepEqual(S.planStop('mel', { st }), []);
   }
-  assert.match(S.planTurn('mel', 'p', { st: { state: 'working' } }).refused, /trabalhando/);
+  assert.match(S.planTurn('mel', 'p', { st: { state: 'working' } }).refused, /is working/);
   assert.equal(S.planTurn('mel', 'p', { st: { state: 'idle', id: 'a' }, stored: {} }).steps.length, 2);
   assert.equal(S.planTurn('mel', 'p', { st: { state: 'idle' } }).steps.length, 1);
   assert.equal(S.planTurn('mel', 'p', {}).steps.length, 1);

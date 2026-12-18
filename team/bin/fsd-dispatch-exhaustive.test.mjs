@@ -1,5 +1,5 @@
-// O supervisor, todas as entradas: o decide() sobre o produto inteiro das classes de entrada, contra um oráculo escrito à parte (a partir
-// das regras do topo do fsd-dispatch.mjs) e as invariantes; e o laço (arquivos, diário, lease, cópia fixada) em todos os casos.
+// The supervisor, every input: decide() over the whole product of the input classes, against an oracle written separately (from
+// the rules at the top of fsd-dispatch.mjs) and the invariants; and the loop (files, journal, lease, pinned copy) in every case.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, existsSync, symlinkSync, appendFileSync } from 'node:fs';
@@ -14,19 +14,19 @@ const ROLES = ['kevin', 'mel', 'stuart', 'bob'],
   off = { state: 'off' },
   team = (o = {}) => ({ kevin: off, mel: off, stuart: off, bob: off, ...o });
 
-// ── Oráculo: uma tabela por regra, e um passo por vez sobre uma fila de candidatos.
+// ── Oracle: one table per rule, and one step at a time over a queue of candidates.
 const ORDER = { changes: 0, review: 1, dev: 2, devReady: 3, arch: 4, archReady: 5, backlog: 6 };
 const WHO = {
-  changes: [['stuart', 'correcao']],
+  changes: [['stuart', 'fix']],
   review: [
-    ['mel', 'revisao'],
+    ['mel', 'review'],
     ['bob', 'qa'],
   ],
-  dev: [['stuart', 'entrega-codigo']],
-  devReady: [['stuart', 'entrega-codigo']],
-  arch: [['mel', 'arquitetura']],
-  archReady: [['mel', 'arquitetura']],
-  backlog: [['kevin', 'triagem']],
+  dev: [['stuart', 'code-delivery']],
+  devReady: [['stuart', 'code-delivery']],
+  arch: [['mel', 'architecture']],
+  archReady: [['mel', 'architecture']],
+  backlog: [['kevin', 'triage']],
 };
 function oracle(i) {
   const s = {
@@ -102,9 +102,9 @@ function oracle(i) {
       const call =
         is(r, 'idle') || s.offline === 'wake' || (s.offline === 'byUrgency' && mail(r).some((m) => m.urgent));
       const why = !call
-        ? 'desligado: entrega no próximo turno (SessionStart)'
+        ? 'off: delivered on the next turn (SessionStart)'
         : !free
-          ? 'PAUSE ou orçamento'
+          ? 'PAUSE or budget'
           : slots <= 0
             ? `maxConcurrent ${s.maxConcurrent}`
             : null;
@@ -144,7 +144,7 @@ function invariants(s, acts) {
   for (const a of turns) {
     assert.equal(a.how, st(a.to) === 'idle' ? 'resume' : 'wake');
   }
-  // nenhuma mensagem em duas ações; só fica sem ação a de quem está fechando o dia
+  // no message in two actions; only the message of a role wrapping up the day is left without an action
   const moved = acts.flatMap((a) => a.ids || []),
     all = (s.messages || []).map((m) => m.id);
   assert.equal(new Set(moved).size, moved.length);
@@ -164,7 +164,7 @@ const types = {};
 const check = (s) => {
   const before = JSON.stringify(s),
     got = decide(s);
-  assert.equal(JSON.stringify(s), before, 'o decide mudou a entrada');
+  assert.equal(JSON.stringify(s), before, 'decide changed the input');
   const want = oracle(s);
   if (JSON.stringify(got) !== JSON.stringify(want)) {
     assert.deepEqual(got, want, before);
@@ -215,7 +215,7 @@ test('decide: one card — every column, blocked, unsized, reviewedBy, head × t
       const me = {
         state: s.st,
         ...(s.st === 'off' ? {} : { id: 'i' }),
-        ...(s.task === 'none' ? {} : { task: { key: s.task === 'same' ? taskKey(card, role[1]) : 'outra' } }),
+        ...(s.task === 'none' ? {} : { task: { key: s.task === 'same' ? taskKey(card, role[1]) : 'other' } }),
       };
       check({
         cards: [card],
@@ -391,7 +391,7 @@ test('decide: 150000 whole random states (fixed seed) agree with the oracle; eve
             ctx: pick([0, 50, 100, 200]),
             eod: rnd(4) === 0,
             eodHold: rnd(5) === 0,
-            task: pick([undefined, { key: 'correcao:#1' }, { key: 'triagem:#2' }]),
+            task: pick([undefined, { key: 'fix:#1' }, { key: 'triage:#2' }]),
           },
         ]),
       ),
@@ -447,7 +447,7 @@ test('decide: nothing, undefined and each field missing are the defaults', () =>
   assert.equal(taskKey({ n: 1, head: 'h' }, 'qa'), 'qa:#1@h');
 });
 
-// ── O laço ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// ── The loop ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const fresh = () => {
     process.env.FSD_STATE = mkdtempSync(join(tmpdir(), 'ex-'));
     return D.dispatchDir();
@@ -523,7 +523,7 @@ test('reconcile: every way an intent can end; what has no end becomes abandoned 
 test('lease: before, at and after taskLeaseMin × the state of the role × delivered, with and without cfg', async () => {
   for (const s of product({ age: [0, 119, 120, 121], st: [...STATES, 'missing'], del: [undefined, ...B] })) {
     fresh();
-    D.saveTasks({ stuart: { key: 'correcao:#1', kind: 'correcao', n: 1, at: T0 } });
+    D.saveTasks({ stuart: { key: 'fix:#1', kind: 'fix', n: 1, at: T0 } });
     const sessions = s.st === 'missing' ? {} : team({ stuart: { state: s.st } });
     let saw;
     await D.round({
@@ -535,7 +535,7 @@ test('lease: before, at and after taskLeaseMin × the state of the role × deliv
       cfg: s.del === undefined ? {} : { delivered: () => s.del },
     });
     const expired = s.age > 120 && s.st !== 'working' && !s.del;
-    // sem a tarefa atribuída (vencida) o card sai de novo; um papel sem sessão no estado não carrega a marca
+    // without the assigned task (expired) the card goes out again; a role with no session in the state does not carry the mark
     assert.equal(!!saw, expired || s.st === 'missing', JSON.stringify(s));
   }
   fresh();
@@ -586,7 +586,7 @@ test('round: each action × done, failed with Error, with a string and with noth
         assert.deepEqual(
           D.loadTasks(),
           k === 'turnTask' && fine
-            ? { stuart: { key: 'correcao:#1', kind: 'correcao', n: 1, at: T0 } }
+            ? { stuart: { key: 'fix:#1', kind: 'fix', n: 1, at: T0 } }
             : prev
               ? { stuart: prev }
               : {},
@@ -677,7 +677,7 @@ test('pin: good and bad shas; runs only from the pinned path; the folder of pins
     undefined,
     null,
   ]) {
-    assert.throws(() => D.pinCode(bad, src), /sha inválido/, String(bad));
+    assert.throws(() => D.pinCode(bad, src), /invalid sha/, String(bad));
   }
   for (const good of ['abcdef1', 'a'.repeat(40)]) {
     const dst = D.pinCode(good, src);
@@ -696,6 +696,6 @@ test('pin: good and bad shas; runs only from the pinned path; the folder of pins
   assert.equal(D.runningPinned(join(dst, 'bin', 'fsd-dispatch').replace('/team/', '/teamX/')), false);
   assert.equal(D._dir('/a/b'), '/a');
   assert.ok(readFileSync(join(dst, 'bin', 'fsd-dispatch'), 'utf8'));
-  appendFileSync(join(D.dispatchDir(), 'current.json'), 'lixo');
+  appendFileSync(join(D.dispatchDir(), 'current.json'), 'junk');
   assert.equal(D.currentPin(), null);
 });

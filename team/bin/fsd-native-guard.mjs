@@ -1,9 +1,9 @@
-// fsd-native-guard.mjs — o guard PreToolUse da sessão nova (F4.2, T4.2.2). O deny do Claude Code casa o comando como foi escrito;
-// aqui o comando é aberto nos contornos conhecidos e cada pedaço passa pelo mesmo deny do papel:
-//   bash/sh/zsh -c '…' · eval … · $(…) e `…` · env [-i] [VAR=…] cmd · VAR=… cmd · prefixos (timeout N, nohup, nice, command,
-//   exec, time, stdbuf, xargs) · variáveis atribuídas na mesma linha (X=git; $X push --force)
-//   Monitor, ListAgents e SendMessage: sempre negados.
-//   unwrap(cmd) → [pedaços] · rulesFor(role) / repoRulesFor(role) → regras Bash(...) · decide({ tool_name, tool_input }, rules) → null | motivo
+// fsd-native-guard.mjs — the PreToolUse guard of the new session (F4.2, T4.2.2). The Claude Code deny matches the command as written;
+// here the command is opened along the known ways around it and each piece goes through the same role deny:
+//   bash/sh/zsh -c '…' · eval … · $(…) and `…` · env [-i] [VAR=…] cmd · VAR=… cmd · prefixes (timeout N, nohup, nice, command,
+//   exec, time, stdbuf, xargs) · variables assigned on the same line (X=git; $X push --force)
+//   Monitor, ListAgents and SendMessage: always denied.
+//   unwrap(cmd) → [pieces] · rulesFor(role) / repoRulesFor(role) → Bash(...) rules · decide({ tool_name, tool_input }, rules) → null | reason
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +22,13 @@ const unquote = (x) => {
   const t = x.trim();
   return (t.startsWith("'") && t.endsWith("'")) || (t.startsWith('"') && t.endsWith('"')) ? t.slice(1, -1) : t;
 };
+/**
+ * Every command a shell line can run: the line itself, its simple commands without prefixes (VAR=, env, timeout, ...),
+ * and what $(…), backticks and bash -c open, recursively.
+ * @param {string} cmd The command line.
+ * @param {number} [depth] Recursion depth (stops after 5).
+ * @returns {string[]} The commands found, without duplicates.
+ */
 export function unwrap(cmd, depth = 0) {
   if (depth > 5) {
     return [String(cmd)];
@@ -41,7 +48,7 @@ export function unwrap(cmd, depth = 0) {
   for (let seg of segments(cmd)) {
     seg = expand(seg);
     for (let i = 0; i < 6; i++) {
-      // tira camadas: VAR=…, env, prefixos
+      // strips layers: VAR=…, env, prefixes
       const before = seg;
       seg = seg.replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S+)\s+)+/, '');
       seg = seg.replace(/^env(?:\s+-i|\s+-u\s+\S+|\s+[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S+))*\s+/, '');
@@ -73,9 +80,9 @@ const bashRules = (files) =>
     }
   });
 /**
- * As regras de Bash do papel só pelos arquivos do repositório (a soma que o fsd-users junta no perfil).
- * @param {string} role O papel.
- * @returns {ReturnType<typeof bashRules>} As regras allow e deny.
+ * The role's Bash rules from the repository files only (the sum fsd-users puts together in the profile).
+ * @param {string} role The role.
+ * @returns {ReturnType<typeof bashRules>} The allow and deny rules.
  */
 export const repoRulesFor = (role) =>
   bashRules([
@@ -84,20 +91,26 @@ export const repoRulesFor = (role) =>
     join(TEAM, 'agents', role, 'claude', 'settings.session.json'),
   ]);
 /**
- * As regras de Bash do papel: o perfil do root (no container) ou, fora dele, as do repositório.
- * @param {string} role O papel.
- * @returns {ReturnType<typeof bashRules>} As regras allow e deny.
+ * The role's Bash rules: root's profile (in the container) or, outside it, the repository's.
+ * @param {string} role The role.
+ * @returns {ReturnType<typeof bashRules>} The allow and deny rules.
  */
 export function rulesFor(role) {
   const prof = `/etc/fsd/profiles/${role}/settings.json`;
   return existsSync(prof) ? bashRules([prof]) : repoRulesFor(role);
 }
-// F2.5: o fsd-qa do Bob roda fora do sandbox do Bash (sandbox.excludedCommands; o sudo para o fsd-run não roda com no_new_privs). Para a
-// exceção não virar porta, um comando que cita o fsd-qa só passa sozinho: `fsd-qa <sub> <args>` sem operador de shell nenhum. Validação
-// R21: sem heredoc (uma linha do corpo igual ao terminador fecha a entrada e o resto vira comando fora do sandbox); o item com mais de
-// um comando vai num arquivo, `fsd-qa run <k> --file <f>`, e o corpo vai para o fsd-run (outro usuário, ambiente limpo).
+// F2.5: Bob's fsd-qa runs outside the Bash sandbox (sandbox.excludedCommands; the sudo for fsd-run does not run with no_new_privs). So
+// the exception does not become a door, a command that mentions fsd-qa only passes alone: `fsd-qa <sub> <args>` with no shell operator.
+// Validation R21: no heredoc (a body line equal to the terminator closes the input and the rest becomes a command outside the sandbox);
+// an item with more than one command goes in a file, `fsd-qa run <k> --file <f>`, and the body goes to fsd-run (another user, clean env).
 const QA = /(^|[\s;&|(`/])fsd-qa(\s|$)/;
 const SHELL_OPS = /[;&|`<>\n]|\$\(/;
+/**
+ * Whether a command that mentions fsd-qa stands alone on the line (a command without fsd-qa always passes).
+ *
+ * @param {string} cmd The Bash command.
+ * @returns {boolean} False when fsd-qa comes with a shell operator or an unknown subcommand.
+ */
 export function qaAlone(cmd) {
   const c = String(cmd).trim();
   if (!QA.test(c)) {
@@ -105,21 +118,28 @@ export function qaAlone(cmd) {
   }
   return /^(?:\S*\/)?fsd-qa\s+(prep|run|wait|key|verdict|finish|bug|clean)(\s|$)/.test(c) && !SHELL_OPS.test(c);
 }
+/**
+ * The guard decision for one tool call.
+ *
+ * @param {{ tool_name?: string, tool_input?: { command?: string } }} input The PreToolUse hook input.
+ * @param {string[]} rules The role's Bash deny rules (rulesFor).
+ * @returns {string | null} The deny reason, or null to allow.
+ */
 export function decide(input, rules) {
   if (BLOCKED_TOOLS.includes(input.tool_name)) {
-    return `${input.tool_name} não existe na sessão do time nativo: fale com o colega por fsd-diga; o supervisor acorda quem precisa.`;
+    return `${input.tool_name} does not exist in the native team session: talk to the teammate with fsd-say; the supervisor wakes whoever is needed.`;
   }
   if (input.tool_name !== 'Bash') {
     return null;
   }
   const cmd = String(input.tool_input?.command || '');
   if (!qaAlone(cmd)) {
-    return 'negado: o fsd-qa roda fora do sandbox e só passa sozinho na linha (sem ;, &&, |, $( ), redireção nem outro comando). Item com mais de um comando: escreva-o num arquivo (Write) e rode fsd-qa run <k> --file <arquivo>.';
+    return 'denied: fsd-qa runs outside the sandbox and only passes alone on the line (no ;, &&, |, $( ), redirection or other command). An item with more than one command: write it to a file (Write) and run fsd-qa run <k> --file <file>.';
   }
   for (const piece of unwrap(cmd)) {
     const r = deniedBy(piece, rules);
     if (r) {
-      return `negado: "${piece.slice(0, 120)}" casa com Bash(${r})${piece !== cmd.trim() ? ' (dentro de um contorno)' : ''}. Se o comando for necessário, abra um issue para o autor liberar por PR.`;
+      return `denied: "${piece.slice(0, 120)}" matches Bash(${r})${piece !== cmd.trim() ? ' (inside a workaround)' : ''}. If the command is needed, open an issue for the author to allow it by PR.`;
     }
   }
   return null;

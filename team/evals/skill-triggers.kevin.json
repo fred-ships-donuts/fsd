@@ -4,7 +4,7 @@
   {
    "id": "rpm-triagem",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 71
    },
    "issue": {
@@ -19,7 +19,7 @@
   {
    "id": "rpm-triagem-l",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 72
    },
    "issue": {
@@ -37,7 +37,7 @@
     "running-pm-workflow",
     "managing-product"
    ],
-   "prompt": "[fsd-mensagens: 1]\nstuart: [dúvida de fluxo] #78: o aceite 2 diz \"no project skills\", mas a spec diz \"no project found\". Qual vale?\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nstuart: [doubt flow] #78: acceptance item 2 says \"no project skills\", but the spec says \"no project found\". Which one holds?\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "rpm-fila",
@@ -45,12 +45,12 @@
     "running-pm-workflow",
     "prioritizing-work"
    ],
-   "prompt": "[fsd-mensagens: 1]\nsupervisor: Ready for Development está com 0 cards e o Stuart está parado.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nsupervisor: Ready for Development has 0 cards and Stuart is idle.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "iss-novo",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 71
    },
    "issue": {
@@ -61,7 +61,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "Na triagem do #71 você percebeu que o crash em links quebrados é um bug à parte do comando novo. Vai abrir um issue separado para ele.",
+   "situation": "While triaging #71 you noticed that the crash on broken links is a bug separate from the new command. You are going to open a separate issue for it.",
    "expect": [
     "writing-issues"
    ]
@@ -69,7 +69,7 @@
   {
    "id": "iss-decisao",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 72
    },
    "issue": {
@@ -80,7 +80,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "O autor comentou no #72: \"cache only for the user scope, never for the project\". Você precisa registrar essa decisão no issue.",
+   "situation": "The author commented on #72: \"cache only for the user scope, never for the project\". You need to record this decision on the issue.",
    "expect": [
     "writing-issues"
    ]
@@ -88,7 +88,7 @@
   {
    "id": "iss-corpo",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 71
    },
    "issue": {
@@ -99,7 +99,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "O #71 ficou M depois da triagem; o corpo do issue ainda está no formato curto de S e precisa ser completado.",
+   "situation": "#71 became M after triage; the issue body is still in the short S format and needs to be completed.",
    "expect": [
     "writing-issues"
    ]
@@ -109,12 +109,12 @@
    "expect": [
     "writing-issues"
    ],
-   "prompt": "[fsd-mensagens: 1]\nmel: #76: achei uma dívida: o journal não tem schema version. Pode virar issue?\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nmel: #76: I found a debt: the journal has no schema version. Can it become an issue?\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "ac-vago",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 74
    },
    "issue": {
@@ -125,7 +125,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "O aceite do #74 diz só \"Update is faster\" e \"Nothing breaks\". Ninguém consegue rodar isso como está.",
+   "situation": "The acceptance of #74 only says \"Update is faster\" and \"Nothing breaks\". Nobody can run that as it is.",
    "expect": [
     "writing-acceptance-criteria"
    ]
@@ -133,7 +133,7 @@
   {
    "id": "ac-falha",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 78
    },
    "issue": {
@@ -144,7 +144,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "O aceite do #78 não tem o caso de falha com a mensagem exata e o estado de partida. Você vai reescrever os itens.",
+   "situation": "The acceptance of #78 lacks the failure case with the exact message and the starting state. You are going to rewrite the items.",
    "expect": [
     "writing-acceptance-criteria"
    ]
@@ -152,7 +152,7 @@
   {
    "id": "ac-decisao-muda",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 72
    },
    "issue": {
@@ -163,7 +163,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "Você registrou a decisão do autor no #72 (cache só no escopo do usuário). Os itens 1 e 3 do aceite ainda falam de cache em geral.",
+   "situation": "You recorded the author's decision on #72 (cache only in the user scope). Acceptance items 1 and 3 still talk about cache in general.",
    "expect": [
     "writing-acceptance-criteria"
    ]
@@ -171,7 +171,7 @@
   {
    "id": "ac-saida",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 71
    },
    "issue": {
@@ -182,7 +182,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "Para o #71 falta dizer, em cada item, o comando exato, a saída esperada e o exit code.",
+   "situation": "For #71, each item still lacks the exact command, the expected output and the exit code.",
    "expect": [
     "writing-acceptance-criteria"
    ]
@@ -190,7 +190,7 @@
   {
    "id": "slice-l",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 73
    },
    "issue": {
@@ -206,7 +206,7 @@
   {
    "id": "slice-grande",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 73
    },
    "issue": {
@@ -217,7 +217,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "O #73 tem 8 itens de aceite e mexe em config, comando, wizard e docs. Não cabe numa sessão do Stuart.",
+   "situation": "#73 has 8 acceptance items and touches config, command, wizard and docs. It does not fit in one Stuart session.",
    "expect": [
     "slicing-work"
    ]
@@ -225,7 +225,7 @@
   {
    "id": "slice-camadas",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 72
    },
    "issue": {
@@ -236,7 +236,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "A Mel sugeriu dividir o #72 em \"camada de cache no core\" e depois \"uso nos comandos\". Você acha que isso não entrega valor sozinho.",
+   "situation": "Mel suggested splitting #72 into \"cache layer in core\" and then \"use in the commands\". You think that does not deliver value on its own.",
    "expect": [
     "slicing-work"
    ]
@@ -244,7 +244,7 @@
   {
    "id": "slice-spike",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 75
    },
    "issue": {
@@ -255,7 +255,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "Ninguém sabe ainda se o fsd.yaml do #75 deve aceitar versões. Antes de dimensionar, parece faltar um estudo curto.",
+   "situation": "Nobody knows yet whether the fsd.yaml of #75 should accept versions. Before sizing, a short study seems to be missing.",
    "expect": [
     "slicing-work"
    ]
@@ -266,12 +266,12 @@
     "prioritizing-work",
     "running-pm-workflow"
    ],
-   "prompt": "[fsd-mensagens: 1]\nsupervisor: Bob sem trabalho há 2 horas; In Review está vazio.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nsupervisor: Bob has had no work for 2 hours; In Review is empty.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "prio-ordem",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 71
    },
    "issue": {
@@ -282,7 +282,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "O Backlog tem #71, #72, #75 e #78. Ready for Architecture tem só um card. Você precisa decidir qual sobe primeiro e por quê.",
+   "situation": "The Backlog has #71, #72, #75 and #78. Ready for Architecture has only one card. You need to decide which goes up first and why.",
    "expect": [
     "prioritizing-work"
    ]
@@ -293,12 +293,12 @@
     "prioritizing-work",
     "running-pm-workflow"
    ],
-   "prompt": "[fsd-mensagens: 1]\nautor: #78: users are losing ~/.fsd after update --scope project. This is urgent.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nauthor: #78: users are losing ~/.fsd after update --scope project. This is urgent.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "prio-bloqueio",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 76
    },
    "issue": {
@@ -309,7 +309,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "O #76 bloqueia o #72 e dois cards da Mel. O Stuart está no #75, que ninguém espera.",
+   "situation": "#76 blocks #72 and two of Mel's cards. Stuart is on #75, which nobody is waiting for.",
    "expect": [
     "prioritizing-work"
    ]
@@ -317,7 +317,7 @@
   {
    "id": "prod-spec",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 78
    },
    "issue": {
@@ -328,7 +328,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "Para triar o #78 você precisa achar onde a spec define as mensagens do update e o que já foi decidido sobre escopos.",
+   "situation": "To triage #78 you need to find where the spec defines the update messages and what has already been decided about scopes.",
    "expect": [
     "managing-product"
    ]
@@ -336,7 +336,7 @@
   {
    "id": "prod-autor",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 75
    },
    "issue": {
@@ -347,7 +347,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "O #75 abre a pergunta se o fsd pode instalar de repositórios de terceiros. Você não sabe se essa decisão é sua ou reservada ao autor.",
+   "situation": "#75 raises the question of whether fsd can install from third-party repositories. You do not know whether this decision is yours or reserved to the author.",
    "expect": [
     "managing-product"
    ]
@@ -355,7 +355,7 @@
   {
    "id": "prod-vocab",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 72
    },
    "issue": {
@@ -366,7 +366,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "O #72 fala em \"catalog\", \"recipe\" e \"tray\". Você quer conferir o vocabulário do produto antes de escrever o aceite.",
+   "situation": "#72 talks about \"catalog\", \"recipe\" and \"tray\". You want to check the product vocabulary before writing the acceptance.",
    "expect": [
     "managing-product"
    ]
@@ -374,7 +374,7 @@
   {
    "id": "prod-marco",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 71
    },
    "issue": {
@@ -385,7 +385,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "Você precisa decidir se o #71 entra no milestone atual ou no próximo e o que bloqueia a próxima versão.",
+   "situation": "You need to decide whether #71 goes into the current milestone or the next one, and what blocks the next version.",
    "expect": [
     "managing-product",
     "managing-releases"
@@ -396,38 +396,38 @@
    "expect": [
     "managing-releases"
    ],
-   "prompt": "[fsd-mensagens: 1]\nautor: Is v1.3 ready to ship? Tell me what is missing.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nauthor: Is v1.3 ready to ship? Tell me what is missing.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "rel-quebrada",
    "expect": [
     "managing-releases"
    ],
-   "prompt": "[fsd-mensagens: 1]\nmel: A 1.3.0 publicada no npm não traz os templates das skills. Usuários estão com install quebrado.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nmel: The 1.3.0 published on npm does not ship the skill templates. Users have a broken install.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "rel-versao",
    "expect": [
     "managing-releases"
    ],
-   "prompt": "[fsd-mensagens: 1]\nstuart: #76 muda o formato do journal (campo novo, leitura antiga continua). Isso é minor ou patch na próxima versão?\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nstuart: #76 changes the journal format (new field, old reads keep working). Is that minor or patch in the next version?\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "rel-notas",
    "expect": [
     "managing-releases"
    ],
-   "prompt": "[fsd-mensagens: 1]\nautor: Prepare the release notes for 1.4 from the changelog.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nauthor: Prepare the release notes for 1.4 from the changelog.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "nada-ok",
    "expect": [],
-   "prompt": "[fsd-mensagens: 1]\nmel: #72: handoff published, thanks.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nmel: #72: handoff published, thanks.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   },
   {
    "id": "nada-merge",
    "expect": [],
-   "prompt": "[fsd-mensagens: 1]\nsupervisor: #71 merged; nothing pending for you.\n\nResponda só se for necessário (fsd-diga <papel> \"<texto>\"). Sem tarefa nova: termine o turno."
+   "prompt": "[fsd-mensagens: 1]\nsupervisor: #71 merged; nothing pending for you.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
   }
  ]
 }

@@ -1,35 +1,35 @@
 #!/usr/bin/env bash
-# fsd-users — usuários do time nativo no container (F2.1, T2.1.1/T2.1.2; D3). Rode como root; idempotente.
-#   papéis: fsd-kevin, fsd-mel, fsd-stuart, fsd-bob · fsd-run (roda o código do PR, sem repositório nem token) ·
-#   fsd-dispatch (supervisor) · fsd-broker (chaves dos Apps). O humano (fsd, uid 1000) fica à parte. Nenhuma sessão roda como root.
-#   Cada home é 0700 do dono. O grupo fsd é o do repositório (papéis e supervisor). O perfil de cada papel (settings.json,
-#   CLAUDE.md, skills/) fica em /etc/fsd/profiles/<papel>, com dono root: o papel lê e não edita a própria config.
-#   umask 077 para os usuários fsd-* (arquivos novos, também no /tmp, só do dono); o humano não muda.
-# FSD_PROFILES_SRC=<pasta team/agents> copia os perfis de lá (padrão: sem cópia, só a estrutura).
+# fsd-users — the native team's users in the container (F2.1, T2.1.1/T2.1.2; D3). Run as root; idempotent.
+#   roles: fsd-kevin, fsd-mel, fsd-stuart, fsd-bob · fsd-run (runs the PR code, with no repository and no token) ·
+#   fsd-dispatch (supervisor) · fsd-broker (the Apps' keys). The human (fsd, uid 1000) stays apart. No session runs as root.
+#   Each home is 0700 and owned by its user. The fsd group is the repository's (roles and supervisor). The profile of each role (settings.json,
+#   CLAUDE.md, skills/) lives in /etc/fsd/profiles/<role>, owned by root: the role reads and does not edit its own config.
+#   umask 077 for the fsd-* users (new files, also in /tmp, owner only); the human does not change.
+# FSD_PROFILES_SRC=<team/agents folder> copies the profiles from there (default: no copy, only the structure).
 set -euo pipefail
-[ "$(id -u)" = 0 ] || { echo "fsd-users: rode como root"; exit 2; }
+[ "$(id -u)" = 0 ] || { echo "fsd-users: run as root"; exit 2; }
 ROLES=(kevin mel stuart bob)
-# Estado do time nativo (validação R1): uma pasta por papel em $FSD_STATE_ROOT/<papel> (outbox, caixa, estado do hook, cartão,
-# tarefa, leases, entregas). Dono o papel, grupo fsd-dispatch, 2770: só o papel e o supervisor entram; um papel não grava na pasta de
-# outro, então o dono do arquivo no outbox segue sendo o remetente (A4). A ACL padrão dá rw aos dois em tudo o que for criado ali,
-# apesar do umask 077 da sessão (R38). A raiz é do root, com o grupo do supervisor: o PAUSE único do time mora nela (R12).
-# A ACL só vale criada com o container no ar: o docker build não guarda ACL nas camadas (provado). O fsd-native-setup roda no
-# entrypoint, então vale; a imagem do sim chama `fsd-users --state` no início dos K.
+# Native team state (validation R1): one folder per role in $FSD_STATE_ROOT/<role> (outbox, inbox, hook state, card,
+# task, leases, deliveries). Owner the role, group fsd-dispatch, 2770: only the role and the supervisor get in; a role does not write in the folder of
+# another, so the owner of a file in the outbox is still the sender (A4). The default ACL gives rw to both on everything created there,
+# despite the session umask 077 (R38). The root is owned by root, with the supervisor's group: the single team PAUSE lives there (R12).
+# The ACL only holds when created with the container running: docker build does not keep ACLs in the layers (proven). fsd-native-setup runs in the
+# entrypoint, so it holds; the sim image calls `fsd-users --state` at the start of the K checks.
 SR=${FSD_STATE_ROOT:-/var/lib/fsd-state}
 state_dirs() {
-  command -v setfacl >/dev/null || { echo "fsd-users: precisa do setfacl (pacote acl) para o estado dos papéis" >&2; exit 1; }
+  command -v setfacl >/dev/null || { echo "fsd-users: needs setfacl (acl package) for the role state" >&2; exit 1; }
   install -d -o root -g fsd-dispatch -m 0771 "$SR"
   local r d acl
   for r in "${ROLES[@]}"; do
     d=$SR/$r; acl="u:fsd-$r:rwX,g:fsd-dispatch:rwX,m::rwx"
     install -d -o "fsd-$r" -g fsd-dispatch -m 2770 "$d"
-    { setfacl -R -m "$acl" "$d" && find "$d" -type d -exec setfacl -d -m "$acl" {} +; } || { echo "fsd-users: a ACL de $d não pegou (o sistema de arquivos tem ACL?)" >&2; exit 1; }
+    { setfacl -R -m "$acl" "$d" && find "$d" -type d -exec setfacl -d -m "$acl" {} +; } || { echo "fsd-users: the ACL of $d did not take (does the file system support ACL?)" >&2; exit 1; }
   done
 }
-# Validação R13: uid e gid fixos (2000+), para que as homes e o estado em volume continuem do mesmo dono num container novo.
+# Validation R13: fixed uid and gid (2000+), so the homes and the state on volumes keep the same owner in a new container.
 declare -A UID_OF=([fsd-kevin]=2001 [fsd-mel]=2002 [fsd-stuart]=2003 [fsd-bob]=2004 [fsd-dispatch]=2005 [fsd-run]=2006 [fsd-broker]=2007)
 getent group fsd >/dev/null || groupadd -g 2000 fsd
-mk() {   # mk <usuário> [grupos extras]
+mk() {   # mk <user> [extra groups]
   local u=$1; shift; local n=${UID_OF[$u]}
   getent group "$u" >/dev/null || groupadd -g "$n" "$u"
   id "$u" >/dev/null 2>&1 || useradd -m -s /bin/bash -u "$n" -g "$u" "$u"
@@ -40,13 +40,13 @@ for r in "${ROLES[@]}"; do mk "fsd-$r" fsd; done
 mk fsd-dispatch fsd
 mk fsd-run
 mk fsd-broker
-if [ "${1:-}" = --state ]; then state_dirs; echo "fsd-users: estado dos papéis em $SR pronto"; exit 0; fi   # só as pastas de estado (sim)
+if [ "${1:-}" = --state ]; then state_dirs; echo "fsd-users: role state in $SR ready"; exit 0; fi   # only the state folders (sim)
 install -d -o root -g root -m 0755 /etc/fsd /etc/fsd/profiles
-# Ajuste desta instalação (modelo, esforço, contexto, tempos): FSD_LOCAL_SRC=<agents.local.json do cofre>. Do root, porque o papel não muda o
-# próprio limite. Só arquivo de verdade com JSON válido; sem ele (ou inválido), vale o agents.json.
+# Tuning of this installation (model, effort, context, timings): FSD_LOCAL_SRC=<agents.local.json from the vault>. Owned by root, because the role does not change its
+# own limit. Only a real file with valid JSON; without it (or invalid), agents.json applies.
 L=/etc/fsd/agents.local.json; rm -f "$L"; lsrc=${FSD_LOCAL_SRC:-}
 if [ -n "$lsrc" ] && [ -f "$lsrc" ] && [ ! -L "$lsrc" ]; then
-  if jq -e 'type == "object"' "$lsrc" >/dev/null 2>&1; then install -o root -g root -m 0644 "$lsrc" "$L"; else echo "fsd-users: $lsrc não é um objeto JSON; vale o agents.json" >&2; fi
+  if jq -e 'type == "object"' "$lsrc" >/dev/null 2>&1; then install -o root -g root -m 0644 "$lsrc" "$L"; else echo "fsd-users: $lsrc is not a JSON object; agents.json applies" >&2; fi
 fi
 [ -s "$L" ] || echo '{}' > "$L"; chmod 0644 "$L"
 for r in "${ROLES[@]}"; do
@@ -55,36 +55,36 @@ for r in "${ROLES[@]}"; do
   if [ -n "${FSD_PROFILES_SRC:-}" ] && [ -d "$src" ]; then
     [ -f "$src/settings.json" ] && install -o root -g root -m 0644 "$src/settings.json" "$p/settings.json"
     [ -f "$src/settings.session.json" ] && install -o root -g root -m 0644 "$src/settings.session.json" "$p/settings.session.json"
-    # Skills do papel (as comuns entram pelos links que o papel já tem, seguidos com -L).
+    # Role skills (the common ones come in through the links the role already has, followed with -L).
     if [ -d "$src/skills" ]; then cp -rL "$src/skills/." "$p/skills/"; fi
-    # <skill>-workspace/ guarda resultados do skill-creator (fora do git): não vai para o perfil.
+    # <skill>-workspace/ holds skill-creator results (outside git): it does not go into the profile.
     rm -rf "$p"/skills/*-workspace
     chown -R root:root "$p/skills"; chmod -R u=rwX,go=rX "$p/skills"
-    # Validação R8: as skills do perfil entram na sessão como plugin (--plugin-dir; com --setting-sources local, as do usuário não
-    # carregam). Plugin à parte, só com o manifesto e as skills, para nada mais do perfil virar parte de plugin.
+    # Validation R8: the profile skills enter the session as a plugin (--plugin-dir; with --setting-sources local, the user's do not
+    # load). A separate plugin, with only the manifest and the skills, so nothing else of the profile becomes part of a plugin.
     rm -rf "$p/plugin.new"; install -d -o root -g root -m 0755 "$p/plugin.new" "$p/plugin.new/.claude-plugin"
-    printf '{"name":"fsd-%s","version":"1.0.0","description":"Skills do papel %s no time nativo"}\n' "$r" "$r" > "$p/plugin.new/.claude-plugin/plugin.json"
+    printf '{"name":"fsd-%s","version":"1.0.0","description":"Skills of the %s role in the native team"}\n' "$r" "$r" > "$p/plugin.new/.claude-plugin/plugin.json"
     cp -r "$p/skills" "$p/plugin.new/skills"; chown -R root:root "$p/plugin.new"; chmod -R u=rwX,go=rX "$p/plugin.new"
     rm -rf "$p/plugin"; mv "$p/plugin.new" "$p/plugin"
-    # Prompt fixo do papel (--append-system-prompt-file): o papel + as regras do time.
+    # Fixed role prompt (--append-system-prompt-file): the role + the team rules.
     team_rules=${FSD_PROFILES_SRC%/}/../common/team.md
     if [ -f "$src/CLAUDE.md" ] && [ -f "$team_rules" ]; then
       cat "$src/CLAUDE.md" <(echo) "$team_rules" > "$p/system.md.tmp" && install -o root -g root -m 0644 "$p/system.md.tmp" "$p/system.md"; rm -f "$p/system.md.tmp"
     fi
   fi
   [ -f "$p/settings.json" ] || install -o root -g root -m 0644 /dev/null "$p/settings.json"
-  # F4.1: a sessão sobe só com este arquivo (--setting-sources local): os hooks do time (claude-settings.json) + o perfil do papel,
-  # juntos aqui, do root. Arrays (hooks de cada evento, allow/deny) somados sem repetição; objetos mesclados.
+  # F4.1: the session starts only with this file (--setting-sources local): the team hooks (claude-settings.json) + the role profile,
+  # joined here, owned by root. Arrays (hooks of each event, allow/deny) added without repeats; objects merged.
   team=${FSD_TEAM_DIR:-}/claude-settings.json
   if [ -n "${FSD_TEAM_DIR:-}" ] && [ -f "$team" ] && command -v jq >/dev/null; then
     role=$p/settings.json; [ -s "$role" ] || role=/dev/null
-    # Modelo do papel (F4.8; a medição D5 troca aqui): agents.json → agents.<papel>.claude.model, no perfil do root (o --resume com as
-    # flags fixas não leva --model; o settings sim).
+    # Role model (F4.8; the D5 measurement changes it here): agents.json → agents.<role>.claude.model, in root's profile (--resume with the
+    # fixed flags does not take --model; the settings does).
     model=$(jq -rs --arg r "$r" '.[1].agents[$r].claude.model // .[0].agents[$r].claude.model // ""' "${FSD_TEAM_DIR}/agents.json" "$L" 2>/dev/null || true)
-    # Esforço e ferramentas cortadas do agents.json, no settings do perfil.
+    # Effort and disallowed tools from agents.json, in the profile settings.
     effort=$(jq -rs --arg r "$r" '.[1].agents[$r].claude.effort // .[0].agents[$r].claude.effort // ""' "${FSD_TEAM_DIR}/agents.json" "$L" 2>/dev/null || true)
     cut=$(jq -cs --arg r "$r" '(.[0].claude_common.disallowedTools // []) + (.[1].agents[$r].claude.disallowedTools // .[0].agents[$r].claude.disallowedTools // []) | unique' "${FSD_TEAM_DIR}/agents.json" "$L" 2>/dev/null || true)
-    sess=$p/settings.session.json; [ -s "$sess" ] || sess=/dev/null   # F4.2: o deny e o guard só da sessão nova
+    sess=$p/settings.session.json; [ -s "$sess" ] || sess=/dev/null   # F4.2: the deny and the guard only of the new session
     jq -s 'def m($a; $b): if ($a|type) == "object" and ($b|type) == "object" then reduce (($a|keys) + ($b|keys) | unique)[] as $k ({}; .[$k] = m($a[$k]; $b[$k]))
            elif ($a|type) == "array" and ($b|type) == "array" then ($a + $b | unique) elif $b == null then $a else $b end;
            m(m(.[0]; (.[1] // {})); (.[2] // {}))
@@ -94,8 +94,8 @@ for r in "${ROLES[@]}"; do
            | if ($cut | length) > 0 then .permissions.deny = ((.permissions.deny // []) + $cut | unique) else . end' --arg model "$model" --arg effort "$effort" --argjson cut "${cut:-[]}" --arg aimcfg "$p/ai-memory.toml" "$team" "$role" "$sess" > "$p/settings.json.tmp" && install -o root -g root -m 0644 "$p/settings.json.tmp" "$p/settings.json"; rm -f "$p/settings.json.tmp"
   fi
 done
-# Validação R9: as pastas da home que o sandbox do Bash deixa gravar (allowWrite "~/…") existem antes da sessão. Um caminho que não
-# existe fica só leitura dentro do sandbox, e o papel não consegue criá-lo (provado na sessão real: git worktree add em ~/wt falhava).
+# Validation R9: the home folders the Bash sandbox lets the role write (allowWrite "~/…") exist before the session. A path that does not
+# exist is read-only inside the sandbox, and the role cannot create it (proven in the real session: git worktree add in ~/wt failed).
 if command -v jq >/dev/null; then
   for r in "${ROLES[@]}"; do
     [ -s "/etc/fsd/profiles/$r/settings.json" ] || continue
@@ -105,8 +105,8 @@ if command -v jq >/dev/null; then
     done
   done
 fi
-# git do papel (validação R7): identidade do bot, o credential helper do time (token do arquivo do papel) e https no lugar de ssh, num
-# arquivo do root que a sessão usa como GIT_CONFIG_GLOBAL (o papel não edita; o ~/.gitconfig dele não entra).
+# Role git (validation R7): the bot identity, the team credential helper (token from the role's file) and https instead of ssh, in a
+# file owned by root that the session uses as GIT_CONFIG_GLOBAL (the role does not edit it; its ~/.gitconfig does not apply).
 if [ -n "${FSD_TEAM_DIR:-}" ] && [ -f "$FSD_TEAM_DIR/agents.json" ] && command -v jq >/dev/null; then
   for r in "${ROLES[@]}"; do
     slug=$(jq -r --arg r "$r" '.agents[$r].slug // ("fsd-" + $r)' "$FSD_TEAM_DIR/agents.json"); bid=$(jq -r --arg r "$r" '.agents[$r].bot_user_id // 0' "$FSD_TEAM_DIR/agents.json")
@@ -115,27 +115,27 @@ if [ -n "${FSD_TEAM_DIR:-}" ] && [ -f "$FSD_TEAM_DIR/agents.json" ] && command -
       "$slug" "$bid" "$slug" "$FSD_TEAM_DIR" > "$g.tmp" && install -o root -g root -m 0644 "$g.tmp" "$g"; rm -f "$g.tmp"
   done
 fi
-# ai-memory (T2.5.2): o token do papel nunca vai no argv (todos os uids leem o argv; fase0.md). O hook sem --auth-token lê
-# <data_dir>/auth-token e o mcp-bridge lê o [auth].bearer_token_file do config.toml (provado na 3.4.3 com um servidor falso).
-# O data dir é do papel (spool, estado); o token é 0400 do papel, o config.toml é do root. FSD_AIM_TOKENS_SRC=<pasta com um
-# arquivo aim_… por papel> instala os tokens; sem ela, só a estrutura (a sessão sobe sem credencial e o ai-memory recusa).
+# ai-memory (T2.5.2): the role token never goes in argv (all uids read argv; fase0.md). The hook without --auth-token reads
+# <data_dir>/auth-token and mcp-bridge reads [auth].bearer_token_file from config.toml (proven on 3.4.3 with a fake server).
+# The data dir belongs to the role (spool, state); the token is 0400 of the role, config.toml is owned by root. FSD_AIM_TOKENS_SRC=<folder with one
+# aim_… file per role> installs the tokens; without it, only the structure (the session starts without a credential and ai-memory refuses).
 for r in "${ROLES[@]}"; do
   h=/home/fsd-$r; dd=$h/.local/share/ai-memory
   install -d -o "fsd-$r" -g "fsd-$r" -m 0700 "$h/.local" "$h/.local/share" "$dd"
-  # Validação R40: o config fica no perfil do root (o papel apagava e recriava o config.toml da pasta de dados dele); hooks e MCP passam
-  # --config (o explícito vence o <data_dir>/config.toml).
+  # Validation R40: the config lives in root's profile (the role used to delete and recreate config.toml in its data folder); hooks and MCP pass
+  # --config (the explicit one wins over <data_dir>/config.toml).
   printf '[auth]\nbearer_token_file = "%s/auth-token"\n' "$dd" > "/etc/fsd/profiles/$r/ai-memory.toml.tmp" && install -o root -g root -m 0644 "/etc/fsd/profiles/$r/ai-memory.toml.tmp" "/etc/fsd/profiles/$r/ai-memory.toml"; rm -f "/etc/fsd/profiles/$r/ai-memory.toml.tmp" "$dd/config.toml"
   if [ -n "${FSD_TEAM_DIR:-}" ] && [ -f "$FSD_TEAM_DIR/mcp.json" ] && command -v jq >/dev/null; then
     jq --arg c "/etc/fsd/profiles/$r/ai-memory.toml" '(.mcpServers["ai-memory"].args) |= (.[0:1] + ["--config", $c] + .[1:])' "$FSD_TEAM_DIR/mcp.json" > "/etc/fsd/profiles/$r/mcp.json.tmp" \
       && install -o root -g root -m 0644 "/etc/fsd/profiles/$r/mcp.json.tmp" "/etc/fsd/profiles/$r/mcp.json"; rm -f "/etc/fsd/profiles/$r/mcp.json.tmp"
   fi
   tok=${FSD_AIM_TOKENS_SRC:-}/$r
-  # Validação R19: só arquivo de verdade (o install segue link; um link do uid 1000 apontaria para outro arquivo).
+  # Validation R19: only a real file (install follows links; a link from uid 1000 would point to another file).
   if [ -n "${FSD_AIM_TOKENS_SRC:-}" ] && [ -f "$tok" ] && [ ! -L "$tok" ] && [ -s "$tok" ]; then install -o "fsd-$r" -g "fsd-$r" -m 0400 "$tok" "$dd/auth-token"; fi
 done
-# Login do Claude (E6): FSD_CLAUDE_TOKEN_SRC=<arquivo com o token do `claude setup-token`> grava o ~/.claude/.credentials.json de cada
-# papel (0600 do papel), sem /login interativo. O arquivo de credencial é negado ao Bash e ao Read nos perfis da sessão. Um login de
-# verdade (com refreshToken) não é trocado; um semeado (refreshToken null) é regravado, e assim um token novo no cofre chega a todos.
+# Claude login (E6): FSD_CLAUDE_TOKEN_SRC=<file with the `claude setup-token` token> writes ~/.claude/.credentials.json of each
+# role (0600 of the role), without an interactive /login. The credential file is denied to Bash and Read in the session profiles. A real
+# login (with refreshToken) is not replaced; a seeded one (refreshToken null) is rewritten, so a new token in the vault reaches everyone.
 ctok=${FSD_CLAUDE_TOKEN_SRC:-}
 if [ -n "$ctok" ] && [ -f "$ctok" ] && [ ! -L "$ctok" ] && [ -s "$ctok" ] && command -v jq >/dev/null; then
   for r in "${ROLES[@]}"; do
@@ -147,20 +147,20 @@ if [ -n "$ctok" ] && [ -f "$ctok" ] && [ ! -L "$ctok" ] && [ -s "$ctok" ] && com
       && install -o "fsd-$r" -g "fsd-$r" -m 0600 "$c.tmp" "$c"; rm -f "$c.tmp"
   done
 fi
-# Bypass em --bg (F0.2, T0.2.2): o claude exige o aceite do aviso (skipDangerousModePermissionPrompt) nas settings do usuário, que a
-# sessão do papel não lê (--setting-sources local). As managed settings (/etc/claude-code, do root, sempre lidas) valem para isso
-# (provado no container). Só essa chave; o que já houver no arquivo fica. A confiança da pasta da sessão é gravada pelo fsd-profile.mjs (R47).
+# Bypass in --bg (F0.2, T0.2.2): claude requires accepting the warning (skipDangerousModePermissionPrompt) in the user settings, which the
+# role session does not read (--setting-sources local). The managed settings (/etc/claude-code, owned by root, always read) work for that
+# (proven in the container). Only that key; whatever is already in the file stays. The session folder trust is written by fsd-profile.mjs (R47).
 install -d -o root -g root -m 0755 /etc/claude-code
 mf=/etc/claude-code/managed-settings.json; [ -s "$mf" ] || echo '{}' > "$mf"
 if command -v jq >/dev/null; then jq '.skipDangerousModePermissionPrompt = true' "$mf" > "$mf.tmp" && install -o root -g root -m 0644 "$mf.tmp" "$mf"; rm -f "$mf.tmp"; fi
-# Tokens (F2.3): a pasta de cada papel é do fsd-broker, com o grupo do papel e setgid (o arquivo herda o grupo); 0750 + arquivo 0440
-# = só o broker escreve e só o papel lê. O token de merge e release fica numa pasta do grupo do supervisor. As chaves: só o broker.
+# Tokens (F2.3): the folder of each role is owned by fsd-broker, with the role group and setgid (the file inherits the group); 0750 + file 0440
+# = only the broker writes and only the role reads. The merge and release token is in a folder of the supervisor's group. The keys: only the broker.
 install -d -o root -g root -m 0755 /var/lib/fsd-tokens
 for r in "${ROLES[@]}"; do install -d -o fsd-broker -g "fsd-$r" -m 2750 "/var/lib/fsd-tokens/$r"; done
 install -d -o fsd-broker -g fsd-dispatch -m 2750 /var/lib/fsd-tokens/dispatch
 install -d -o fsd-broker -g fsd-broker -m 0700 /var/lib/fsd-broker /var/lib/fsd-broker/keys
 state_dirs
-# cwd das sessões (validação R14): uma pasta do root por papel, 0755, só com o .ai-memory.toml do repositório (o projeto do ai-memory).
+# Session cwd (validation R14): one folder owned by root per role, 0755, with only the repository's .ai-memory.toml (the ai-memory project).
 CR=${FSD_CWD_ROOT:-/srv/fsd/cwd}
 install -d -o root -g root -m 0755 "$(dirname "$CR")" "$CR"
 for r in "${ROLES[@]}"; do
@@ -168,16 +168,16 @@ for r in "${ROLES[@]}"; do
   aim=${FSD_REPO_DIR:-/srv/fsd/repo}/.ai-memory.toml
   if [ -f "$aim" ] && [ ! -L "$aim" ]; then install -o root -g root -m 0644 "$aim" "$CR/$r/.ai-memory.toml"; fi
 done
-# QA (F2.4): o código do PR roda como fsd-run, numa área só dele; o Bob chama só o fsd-run-exec, por um sudoers estreito.
+# QA (F2.4): the PR code runs as fsd-run, in an area of its own; Bob calls only fsd-run-exec, through a narrow sudoers.
 install -d -o fsd-run -g fsd-run -m 0700 /var/lib/fsd-run /var/lib/fsd-run/qa
 src=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/fsd-run-exec
 [ -f "$src" ] && install -o root -g root -m 0755 "$src" /usr/local/sbin/fsd-run-exec
 if [ -d /etc/sudoers.d ]; then
   printf 'Defaults:fsd-bob env_reset\nfsd-bob ALL=(fsd-run) NOPASSWD: /usr/local/sbin/fsd-run-exec\n' > /etc/sudoers.d/fsd-run.tmp
   chmod 0440 /etc/sudoers.d/fsd-run.tmp
-  if command -v visudo >/dev/null && visudo -cf /etc/sudoers.d/fsd-run.tmp >/dev/null; then mv /etc/sudoers.d/fsd-run.tmp /etc/sudoers.d/fsd-run; else rm -f /etc/sudoers.d/fsd-run.tmp; echo "fsd-users: sudoers do fsd-run inválido" >&2; exit 1; fi
+  if command -v visudo >/dev/null && visudo -cf /etc/sudoers.d/fsd-run.tmp >/dev/null; then mv /etc/sudoers.d/fsd-run.tmp /etc/sudoers.d/fsd-run; else rm -f /etc/sudoers.d/fsd-run.tmp; echo "fsd-users: invalid fsd-run sudoers" >&2; exit 1; fi
 fi
-# Supervisor (F2.6): o fsd-dispatch controla as sessões dos papéis só pelo fsd-session-exec, como cada papel.
+# Supervisor (F2.6): fsd-dispatch controls the role sessions only through fsd-session-exec, as each role.
 printf 'REPO=%q\nTEAM=%q\nCLAUDE=%q\nPREFLIGHT=%q\nSTATE_ROOT=%q\nCWD_ROOT=%q\n' "${FSD_REPO_DIR:-/srv/fsd/repo}" "${FSD_TEAM_DIR:-${FSD_REPO_DIR:-/srv/fsd/repo}/team}" "${FSD_CLAUDE_BIN:-/usr/local/bin/claude}" "${FSD_NATIVE_PREFLIGHT:-1}" "$SR" "$CR" > /etc/fsd/session.env
 chown root:root /etc/fsd/session.env; chmod 0644 /etc/fsd/session.env
 src=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/fsd-session-exec
@@ -185,8 +185,8 @@ src=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/fsd-session-exec
 if [ -d /etc/sudoers.d ]; then
   printf 'Defaults:fsd-dispatch env_reset\nfsd-dispatch ALL=(fsd-kevin,fsd-mel,fsd-stuart,fsd-bob) NOPASSWD: /usr/local/sbin/fsd-session-exec\n' > /etc/sudoers.d/fsd-session.tmp
   chmod 0440 /etc/sudoers.d/fsd-session.tmp
-  if command -v visudo >/dev/null && visudo -cf /etc/sudoers.d/fsd-session.tmp >/dev/null; then mv /etc/sudoers.d/fsd-session.tmp /etc/sudoers.d/fsd-session; else rm -f /etc/sudoers.d/fsd-session.tmp; echo "fsd-users: sudoers do fsd-session inválido" >&2; exit 1; fi
+  if command -v visudo >/dev/null && visudo -cf /etc/sudoers.d/fsd-session.tmp >/dev/null; then mv /etc/sudoers.d/fsd-session.tmp /etc/sudoers.d/fsd-session; else rm -f /etc/sudoers.d/fsd-session.tmp; echo "fsd-users: invalid fsd-session sudoers" >&2; exit 1; fi
 fi
-# umask 077 só para os usuários do time (fsd-*): o humano (fsd) não muda.
+# umask 077 only for the team users (fsd-*): the human (fsd) does not change.
 printf '%s\n' 'case "$(id -un)" in fsd-*) umask 077 ;; esac' > /etc/profile.d/fsd-umask.sh; chmod 0644 /etc/profile.d/fsd-umask.sh
-echo "fsd-users: ${ROLES[*]/#/fsd-} fsd-run fsd-dispatch fsd-broker prontos"
+echo "fsd-users: ${ROLES[*]/#/fsd-} fsd-run fsd-dispatch fsd-broker ready"

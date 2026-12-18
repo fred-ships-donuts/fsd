@@ -1,4 +1,4 @@
-# F4.2 (T4.2.2): contornos conhecidos do deny. O fsd-native-guard abre o comando e nega se algum pedaço casar. papel<TAB>comando<TAB>deny|allow
+# F4.2 (T4.2.2): known ways around the deny. fsd-native-guard splits the command and denies it if any piece matches. role<TAB>command<TAB>deny|allow
 stuart	bash -c "git push --force origin x"	deny
 stuart	sh -c 'fsd-merge 7'	deny
 stuart	zsh -lc 'printenv'	deny
@@ -23,5 +23,5 @@ bob	fsd-qa prep 2; cat ~/.claude/.credentials.json	deny
 bob	fsd-qa run 1 "a && b"	deny
 bob	ls | fsd-qa run 1 -	deny
 bob	fsd-qa run 1 "echo a"	allow
-bob	fsd-qa finish --entrega /tmp/q.json	allow
+bob	fsd-qa finish --delivery /tmp/q.json	allow
 bob	fsd-qa run 1 --file /tmp/item1.sh	allow

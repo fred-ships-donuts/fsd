@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { ensureFirstRun, withFirstRun } from './fsd-profile.mjs';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'fsd-profile-'));
-test('perfil novo: grava onboarding e confiança do repo e dos worktrees; a segunda vez não muda nada', () => {
+test('new profile: writes onboarding and trust for the repo and the worktrees; the second time changes nothing', () => {
   const d = tmp();
   try {
     mkdirSync(join(d, 'repo/.claude/worktrees/a'), { recursive: true });
@@ -23,7 +23,7 @@ test('perfil novo: grava onboarding e confiança do repo e dos worktrees; a segu
     rmSync(d, { recursive: true, force: true });
   }
 });
-test('preserva as outras chaves; arquivo ilegível não é tocado', () => {
+test('keeps the other keys; an unreadable file is not touched', () => {
   assert.equal(withFirstRun({ numStartups: 3, projects: { '/r': { x: 1 } } }, ['/r'], null).json.projects['/r'].x, 1);
   const d = tmp();
   try {

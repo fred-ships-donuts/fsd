@@ -1,6 +1,6 @@
 [Unit]
-# Instalar: ln -sfn <repo>/team/bin/fsd-memory-backup ~/.local/bin/ ; copiar estes arquivos para ~/.config/systemd/user/ ; systemctl --user daemon-reload
-Description=fsd: ai-memory backup (recuperação de desastre)
+# Install: ln -sfn <repo>/team/bin/fsd-memory-backup ~/.local/bin/ ; copy these files to ~/.config/systemd/user/ ; systemctl --user daemon-reload
+Description=fsd: ai-memory backup (disaster recovery)
 After=ai-memory.service
 
 [Service]

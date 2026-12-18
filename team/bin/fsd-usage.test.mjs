@@ -11,7 +11,7 @@ const mk = () => {
   const d = mkdtempSync(join(tmpdir(), 'usage-'));
   return { d, env: { ...process.env, FSD_STATE: d, FSD_DRY: '1' } };
 };
-// O cache que a statusline grava.
+// The cache the statusline writes.
 const cache = (t, five, resets = '2026-11-16T10:00:00Z', at = 1e12) =>
   writeFileSync(
     join(t.d, 'usage.json'),
@@ -45,7 +45,7 @@ test('97% on 5h: PAUSE, PAUSE.usage and one comment on the alert issue; the guar
   assert.equal((r.stdout.match(/issue comment 147/g) || []).length, 1);
   assert.match(r.stdout, /"utilization":97/);
   assert.equal((refresh(t, 1e12 + 1).stdout.match(/comment/g) || []).length, 0);
-  assert.match(guard(t, 'PostToolUse', 'Read').hookSpecificOutput.additionalContext, /USO DA CONTA/);
+  assert.match(guard(t, 'PostToolUse', 'Read').hookSpecificOutput.additionalContext, /TEAM ACCOUNT USAGE/);
   assert.equal(guard(t, 'Stop', 'x').decision, 'block');
   for (const command of ['fsd-dev start 5', 'cd /x && fsd-review start 3', 'fsd-qa prep 2']) {
     assert.equal(guard(t, 'PreToolUse', 'Bash', { command }).hookSpecificOutput.permissionDecision, 'deny', command);
@@ -116,11 +116,11 @@ test('fsd-resume: the author resumes; with usage still over the limit it refuses
   assert.equal(yes.status, 0);
   assert.ok(!on(t) && !marked(t));
   assert.match(yes.stdout, /resumed by the author/);
-  // a janela liberada não pausa de novo nem nega trabalho até virar
+  // the released window does not pause again or deny work until it resets
   refresh(t, 1e12 + 3);
   assert.ok(!on(t));
   assert.deepEqual(guard(t, 'PostToolUse', 'Read'), {});
-  // depois que a janela liberada vira, uma janela nova acima do limite pausa de novo
+  // after the released window resets, a new window over the limit pauses again
   cache(t, 95, 3e9, 2e12 + 5);
   refresh(t, 2e12 + 10);
   assert.ok(on(t) && marked(t));
@@ -194,12 +194,12 @@ test('fsd-restart reads $FSD_STATE/PAUSE, not team/PAUSE', () => {
       encoding: 'utf8',
       env: { ...t.env, HOME: t.d, CLAUDE_CONFIG_DIR: t.d, FSD_AGENT: 'stuart' },
     }).stdout;
-  assert.match(run(), /pediria conversa nova para stuart \(contexto desconhecido\)/);
+  assert.match(run(), /would ask a new conversation for stuart \(context unknown\)/);
   writeFileSync(join(t.d, 'PAUSE'), '');
-  assert.match(run(), /time em PAUSE/);
+  assert.match(run(), /team in PAUSE/);
 });
 
-// budgetOk do nativo: a statusline do papel grava o uso na pasta dele; o supervisor lê o mais recente entre os papéis.
+// Native budgetOk: the role's statusline writes usage to its folder; the supervisor reads the freshest among the roles.
 test('native budget: the role statusline writes rate_limits to its state, and teamCache takes the freshest live one', () => {
   const root = mkdtempSync(join(tmpdir(), 'usage-root-'));
   for (const r of ['kevin', 'mel', 'stuart', 'bob']) {
@@ -218,7 +218,7 @@ test('native budget: the role statusline writes rate_limits to its state, and te
       input: json,
       encoding: 'utf8',
     });
-  const resets = 2e9; // segundos, como a statusline manda
+  const resets = 2e9; // seconds, as the statusline sends them
   const a = sl(
     'mel',
     JSON.stringify({
@@ -230,9 +230,9 @@ test('native budget: the role statusline writes rate_limits to its state, and te
     1e12,
   );
   assert.equal(a.status, 0);
-  assert.match(a.stdout, /fsd mel · 5h 40% · semana 20%/);
+  assert.match(a.stdout, /fsd mel · 5h 40% · week 20%/);
   sl('bob', JSON.stringify({ rate_limits: { five_hour: { used_percentage: 93, resets_at: resets } } }), 1e12 + 1000);
-  // JSON sem rate_limits (ou quebrado): imprime a linha e não apaga o cache do papel
+  // JSON without rate_limits (or broken): prints the line and does not delete the role's cache
   assert.equal(sl('bob', 'not json', 1e12 + 2000).status, 0);
   assert.equal(JSON.parse(readFileSync(join(root, 'bob', 'usage.json'), 'utf8')).five_hour.utilization, 93);
   const code = `import { teamCache, over } from '${join(BIN, 'fsd-usage.mjs')}'; const c = teamCache(undefined, Number(process.env.T)); console.log(JSON.stringify({ c, o: over(c, 90) }));`;
@@ -246,7 +246,7 @@ test('native budget: the role statusline writes rate_limits to its state, and te
   const r1 = run(1e12 + 5000);
   assert.equal(r1.c.five_hour.utilization, 93);
   assert.deepEqual(r1.o, { pct: 93, window: 'five_hour' });
-  // depois do reset da janela, o uso velho não segura o time
+  // after the window resets, old usage does not hold the team
   const r2 = run(resets * 1000 + 1);
   assert.equal(r2.c, null);
   assert.equal(r2.o, null);
@@ -260,7 +260,7 @@ test('statusline: the accumulated cost of the session goes to cost.json; without
       encoding: 'utf8',
       env: { ...process.env, FSD_STATE: d, FSD_STATE_ROOT: '', FSD_AGENT: 'mel', FSD_RUNNER: 'session' },
     });
-  for (const j of ['lixo', {}, { session_id: 's' }, { cost: { total_cost_usd: 1 } }]) {
+  for (const j of ['junk', {}, { session_id: 's' }, { cost: { total_cost_usd: 1 } }]) {
     assert.equal(sl(j).status, 0);
   }
   assert.equal(existsSync(join(d, 'cost.json')), false);

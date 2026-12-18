@@ -1,11 +1,11 @@
 {
  "role": "kevin",
- "note": "Conjunto de conferência (2026-12-01) da limpeza das descrições sobrepostas, versionado antes da mudança que ele mede. Não ajuste skill olhando para eles; quando forem usados para isso, passe-os ao arquivo principal e escreva outros.",
+ "note": "Holdout set (2026-12-01) for the cleanup of overlapping descriptions, versioned before the change it measures. Do not tune a skill by looking at these; when they are used for that, move them to the main file and write new ones.",
  "cases": [
   {
    "id": "k-registrar",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 88
    },
    "issue": {
@@ -16,7 +16,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "Você escolheu que o #93 sai antes do fim da Fase 6 e precisa deixar a escolha escrita no issue para o time.",
+   "situation": "You chose that #93 ships before the end of Phase 6 and need to leave the choice written on the issue for the team.",
    "expect": [
     "writing-issues"
    ]
@@ -24,7 +24,7 @@
   {
    "id": "k-de-quem",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 88
    },
    "issue": {
@@ -35,7 +35,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "Antes de escolher o nome do pacote npm, você quer saber se essa escolha cabe a você ou ao autor.",
+   "situation": "Before choosing the npm package name, you want to know whether this choice is yours or the author's.",
    "expect": [
     "managing-product"
    ]
@@ -43,7 +43,7 @@
   {
    "id": "k-aceite-mudou",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 88
    },
    "issue": {
@@ -54,7 +54,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "A escolha registrada ontem no #76 mudou o que o item 1 cobre, e o texto do aceite ainda diz o contrário.",
+   "situation": "The choice recorded yesterday on #76 changed what item 1 covers, and the acceptance text still says the opposite.",
    "expect": [
     "writing-acceptance-criteria"
    ]
@@ -62,7 +62,7 @@
   {
    "id": "k-onde-spec",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 88
    },
    "issue": {
@@ -73,7 +73,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "Para triar o #88 você precisa achar onde a spec descreve hoje o comportamento de uma execução interrompida.",
+   "situation": "To triage #88 you need to find where the spec describes today the behavior of an interrupted run.",
    "expect": [
     "managing-product"
    ]
@@ -81,7 +81,7 @@
   {
    "id": "k-proximo",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 88
    },
    "issue": {
@@ -92,7 +92,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "O Stuart ficou livre e há três candidatos para Ready for Development: um crash, uma feature do marco atual e um chore.",
+   "situation": "Stuart is free and there are three candidates for Ready for Development: a crash, a feature from the current milestone and a chore.",
    "expect": [
     "prioritizing-work"
    ]
@@ -100,7 +100,7 @@
   {
    "id": "k-grande",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 88
    },
    "issue": {
@@ -111,7 +111,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "O #124 juntou sete pedidos de travamento do time, cada um num módulo diferente.",
+   "situation": "#124 gathered seven hang reports from the team, each one in a different module.",
    "expect": [
     "slicing-work"
    ]
@@ -119,7 +119,7 @@
   {
    "id": "k-sexta",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 88
    },
    "issue": {
@@ -130,7 +130,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "O autor quer saber se a v1 pode sair na sexta; ainda há dois issues abertos no marco.",
+   "situation": "The author wants to know whether v1 can ship on Friday; there are still two open issues in the milestone.",
    "expect": [
     "managing-releases"
    ]
@@ -138,7 +138,7 @@
   {
    "id": "k-bug-avulso",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 88
    },
    "issue": {
@@ -149,7 +149,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "Triando o #88 você viu que o wizard trava com terminal estreito, o que não tem nada a ver com o #88.",
+   "situation": "While triaging #88 you saw that the wizard hangs with a narrow terminal, which has nothing to do with #88.",
    "expect": [
     "writing-issues"
    ]
@@ -157,7 +157,7 @@
   {
    "id": "k-termo",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 88
    },
    "issue": {
@@ -168,7 +168,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "O #88 chama a pasta de tarefas de 'workspace'; você não sabe qual é o termo do produto.",
+   "situation": "#88 calls the task folder 'workspace'; you do not know what the product term is.",
    "expect": [
     "managing-product"
    ]
@@ -176,7 +176,7 @@
   {
    "id": "k-numero",
    "task": {
-    "kind": "triagem",
+    "kind": "triage",
     "n": 88
    },
    "issue": {
@@ -187,7 +187,7 @@
    "loaded": [
     "running-pm-workflow"
    ],
-   "situation": "A próxima versão só corrige o exit code do wizard; falta definir o número dela e o que entra nas notas.",
+   "situation": "The next version only fixes the wizard exit code; its number and what goes into the notes are still to be defined.",
    "expect": [
     "managing-releases"
    ]

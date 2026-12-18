@@ -1,4 +1,4 @@
-// Na sessão nova o fsd-review e o fsd-trash guardam o que é do papel fora do /tmp, que é de todos os usuários.
+// In the new session fsd-review and fsd-trash keep the role's files outside /tmp, which belongs to every user.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -58,7 +58,7 @@ test('fsd-trash in a role session moves to the home of the role; FSD_TRASH_DIR s
   mkdirSync(join(h, 'repo'));
   run({});
   assert.equal(readdirSync(join(h, '.cache', 'fsd-trash', 'mel')).length, 1);
-  run({ FSD_TRASH_DIR: join(h, 'lixo') });
-  assert.equal(readdirSync(join(h, 'lixo', 'mel')).length, 1);
+  run({ FSD_TRASH_DIR: join(h, 'trash') });
+  assert.equal(readdirSync(join(h, 'trash', 'mel')).length, 1);
   assert.equal(readdirSync(join(h, '.cache', 'fsd-trash', 'mel')).length, 1);
 });

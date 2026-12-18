@@ -1,7 +1,7 @@
-// fsd-pid.mjs — pid file com identidade (F1.8). Sem E/S ao importar.
-// Conteúdo: {"pid":N,"start":<starttime de /proc/N/stat, em ticks desde o boot>,"boot":"<boot_id>"}. Vivo = mesmo boot, mesmo
-// starttime e kill -0 (EPERM conta como vivo). Assim um pid reaproveitado por outro processo (ou depois de um reboot) não conta.
-// Arquivo antigo (só o número): vale o kill -0, como antes; some na próxima partida do laço. Sem /proc (macOS): só kill -0.
+// fsd-pid.mjs — pid file with identity (F1.8). No I/O on import.
+// Content: {"pid":N,"start":<starttime from /proc/N/stat, in ticks since boot>,"boot":"<boot_id>"}. Alive = same boot, same
+// starttime and kill -0 (EPERM counts as alive). So a pid reused by another process (or after a reboot) does not count.
+// Old file (only the number): kill -0 decides, as before; it goes away on the next start of the loop. Without /proc (macOS): only kill -0.
 import { readFileSync, writeFileSync, linkSync, openSync, writeSync, closeSync, unlinkSync } from 'node:fs';
 
 const readOr = (f, d = null) => {
@@ -12,14 +12,19 @@ const readOr = (f, d = null) => {
   }
 };
 export const bootId = () => (readOr('/proc/sys/kernel/random/boot_id') || '').trim() || null;
-// Campo 22 do /proc/<pid>/stat. O nome (campo 2) pode ter espaços e parênteses: corta depois do último ")".
+/**
+ * Field 22 of /proc/<pid>/stat. The name (field 2) may have spaces and parentheses: cuts after the last ")".
+ *
+ * @param {number} pid The process.
+ * @returns {string | null} The start time in ticks since boot, or null without /proc.
+ */
 export function startTime(pid) {
   const s = readOr(`/proc/${pid}/stat`);
   if (!s) {
     return null;
   }
   const f = s.slice(s.lastIndexOf(')') + 2).split(' ');
-  return f[19] || null; // campos 3.. → índice 0 = campo 3; o 22 é o índice 19
+  return f[19] || null; // fields 3.. → index 0 = field 3; field 22 is index 19
 }
 export const identity = (pid = process.pid) => ({ pid, start: startTime(pid), boot: bootId() });
 export function parsePid(text) {
@@ -45,7 +50,13 @@ const kill0 = (pid) => {
     return e.code === 'EPERM';
   }
 };
-// rec = parsePid(...). now = identity do pid agora (testes trocam).
+/**
+ * Whether the pid record is alive: same boot, same start time and kill -0.
+ *
+ * @param {any} rec The record (parsePid(...)).
+ * @param {any} [now] The identity of the pid now (tests replace it).
+ * @returns {boolean} True when the same process is still running.
+ */
 export function recordAlive(rec, now = rec ? { start: startTime(rec.pid), boot: bootId() } : null) {
   if (!rec || !Number.isInteger(rec.pid) || rec.pid <= 0) {
     return false;
@@ -70,13 +81,13 @@ export function freePidFile(file, pid = process.pid) {
     }
   } catch {}
 }
-// O registro nasce completo: escrito num temporário e ligado (link) no nome, que falha com EEXIST como o wx. Com
-// open+write, quem lesse o arquivo entre os dois o veria vazio, o tomaria por morto e o apagaria (dois donos).
-// Sistema de arquivos sem link: cai no wx.
+// The record is born complete: written to a temp file and linked to the name, which fails with EEXIST like wx. With
+// open+write, whoever read the file between the two would see it empty, take it as dead and delete it (two owners).
+// A file system without link: falls back to wx.
 function create(file) {
   const tmp = `${file}.${process.pid}.tmp`;
   try {
-    writeFileSync(tmp, JSON.stringify(identity())); // dentro do try: escrita que falha no meio não deixa o temporário
+    writeFileSync(tmp, JSON.stringify(identity())); // inside the try: a write that fails midway does not leave the temp file
     linkSync(tmp, file);
   } catch (e) {
     if (e.code !== 'EPERM' && e.code !== 'ENOTSUP' && e.code !== 'EOPNOTSUPP') {
@@ -92,11 +103,12 @@ function create(file) {
   }
 }
 /**
- * Toma o pid file num laço só: cria sem sobrescrever; o de processo morto (ou de outro dono do mesmo número) é assumido.
- * @param {string} file O caminho do pid file.
- * @returns {{ ok: boolean, pid?: number, retry?: boolean }} `{ ok: true }`, `{ ok: false, pid }` (outro vivo) ou
- *   `{ ok: false, retry: true }` (desistiu depois de 3 tentativas).
- * @throws {Error} Erro do sistema de arquivos que não seja EEXIST (por exemplo EACCES na pasta).
+ * Takes the pid file in a single loop: creates without overwriting; one from a dead process (or from another owner of the same
+ * number) is taken over.
+ * @param {string} file The pid file path.
+ * @returns {{ ok: boolean, pid?: number, retry?: boolean }} `{ ok: true }`, `{ ok: false, pid }` (another one alive) or
+ *   `{ ok: false, retry: true }` (gave up after 3 attempts).
+ * @throws {Error} A file system error other than EEXIST (for example EACCES on the folder).
  */
 export function takePidFile(file) {
   for (let i = 0; i < 3; i++) {

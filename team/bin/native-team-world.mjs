@@ -131,7 +131,7 @@ function team({ issues = {}, prs = {}, board = {}, plan = {}, ctx } = {}) {
   mkdirSync(bin);
   for (const c of ['notify-send', 'powershell.exe']) {
     writeFileSync(join(bin, c), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
-  } // nenhum aviso na área de trabalho de quem roda
+  } // no desktop notification for whoever runs it
   const env = {
     ...process.env,
     PATH: `${bin}:${process.env.PATH}`,
@@ -183,7 +183,7 @@ function team({ issues = {}, prs = {}, board = {}, plan = {}, ctx } = {}) {
         }
         x.round(dt);
       }
-      assert.ok(ok(), `não chegou em ${max} rodadas\n${x.acts().join('\n')}\n${x.out.slice(-3000)}`);
+      assert.ok(ok(), `not reached in ${max} rounds\n${x.acts().join('\n')}\n${x.out.slice(-3000)}`);
       return max;
     },
     gh: () => json(join(st, 'gh.json')),

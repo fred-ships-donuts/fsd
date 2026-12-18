@@ -1,4 +1,4 @@
-// T4.9.5: quais papéis pedem uma rodada de evals, pelo que o diff muda.
+// T4.9.5: which roles need an evals round, from what the diff changes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -30,25 +30,25 @@ test('evals-needed: role files name the role, shared rules name everyone, code a
   put('x');
   g('add', '.');
   g('commit', '-qm', 'a');
-  assert.match(run(), /não li o diff com base/);
+  assert.match(run(), /could not read the diff against base/);
   g('branch', 'base');
   put('src/a.ts');
   put('team/bin/fsd-x');
   put('team/agents/fred/claude/a');
   g('add', '.');
   g('commit', '-qm', 'b');
-  assert.match(run({ GITHUB_ACTIONS: 'true' }), /^evals-needed: nenhuma/);
+  assert.match(run({ GITHUB_ACTIONS: 'true' }), /^evals-needed: no role configuration/);
   put('team/agents/bob/claude/skills/s/SKILL.md');
   put('team/agents/mel/claude/CLAUDE.md');
   g('add', '.');
   g('commit', '-qm', 'c');
   assert.match(
     run({ GITHUB_ACTIONS: 'true' }),
-    /^::warning::A configuração de mel, bob mudou: rode fsd-eval run mel bob --real/,
+    /^::warning::The configuration of mel, bob changed: run fsd-eval run mel bob --real/,
   );
   put('team/common/team.md');
   g('add', '.');
   g('commit', '-qm', 'd');
-  assert.match(run(), /^A configuração de kevin, mel, stuart, bob mudou/);
+  assert.match(run(), /^The configuration of kevin, mel, stuart, bob changed/);
   assert.ok(readFileSync(F, 'utf8').startsWith('#!/usr/bin/env node'));
 });

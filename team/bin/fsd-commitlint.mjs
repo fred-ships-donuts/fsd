@@ -1,16 +1,16 @@
-// fsd-commitlint.mjs — o commitlint do clone principal, para quem confere mensagens de commit (fsd-pr open, fsd-handoff).
-//   commitlintBin()               caminho do binário; faltando, roda npm ci uma vez (L.die com 2 ou 3 se não der)
-//   lintMessage(msg, { issue, dir }) confere uma mensagem com o commitlint.config.mjs de dir (ou do clone principal):
-//                                 { ok, problems: [linhas ✖] }
+// fsd-commitlint.mjs — the commitlint of the main clone, for whoever checks commit messages (fsd-pr open, fsd-handoff).
+//   commitlintBin()               path of the binary; when missing, runs npm ci once (L.die with 2 or 3 if that fails)
+//   lintMessage(msg, { issue, dir }) checks a message with the commitlint.config.mjs of dir (or of the main clone):
+//                                 { ok, problems: [✖ lines] }
 import * as L from './fsd-lib.mjs';
 import { existsSync, mkdirSync, rmdirSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 
 /**
- * Caminho do commitlint, que vem das devDependencies do clone principal. Faltando, roda npm ci uma vez (trava em
- * .git/fsd-npm-ci.lock contra dois fsd-pr ao mesmo tempo, com prazo) e confere de novo: sem retentativa.
- * @returns {string} O executável `node_modules/.bin/commitlint` do clone principal; sem ele, sai com erro.
+ * Path of commitlint, which comes from the devDependencies of the main clone. When missing, runs npm ci once (lock in
+ * .git/fsd-npm-ci.lock against two fsd-pr at the same time, with a deadline) and checks again: no retry.
+ * @returns {string} The `node_modules/.bin/commitlint` executable of the main clone; without it, exits with an error.
  */
 export function commitlintBin() {
   const bin = join(L.REPO_DIR, 'node_modules', '.bin', 'commitlint');
@@ -19,7 +19,7 @@ export function commitlintBin() {
   }
   const pkg = join(L.REPO_DIR, 'package.json');
   if (!existsSync(pkg)) {
-    L.die(`falta o commitlint e não há package.json em ${L.REPO_DIR} (FSD_REPO certo?)`, 2);
+    L.die(`commitlint is missing and there is no package.json in ${L.REPO_DIR} (is FSD_REPO right?)`, 2);
   }
   const lock = join(L.REPO_DIR, '.git', 'fsd-npm-ci.lock'),
     WAIT_MS = 10 * 60000,
@@ -30,7 +30,7 @@ export function commitlintBin() {
       break;
     } catch (e) {
       if (e.code !== 'EEXIST') {
-        L.die(`não consegui criar ${lock}: ${e.code}`, 3);
+        L.die(`could not create ${lock}: ${e.code}`, 3);
       }
       let age = 0;
       try {
@@ -42,20 +42,20 @@ export function commitlintBin() {
         try {
           rmdirSync(lock);
         } catch (x) {
-          L.die(`trava velha ${lock} não sai (${x.code}): apague à mão`, 3);
+          L.die(`stale lock ${lock} cannot be removed (${x.code}): delete it by hand`, 3);
         }
         continue;
-      } // npm ci que morreu
+      } // an npm ci that died
       if (Date.now() > deadline) {
-        L.die(`outro npm ci está rodando em ${L.REPO_DIR} há mais de 10 min; tente de novo`, 3);
+        L.die(`another npm ci has been running in ${L.REPO_DIR} for more than 10 min; try again`, 3);
       }
       spawnSync('sleep', ['5']);
     }
   }
   let r = null;
   if (!existsSync(bin)) {
-    // outro fsd-pr pode ter instalado enquanto esperávamos
-    console.log(`falta o commitlint: rodando npm ci em ${L.REPO_DIR} (uma vez)…`);
+    // another fsd-pr may have installed it while we waited
+    console.log(`commitlint is missing: running npm ci in ${L.REPO_DIR} (once)…`);
     r = spawnSync('npm', ['ci', '--no-audit', '--no-fund'], {
       cwd: L.REPO_DIR,
       encoding: 'utf8',
@@ -65,27 +65,27 @@ export function commitlintBin() {
   }
   try {
     rmdirSync(lock);
-  } catch {} // solta a trava antes de qualquer saída
+  } catch {} // releases the lock before any exit
   if (r && (r.error || r.status !== 0)) {
     L.die(
-      `npm ci falhou em ${L.REPO_DIR}: ${L.firstLine(r.stderr || r.stdout || String(/** @type {NodeJS.ErrnoException | undefined} */ (r.error)?.code || r.signal))}`,
+      `npm ci failed in ${L.REPO_DIR}: ${L.firstLine(r.stderr || r.stdout || String(/** @type {NodeJS.ErrnoException | undefined} */ (r.error)?.code || r.signal))}`,
       3,
     );
   }
   if (!existsSync(bin)) {
     L.die(
-      `npm ci terminou mas o commitlint não veio: o package.json de ${L.REPO_DIR} não o tem (atualize a develop com git pull)`,
+      `npm ci finished but commitlint did not come: the package.json of ${L.REPO_DIR} does not have it (update develop with git pull)`,
       2,
     );
   }
   return bin;
 }
 /**
- * Confere uma mensagem de commit com o commitlint.config.mjs do worktree (ou do clone principal).
- * @param {string} msg A mensagem inteira (cabeçalho, corpo e rodapé).
- * @param {{ issue?: number | string, dir?: string }} [opts] `issue`: tarefa cujo (#n) o cabeçalho tem de trazer;
- *   `dir`: worktree onde o commit vai ser feito.
- * @returns {{ ok: boolean, problems: string[] }} `ok` quando passa; `problems`: as linhas ✖ do commitlint.
+ * Checks a commit message with the commitlint.config.mjs of the worktree (or of the main clone).
+ * @param {string} msg The whole message (header, body and footer).
+ * @param {{ issue?: number | string, dir?: string }} [opts] `issue`: the task whose (#n) the header must carry;
+ *   `dir`: the worktree where the commit will be made.
+ * @returns {{ ok: boolean, problems: string[] }} `ok` when it passes; `problems`: the ✖ lines of commitlint.
  */
 export function lintMessage(msg, { issue, dir } = {}) {
   const bin = commitlintBin();

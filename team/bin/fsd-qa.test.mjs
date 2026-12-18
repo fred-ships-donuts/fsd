@@ -1,4 +1,4 @@
-// fsd-qa de ponta a ponta: com o terminal de teste de verdade (tmux num socket próprio), fora da sessão e na sessão (fsd-run-exec falso).
+// fsd-qa end to end: with the real test terminal (tmux on its own socket), out of the session and in the session (fake fsd-run-exec).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -21,7 +21,7 @@ const up = () => {
   }
   return ok;
 };
-const skip = spawnSync('tmux', ['-V']).status !== 0 || (!process.env.CI && !up()) ? 'sem tmux' : false;
+const skip = spawnSync('tmux', ['-V']).status !== 0 || (!process.env.CI && !up()) ? 'no tmux' : false;
 let k = 0;
 const A = 'a'.repeat(40),
   ex = json(join(TEAM, 'contracts', 'examples', 'qa', 'valid.json'));
@@ -56,15 +56,15 @@ test(
   () => {
     const m = qa();
     try {
-      is(m.q('run', '1', 'true'), 1, /nenhuma verificação em andamento/);
-      is(m.q('finish'), 1, /nenhuma verificação/);
+      is(m.q('run', '1', 'true'), 1, /no verification in progress/);
+      is(m.q('finish'), 1, /no verification/);
       is(
         m.q('prep', '20'),
         0,
-        /PR #20 \| issue #9 \| aaaaaaa \| build ok \| 2 itens \| #9→In Review \(Mel, Bob\)\n1\. a\n2\. b\n/,
+        /PR #20 \| issue #9 \| aaaaaaa \| build ok \| 2 items \| #9→In Review \(Mel, Bob\)\n1\. a\n2\. b\n/,
       );
       assert.match(m.log(), /^prep qa-bob-20 https:\/\/github\.com\/.* a{40}$/m);
-      is(m.q('run', '1', 'echo oi; echo $?'), 2, /comando com \$\? recusado[\s\S]*fsd-qa run 1 "echo oi"/);
+      is(m.q('run', '1', 'echo hi; echo $?'), 2, /command with \$\? refused[\s\S]*fsd-qa run 1 "echo hi"/);
       for (const a of [
         ['run'],
         ['run', '9', 'x'],
@@ -72,33 +72,33 @@ test(
         ['key'],
         ['verdict'],
         ['verdict', '1'],
-        ['verdict', '1', 'TALVEZ'],
+        ['verdict', '1', 'MAYBE'],
         ['wait', 'x'],
         ['wait', '600'],
         ['wait', '1', '2'],
-        ['nada'],
+        ['nothing'],
         [],
       ]) {
         assert.equal(m.q(...a).status, 2, a.join());
       }
-      is(m.q('wait'), 1, /nenhum item rodado/);
-      is(m.q('run', 'x', 'echo cedo'), 2, /uso: fsd-qa run <k>/);
-      is(m.q('run', '1', 'echo um'), 0, /\[item 1\] um\nEXIT=0/);
-      is(m.q('wait'), 0, /o item 1 já terminou: EXIT=0/);
-      is(m.q('verdict', '1', 'FAIL', 'dois'), 0, /1ª falha guardada, ainda não vale/);
-      is(m.q('verdict', '1', 'PASS'), 1, /não foi rodado/);
+      is(m.q('wait'), 1, /no item run/);
+      is(m.q('run', 'x', 'echo early'), 2, /usage: fsd-qa run <k>/);
+      is(m.q('run', '1', 'echo one'), 0, /\[item 1\] one\nEXIT=0/);
+      is(m.q('wait'), 0, /item 1 already ended: EXIT=0/);
+      is(m.q('verdict', '1', 'FAIL', 'two'), 0, /1st failure saved, it does not count yet/);
+      is(m.q('verdict', '1', 'PASS'), 1, /was not run/);
       is(m.q('run', '1', 'exit 2'), 0, /EXIT=2/);
-      is(m.q('verdict', '1', 'PASS'), 1, /saiu com 2: PASS só com/);
-      is(m.q('verdict', '1', 'PASS', 'falha de propósito'), 0, /1:PASS 2:-/);
-      is(m.q('finish'), 1, /itens sem veredito: 2/);
-      is(m.q('run', '2', 'sleep 17; echo fim'), 0, /TELA INTERATIVA ou comando demorado/);
-      is(m.q('wait', '1'), 0, /AINDA RODANDO depois de 1s/);
-      is(m.q('wait', '20'), 0, /fim\nEXIT=0/);
+      is(m.q('verdict', '1', 'PASS'), 1, /exited with 2: PASS only with/);
+      is(m.q('verdict', '1', 'PASS', 'fails on purpose'), 0, /1:PASS 2:-/);
+      is(m.q('finish'), 1, /items without a verdict: 2/);
+      is(m.q('run', '2', 'sleep 17; echo end'), 0, /INTERACTIVE SCREEN or slow command/);
+      is(m.q('wait', '1'), 0, /STILL RUNNING after 1s/);
+      is(m.q('wait', '20'), 0, /end\nEXIT=0/);
       is(m.q('verdict', '--all-pass'), 0, /1:PASS 2:PASS/);
-      is(m.q('bug', 'quebra', 'não quebra'), 0, /bug https.*#100→Backlog.*avisados: kevin/);
-      assert.match(m.x.gh().issues[100].body, /## Steps\n1\. `sleep 17; echo fim`/);
+      is(m.q('bug', 'breaks', 'does not break'), 0, /bug https.*#100→Backlog.*notified: kevin/);
+      assert.match(m.x.gh().issues[100].body, /## Steps\n1\. `sleep 17; echo end`/);
       is(m.q('bug', 'x'), 2);
-      is(m.q('finish'), 1, /falta --entrega/);
+      is(m.q('finish'), 1, /missing --delivery/);
       const e = m.x.put('e.json', {
         ...ex,
         card: 9,
@@ -110,40 +110,40 @@ test(
       m.x.setGh((s) => {
         s.prs[20].headRefOid = 'b'.repeat(40);
       });
-      is(m.q('finish', '--entrega', e), 1, /o PR mudou \(bbbbbbb ≠ aaaaaaa\)/);
+      is(m.q('finish', '--delivery', e), 1, /the PR changed \(bbbbbbb ≠ aaaaaaa\)/);
       m.x.setGh((s) => {
         s.prs[20].headRefOid = A;
       });
-      is(m.q('finish', '--entrega', e), 0, /#20 aprovado/);
+      is(m.q('finish', '--delivery', e), 0, /#20 approved/);
       const r = m.x.gh().prs[20].reviews[0];
       assert.equal(r.state, 'APPROVED');
       assert.match(r.body, /## Repeated items\n- Item 1: the 1st attempt failed \(exit 0[\s\S]*The result oscillated/);
       assert.equal(m.x.deliveries('qa').length, 1);
-      // Publicado o relatório, nada mais roda neste PR: o finish fecha o terminal e o worktree.
+      // Once the report is published, nothing else runs on this PR: finish closes the terminal and the worktree.
       assert.equal(existsSync(join(m.x.st, 'qa', 'state.json')), false);
       assert.match(m.log(), /^clean qa-bob-20$/m);
-      is(m.q('finish', '--entrega', e), 1, /nenhuma verificação em andamento/);
-      is(m.q('run', '1', 'echo de novo'), 1, /nenhuma verificação em andamento/);
-      is(m.q('bug', 'sai com 3', 'sai com 0', '1'), 1, /nenhuma verificação em andamento/);
+      is(m.q('finish', '--delivery', e), 1, /no verification in progress/);
+      is(m.q('run', '1', 'echo again'), 1, /no verification in progress/);
+      is(m.q('bug', 'exits with 3', 'exits with 0', '1'), 1, /no verification in progress/);
       assert.equal(m.x.gh().prs[20].reviews.length, 1);
-      is(m.q('clean'), 0, /limpo/);
-      is(m.q('prep', '20'), 0, /JÁ VERIFICADO no aaaaaaa/);
+      is(m.q('clean'), 0, /clean/);
+      is(m.q('prep', '20'), 0, /ALREADY VERIFIED on aaaaaaa/);
       m.x.setGh((s) => {
         s.issues[20] = { number: 20, comments: [] };
       });
-      is(m.run(['prep', '20'], { FSD_QA_REDO: '20', FSD_AUTHOR: 'dono' }), 1, /FSD_QA_REDO recusado/);
+      is(m.run(['prep', '20'], { FSD_QA_REDO: '20', FSD_AUTHOR: 'owner' }), 1, /FSD_QA_REDO refused/);
       m.x.setGh((s) => {
         s.issues[20] = {
           number: 20,
-          comments: [{ author: { login: 'intruso' }, body: 'FSD_QA_REDO: verifique' }, { author: null }],
+          comments: [{ author: { login: 'intruder' }, body: 'FSD_QA_REDO: verify' }, { author: null }],
         };
       });
-      is(m.run(['prep', '20'], { FSD_QA_REDO: '20', FSD_AUTHOR: 'dono' }), 1, /FSD_QA_REDO recusado/);
+      is(m.run(['prep', '20'], { FSD_QA_REDO: '20', FSD_AUTHOR: 'owner' }), 1, /FSD_QA_REDO refused/);
       m.x.setGh((s) => {
-        s.issues[20] = { number: 20, comments: [{ author: { login: 'dono' }, body: 'FSD_QA_REDO: verifique' }] };
+        s.issues[20] = { number: 20, comments: [{ author: { login: 'owner' }, body: 'FSD_QA_REDO: verify' }] };
       });
-      is(m.run(['prep', '20'], { FSD_QA_REDO: '20', FSD_AUTHOR: 'dono' }), 0, /decisão do autor no PR #20/);
-      is(m.q('clean'), 0, /limpo/);
+      is(m.run(['prep', '20'], { FSD_QA_REDO: '20', FSD_AUTHOR: 'owner' }), 0, /author decision on PR #20/);
+      is(m.q('clean'), 0, /clean/);
       is(m.q('run', '1', 'x'), 1);
     } finally {
       m.end();
@@ -159,10 +159,10 @@ test(
       m.q('prep', '20');
       for (const i of [0, 1]) {
         void i;
-        m.q('run', '1', 'echo ruim; exit 1');
-        m.q('verdict', '1', 'FAIL', 'bom');
+        m.q('run', '1', 'echo bad; exit 1');
+        m.q('verdict', '1', 'FAIL', 'good');
       }
-      m.q('verdict', '2', 'FAIL', 'não dá para rodar');
+      m.q('verdict', '2', 'FAIL', 'cannot be run');
       const e = m.x.put('e.json', {
         ...ex,
         card: 9,
@@ -171,16 +171,16 @@ test(
         verdict: 'fail',
         acceptance: [1, 2].map((item) => ({ item, command: 'echo', exit: 1, result: 'fail' })),
       });
-      is(m.q('finish', '--entrega', e), 0, /mudanças pedidas \(itens 1,2\)/);
+      is(m.q('finish', '--delivery', e), 0, /changes requested \(items 1,2\)/);
       const r = m.x.gh().prs[20].reviews[0];
       assert.equal(r.state, 'CHANGES_REQUESTED');
-      assert.match(r.body, /## Steps to reproduce\n1\. `echo ruim; exit 1`/);
+      assert.match(r.body, /## Steps to reproduce\n1\. `echo bad; exit 1`/);
     } finally {
       m.end();
     }
-    const b = qa({ rx: 'echo "tsc falhou" >&2; exit 1' });
+    const b = qa({ rx: 'echo "tsc failed" >&2; exit 1' });
     try {
-      is(b.q('prep', '20'), 1, /BUILD FALHOU no aaaaaaa: tsc falhou/);
+      is(b.q('prep', '20'), 1, /BUILD FAILED on aaaaaaa: tsc failed/);
       const e = b.x.put('e.json', {
         ...ex,
         card: 9,
@@ -189,9 +189,9 @@ test(
         verdict: 'fail',
         acceptance: [1, 2].map((item) => ({ item, command: 'npm ci', exit: 1, result: 'fail' })),
       });
-      is(b.run(['finish', '--entrega', e], { FSD_DRY: '1' }), 0, /\[dry\]/);
-      is(b.q('finish', '--entrega', e), 0, /mudanças pedidas \(itens 1\)/);
-      // build quebrado: o finish limpa, como em todo PR
+      is(b.run(['finish', '--delivery', e], { FSD_DRY: '1' }), 0, /\[dry\]/);
+      is(b.q('finish', '--delivery', e), 0, /changes requested \(items 1\)/);
+      // broken build: finish cleans up, as on every PR
       assert.equal(existsSync(join(b.x.st, 'qa', 'state.json')), false);
       assert.match(b.log(), /^clean qa-bob-20$/m);
     } finally {
@@ -201,7 +201,7 @@ test(
     try {
       c.q('prep', '20');
       c.end();
-      is(c.q('run', '1', 'x'), 1, /terminal de teste fechado/);
+      is(c.q('run', '1', 'x'), 1, /test terminal closed/);
     } finally {
       c.end();
     }
@@ -213,13 +213,13 @@ test(
         n.end();
       }
     };
-    no({ prs: { 20: PR(20, 'stuart', { state: 'MERGED' }) } }, /está MERGED/);
-    no({ prs: { 20: PR(20, 'stuart', { mergeable: 'CONFLICTING', body: 'Closes #9' }) } }, /conflito/);
-    no({ prs: { 20: PR(20, 'stuart') } }, /sem "Closes #<issue>"/);
-    no({ issues: { 9: issue(9, { body: 'nada' }) } }, /sem itens de aceite/);
+    no({ prs: { 20: PR(20, 'stuart', { state: 'MERGED' }) } }, /is MERGED/);
+    no({ prs: { 20: PR(20, 'stuart', { mergeable: 'CONFLICTING', body: 'Closes #9' }) } }, /conflicts/);
+    no({ prs: { 20: PR(20, 'stuart') } }, /without "Closes #<issue>"/);
+    no({ issues: { 9: issue(9, { body: 'nothing' }) } }, /without acceptance items/);
     no(
       { prs: { 20: PR(20, 'stuart', { body: 'Closes #9', reviews: [RV('bob', 'CHANGES_REQUESTED')] }) } },
-      /JÁ VERIFICADO/,
+      /ALREADY VERIFIED/,
       0,
     );
     assert.equal(qa().q('prep').status, 2);
@@ -233,7 +233,7 @@ test(
     g.g(g.repo, 'checkout', '-q', '-b', 'pr');
     writeFileSync(
       join(g.repo, 'package.json'),
-      '{"name":"s","version":"1.0.0","scripts":{"build":"test ! -e quebra"}}',
+      '{"name":"s","version":"1.0.0","scripts":{"build":"test ! -e broken"}}',
     );
     writeFileSync(
       join(g.repo, 'package-lock.json'),
@@ -257,17 +257,17 @@ test(
       is(m.q('prep', '20'), 0, new RegExp(`PR #20 \\| issue #9 \\| ${sha.slice(0, 7)} \\| build ok`));
       assert.ok(existsSync(join(Q, 'pr-20', 'package.json')));
       is(m.q('run', '1', 'echo $HOME'), 0, new RegExp(`${Q}/home\\nEXIT=0`));
-      is(m.run(['run', '1', '-'], {}, 'seq 60'), 0, /\(\+\d+ linhas acima\)[\s\S]*60\nEXIT=0/);
-      is(m.q('run', '2', 'read x; exit 5'), 0, /TELA INTERATIVA/);
-      is(m.q('run', '2', 'read x; echo "li $x"'), 0, /item anterior encerrado com C-c/);
-      is(m.q('key', '--text', 'oi'), 0);
-      is(m.q('key', 'Enter'), 0, /li oi[\s\S]*EXIT=0/);
-      is(m.q('run', '1', 'sleep 16; echo fim'), 0, /TELA/);
-      is(m.q('wait', '30'), 0, /fim\nEXIT=0/);
+      is(m.run(['run', '1', '-'], {}, 'seq 60'), 0, /\(\+\d+ lines above\)[\s\S]*60\nEXIT=0/);
+      is(m.q('run', '2', 'read x; exit 5'), 0, /INTERACTIVE SCREEN/);
+      is(m.q('run', '2', 'read x; echo "got $x"'), 0, /previous item ended with C-c/);
+      is(m.q('key', '--text', 'hi'), 0);
+      is(m.q('key', 'Enter'), 0, /got hi[\s\S]*EXIT=0/);
+      is(m.q('run', '1', 'sleep 16; echo end'), 0, /INTERACTIVE SCREEN/);
+      is(m.q('wait', '30'), 0, /end\nEXIT=0/);
       is(m.q('verdict', '--all-pass'), 0, /1:PASS 2:PASS/);
-      is(m.q('finish'), 0, /#20 aprovado/);
+      is(m.q('finish'), 0, /#20 approved/);
       assert.equal(existsSync(join(Q, 'pr-20')), false);
-      is(m.q('clean'), 0, /limpo/);
+      is(m.q('clean'), 0, /clean/);
     } finally {
       m.end();
       rmSync(Q, { recursive: true, force: true });
@@ -275,16 +275,16 @@ test(
   },
 );
 test('prep shows Bob what Stuart said changed in the wizard (the "## Wizard" of the PR)', { skip }, () => {
-  const body = 'Closes #9\n\n## How I verified it\nnpm test\n\n## Wizard\nEsc no passo 2 volta ao passo 1.\n';
+  const body = 'Closes #9\n\n## How I verified it\nnpm test\n\n## Wizard\nEsc on step 2 goes back to step 1.\n';
   const m = qa({ prs: { 20: PR(20, 'stuart', { body }) } });
   try {
-    is(m.q('prep', '20'), 0, /\n2\. b\nassistente \(do PR\):\nEsc no passo 2 volta ao passo 1\.\n$/);
+    is(m.q('prep', '20'), 0, /\n2\. b\nwizard \(from the PR\):\nEsc on step 2 goes back to step 1\.\n$/);
   } finally {
     m.end();
   }
   const n = qa();
   try {
-    assert.doesNotMatch(is(n.q('prep', '20'), 0).stdout, /assistente/);
+    assert.doesNotMatch(is(n.q('prep', '20'), 0).stdout, /wizard \(from the PR\)/);
   } finally {
     n.end();
   }

@@ -1,56 +1,57 @@
-// fsd-eod.mjs — fim do dia (F3.4, T3.4.2; D12). Perto do limite de contexto o supervisor pede o fechamento (passagem no ai-memory e no
-// GitHub, commit e push pelo fsd-handoff, #202, #342); a sessão fecha só sem nada do papel só no disco; a próxima tarefa abre uma sessão nova, que lê a passagem.
+// fsd-eod.mjs — end of day (F3.4, T3.4.2; D12). Near the context limit the supervisor asks for the wrap-up (handoff in ai-memory and on
+// GitHub, commit and push through fsd-handoff, #202, #342); the session only closes when nothing of the role is only on disk; the next task opens a new session, which reads the handoff.
 //   EOD_PROMPT · USAGE_CLOSE_PROMPT (#359) · NEW_DAY_NOTE
-//   worktrees(role, { repo }) todos os worktrees do papel (na home dele, ou com a marca agent), com dirty, ahead e head (#342)
-//   unpushed(path, branch)    commits que não estão em origin/<branch> (ou em remoto nenhum); nunca o @{u} (#348)
-//   unsaved(role, { repo })   os worktrees do papel com mudança sem commit ou commit sem push;
-//                             worktree que não dá para ler entra como unreadable (não aposenta às cegas; o wrapper da F2.6 resolve)
-//   latestTranscript()        o transcript mais novo do papel (o desta conversa), ou null
-//   blownOf(transcript)       a conversa passou do limite da API
-//   ctxOf(transcript)         contexto da última resposta (entrada + cache lido + cache gravado + saída), como o fsd-stats
+//   worktrees(role, { repo }) every worktree of the role (in its home, or with the agent mark), with dirty, ahead and head (#342)
+//   unpushed(path, branch)    commits that are not in origin/<branch> (or in any remote); never @{u} (#348)
+//   unsaved(role, { repo })   the role's worktrees with uncommitted changes or unpushed commits;
+//                             a worktree that cannot be read comes in as unreadable (no blind retiring; the F2.6 wrapper solves it)
+//   latestTranscript()        the role's newest transcript (this conversation's), or null
+//   blownOf(transcript)       the conversation went past the API limit
+//   ctxOf(transcript)         context of the last response (input + cache read + cache written + output), like fsd-stats
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { markGet } from './fsd-mark.mjs';
 
-/** O conteúdo da passagem de bastão (memory_handoff_begin): detalhado e completo, para a próxima sessão seguir sem perguntar. */
+/** What the handoff (memory_handoff_begin) must hold: detailed and complete, so the next session goes on without asking. */
 export const HANDOFF_SPEC =
-  'A passagem tem de ser detalhada e completa (a próxima sessão não vê esta conversa): (a) tarefa e card: tipo, número, coluna, o objetivo e os critérios de aceite; (b) o que foi feito, com arquivos, funções e commits (hashes); (c) o que falta, em passos concretos e na ordem; (d) branch, worktree, PR e o estado do CI; (e) decisões tomadas e o porquê, e o que foi descartado; (f) bloqueios, riscos, dúvidas abertas e quem decide; (g) comandos já rodados e o resultado (testes, lint, build), e o que ainda precisa ser conferido; (h) avisos enviados e pendentes na caixa; (i) o primeiro passo da próxima conversa.';
-/** O pedido de fechamento do dia: passagem no ai-memory, comentário no GitHub, fsd-handoff, fim do turno. */
+  'The handoff must be detailed and complete (the next session does not see this conversation): (a) task and card: type, number, column, the goal and the acceptance criteria; (b) what was done, with files, functions and commits (hashes); (c) what is left, in concrete steps and in order; (d) branch, worktree, PR and the CI state; (e) decisions taken and why, and what was ruled out; (f) blockers, risks, open questions and who decides; (g) commands already run and their result (tests, lint, build), and what still needs checking; (h) notices sent and pending in the box; (i) the first step of the next conversation.';
+/** The end-of-day wrap-up request: handoff in ai-memory, comment on GitHub, fsd-handoff, end of turn. */
 export const EOD_PROMPT = [
-  '[fsd-fim-do-dia] Seu contexto está perto do limite: feche o dia agora, nesta ordem, e termine o turno.',
-  '1. Grave a passagem de bastão no ai-memory (memory_handoff_begin). ' + HANDOFF_SPEC,
-  '2. No GitHub, deixe no PR ou issue em andamento um comentário curto com o mesmo estado.',
-  '3. Salve tudo o que estiver no disco: fsd-handoff (commit com --commit "<tipo>: <resumo> (#n)", push sem abrir PR) ou, para entregar, fsd-pr open. Nada pode ficar só no disco.',
-  'Não comece trabalho novo. A próxima tarefa abre uma sessão nova, que lê a sua passagem.',
+  '[fsd-end-of-day] Your context is near the limit: wrap up the day now, in this order, and end the turn.',
+  '1. Save the handoff in ai-memory (memory_handoff_begin). ' + HANDOFF_SPEC,
+  '2. On GitHub, leave a short comment with the same state on the PR or issue in progress.',
+  '3. Save everything on disk: fsd-handoff (commit with --commit "<type>: <summary> (#n)", push without opening a PR) or, to deliver, fsd-pr open. Nothing may stay only on disk.',
+  'Do not start new work. The next task opens a new session, which reads your handoff.',
 ].join('\n');
-/** O turno de fechamento da pausa por uso (#359): a conta chegou ao limite; salvar tudo com o fsd-handoff e fechar a conversa. */
+/** The wrap-up turn of the usage pause (#359): the account reached its limit; save everything with fsd-handoff and close the conversation. */
 export const USAGE_CLOSE_PROMPT = [
-  '[fsd-pausa-por-uso] O uso da conta do time chegou ao limite e o time está em PAUSE até o autor retomar. Este é o seu turno de fechamento: feche a conversa agora e termine o turno.',
-  '1. Termine só o que já está aberto (nada de trabalho novo; nada de fsd-dev start, fsd-review start, fsd-qa prep).',
-  '2. Rode fsd-handoff --commit "<tipo>: <resumo> (#n)" --push --note: commit e push sem abrir PR, e o texto do handoff.',
-  '3. Grave a passagem no ai-memory (memory_handoff_begin) com o texto do fsd-handoff. ' + HANDOFF_SPEC,
-  'Depois termine o turno. A conversa fecha; a próxima tarefa abre outra, que lê a sua passagem.',
+  '[fsd-usage-pause] The team account usage reached its limit and the team is in PAUSE until the author resumes it. This is your wrap-up turn: close the conversation now and end the turn.',
+  '1. Finish only what is already open (no new work; no fsd-dev start, fsd-review start, fsd-qa prep).',
+  '2. Run fsd-handoff --commit "<type>: <summary> (#n)" --push --note: commit and push without opening a PR, and the handoff text.',
+  '3. Save the handoff in ai-memory (memory_handoff_begin) with the fsd-handoff text. ' + HANDOFF_SPEC,
+  'Then end the turn. The conversation closes; the next task opens another one, which reads your handoff.',
 ].join('\n');
+/** The note at the top of a new session's first prompt: read the handoff and the state before following the card. */
 export const NEW_DAY_NOTE =
-  '[fsd] Sessão nova (a conversa anterior fechou): leia o handoff do ai-memory, se houver, e o estado do PR e dos seus worktrees antes de seguir o cartão.';
+  '[fsd] New session (the previous conversation closed): read the handoff from ai-memory, if there is one, and the state of the PR and of your worktrees before following the card.';
 
 const git = (cwd, ...a) => spawnSync('git', ['-C', cwd, ...a], { encoding: 'utf8' });
 /**
- * Os worktrees do papel com algo só no disco: sujos, com commit não enviado ou ilegíveis.
- * @param {string} role O papel.
- * @param {{ repo: string }} o `repo`: o clone principal.
+ * The role's worktrees with something only on disk: dirty, with an unpushed commit or unreadable.
+ * @param {string} role The role.
+ * @param {{ repo: string }} o `repo`: the main clone.
  * @returns {Array<{ path: string, branch: string, dirty: number | null, ahead: number | null, unreadable?: boolean }>}
- *   Os worktrees com algo a salvar, sem o HEAD.
+ *   The worktrees with something to save, without the HEAD.
  */
 export const unsaved = (role, o) =>
   worktrees(role, o)
     .filter((w) => w.unreadable || w.dirty || w.ahead)
     .map(({ head, ...w }) => w);
 /**
- * O transcript mais novo do papel, que é o desta conversa.
- * @param {string} [base] A pasta projects da configuração do Claude Code do papel.
- * @returns {string | null} O caminho do .jsonl mais novo, ou null sem nenhum.
+ * The role's newest transcript, which is this conversation's.
+ * @param {string} [base] The projects folder of the role's Claude Code configuration.
+ * @returns {string | null} The path of the newest .jsonl, or null when there is none.
  */
 export function latestTranscript(
   base = join(process.env.CLAUDE_CONFIG_DIR || join(process.env.HOME || '', '.claude'), 'projects'),
@@ -76,11 +77,11 @@ export function latestTranscript(
   return best?.p || null;
 }
 /**
- * Commits do worktree que não estão no GitHub (#348): os que faltam em `origin/<branch>`; sem esse branch remoto, os que não estão em
- * remoto nenhum. Nunca lê o `@{u}`: um branch criado de `origin/develop` rastreia a develop, e todo commit dele parecia não enviado.
- * @param {string} path O worktree.
- * @param {string} branch O branch dele ('' = HEAD solto: conta o que não está em remoto nenhum).
- * @returns {number} Quantos commits não foram enviados.
+ * The worktree's commits that are not on GitHub (#348): the ones missing from `origin/<branch>`; without that remote branch, the ones not in
+ * any remote. Never reads `@{u}`: a branch created from `origin/develop` tracks develop, and every commit of it looked unpushed.
+ * @param {string} path The worktree.
+ * @param {string} branch Its branch ('' = detached HEAD: counts what is in no remote).
+ * @returns {number} How many commits were not pushed.
  */
 export function unpushed(path, branch) {
   const remote = branch ? `refs/remotes/origin/${branch}` : '';
@@ -91,11 +92,11 @@ export function unpushed(path, branch) {
   return Number(r.stdout.trim() || 0);
 }
 /**
- * Os worktrees do papel com o estado de cada um: alterações no disco, commits à frente do remoto e HEAD.
- * @param {string} role O papel dono (pela home na sessão nova, pela marca do branch fora dela).
- * @param {{ repo: string }} opts `repo`: o clone principal.
+ * The role's worktrees with the state of each one: changes on disk, commits ahead of the remote and HEAD.
+ * @param {string} role The owner role (by the home in the new session, by the branch mark outside it).
+ * @param {{ repo: string }} opts `repo`: the main clone.
  * @returns {Array<{ path: string, branch: string, dirty: number | null, ahead: number | null, head?: string,
- *   unreadable?: boolean }>} Um item por worktree; sem acesso, `unreadable` e contagens null.
+ *   unreadable?: boolean }>} One item per worktree; without access, `unreadable` and null counts.
  */
 export function worktrees(role, { repo }) {
   const out = [];
@@ -104,7 +105,7 @@ export function worktrees(role, { repo }) {
     .map((b) => ({ path: /^worktree (.+)$/m.exec(b)?.[1], branch: /^branch refs\/heads\/(.+)$/m.exec(b)?.[1] }))
     .filter((w) => w.path && w.branch);
   for (const w of wt) {
-    // Dono: na sessão nova (F2.2) o worktree está na home do papel; fora dela, a marca branch.<b>.fsd-agent.
+    // Owner: in the new session (F2.2) the worktree is in the role's home; outside it, the branch.<b>.fsd-agent mark.
     const owner = w.path.startsWith(`${process.env.FSD_ROLE_HOME_PREFIX || '/home/fsd-'}${role}/`)
       ? role
       : markGet(w.branch, 'agent', { cwd: repo });
@@ -114,7 +115,7 @@ export function worktrees(role, { repo }) {
     if (spawnSync('test', ['-r', w.path]).status !== 0) {
       out.push({ path: w.path, branch: w.branch, dirty: null, ahead: null, unreadable: true });
       continue;
-    } // sem acesso: não dá para dizer que está limpo
+    } // no access: cannot say it is clean
     const dirty = git(w.path, 'status', '--porcelain').stdout.trim().split('\n').filter(Boolean).length;
     const ahead = unpushed(w.path, w.branch);
     const head = git(w.path, 'rev-parse', '--short', 'HEAD').stdout.trim();
@@ -122,7 +123,11 @@ export function worktrees(role, { repo }) {
   }
   return out;
 }
-// A conversa estourou: a última resposta é o erro da API por tamanho (mensagem sintética). Nenhum turno nela volta a funcionar.
+/**
+ * The conversation blew up: the last response is the API size error (synthetic message). No turn in it works again.
+ * @param {string} transcript Path of the session's .jsonl transcript.
+ * @returns {boolean} True when the last assistant response is that error.
+ */
 export function blownOf(transcript) {
   let blown = false;
   try {

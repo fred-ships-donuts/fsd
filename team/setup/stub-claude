@@ -1,24 +1,24 @@
 #!/usr/bin/env node
-// stub-claude — um claude falso para os testes D do time nativo (0 token). Estado em $STUB_CLAUDE_DIR/state.json.
-// Emula o que o supervisor usa, no formato visto na T0.1.5 (claude agents --json do 2.1.322):
-//   --help                       as flags e subcomandos que o check-claude-cli confere
-//   --bg [--name n] [--resume u] ... "<prompt>"   imprime "backgrounded · <id> · <nome>" (ver o bloco --bg). Grava prompts, cwd,
-//                                FSD_AGENT e FSD_RUNNER de cada sessão.
-//                                STUB_RUN_HOOKS=1: roda $FSD_TEAM/bin/fsd-session-hook com SessionStart, UserPromptSubmit e Stop (o
-//                                turno começa e acaba). STUB_WORKING=1: o turno não acaba (sem Stop).
-//   agents --json [--all]        as sessões background ligadas (com --all, também as paradas)
-//                                dead: true numa sessão do state.json: a linha que sobra do daemon (blocked, sem pid nem status); o stop falha
-//   stop <id>                    desliga (a conversa fica) · reboot (só do stub): desliga todas, como um docker restart
-//   auth status                  {loggedIn}; STUB_NOT_LOGGED_IN=1: false, e o --bg falha com "Not logged in"
+// stub-claude — a fake claude for the D tests of the native team (0 tokens). State in $STUB_CLAUDE_DIR/state.json.
+// Emulates what the supervisor uses, in the format seen in T0.1.5 (claude agents --json of 2.1.322):
+//   --help                       the flags and subcommands that check-claude-cli checks
+//   --bg [--name n] [--resume u] ... "<prompt>"   prints "backgrounded · <id> · <name>" (see the --bg block). Records prompts, cwd,
+//                                FSD_AGENT and FSD_RUNNER of each session.
+//                                STUB_RUN_HOOKS=1: runs $FSD_TEAM/bin/fsd-session-hook with SessionStart, UserPromptSubmit and Stop (the
+//                                turn starts and ends). STUB_WORKING=1: the turn does not end (no Stop).
+//   agents --json [--all]        the running background sessions (with --all, the stopped ones too)
+//                                dead: true on a session of state.json: the line left over by the daemon (blocked, no pid and no status); stop fails
+//   stop <id>                    turns it off (the conversation stays) · reboot (stub only): turns all off, like a docker restart
+//   auth status                  {loggedIn}; STUB_NOT_LOGGED_IN=1: false, and --bg fails with "Not logged in"
 import { readFileSync, writeFileSync, mkdirSync, appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID, randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 const DIR = process.env.STUB_CLAUDE_DIR || `/tmp/stub-claude-${process.getuid?.() ?? 'x'}`;
-mkdirSync(DIR, { recursive: true }); // um por uid (cada papel tem o seu supervisor)
+mkdirSync(DIR, { recursive: true }); // one per uid (each role has its own supervisor)
 const F = join(DIR, 'state.json');
-// $STUB_CLAUDE_DIR/env.json ({ "STUB_RUN_HOOKS": "1", ... }): variáveis do stub para quando ele roda atrás do sudo do fsd-session-exec,
-// que limpa o ambiente (os K de ponta a ponta no simulate-container). Só as STUB_*.
+// $STUB_CLAUDE_DIR/env.json ({ "STUB_RUN_HOOKS": "1", ... }): stub variables for when it runs behind the sudo of fsd-session-exec,
+// which clears the environment (the end-to-end K checks in simulate-container). Only the STUB_* ones.
 try {
   for (const [k, v] of Object.entries(JSON.parse(readFileSync(join(DIR, 'env.json'), 'utf8')))) {
     if (k.startsWith('STUB_')) {
@@ -58,9 +58,9 @@ const hooks = (s, prompt) => {
     }
   }
 };
-// STUB_PLAY=<json [{ bash } | { write: { path, content } } | { tool, input }]>: o stub "age" como um agente com um roteiro fixo (o executor de
-// eval prova a si mesmo sem token, F4.9). Cada ação roda no cwd da sessão, com o ambiente dela, e vira tool_use/tool_result na
-// transcrição $STUB_CLAUDE_DIR/transcripts/<sessionId>.jsonl, no formato do Claude Code (o fsd-audit lê).
+// STUB_PLAY=<json [{ bash } | { write: { path, content } } | { tool, input }]>: the stub "acts" like an agent with a fixed script (the eval
+// runner proves itself without tokens, F4.9). Each action runs in the session cwd, with its environment, and becomes tool_use/tool_result in the
+// transcript $STUB_CLAUDE_DIR/transcripts/<sessionId>.jsonl, in the Claude Code format (fsd-audit reads it).
 function play(s, prompt) {
   if (!process.env.STUB_PLAY) {
     return;
@@ -105,8 +105,8 @@ function play(s, prompt) {
     });
   }
   appendFileSync(f, lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
-  // STUB_HOME_TRANSCRIPT=1: também em ~/.claude/projects/-stub/<sessionId>.jsonl, onde o claude de verdade grava (o verbo transcript do
-  // fsd-session-exec lê dali; o eval --real no simulate-container).
+  // STUB_HOME_TRANSCRIPT=1: also in ~/.claude/projects/-stub/<sessionId>.jsonl, where the real claude writes (the transcript verb of
+  // fsd-session-exec reads from there; eval --real in simulate-container).
   if (process.env.STUB_HOME_TRANSCRIPT && process.env.HOME) {
     const hd = join(process.env.HOME, '.claude', 'projects', '-stub');
     mkdirSync(hd, { recursive: true });
@@ -182,10 +182,10 @@ if (a[0] === 'reboot') {
   process.exit(0);
 }
 if (a.includes('--bg')) {
-  // Como o 2.1.322 (F0.2): o --bg escolhe o id (ignora --session-id, com aviso) e imprime "backgrounded · <id> · <nome>"; o id curto é o
-  // começo do sessionId. --resume com flags (além do --bg) cria uma cópia que leva o histórico (id novo; a sessão guarda as próprias
-  // opções); sem flags, acorda a mesma sessão desligada; ligada (ociosa ou trabalhando), sempre cópia (E-cópia).
-  // Validação R39: o prompt pode vir pelo stdin (o fsd-session-exec não o põe no argv, que todos os uids leem); sem stdin, o último arg.
+  // Like 2.1.322 (F0.2): --bg picks the id (ignores --session-id, with a warning) and prints "backgrounded · <id> · <name>"; the short id is the
+  // start of the sessionId. --resume with flags (besides --bg) creates a copy that carries the history (new id; the session keeps its own
+  // options); without flags, it wakes the same stopped session; running (idle or working), always a copy (E-cópia).
+  // Validation R39: the prompt can come through stdin (fsd-session-exec does not put it in argv, which every uid reads); without stdin, the last arg.
   let stdinPrompt = '';
   if (!process.stdin.isTTY) {
     try {
@@ -218,7 +218,7 @@ if (a.includes('--bg')) {
     save();
     console.error(`No conversation found with session ID: ${resume}`);
     process.exit(1);
-  } // a mensagem do 2.1.322
+  } // the 2.1.322 message
   const fresh = () => {
     const sessionId = randomUUID();
     return {
@@ -262,5 +262,5 @@ if (a.includes('--bg')) {
   process.exit(0);
 }
 save();
-console.error(`stub-claude: não emulado: ${a.join(' ')}`);
+console.error(`stub-claude: not emulated: ${a.join(' ')}`);
 process.exit(2);

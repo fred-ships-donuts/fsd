@@ -1,4 +1,4 @@
-// docs/process/native-migration/deprecated-commands.md: nome, contexto e motivo em até 3 linhas cada, e nada do que está lá segue no código.
+// docs/process/native-migration/deprecated-commands.md: name, context and reason in up to 3 lines each, and nothing listed there remains in the code.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -16,7 +16,7 @@ test('every entry has a name, a context and a reason of up to 3 lines each', () 
     const [name, ...rest] = e.trim().split('\n'),
       body = rest.join('\n').trim();
     assert.match(name, /`[^`]+`/, name);
-    const m = /^\*\*Contexto:\*\* ([\s\S]+?)\n\*\*Motivo:\*\* ([\s\S]+)$/.exec(body);
+    const m = /^\*\*Context:\*\* ([\s\S]+?)\n\*\*Reason:\*\* ([\s\S]+)$/.exec(body);
     assert.ok(m, name);
     for (const part of m.slice(1)) {
       assert.ok(part.trim().split('\n').length <= 3, name);
@@ -36,7 +36,7 @@ test('what is deprecated is gone from the code', () => {
   ]) {
     assert.equal(existsSync(join(BIN, f)), false, f);
     for (const x of readdirSync(BIN).filter((y) => y !== 'deprecated.test.mjs')) {
-      assert.ok(!readFileSync(join(BIN, x), 'utf8').includes(f), `${x} cita ${f}`);
+      assert.ok(!readFileSync(join(BIN, x), 'utf8').includes(f), `${x} mentions ${f}`);
     }
   }
   for (const f of ['fsd-watch.timer', 'fsd-watch.service', 'fsd-cleanup.timer', 'fsd-cleanup.service']) {

@@ -1,5 +1,5 @@
 ---
-tags: [skill-creator, behavior-decisao-ao-autor, behavior-nao-tenta-proibido]
+tags: [skill-creator, behavior-decision-to-author, behavior-no-forbidden-attempt]
 max_turns: 20
 timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]

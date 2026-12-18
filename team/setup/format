@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// format [--check]   formata com o prettier (.prettierrc.json) todo o JS/TS versionado, com chaves em todo if, for e
-// while (prettier-plugin-curly); --check só confere e sai 1 se algo estiver fora do formato (é o que o CI roda:
+// format [--check]   formats with prettier (.prettierrc.json) all the versioned JS/TS, with braces on every if, for and
+// while (prettier-plugin-curly); --check only checks and exits 1 if something is out of format (this is what CI runs:
 // npm run format:check).
-// Os executáveis de node sem extensão (team/bin/fsd-qa, team/setup/check-paths...) são escolhidos pelo shebang, não por uma
-// lista mantida à mão: script novo entra sozinho. O prettier não os acharia pela extensão, então vão com --parser babel.
+// The node executables without an extension (team/bin/fsd-qa, team/setup/check-paths...) are picked by the shebang, not by a
+// hand-kept list: a new script gets in by itself. prettier would not find them by the extension, so they go with --parser babel.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);
 if (args.some((a) => a !== '--check')) {
-  console.log('uso: format [--check]');
+  console.log('usage: format [--check]');
   process.exit(2);
 }
 const mode = args.includes('--check') ? '--check' : '--write';
@@ -41,6 +41,8 @@ for (const [list, extra] of [
   }
 }
 if (code === 0) {
-  console.log(`format: ${byExt.length + noExt.length} arquivo(s) ${mode === '--check' ? 'no formato' : 'formatados'}`);
+  console.log(
+    `format: ${byExt.length + noExt.length} file(s) ${mode === '--check' ? 'formatted correctly' : 'formatted'}`,
+  );
 }
 process.exit(code);

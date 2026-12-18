@@ -1,4 +1,4 @@
-// #354: o Ticket ganha id, by e at do comando, vai para o journal e vira Markdown.
+// #354: the Ticket gets id, by and at from the command, goes to the journal and becomes Markdown.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -76,7 +76,7 @@ test('record fills id, by and at, and appends one line to the journal', () => {
   });
   assert.equal(lines(w.state), 1);
   assert.equal(record('tray', entry, { ...w, ref: '#5' }).ticket.id, 'TR-5-2');
-  assert.equal(record('tray', entry, { ...w, ref: '#6' }).ticket.id, 'TR-6-1'); // seq por prefixo e issue
+  assert.equal(record('tray', entry, { ...w, ref: '#6' }).ticket.id, 'TR-6-1'); // seq per prefix and issue
   assert.equal(lines(w.state), 3);
   assert.deepEqual(readJournal(w.state).at(-1).id, 'TR-6-1');
   assert.match(record('tray', entry, { ...w, ref: '#5' }).ticket.at, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
@@ -86,22 +86,22 @@ test('record refuses script fields, a bad entry, a missing ref and a kind withou
   const w = world({ tray, plain: { type: 'object' } });
   for (const k of ['id', 'by', 'v', 'kind', 'at']) {
     const r = record('tray', { ...entry, [k]: 'x' }, { ...w, ref: '#5' });
-    assert.deepEqual(r.errors, [`$.${k}: preenchido pelo script, não envie`], k);
+    assert.deepEqual(r.errors, [`$.${k}: filled in by the script, do not send it`], k);
   }
-  // mesmo quando o schema esquece de listar o campo no x-script
+  // even when the schema forgets to list the field in x-script
   const loose = world({ tray: { ...tray, 'x-script': [], required: ['title'] } });
   assert.deepEqual(record('tray', { ...entry, by: 'kevin' }, { ...loose, ref: '#5' }).errors, [
-    '$.by: preenchido pelo script, não envie',
+    '$.by: filled in by the script, do not send',
   ]);
   assert.deepEqual(record('tray', { title: 'ab', steps: [] }, { ...w, ref: '#5' }).errors, [
-    '$.title: vazio ou curto demais (mínimo 3)',
-    '$.steps: pelo menos 1 item(ns)',
+    '$.title: empty or too short (minimum 3)',
+    '$.steps: at least 1 item(s)',
   ]);
-  assert.match(record('tray', entry, w).errors[0], /exige o issue/);
+  assert.match(record('tray', entry, w).errors[0], /requires the issue/);
   assert.match(record('tray', entry, { ...w, ref: '5' }).errors[0], /use #N/);
-  assert.match(record('plain', {}, w).errors[0], /não tem x-prefix/);
-  assert.match(record('nada', {}, w).errors[0], /tipo desconhecido/);
-  assert.match(record('../tray', {}, w).errors[0], /tipo desconhecido/);
+  assert.match(record('plain', {}, w).errors[0], /has no x-prefix/);
+  assert.match(record('nothing', {}, w).errors[0], /unknown kind/);
+  assert.match(record('../tray', {}, w).errors[0], /unknown kind/);
   assert.equal(existsSync(journalPath(w.state)), false);
 });
 
@@ -133,7 +133,7 @@ test('ids never repeat', async () => {
   assert.deepEqual(await Promise.all(runs), Array(8).fill(0));
   const ids = readJournal(w.state).map((t) => t.id);
   assert.equal(ids.length, 40);
-  assert.equal(new Set(ids).size, 40); // mesmo milissegundo (now fixo), ids diferentes
+  assert.equal(new Set(ids).size, 40); // same millisecond (fixed now), different ids
   assert.deepEqual(
     ids.map((i) => Number(i.split('-')[2])).sort((a, b) => a - b),
     Array.from({ length: 40 }, (_, i) => i + 1),
@@ -144,9 +144,9 @@ test('the lock: a dead owner is taken over; a live one makes record give up with
   const w = world();
   const t = join(w.state, 'tickets');
   mkdirSync(t, { recursive: true });
-  writeFileSync(join(t, '.lock'), JSON.stringify({ pid: 2 ** 22 + 7, start: '1', boot: 'x' })); // morto
+  writeFileSync(join(t, '.lock'), JSON.stringify({ pid: 2 ** 22 + 7, start: '1', boot: 'x' })); // dead
   assert.equal(record('tray', entry, { ...w, ref: '#5' }).ticket.id, 'TR-5-1');
-  assert.equal(existsSync(join(t, '.lock')), false); // solta a trava
+  assert.equal(existsSync(join(t, '.lock')), false); // releases the lock
   const live = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 10000)']);
   try {
     writeFileSync(join(t, '.lock'), String(live.pid));
@@ -193,9 +193,9 @@ test('render: fixed header and one table; untrusted text cannot ping, break the 
   assert.match(r.markdown, /\| title \| Ask @&#8203;fsd-kevin \\\| now<br>&lt;b&gt;x&lt;\/b&gt; &amp; more \|/);
   assert.doesNotMatch(r.markdown, /@fsd-kevin/);
   for (const row of r.markdown.split('\n').filter((l) => l.startsWith('| '))) {
-    assert.equal(row.replace(/\\\|/g, '').split('|').length, 4, row); // duas colunas
+    assert.equal(row.replace(/\\\|/g, '').split('|').length, 4, row); // two columns
   }
-  assert.match(render('TR-5-9', w).errors[0], /TR-5-9: Ticket desconhecido/);
+  assert.match(render('TR-5-9', w).errors[0], /TR-5-9: unknown Ticket/);
   assert.equal(cell({ toString: () => '@x' }), '@&#8203;x');
 });
 
@@ -211,11 +211,11 @@ test('model: Baker fields empty by type, script fields absent, rules apart', () 
   const w = world();
   const r = model('tray', w);
   assert.deepEqual(r.entry, { title: '', steps: [], size: '' });
-  assert.ok(r.rules.includes('# title: string, obrigatório, mínimo 3'), r.rules.join('\n'));
-  assert.ok(r.rules.includes('# steps: array, obrigatório, pelo menos 1 item(ns), no máximo 7 item(ns)'));
-  assert.ok(r.rules.includes('# size: any, opcional, um de S, M, L'));
+  assert.ok(r.rules.includes('# title: string, required, min 3'), r.rules.join('\n'));
+  assert.ok(r.rules.includes('# steps: array, required, at least 1 item(s), at most 7 item(s)'));
+  assert.ok(r.rules.includes('# size: any, optional, one of S, M, L'));
   assert.ok(r.rules.every((l) => l.startsWith('# ')));
-  assert.match(model('nada', w).errors[0], /tipo desconhecido/);
+  assert.match(model('nothing', w).errors[0], /unknown kind/);
 });
 
 test('one prefix belongs to one kind (the journal is per role)', () => {
@@ -231,23 +231,23 @@ test('fsd-ticket CLI: usage is exit 2, unknown kind or id is exit 1 with the rea
   assert.equal(cli(['record', 'tray']).status, 2);
   assert.equal(cli(['model', 'tray', '--ref', '5']).status, 2);
   assert.equal(cli(['model', 'tray', '--x']).status, 2);
-  const m = cli(['model', 'nada']);
+  const m = cli(['model', 'nothing']);
   assert.equal(m.status, 1);
-  assert.match(m.stderr, /tipo desconhecido/);
+  assert.match(m.stderr, /unknown kind/);
   const st = mkdtempSync(join(tmpdir(), 'tk-cli-'));
   const r = spawnSync(join(BIN, 'fsd-ticket'), ['render', 'TR-5-1'], {
     encoding: 'utf8',
     env: { ...process.env, FSD_STATE: st },
   });
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /TR-5-1: Ticket desconhecido/);
+  assert.match(r.stderr, /TR-5-1: unknown Ticket/);
   const bad = cli(['record', 'tray', '-'], '{');
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /não é JSON válido/);
+  assert.match(bad.stderr, /is not valid JSON/);
 });
 
 test('fsd-ticket CLI end to end: record tray on issue 5 gives TR-5-1, render gives the header and one table', () => {
-  // O mundo de teste: o CLI e seus módulos copiados com um schema tray em contracts/ (o DIR é relativo ao módulo).
+  // The test world: the CLI and its modules copied with a tray schema in contracts/ (DIR is relative to the module).
   const root = mkdtempSync(join(tmpdir(), 'tk-e2e-'));
   mkdirSync(join(root, 'bin'));
   mkdirSync(join(root, 'contracts'));
@@ -269,7 +269,7 @@ test('fsd-ticket CLI end to end: record tray on issue 5 gives TR-5-1, render giv
   assert.match(t.at, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
   assert.equal(lines(state), 1);
 
-  // Um Ticket da Mel no mesmo journal (o journal é por papel; aqui só o cabeçalho importa).
+  // A Ticket of Mel in the same journal (the journal is per role; here only the header matters).
   appendFileSync(journalPath(state), `${JSON.stringify({ ...t, id: 'TR-7-1', ref: '#7', by: 'fsd-mel' })}\n`);
   const md = run(['render', 'TR-7-1']);
   assert.equal(md.status, 0, md.stderr);
@@ -280,9 +280,9 @@ test('fsd-ticket CLI end to end: record tray on issue 5 gives TR-5-1, render giv
   assert.ok(own.stdout.startsWith(`Tray (${userInfo().username}, `), own.stdout);
 });
 
-test('fsd-entrega modelo still works and says the new name on stderr', () => {
-  const r = spawnSync(join(BIN, 'fsd-entrega'), ['modelo', 'triagem'], { encoding: 'utf8' });
+test('fsd-deliver template still works and says the new name on stderr', () => {
+  const r = spawnSync(join(BIN, 'fsd-deliver'), ['template', 'triage'], { encoding: 'utf8' });
   assert.equal(r.status, 0);
-  assert.equal(r.stdout, readFileSync(join(DIR, 'examples', 'triagem', 'valid.json'), 'utf8')); // stdout igual
-  assert.match(r.stderr, /fsd-entrega modelo is now fsd-ticket model/);
+  assert.equal(r.stdout, readFileSync(join(DIR, 'examples', 'triage', 'valid.json'), 'utf8')); // same stdout
+  assert.match(r.stderr, /fsd-deliver template is now fsd-ticket model/);
 });

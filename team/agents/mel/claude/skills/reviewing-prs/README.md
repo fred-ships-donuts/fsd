@@ -10,13 +10,13 @@ Reviews a PR against its handoff and the architecture, and publishes the review 
 |---|---|
 | **Who and when** | **Mel**, when a PR waits for her review |
 | **Input** | the PR diff, the handoff on the issue, `docs/ARCHITECTURE.md` |
-| **Output** | the review (`approve` or `changes`) and, in the new session, the `revisao` delivery |
+| **Output** | the review (`approve` or `changes`) and, in the new session, the `review` delivery |
 | **Refuses** | to publish if the PR got a new commit after `fsd-review start` |
 
 ## Files
 
 - [`SKILL.md`](SKILL.md) — the behavior
 - [`references/definition-of-done.md`](references/definition-of-done.md) — read when needed
-- [`assets/revisao.json`](assets/revisao.json) — the shape of what this skill produces
+- [`assets/review.json`](assets/review.json) — the shape of what this skill produces
 - [`assets/review.md`](assets/review.md) — the shape of what this skill produces
 - [`evals/`](evals/) — 4 test cases (`prompt.md`, `case.yaml`, `graders/`), including what it must NOT do

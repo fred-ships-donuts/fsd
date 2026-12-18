@@ -1,15 +1,23 @@
-// fsd-column.mjs — a coluna de um card com PR, calculada em um só lugar (#187, S3 de #181). Puro: sem E/S ao importar.
-//   cardColumn(p, { pulled })   nome de STAGE, ou null se o card fica onde está (fechado sem merge, draft)
-//   prFromGraphQL(node) · prFromGh(json)   a mesma forma normalizada:
+// fsd-column.mjs — the column of a card with a PR, computed in one single place (#187, S3 of #181). Pure: no I/O on import.
+//   cardColumn(p, { pulled })   a STAGE name, or null if the card stays where it is (closed without merge, draft)
+//   prFromGraphQL(node) · prFromGh(json)   the same normalized shape:
 //     { state, isDraft, headRefOid, mergeable, author, reviews: [{ author, bot, state, commit }], reviewRequests: [login], checks, ci, body }
-//     checks = rollup de todos os checks (SUCCESS|FAILURE|PENDING|NONE) · ci = os jobs obrigatórios da regressão (ciState: green|red|pending)
-//   PR_GRAPHQL   a consulta de todos os PRs abertos (o S4 #188 a reutiliza)
+//     checks = rollup of every check (SUCCESS|FAILURE|PENDING|NONE) · ci = the required regression jobs (ciState: green|red|pending)
+//   PR_GRAPHQL   the query of every open PR (S4 #188 reuses it)
 import { STAGE, reviewState, norm, ciState } from './fsd-lib.mjs';
 
-// Regras, nesta ordem: MERGED → Done · CLOSED/draft → null · mudança pendente ou conflito → Developing (pulled) ou Changes Requested ·
-// 2 aprovações no head + MERGEABLE + CI da regressão verde (os jobs de REQUIRED_CI; sem checks não conta como verde) → Ready to Merge ·
-// senão In Review.
-// Mudança pendente = CHANGES_REQUESTED decisivo no head cujo revisor não foi pedido de novo (o pedido de nova revisão limpa; um push novo também).
+/**
+ * Computes the column of a card with a PR. Rules, in this order: MERGED → Done · CLOSED/draft → null · pending change or
+ * conflict → Developing (pulled) or Changes Requested · 2 approvals on the head + MERGEABLE + green regression CI (the
+ * REQUIRED_CI jobs; no checks does not count as green) → Ready to Merge · otherwise In Review.
+ * Pending change = a decisive CHANGES_REQUESTED on the head whose reviewer was not asked again (a new review request clears
+ * it; so does a new push).
+ * @param {{ state: string, isDraft?: boolean, headRefOid: string, mergeable?: string, author: string, reviews?: Array<{ author: string, bot?: boolean, state: string, commit: string }>, reviewRequests?: string[], ci?: string }} p
+ *   The PR in the normalized shape of `prFromGraphQL` / `prFromGh`.
+ * @param {{ pulled?: boolean }} [options] `pulled`: the card was pulled back to Developing, so a pending change or conflict
+ *   keeps it there instead of Changes Requested.
+ * @returns {string | null} A `STAGE` name, or `null` when the card stays where it is (closed without merge, draft).
+ */
 export function cardColumn(p, { pulled = false } = {}) {
   if (p.state === 'MERGED') {
     return STAGE.done;
@@ -40,7 +48,7 @@ export function cardColumn(p, { pulled = false } = {}) {
 
 const FAIL = new Set(['FAILURE', 'ERROR', 'CANCELLED', 'TIMED_OUT', 'ACTION_REQUIRED', 'STARTUP_FAILURE']);
 const WAIT = new Set(['PENDING', 'EXPECTED', 'QUEUED', 'IN_PROGRESS', 'WAITING', 'REQUESTED']);
-// statusCheckRollup do gh (lista) → SUCCESS | FAILURE | PENDING | NONE.
+// gh's statusCheckRollup (a list) → SUCCESS | FAILURE | PENDING | NONE.
 function rollupOfList(list) {
   if (!Array.isArray(list) || !list.length) {
     return 'NONE';
@@ -54,7 +62,7 @@ function rollupOfList(list) {
   }
   return 'SUCCESS';
 }
-// statusCheckRollup.state do GraphQL (texto) → o mesmo conjunto.
+// GraphQL's statusCheckRollup.state (text) → the same set.
 function rollupOfState(st) {
   const x = String(st || '').toUpperCase();
   if (!x) {

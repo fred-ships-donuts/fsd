@@ -1,6 +1,6 @@
-// F3.2 (T3.2.1), teste D com o stub-claude (com o comportamento do 2.1.322 visto na F0.2): ligar, turno novo na mesma conversa
-// (ocioso: stop + resume com as flags do root, uma cópia com o histórico e id novo gravado), nunca resume de sessão trabalhando, parar,
-// e depois de um reinício simulado cada papel ativo volta com a conversa dele.
+// F3.2 (T3.2.1), test D with the stub-claude (with the 2.1.322 behavior seen in F0.2): start, new turn in the same conversation
+// (idle: stop + resume with the root flags, a copy with the history and the new id saved), never resume of a working session, stop,
+// and after a simulated restart each active role comes back with its conversation.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -31,7 +31,7 @@ const alive = (w, name) => stub(w).sessions.filter((x) => x.alive && x.agent ===
 
 test('start: one --bg session per role, its id read from the --bg output, FSD_RUNNER=session and FSD_AGENT, at the repo root; the Stop hook leaves it idle', () => {
   const w = world();
-  const r = ses(w, ['start', 'stuart', 'tarefa #12']);
+  const r = ses(w, ['start', 'stuart', 'task #12']);
   assert.equal(r.status, 0, r.stdout);
   const [s] = stub(w).sessions;
   assert.equal(s.name, 'stuart');
@@ -39,7 +39,7 @@ test('start: one --bg session per role, its id read from the --bg output, FSD_RU
   assert.equal(s.runner, 'session');
   assert.equal(s.cwd, w.FSD_REPO);
   assert.ok(!s.args.includes('--session-id'));
-  assert.deepEqual(s.prompts, ['tarefa #12']);
+  assert.deepEqual(s.prompts, ['task #12']);
   assert.equal(
     JSON.parse(readFileSync(join(w.FSD_STATE, 'dispatch', 'sessions.json'), 'utf8')).stuart.sessionId,
     s.sessionId,
@@ -72,7 +72,7 @@ test('turn on a working session is refused (resume would make a copy)', () => {
   ses(w, ['start', 'bob', 'qa'], { STUB_WORKING: '1' });
   const r = ses(w, ['turn', 'bob', 'mais'], { STUB_WORKING: '1' });
   assert.equal(r.status, 1);
-  assert.match(r.stdout, /trabalhando: --resume criaria uma cópia/);
+  assert.match(r.stdout, /is working: --resume would create a copy/);
   assert.equal(stub(w).sessions.length, 1);
   assert.ok(!stub(w).sessions.some((s) => s.copyOf));
 });
@@ -89,7 +89,7 @@ test('after a simulated container restart, boot brings back each active role wit
     Object.values(status(w)).map((x) => x.state),
     ['off', 'off', 'off', 'off'],
   );
-  // Ocioso no reinício não é religado (a próxima tarefa retoma a conversa); interrompido no meio do turno, sim.
+  // Idle at the restart is not woken (the next task resumes the conversation); cut in the middle of a turn, it is.
   const hook = (r, state) => {
     mkdirSync(join(w.FSD_STATE, 'session-state'), { recursive: true });
     writeFileSync(
@@ -99,12 +99,12 @@ test('after a simulated container restart, boot brings back each active role wit
   };
   hook('mel', 'idle');
   hook('stuart', 'idle');
-  assert.match(ses(w, ['boot']).stdout, /religou ninguém/);
+  assert.match(ses(w, ['boot']).stdout, /woke nobody/);
   hook('mel', 'working');
   hook('stuart', 'working');
   const r = ses(w, ['boot']);
   assert.equal(r.status, 0);
-  assert.match(r.stdout, /religou mel, stuart|religou stuart, mel/);
+  assert.match(r.stdout, /woke mel, stuart|woke stuart, mel/);
   hook('mel', 'idle');
   hook('stuart', 'idle');
   const s = status(w);
@@ -115,15 +115,15 @@ test('after a simulated container restart, boot brings back each active role wit
   assert.equal(s.stuart.sessionId, st.sessionId);
   assert.equal(s.stuart.state, 'idle');
   assert.equal(s.kevin.state, 'off');
-  assert.ok(stub(w).sessions.every((x) => x.copyOf || Object.values(ids).includes(x.sessionId))); // nenhuma conversa nova
+  assert.ok(stub(w).sessions.every((x) => x.copyOf || Object.values(ids).includes(x.sessionId))); // no new conversation
   assert.deepEqual(st.prompts.slice(0, 1), ['a']);
-  assert.match(st.prompts.at(-1), /religada depois de um reinício/);
+  assert.match(st.prompts.at(-1), /woken after a container restart/);
 });
 
 test('a message waiting in the inbox reaches the session through its hooks on the new turn', () => {
   const w = world();
   ses(w, ['start', 'stuart', 'a']);
-  spawnSync(join(BIN, 'fsd-diga'), ['stuart', 'use o mergeGate'], { env: { ...process.env, ...w, FSD_AGENT: 'mel' } });
+  spawnSync(join(BIN, 'fsd-say'), ['stuart', 'use o mergeGate'], { env: { ...process.env, ...w, FSD_AGENT: 'mel' } });
   const M = spawnSync(
     process.execPath,
     [
@@ -150,25 +150,25 @@ test('bgId reads the short id the --bg prints, and nothing else', async () => {
 test('usage errors', () => {
   const w = world();
   assert.equal(ses(w, ['start', 'eve', 'x']).status, 2);
-  assert.equal(ses(w, ['nada']).status, 2);
+  assert.equal(ses(w, ['nothing']).status, 2);
 });
 
 test('R24: a recorded conversation that is gone opens a new session (with the new-day note) instead of failing every turn', async () => {
   const { writeFileSync } = await import('node:fs');
   const w = world();
-  assert.equal(ses(w, ['start', 'mel', 'um']).status, 0);
+  assert.equal(ses(w, ['start', 'mel', 'one']).status, 0);
   const old = stub(w).sessions[0].sessionId;
   ses(w, ['stop', 'mel']);
   const st = stub(w);
   st.sessions = [];
-  writeFileSync(join(w.STUB_CLAUDE_DIR, 'state.json'), JSON.stringify(st)); // a conversa sumiu
-  const r = ses(w, ['turn', 'mel', 'dois']);
+  writeFileSync(join(w.STUB_CLAUDE_DIR, 'state.json'), JSON.stringify(st)); // the conversation is gone
+  const r = ses(w, ['turn', 'mel', 'two']);
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /sumiu; abrindo uma sessão nova/);
+  assert.match(r.stdout, /is gone; opening a new session/);
   const stored = JSON.parse(readFileSync(join(w.FSD_STATE, 'dispatch', 'sessions.json'), 'utf8')).mel;
   assert.equal(stored.lastSessionId, old);
   assert.notEqual(stored.sessionId, old);
   const [s] = stub(w).sessions;
-  assert.match(s.prompts[0], /Sessão nova[\s\S]*dois$/);
+  assert.match(s.prompts[0], /New session[\s\S]*two$/);
   assert.equal(s.args.includes('--resume'), false);
 });

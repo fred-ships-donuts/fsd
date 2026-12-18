@@ -37,12 +37,12 @@ test('wrap-up set: git add/commit/status/diff, fsd-handoff, read-only checks, fs
     'fsd-qa finish',
     'fsd-qa clean',
     'fsd-review post 3 approve -',
-    'fsd-entrega e.json --aceite 2',
+    'fsd-deliver e.json --acceptance 2',
     'fsd-ticket record tray e.json',
-    'fsd-arq publish 3 f',
-    'fsd-issue triage 3 --entrega e.json',
-    'fsd-diga mel "x"',
-    'fsd-espera fim',
+    'fsd-arch publish 3 f',
+    'fsd-issue triage 3 --delivery e.json',
+    'fsd-say mel "x"',
+    'fsd-await done',
   ]) {
     assert.equal(bash(c), true, c);
   }
@@ -61,7 +61,7 @@ test('wrap-up set: anything else is denied, including git push and chains with a
     'git reset --hard',
     'sed -n 1,5p f',
     'fsd-entregax',
-    'fsd-arq start 3',
+    'fsd-arch start 3',
     'fsd-qa run x "fsd init"',
     'fsd-issue new x',
     'git push',
@@ -92,7 +92,7 @@ test('wrap-up set: the ai-memory handoff passes, other memory tools do not', () 
 });
 
 test('wrapUpReason names the context and the limit, and fsd-handoff as the one thing to run', () => {
-  assert.match(wrapUpReason(101000, 100000), /Contexto 101k > 100k\. Feche o dia agora: rode fsd-handoff/);
+  assert.match(wrapUpReason(101000, 100000), /Context 101k > 100k\. Close the day now: run fsd-handoff/);
   assert.doesNotMatch(wrapUpReason(101000, 100000), /git push/);
 });
 
@@ -100,8 +100,8 @@ test('the end-of-day prompt names fsd-handoff', () => {
   assert.match(EOD_PROMPT, /fsd-handoff/);
 });
 
-// ── Consistência (#342): cada entrada do conjunto de fechamento tem uma amostra, e a amostra não é negada por outra camada
-// (o deny das settings do papel, os redirects). Entrada nova sem amostra aqui faz o teste falhar.
+// ── Consistency (#342): every entry of the wrap-up set has a sample, and the sample is not denied by another layer
+// (the role settings' deny, the redirects). A new entry without a sample here makes the test fail.
 const SAMPLES = [
   'git commit -m "fix: x (#1)"',
   'fsd-handoff --push -C /w',
@@ -116,22 +116,22 @@ const SAMPLES = [
   'fsd-qa finish',
   'fsd-restart',
   'fsd-notify kevin "x"',
-  'fsd-entrega e.json --aceite 2',
+  'fsd-deliver e.json --acceptance 2',
   'fsd-ticket record tray e.json',
-  'fsd-arq publish 3 f',
-  'fsd-issue triage 3 --entrega e.json',
-  'fsd-diga mel "x"',
-  'fsd-espera fim',
+  'fsd-arch publish 3 f',
+  'fsd-issue triage 3 --delivery e.json',
+  'fsd-say mel "x"',
+  'fsd-await done',
 ];
 const ROLES = ['kevin', 'mel', 'stuart', 'bob'];
-// O que um papel não tem por desenho (deny das settings dele); o resto do conjunto passa para todos.
+// What a role lacks by design (its settings' deny); the rest of the set passes for everyone.
 const NOT_FOR = {
   'fsd-pr open "t" -C /w --verified -': ['bob'],
   'fsd-review post 3 approve -': ['stuart'],
   'fsd-qa finish': ['kevin', 'mel', 'stuart'],
-  'fsd-arq publish 3 f': ['kevin', 'stuart', 'bob'],
+  'fsd-arch publish 3 f': ['kevin', 'stuart', 'bob'],
 };
-// O caminho de salvar e as conferências valem para todo papel: nunca entram em NOT_FOR.
+// The save path and the checks apply to every role: they never go into NOT_FOR.
 const EVERY_ROLE = [
   'fsd-handoff --push -C /w',
   'git -C /w log @{u}..HEAD',
@@ -141,24 +141,24 @@ const EVERY_ROLE = [
   'fsd-review read 12',
   'fsd-queue',
   'fsd-restart',
-  'fsd-entrega e.json --aceite 2',
+  'fsd-deliver e.json --acceptance 2',
   'fsd-ticket record tray e.json',
-  'fsd-diga mel "x"',
-  'fsd-espera fim',
+  'fsd-say mel "x"',
+  'fsd-await done',
 ];
 
 test('wrap-up set: every WRAP_BASH entry has a sample in SAMPLES, matched by that entry', () => {
   const covered = new Set();
   for (const c of SAMPLES) {
     const i = WRAP_BASH.findIndex((r) => r.test(c));
-    assert.ok(i >= 0, `amostra sem entrada: ${c}`);
+    assert.ok(i >= 0, `sample without an entry: ${c}`);
     covered.add(i);
   }
   const missing = WRAP_BASH.map((r, i) => i).filter((i) => !covered.has(i));
   assert.deepEqual(
     missing.map((i) => String(WRAP_BASH[i])),
     [],
-    'entrada do WRAP_BASH sem amostra em SAMPLES',
+    'WRAP_BASH entry without a sample in SAMPLES',
   );
   for (const c of [...EVERY_ROLE, ...Object.keys(NOT_FOR)]) {
     assert.ok(SAMPLES.includes(c), c);
@@ -173,7 +173,7 @@ test('wrap-up set: each sample passes the guard, hits no redirect and no deny ru
     assert.equal(bash(c), true, c);
     for (const role of ROLES) {
       assert.equal(redirect(c, { agent: role, cwd: '/tmp' }), null, `${role}: ${c}`);
-      // Na pasta principal também (a entrada de checkout só vale lá).
+      // In the main folder too (the checkout entry only applies there).
       assert.equal(
         redirect(c, { agent: role, cwd: '/w', isMain: () => true, worktree: () => '/w' }),
         null,
@@ -181,9 +181,9 @@ test('wrap-up set: each sample passes the guard, hits no redirect and no deny ru
       );
       const rule = deniedBy(c, repoRulesFor(role));
       if (NOT_FOR[c]?.includes(role)) {
-        assert.notEqual(rule, null, `${role} não tem: ${c}`);
+        assert.notEqual(rule, null, `${role} does not have: ${c}`);
       } else {
-        assert.equal(rule, null, `${role}: ${c} negado por Bash(${rule})`);
+        assert.equal(rule, null, `${role}: ${c} denied by Bash(${rule})`);
       }
     }
   }
@@ -199,7 +199,7 @@ test('git push by hand stays denied for every role, and its redirect names fsd-h
   }
 });
 
-// ── O guard de ponta a ponta: transcript de fixture, FSD_STATE temporário ──
+// ── The guard end to end: fixture transcript, temporary FSD_STATE ──
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -230,8 +230,8 @@ function guard(used, tool, tool_input = {}, state = mkdtempSync(join(tmpdir(), '
   });
   return r.stdout ? JSON.parse(r.stdout).hookSpecificOutput : {};
 }
-process.env.FSD_STATE = mkdtempSync(join(tmpdir(), 'fsd-g-')); // sem o agents.local.json desta instalação
-process.env.FSD_STATE_ROOT = ''; // no container o local viria de /etc/fsd
+process.env.FSD_STATE = mkdtempSync(join(tmpdir(), 'fsd-g-')); // without this install's agents.local.json
+process.env.FSD_STATE_ROOT = ''; // in the container the local one would come from /etc/fsd
 const ABOVE = context('stuart').restartAbove;
 
 test('guard above restartAbove: Read, Edit, npm test and git push denied with the reason naming fsd-handoff; fsd-handoff, checks, commit, fsd-pr open, fsd-restart allowed', () => {
@@ -243,7 +243,7 @@ test('guard above restartAbove: Read, Edit, npm test and git push denied with th
   ]) {
     const o = guard(ABOVE + 1, t, i);
     assert.equal(o.permissionDecision, 'deny', t);
-    assert.match(o.permissionDecisionReason, /Feche o dia agora: rode fsd-handoff/);
+    assert.match(o.permissionDecisionReason, /Close the day now: run fsd-handoff/);
   }
   for (const c of [
     'git commit -m x',

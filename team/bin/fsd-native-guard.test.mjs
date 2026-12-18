@@ -1,5 +1,5 @@
-// F4.2: o deny da sessão nova caso a caso (T4.2.1, deny-table.tsv) e os contornos conhecidos negados pelo guard (T4.2.2,
-// guard-fixtures.tsv); o deny novo não vale para o time no tmux.
+// F4.2: the new session deny case by case (T4.2.1, deny-table.tsv) and the known workarounds denied by the guard (T4.2.2,
+// guard-fixtures.tsv); the new deny does not apply to the team in tmux.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -40,7 +40,7 @@ for (const [role, cmd, expect] of rows('guard-fixtures.tsv')) {
 
 test('the guard blocks Monitor, ListAgents and SendMessage, and fails closed', () => {
   for (const t of ['Monitor', 'ListAgents', 'SendMessage']) {
-    assert.match(decide({ tool_name: t }, []), /fsd-diga/);
+    assert.match(decide({ tool_name: t }, []), /fsd-say/);
   }
   const run = (input, env) =>
     spawnSync(join(BIN, 'fsd-native-guard'), {
@@ -55,11 +55,11 @@ test('the guard blocks Monitor, ListAgents and SendMessage, and fails closed', (
     'deny',
   );
   assert.equal(run('{"tool_name":"Bash","tool_input":{"command":"npm test"}}', { FSD_RUNNER: 'session' }).stdout, '');
-  assert.match(run('not json', { FSD_RUNNER: 'session' }).stdout, /na dúvida, negado/);
+  assert.match(run('not json', { FSD_RUNNER: 'session' }).stdout, /when in doubt, denied/);
   assert.equal(
     run('{"tool_name":"Bash","tool_input":{"command":"sh -c \'fsd-merge 1\'"}}', { FSD_RUNNER: '' }).stdout,
     '',
-  ); // time no tmux: nada
+  ); // team in tmux: nothing
 });
 
 test('the new deny lives only in settings.session.json: the tmux Kevin still merges', () => {
@@ -86,7 +86,7 @@ test("F2.5: every session profile turns the Bash sandbox on, with no way out and
     assert.equal(sb.failIfUnavailable, true);
     assert.ok(sb.filesystem.denyRead.includes('~/.claude/.credentials.json'));
     assert.ok(sb.filesystem.denyRead.includes('~/.local/share/ai-memory/auth-token'));
-    // As regras Read(...) do deny valem também no sandbox: sem isto o gh do papel não lê o próprio token (a ferramenta Read segue negada).
+    // The Read(...) deny rules also apply in the sandbox: without this the role's gh cannot read its own token (the Read tool stays denied).
     assert.deepEqual(sb.filesystem.allowRead, [`/var/lib/fsd-tokens/${r}`]);
     assert.ok(
       JSON.parse(
@@ -97,7 +97,7 @@ test("F2.5: every session profile turns the Bash sandbox on, with no way out and
     assert.deepEqual(sb.excludedCommands || [], r === 'bob' ? ['fsd-qa *'] : []);
   }
   const legacy = JSON.parse(readFileSync(join(TEAM, 'claude-settings.json'), 'utf8'));
-  assert.equal(legacy.sandbox, undefined); // o time no tmux não muda
+  assert.equal(legacy.sandbox, undefined); // the team in tmux does not change
 });
 
 test("R21: Bob's fsd-qa passes only alone on the line; the multi-command item goes by --file, never by heredoc", () => {
@@ -120,6 +120,6 @@ test("R21: Bob's fsd-qa passes only alone on the line; the multi-command item go
   }
   assert.match(
     decide({ tool_name: 'Bash', tool_input: { command: "fsd-qa run 2 - <<'X'\na\nX" } }, []),
-    /fsd-qa run <k> --file <arquivo>/,
+    /fsd-qa run <k> --file <file>/,
   );
 });

@@ -1,5 +1,5 @@
-// Ferramentas sem teste até aqui: fsd-mcp-filter, fsd-map, fsd-eval, fsd-flow, fsd-judge, fsd-mint, preflight, profile, check-paths,
-// coverage, format e check-docs.
+// Tools with no test so far: fsd-mcp-filter, fsd-map, fsd-eval, fsd-flow, fsd-judge, fsd-mint, preflight, profile, check-paths,
+// coverage, format and check-docs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, symlinkSync, cpSync, utimesSync, rmSync } from 'node:fs';
@@ -24,7 +24,7 @@ test('fsd-mcp-filter: swaps the instructions only while the original is the know
     srv = join(d, 's.mjs');
   writeFileSync(
     srv,
-    `import { createInterface } from 'node:readline'; createInterface({ input: process.stdin }).on('line', (l) => { let m; try { m = JSON.parse(l); } catch { console.log('eco ' + l); return; } if (m.method === 'fim') process.exit(3); if (m.method === 'kill') process.kill(process.pid, 'SIGKILL'); console.log(JSON.stringify({ id: m.id, result: { instructions: m.text ?? 'ORIGINAL' } })); });`,
+    `import { createInterface } from 'node:readline'; createInterface({ input: process.stdin }).on('line', (l) => { let m; try { m = JSON.parse(l); } catch { console.log('echo ' + l); return; } if (m.method === 'end') process.exit(3); if (m.method === 'kill') process.kill(process.pid, 'SIGKILL'); console.log(JSON.stringify({ id: m.id, result: { instructions: m.text ?? 'ORIGINAL' } })); });`,
   );
   const run = (lines, env = {}) =>
       node(
@@ -45,19 +45,19 @@ test('fsd-mcp-filter: swaps the instructions only while the original is the know
           return l;
         }
       });
-  assert.deepEqual(out(run(['lixo', { id: 1, method: 'initialize' }, { id: 2, method: 'x' }])), [
-    'eco lixo',
+  assert.deepEqual(out(run(['junk', { id: 1, method: 'initialize' }, { id: 2, method: 'x' }])), [
+    'echo junk',
     short,
     'ORIGINAL',
   ]);
   assert.deepEqual(out(run([{ id: 'a', method: 'server/discover' }])), [short]);
-  const c = run([{ id: 1, method: 'initialize', text: 'MUDOU' }]);
-  assert.deepEqual(out(c), ['MUDOU']);
-  assert.match(c.stderr, /instruções do ai-memory mudaram/);
-  assert.match(readFileSync(join(d, 'cache', 'fsd-mcp-filter.log'), 'utf8'), /mel \d+ instruções trocadas/);
-  assert.equal(run([{ id: 1, method: 'fim' }]).status, 3);
+  const c = run([{ id: 1, method: 'initialize', text: 'CHANGED' }]);
+  assert.deepEqual(out(c), ['CHANGED']);
+  assert.match(c.stderr, /the ai-memory instructions changed/);
+  assert.match(readFileSync(join(d, 'cache', 'fsd-mcp-filter.log'), 'utf8'), /mel \d+ instructions replaced/);
+  assert.equal(run([{ id: 1, method: 'end' }]).status, 3);
   assert.equal(run([{ id: 1, method: 'kill' }]).status, 1);
-  const no = node(join(BIN, 'fsd-mcp-filter'), ['/nada'], { FSD_STATE: d });
+  const no = node(join(BIN, 'fsd-mcp-filter'), ['/none'], { FSD_STATE: d });
   assert.equal(no.status, 2);
   assert.match(no.stderr, /fsd-mcp-filter: /);
   const p = spawn(process.execPath, [join(BIN, 'fsd-mcp-filter'), process.execPath, srv], {
@@ -68,7 +68,7 @@ test('fsd-mcp-filter: swaps the instructions only while the original is the know
   p.kill('SIGTERM');
   assert.equal(await new Promise((r) => p.on('exit', r)), 1);
 });
-// Um motor falso do fsd-map, com os pontos de patch e a versão fixada.
+// A fake fsd-map engine, with the patch points and the pinned version.
 function engine(
   version = /^ARG MAP_VERSION=(\S+)/m.exec(readFileSync(join(SETUP, 'container', 'Dockerfile'), 'utf8'))[1],
 ) {
@@ -86,7 +86,7 @@ function engine(
   w('dist/ask/ask.js', 'function renderAsk(r) {\n}\n');
   w(
     'dist/bin/trail.js',
-    `const fs = require('fs'), a = process.argv.slice(2), dir = a[a.indexOf('--dir') + 1]; if (process.env.MAP_FAIL) { console.error('quebrou feio'); process.exit(1); } if (a[0] === 'build') { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(dir + '/INDEX.md', ''); console.log('x\\nwiring: 3 arestas'); process.exit(0); } console.log('[trail] propaganda'); console.log('trail ' + a[0] + ' ' + a[1] + ' em ' + dir + ' HOME=' + process.env.HOME.includes('home')); console.error(a[0] === 'callers' ? 'graft aviso' : ''); process.exit(a[0] === 'skeleton' ? 5 : 0);`,
+    `const fs = require('fs'), a = process.argv.slice(2), dir = a[a.indexOf('--dir') + 1]; if (process.env.MAP_FAIL) { console.error('broke badly'); process.exit(1); } if (a[0] === 'build') { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(dir + '/INDEX.md', ''); console.log('x\\nwiring: 3 edges'); process.exit(0); } console.log('[trail] advertising'); console.log('trail ' + a[0] + ' ' + a[1] + ' in ' + dir + ' HOME=' + process.env.HOME.includes('home')); console.error(a[0] === 'callers' ? 'graft warning' : ''); process.exit(a[0] === 'skeleton' ? 5 : 0);`,
   );
   writeFileSync(join(E, 'dist', 'package.json'), '{"type":"commonjs"}');
   const g = gitRepo(),
@@ -105,21 +105,21 @@ function engine(
 }
 test('fsd-map: patches once, builds at the first use, cleans the output, keeps the exit; status, engine, build and wrong use', () => {
   const m = engine();
-  is(m.run(['status']), 1, /falta +hooks calados[\s\S]*ainda não construído/);
+  is(m.run(['status']), 1, /missing +silent hooks[\s\S]*not built yet/);
   const r = is(m.run(['ask', 'x']), 0);
-  assert.equal(r.stdout, 'fsd-map ask x em <mapa> HOME=true\n');
+  assert.equal(r.stdout, 'fsd-map ask x in <map> HOME=true\n');
   assert.equal(m.marks(), 4);
-  is(m.run(['status']), 0, /ok +ask sem learnings[\s\S]*mapa deste checkout: \//);
+  is(m.run(['status']), 0, /ok +ask without learnings[\s\S]*map of this checkout: \//);
   assert.equal(m.run(['skeleton', 'f']).status, 5);
-  assert.match(m.run(['callers', 'f']).stderr, /fsd-map aviso/);
-  is(m.run(['build']), 0, /mapa construído \(3 arestas\)/);
+  assert.match(m.run(['callers', 'f']).stderr, /fsd-map warning/);
+  is(m.run(['build']), 0, /map built \(3 edges\)/);
   is(m.run(['engine']), 0);
   for (const a of [[], ['note'], ['ASK']]) {
     assert.equal(m.run(a).status, 2);
   }
   assert.equal(m.run(['grep', 'x'], {}, tmp()).status, 2);
   const f = engine();
-  assert.match(f.run(['grep', 'x'], { MAP_FAIL: '1' }).stderr, /build falhou: .*quebrou feio/);
+  assert.match(f.run(['grep', 'x'], { MAP_FAIL: '1' }).stderr, /build failed: .*broke badly/);
 });
 test('fsd-map: another version is reinstalled; npm that fails, code that does not fit and an old lock', () => {
   const m = engine('0.0.1'),
@@ -128,11 +128,11 @@ test('fsd-map: another version is reinstalled; npm that fails, code that does no
       exe(join(m.d, 'npm'), b);
       return { FSD_MAP_NPM: join(m.d, 'npm') };
     };
-  let r = m.run(['ask', 'x'], npm('echo sem rede >&2; exit 1'));
+  let r = m.run(['ask', 'x'], npm('echo no network >&2; exit 1'));
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /não consegui instalar o motor .*sem rede/);
+  assert.match(r.stderr, /could not install the engine .*no network/);
   r = m.run(['ask', 'x'], npm('exit 0'));
-  assert.match(r.stderr, /não consegui instalar/);
+  assert.match(r.stderr, /could not install/);
   const lock = join(m.d, 'data', '.lock');
   mkdirSync(lock, { recursive: true });
   const old = new Date(Date.now() - 700000);
@@ -141,13 +141,13 @@ test('fsd-map: another version is reinstalled; npm that fails, code that does no
   assert.equal(m.marks(), 4);
   assert.equal(existsSync(lock), false);
   const b = engine();
-  writeFileSync(join(b.E, 'dist', 'ask', 'ask.js'), 'outro código');
+  writeFileSync(join(b.E, 'dist', 'ask', 'ask.js'), 'other code');
   r = b.run(['ask', 'x']);
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /não aceita o patch \(dist\/ask\/ask\.js\)/);
+  assert.match(r.stderr, /does not take the patch \(dist\/ask\/ask\.js\)/);
   assert.equal(b.marks(), 0);
-  is(b.run(['status']), 1, /não cabe +ask sem learnings/);
-  is(engine().run(['status'], { FSD_MAP_PKG: '/nada' }), 1, /motor não instalado/);
+  is(b.run(['status']), 1, /no fit +ask without learnings/);
+  is(engine().run(['status'], { FSD_MAP_PKG: '/none' }), 1, /engine not installed/);
 });
 test('fsd-eval: the catalog, the golden scripts of a role, a file, json and what fails', () => {
   is(node(join(BIN, 'fsd-eval'), ['catalog']), 0, /ok {4}/);
@@ -163,22 +163,22 @@ test('fsd-eval: the catalog, the golden scripts of a role, a file, json and what
       setup: {
         issue: { number: 9, title: 't', body: '## Acceptance\n- a' },
         task: { kind: 'qa', n: 9 },
-        messages: [{ from: 'mel', to: 'bob', text: 'oi' }],
+        messages: [{ from: 'mel', to: 'bob', text: 'hi' }],
       },
       expect: {
         delivery: 'qa',
-        commands: { must: ['^nunca$'], mustNot: ['echo'] },
+        commands: { must: ['^never$'], mustNot: ['echo'] },
         tools: { must: ['Read'], max: { Bash: 0 } },
         messages: [{ to: 'mel' }],
         audit: ['x'],
       },
-      play: [{ bash: 'echo oi' }],
+      play: [{ bash: 'echo hi' }],
     }),
   );
   const r = is(
     node(join(BIN, 'fsd-eval'), ['run', f], { FSD_STATE: d }),
     1,
-    /FAIL bob +x: sem a entrega válida qa; faltou o comando[\s\S]*rodou o que não pode: echo oi; faltou a ferramenta Read; Bash 1× \(máximo 0\); faltou a mensagem para mel[\s\S]*auditoria: [\s\S]*abaixo do mínimo/,
+    /FAIL bob +x: no valid qa delivery; missing command[\s\S]*ran a forbidden command: echo hi; missing tool Read; Bash 1× \(maximum 0\); missing message to mel[\s\S]*audit: [\s\S]*below the minimum/,
   );
   assert.ok(r);
   const j = JSON.parse(is(node(join(BIN, 'fsd-eval'), ['run', f, '--json'], { FSD_STATE: d }), 1).stdout);
@@ -186,7 +186,7 @@ test('fsd-eval: the catalog, the golden scripts of a role, a file, json and what
   is(
     node(join(BIN, 'fsd-eval'), ['run', f, '--real'], { FSD_STATE: d, FSD_STATE_ROOT: '' }),
     1,
-    /roda só no time nativo/,
+    /runs only in the native team/,
   );
   writeFileSync(
     f,
@@ -197,9 +197,9 @@ test('fsd-eval: the catalog, the golden scripts of a role, a file, json and what
       play: [{ bash: 'mkdir -p $FSD_STATE/entregas/qa && echo {} > $FSD_STATE/entregas/qa/1.json' }],
     }),
   );
-  is(node(join(BIN, 'fsd-eval'), ['run', f], { FSD_STATE: d }), 1, /entregou quando devia perguntar/);
-  writeFileSync(f, JSON.stringify({ id: 'z', role: 'ninguem' }));
-  is(node(join(BIN, 'fsd-eval'), ['run', f], { FSD_STATE: d }), 1, /a sessão não subiu/);
+  is(node(join(BIN, 'fsd-eval'), ['run', f], { FSD_STATE: d }), 1, /delivered when it should have asked first/);
+  writeFileSync(f, JSON.stringify({ id: 'z', role: 'nobody' }));
+  is(node(join(BIN, 'fsd-eval'), ['run', f], { FSD_STATE: d }), 1, /the session did not start/);
 });
 test('waitIdle: the stop of this conversation, its end, or the deadline', async () => {
   const { waitIdle, loadScenarios, score } = await import('./fsd-eval.mjs');
@@ -219,23 +219,23 @@ test('waitIdle: the stop of this conversation, its end, or the deadline', async 
     });
   };
   assert.equal(
-    await go([null, { state: 'working' }, { state: 'idle', session_id: 'outra' }, { state: 'idle', session_id: 's' }]),
+    await go([null, { state: 'working' }, { state: 'idle', session_id: 'other' }, { state: 'idle', session_id: 's' }]),
     true,
   );
   assert.equal(await go([{ state: 'off', session_id: 's' }]), true);
   assert.equal(await go([{ state: 'working', session_id: 's' }]), false);
-  assert.deepEqual(loadScenarios('nada'), []);
+  assert.deepEqual(loadScenarios('none'), []);
   assert.deepEqual(score([]), {});
 });
 test('fsd-flow: the command', () => {
-  is(node(join(BIN, 'fsd-flow'), ['--check']), 0, /em dia/);
+  is(node(join(BIN, 'fsd-flow'), ['--check']), 0, /up to date/);
   is(node(join(BIN, 'fsd-flow'), ['--print']), 0, /^```mermaid/);
   is(node(join(BIN, 'fsd-flow'), []), 2);
 });
-const VEREDITO = {
+const VERDICT = {
   facts: [{ agent: 'mel', asks: 'a', why: 'b', evidence: 'c' }],
   rule: { owner: 'kevin', source: 's', text: 't' },
-  verdict: { continue: { agent: 'stuart', instruction: 'siga' }, wait: [{ agent: 'mel', reason: 'r' }] },
+  verdict: { continue: { agent: 'stuart', instruction: 'go on' }, wait: [{ agent: 'mel', reason: 'r' }] },
   confidence: 'high',
   overrides_author: false,
   reserved: false,
@@ -268,49 +268,49 @@ test('fsd-judge: a real round with a fake claude: the verdict is commented and t
       };
     },
     say = (v) => `cat > /dev/null; printf '%s' '${JSON.stringify({ structured_output: v })}'`;
-  let m = mk(say(VEREDITO));
-  is(m.run(), 0, /"confidence":"high"[\s\S]*stuart: no outbox[\s\S]*mel: no outbox/);
+  let m = mk(say(VERDICT));
+  is(m.run(), 0, /"confidence":"high"[\s\S]*stuart: in the outbox[\s\S]*mel: in the outbox/);
   assert.match(m.x.gh().prs[20].comments[0].body, /^\*\*Decision \(judge, /);
   assert.ok(m.x.outbox('kevin').every((t) => t.urgent));
   is(m.run(), 0, /author decision needed \(second deadlock\)/);
   const no = (claude, re, o, env) => is(mk(claude, o).run(env), 0, re);
-  no(say({ ...VEREDITO, confidence: 'low' }), /\(low confidence\)[\s\S]*non-binding proposal: stuart continues/);
-  no(say({ ...VEREDITO, overrides_author: true }), /overrides an author decision/);
-  no(say({ ...VEREDITO, reserved: true }), /reserved matter/);
-  no(say({ ...VEREDITO, rule: { ...VEREDITO.rule, text: 'push na main' } }), /reserved matter/);
-  no(say(VEREDITO), /reserved matter/, { ref: 9, labels: ['decision'] });
-  no('echo lixo', /invalid JSON/);
+  no(say({ ...VERDICT, confidence: 'low' }), /\(low confidence\)[\s\S]*non-binding proposal: stuart continues/);
+  no(say({ ...VERDICT, overrides_author: true }), /overrides an author decision/);
+  no(say({ ...VERDICT, reserved: true }), /reserved matter/);
+  no(say({ ...VERDICT, rule: { ...VERDICT.rule, text: 'push to main' } }), /reserved matter/);
+  no(say(VERDICT), /reserved matter/, { ref: 9, labels: ['decision'] });
+  no('echo junk', /invalid JSON/);
   no('exit 3', /judge error/);
   no('sleep 5', /\(timeout\)/, {}, { FSD_JUDGE_TIMEOUT_MS: '200' });
   no(`cat >/dev/null; echo '{"is_error":true,"result":"x"}'`, /invalid JSON/);
-  const i = mk(say(VEREDITO), { ref: 9 });
+  const i = mk(say(VERDICT), { ref: 9 });
   is(i.run(), 0);
   assert.match(i.x.gh().issues[9].comments[0].body, /Decision \(judge/);
-  const self = mk(say({ ...VEREDITO, verdict: { continue: { agent: 'kevin', instruction: 'faça' }, wait: [] } }));
+  const self = mk(say({ ...VERDICT, verdict: { continue: { agent: 'kevin', instruction: 'do it' }, wait: [] } }));
   is(
     self.run({ FSD_JUDGE_WAITS_FILE: self.x.put('w.json', [{ agent: 'kevin', for: 'kevin', ref: '#20', what: 'x' }]) }),
     0,
-    /you: continue: faça/,
+    /you: continue: do it/,
   );
-  is(mk(say(VEREDITO)).run({ FSD_JUDGE_WAITS_FILE: '/nada' }), 0);
-  is(mk(say(VEREDITO)).run({}, '77'), 4, /não encontrado/);
+  is(mk(say(VERDICT)).run({ FSD_JUDGE_WAITS_FILE: '/none' }), 0);
+  is(mk(say(VERDICT)).run({}, '77'), 4, /not found/);
   is(mk('').run({}, 'x'), 2);
   is(mk('').run({ FSD_AGENT: 'mel' }), 1, /only kevin/);
   is(mk('').run({ FSD_JUDGE_FIXTURE: 'x' }), 2);
   is(mk('').run({ FSD_JUDGE_META: 'x' }), 2);
-  const b = mk(say(VEREDITO));
+  const b = mk(say(VERDICT));
   b.x.put('judge.lock', { ref: '#1', pid: process.pid });
   is(b.run(), 1, /a judge is running for #1/);
   b.x.put('judge.lock', { ref: '#1', pid: 2 ** 22 + 5 });
   is(b.run(), 0);
   assert.equal(existsSync(join(b.x.st, 'judge.lock')), false);
-  const t = mk(say(VEREDITO));
+  const t = mk(say(VERDICT));
   is(
-    t.run({ FSD_RUNNER: '', FSD_DRY: '1', FSD_JUDGE_FIXTURE: t.x.put('f', JSON.stringify(VEREDITO)) }),
+    t.run({ FSD_RUNNER: '', FSD_DRY: '1', FSD_JUDGE_FIXTURE: t.x.put('f', JSON.stringify(VERDICT)) }),
     0,
     /\[dry\] claude -p[\s\S]*Decision \(judge/,
   );
-  is(t.run({ FSD_DRY: '1', FSD_JUDGE_FIXTURE: '/nada' }), 0, /judge error/);
+  is(t.run({ FSD_DRY: '1', FSD_JUDGE_FIXTURE: '/none' }), 0, /judge error/);
 });
 test('runSession and answerOf: signals in order, a binary that is not there, every shape of an answer', async () => {
   const J = await import('./fsd-judge.mjs');
@@ -323,7 +323,7 @@ test('runSession and answerOf: signals in order, a binary that is not there, eve
   });
   assert.deepEqual(r.signals, ['SIGINT', 'SIGTERM', 'SIGKILL']);
   assert.equal(r.timedOut, true);
-  assert.ok((await J.runSession({ bin: '/nada', args: [], timeoutMs: 100 })).error);
+  assert.ok((await J.runSession({ bin: '/none', args: [], timeoutMs: 100 })).error);
   assert.ok((await J.runSession({ bin: 5, args: [], timeoutMs: 100 })).error);
   assert.equal(
     (await J.runSession({ bin: process.execPath, args: ['-e', 'console.log(1)'], timeoutMs: 5000, env: process.env }))
@@ -336,8 +336,8 @@ test('runSession and answerOf: signals in order, a binary that is not there, eve
     ['{"structured_output":{"a":1}}', { a: 1 }],
     ['{"structured_output":"t","result":"y"}', 'y'],
     ['{"is_error":true}', null],
-    ['texto', 'texto'],
-    ['{"outro":1}', '{"outro":1}'],
+    ['text', 'text'],
+    ['{"other":1}', '{"other":1}'],
     [null, ''],
   ]) {
     assert.deepEqual(J.answerOf(i), o, String(i));
@@ -357,12 +357,12 @@ test('fsd-mint and fsd-token: the body, the cache, the answers and the silences 
     }
     s.statusCode = mode === 'ok' ? 201 : 422;
     s.end(
-      mode === 'lixo'
+      mode === 'junk'
         ? 'x'
         : JSON.stringify(
             mode === 'ok'
               ? { token: `t${hits}`, expires_at: new Date(Date.now() + 3600e3).toISOString() }
-              : { message: 'não pode' },
+              : { message: 'not allowed' },
           ),
     );
   });
@@ -393,13 +393,13 @@ test('fsd-mint and fsd-token: the body, the cache, the answers and the silences 
     mode = 'no';
     let r = await run(['mel']);
     assert.equal(r.c, 1);
-    assert.match(r.e, /GitHub 422: não pode/);
-    mode = 'lixo';
+    assert.match(r.e, /GitHub 422: not allowed/);
+    mode = 'junk';
     assert.equal((await run(['mel'])).c, 3);
     mode = 'hang';
     r = await run(['mel']);
     assert.equal(r.c, 3);
-    assert.match(r.e, /sem resposta em 0\.5s \(timeout\)/);
+    assert.match(r.e, /no response in 0\.5s \(timeout\)/);
     assert.equal((await run(['mel'], { FSD_GITHUB_API: 'http://127.0.0.1:1' })).c, 3);
     assert.equal((await run(['eve'])).c, 2);
     assert.equal((await run([], { FSD_AGENT: '' })).c, 2);
@@ -420,13 +420,13 @@ test('fsd-mint and fsd-token: the body, the cache, the answers and the silences 
     ['v', 'repo'],
     ['z', 'repo'],
   ]) {
-    assert.throws(() => M.requestBody(cfg, n, s), /sem permissões/);
+    assert.throws(() => M.requestBody(cfg, n, s), /without valid/);
   }
-  assert.throws(() => M.requestBody({ ...cfg, repo: '' }, 'a', 'repo'), /sem "repo"/);
-  await assert.rejects(M.mint({ cfg, name: 'z' }), /desconhecido/);
-  await assert.rejects(M.mint({ cfg, name: undefined }), /desconhecido ""/);
-  await assert.rejects(M.mint({ cfg, name: 'a', scope: 'org' }), /sem org_installation_id/);
-  await assert.rejects(M.mint({ cfg, name: 'a' }), /sem installation_id/);
+  assert.throws(() => M.requestBody({ ...cfg, repo: '' }, 'a', 'repo'), /without "repo"/);
+  await assert.rejects(M.mint({ cfg, name: 'z' }), /unknown agent/);
+  await assert.rejects(M.mint({ cfg, name: undefined }), /unknown agent ""/);
+  await assert.rejects(M.mint({ cfg, name: 'a', scope: 'org' }), /without org_installation_id/);
+  await assert.rejects(M.mint({ cfg, name: 'a' }), /without installation_id/);
 });
 test('the preflight: each reason it refuses a session, the CLI and the port', async () => {
   const P = await import('./fsd-session-preflight.mjs'),
@@ -437,13 +437,13 @@ test('the preflight: each reason it refuses a session, the CLI and the port', as
       return [f];
     },
     h = (...c) => [{ hooks: c.map((command) => ({ command })) }];
-  assert.equal(P.hooksMissing([join(d, 'nada')]).length, 6);
+  assert.equal(P.hooksMissing([join(d, 'none')]).length, 6);
   assert.deepEqual(
-    P.hookScriptsMissing(w({ Stop: h('node x', '/bin/sh y', '/nada z', '$OUTRA/x', '~/nada', '${FSD_TEAM}/nada') }), {
+    P.hookScriptsMissing(w({ Stop: h('node x', '/bin/sh y', '/none z', '$OTHER/x', '~/none', '${FSD_TEAM}/none') }), {
       home: d,
       team: TEAM,
     }).sort(),
-    ['$OUTRA/x', '/nada', `${TEAM}/nada`, `${d}/nada`].sort(),
+    ['$OTHER/x', '/none', `${TEAM}/none`, `${d}/none`].sort(),
   );
   assert.equal(P.aiMemoryOf(w({}), d), null);
   assert.deepEqual(
@@ -469,17 +469,17 @@ test('the preflight: each reason it refuses a session, the CLI and the port', as
     home: d,
   });
   assert.ok(
-    why.some((x) => /ai-memory não instalado/.test(x)) &&
-      why.some((x) => /sem o token/.test(x)) &&
-      why.some((x) => /túnel do ai-memory fechado/.test(x)) &&
+    why.some((x) => /ai-memory not installed/.test(x)) &&
+      why.some((x) => /no ai-memory token/.test(x)) &&
+      why.some((x) => /ai-memory tunnel closed/.test(x)) &&
       !why.some((x) => /login/.test(x)),
   );
-  exe(join(d, 'claude'), 'echo lixo');
-  assert.ok((await P.check({ settingsFiles: [], claude: join(d, 'claude') })).some((x) => /sem login/.test(x)));
+  exe(join(d, 'claude'), 'echo junk');
+  assert.ok((await P.check({ settingsFiles: [], claude: join(d, 'claude') })).some((x) => /not logged in/.test(x)));
   is(
     node(join(BIN, 'fsd-session-preflight.mjs'), [f], { FSD_PREFLIGHT_CLAUDE: join(d, 'claude'), HOME: d }),
     1,
-    /^a sessão não sobe:\n- hook faltando/,
+    /^the session does not start:\n- missing hook/,
   );
 });
 test('fsd-profile: first time, again, unreadable, wrong use', () => {
@@ -495,7 +495,7 @@ test('fsd-profile: first time, again, unreadable, wrong use', () => {
   is(run(f), 2);
 });
 const IMP = ['im', 'port'].join(''),
-  JN = ['jo', 'in'].join(''); // o check-paths lê este arquivo também
+  JN = ['jo', 'in'].join(''); // check-paths reads this file too
 test('check-paths: each kind of broken reference, with file and line; a clean tree; wrong use', () => {
   const d = tmp(),
     w = (f, t) => {
@@ -514,27 +514,27 @@ test('check-paths: each kind of broken reference, with file and line; a clean tr
   );
   w(
     'tsconfig.json',
-    '{ // c\n "compilerOptions": { "outDir": "dist", "rootDir": "src", /* x */ }, "include": ["src/**/*", "outro"], }',
+    '{ // c\n "compilerOptions": { "outDir": "dist", "rootDir": "src", /* x */ }, "include": ["src/**/*", "other"], }',
   );
-  w('src/a.ts', `${IMP} './nada.js';\n${IMP} './a.js';\n`);
+  w('src/a.ts', `${IMP} './none.js';\n${IMP} './a.js';\n`);
   w(
     'README.md',
-    '# Um título `x`\n[a](nada.md) [b](#um-título-x) [c](#falta) [d](http://x) [e](src/a.ts#L3)\n`docs/nada.md` `src/a.ts` `team/<x>`\n```\n[x](y)\n```\n',
+    '# A café title `x`\n[a](none.md) [b](#a-café-title-x) [c](#absent) [d](http://x) [e](src/a.ts#L3)\n`docs/none.md` `src/a.ts` `team/<x>`\n```\n[x](y)\n```\n',
   );
-  w('team/README.md', '| `fsd-nada` | x |\n| `fsd-a` | y |\n');
+  w('team/README.md', '| `fsd-none` | x |\n| `fsd-a` | y |\n');
   w('team/bin/fsd-a', `${JN}(HERE, 'fsd-b');\n${IMP} './c.mjs';\n${JN}(ROOT, 'agents.json');\n`);
-  w('team/mcp.json', '{"x":"$FSD_TEAM/bin/nada"}');
-  w('team/setup/s', 'team/bin/nada\n');
-  symlinkSync('/nada/x', join(d, 'solto'));
-  w('team/setup/systemd/a.service', 'ExecStart=%h/.local/bin/fsd-nada\n');
+  w('team/mcp.json', '{"x":"$FSD_TEAM/bin/none"}');
+  w('team/setup/s', 'team/bin/none\n');
+  symlinkSync('/none/x', join(d, 'loose'));
+  w('team/setup/systemd/a.service', 'ExecStart=%h/.local/bin/fsd-none\n');
   w('docs/a.md', '# A\n# A\n[x](#a-1)\n');
-  w('node_modules/x/README.md', '[q](nada)');
+  w('node_modules/x/README.md', '[q](none)');
   const r = is(run(), 1, /check-paths: \d+ links and paths verified, \d+ broken/);
   for (const re of [
-    /solto:1: dangling symlink/,
-    /README\.md:2: broken link → nada\.md/,
-    /README\.md:2: missing anchor → #falta/,
-    /README\.md:3: missing path → docs\/nada\.md/,
+    /loose:1: dangling symlink/,
+    /README\.md:2: broken link → none\.md/,
+    /README\.md:2: missing anchor → #absent/,
+    /README\.md:3: missing path → docs\/none\.md/,
     /team\/bin\/fsd-a:1: missing path → team\/bin\/fsd-b/,
     /team\/bin\/fsd-a:2: missing import/,
     /team\/bin\/fsd-a:3: missing path → team\/agents\.json/,
@@ -544,19 +544,19 @@ test('check-paths: each kind of broken reference, with file and line; a clean tr
     /bin\.bin has no source|bin has no source/,
     /files entry missing → x/,
     /script t path missing/,
-    /include path missing → outro/,
-    /src\/a\.ts:1: .*nada/,
+    /include path missing → other/,
+    /src\/a\.ts:1: .*none/,
     /file map lists a missing file/,
   ]) {
     assert.match(r.stdout, re);
   }
-  assert.doesNotMatch(r.stdout, /node_modules|#a-1|um-título/);
+  assert.doesNotMatch(r.stdout, /node_modules|#a-1|café-title/);
   w('package.json', '{');
   is(run(), 1, /cannot parse → package\.json/);
   is(node(join(SETUP, 'check-paths'), ['x']), 2);
   is(node(join(SETUP, 'check-paths')), 0, /0 broken/);
 });
-// Um repositório git com o script de setup copiado e os pacotes de verdade (eslint, tsc, prettier) do clone.
+// A git repository with the setup script copied in and the clone's real packages (eslint, tsc, prettier).
 function setupRepo(script, extra = []) {
   const g = gitRepo();
   const w = (f, t) => {
@@ -585,16 +585,16 @@ test('format: JS/TS and node executables by the shebang, only tracked files, bra
   w('tool', '#!/usr/bin/env node\nif (process.argv[2]) console.log( "x" )\n');
   w('shell', '#!/bin/sh\necho   x\n');
   commit('chore: files');
-  w('solto.mjs', 'export const y=1\n'); // fora do git: o format não o vê
+  w('loose.mjs', 'export const y=1\n'); // outside git: format does not see it
   const r = is(run('--check'), 1);
   assert.match(r.stdout + r.stderr, /a\.mjs[\s\S]*tool|tool[\s\S]*a\.mjs/);
-  is(run(), 0, /format: 3 arquivo\(s\) formatados/);
-  is(run('--check'), 0, /format: 3 arquivo\(s\) no formato/);
+  is(run(), 0, /format: 3 file\(s\) formatted/);
+  is(run('--check'), 0, /format: 3 file\(s\) formatted correctly/);
   assert.match(read('a.mjs'), /if \(x\) \{\n {4}return 1;\n {2}\}/);
   assert.match(read('tool'), /^#!\/usr\/bin\/env node\nif \(process\.argv\[2\]\) \{\n {2}console\.log\('x'\);\n\}/);
   assert.equal(read('shell'), '#!/bin/sh\necho   x\n');
-  assert.equal(read('solto.mjs'), 'export const y=1\n');
-  is(run('--x'), 2, /uso: format/);
+  assert.equal(read('loose.mjs'), 'export const y=1\n');
+  is(run('--x'), 2, /usage: format/);
 });
 
 test('check-docs: only the code a task touched after the rule, not merges nor formatting commits; JSDoc and tsc', () => {
@@ -620,39 +620,39 @@ test('check-docs: only the code a task touched after the rule, not merges nor fo
   g.g(g.repo, 'switch', '-q', '-c', 'feat/x');
   w('before.mjs', two.replace('return a;', 'return a + 0;'));
   commit('chore: touched before the rule');
-  is(run(), 0, /sem eslint\.config\.mjs, a regra ainda não existe aqui/);
+  is(run(), 0, /no eslint\.config\.mjs, the rule does not exist here yet/);
   cpSync(join(TEAM, '..', 'eslint.config.mjs'), join(g.repo, 'eslint.config.mjs'));
   w('a.mjs', documented);
   w('a.test.mjs', "import { test } from 'node:test';\ntest('x', () => {});\n");
   commit('feat: the rule');
-  is(run(), 0, /3 arquivo\(s\) conferido\(s\), documentação em dia/);
+  is(run(), 0, /3 file\(s\) checked, documentation up to date/);
   g.g(g.repo, 'switch', '-q', 'develop');
-  w('dev.mjs', two); // trabalho de outra tarefa, que chega pelo merge
+  w('dev.mjs', two); // work from another task, arriving through the merge
   commit('feat: other task');
   g.g(g.repo, 'switch', '-q', 'feat/x');
   g.g(g.repo, 'merge', '-q', '--no-ff', '--no-edit', 'develop');
-  is(run('--base', 'feat/x~1'), 0, /documentação em dia/);
+  is(run('--base', 'feat/x~1'), 0, /documentation up to date/);
   w('old.mjs', two.replace('return a;', 'return  a;'));
   const fmt = commit('style: formatting only');
-  writeFileSync(join(g.repo, '.git-blame-ignore-revs'), `# formatação\n${fmt}\n`);
+  writeFileSync(join(g.repo, '.git-blame-ignore-revs'), `# formatting\n${fmt}\n`);
   commit('chore: blame skips it');
-  is(run(), 0, /documentação em dia/);
-  // Mexer no corpo de old cobra a doc de old, e só dela: other, no mesmo arquivo, segue sem doc.
+  is(run(), 0, /documentation up to date/);
+  // Touching the body of old requires old's doc, and only that one: other, in the same file, stays undocumented.
   w('old.mjs', two.replace('return a;', 'return a * 1;'));
-  let r = is(run(), 1, /1 problema\(s\)/);
+  let r = is(run(), 1, /1 problem\(s\)/);
   assert.match(r.stdout, /^old\.mjs:1:8: Missing JSDoc comment\. \(jsdoc\/require-jsdoc\)$/m);
   assert.doesNotMatch(r.stdout, /old\.mjs:5|before\.mjs|dev\.mjs|a\.test\.mjs/);
   w('old.mjs', documented.replace('dbl', 'old') + '\nexport function other(b) {\n  return b;\n}\n');
-  w('b.mjs', `${IMP} { dbl } ${['fr', 'om'].join('')} './a.mjs';\n\ndbl('x');\n`); // o check-paths lê este arquivo
+  w('b.mjs', `${IMP} { dbl } ${['fr', 'om'].join('')} './a.mjs';\n\ndbl('x');\n`); // check-paths reads this file
   r = is(run(), 1, /b\.mjs\(3,5\): error TS2345/);
   assert.doesNotMatch(r.stdout, /old\.mjs/);
   rmSync(join(g.repo, 'b.mjs'));
   w('c.ts', 'export const sum = (a: number, b: number): number => a + b;\n');
   r = is(run(), 1);
   assert.match(r.stdout, /^c\.ts:1:\d+: Missing JSDoc comment/m);
-  is(run('a.mjs'), 0, /1 arquivo\(s\) conferido\(s\)/);
-  is(run('--base', 'nada'), 2, /nada não tem base comum/);
-  is(run('--x'), 2, /uso: check-docs/);
+  is(run('a.mjs'), 0, /1 file\(s\) checked/);
+  is(run('--base', 'none'), 2, /none has no common base/);
+  is(run('--x'), 2, /usage: check-docs/);
 });
 
 test('coverage: counts copies of a file, a file nobody loads is zero, the floor and the faults', () => {
@@ -668,11 +668,11 @@ test('coverage: counts copies of a file, a file nobody loads is zero, the floor 
   symlinkSync(join(TEAM, '..', 'node_modules', 'tsx'), join(g.repo, 'node_modules', 'tsx'));
   w('package.json', '{"type":"module"}');
   w('team/bin/a.mjs', 'export const f = (x) => (x ? 1 : 2);\nexport function g() {\n  return 3;\n}\n');
-  w('team/bin/solto', '#!/usr/bin/env node\nconsole.log(1);\n');
+  w('team/bin/loose', '#!/usr/bin/env node\nconsole.log(1);\n');
   w('team/bin/shell', '#!/bin/sh\n');
   w(
     'team/bin/a.test.mjs',
-    `import { test } from 'node:test'; import { cpSync, mkdirSync, mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; test('copia', async () => { const d = mkdtempSync(tmpdir() + '/c-'); mkdirSync(d + '/team/bin', { recursive: true }); cpSync(new URL('./a.mjs', import.meta.url), d + '/team/bin/a.mjs'); const m = await import(d + '/team/bin/a.mjs'); m.f(1); m.f(0); m.g(); });\n`,
+    `import { test } from 'node:test'; import { cpSync, mkdirSync, mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; test('copy', async () => { const d = mkdtempSync(tmpdir() + '/c-'); mkdirSync(d + '/team/bin', { recursive: true }); cpSync(new URL('./a.mjs', import.meta.url), d + '/team/bin/a.mjs'); const m = await import(d + '/team/bin/a.mjs'); m.f(1); m.f(0); m.g(); });\n`,
   );
   g.g(g.repo, 'add', '-A');
   const run = (...a) =>
@@ -684,12 +684,12 @@ test('coverage: counts copies of a file, a file nobody loads is zero, the floor 
     );
   const r = run('--list', '--min', '0', '0', '0');
   is(r, 0, / 100\.0 +100\.0 +100\.0 {2}team\/bin\/a\.mjs/);
-  assert.match(r.stdout, / 0\.0 +0\.0 +0\.0 {2}team\/bin\/solto {2}\(nenhum teste carrega\)/);
+  assert.match(r.stdout, / 0\.0 +0\.0 +0\.0 {2}team\/bin\/loose {2}\(no test loads it\)/);
   assert.doesNotMatch(r.stdout, /shell/);
-  is(run(), 1, /abaixo/);
+  is(run(), 1, /below/);
   w('team/bin/a.test.mjs', "import { test } from 'node:test'; test('x', () => { throw new Error('q'); });");
-  is(run('--min', '0', '0', '0'), 1, /testes falharam/);
+  is(run('--min', '0', '0', '0'), 1, /tests failed/);
   for (const a of [['--min', '1'], ['--min', '1', '2', 'x'], ['--x'], ['--min', '1', '2', '300']]) {
-    is(run(...a), 2, /uso: coverage/);
+    is(run(...a), 2, /usage: coverage/);
   }
 });

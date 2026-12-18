@@ -1,5 +1,5 @@
-// F3.4 (T3.4.3): esperas viram leases; findDeadlocks lê os leases; o impasse aciona o juiz pelo decide(). Os casos de impasse do
-// fsd-wait (README, "Detector de impasse") passam sobre os leases.
+// F3.4 (T3.4.3): waits become leases; findDeadlocks reads the leases; the deadlock calls the judge through decide(). The deadlock
+// cases of fsd-wait (README, "Deadlock detector") run over the leases.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -17,7 +17,7 @@ const T0 = Date.parse('2026-11-21T12:00:00Z'),
 const fresh = () => {
   process.env.FSD_STATE = mkdtempSync(join(tmpdir(), 'lease-'));
 };
-const quietSince = (t) => () => t; // activityOf: última atividade do ref
+const quietSince = (t) => () => t; // activityOf: last activity of the ref
 
 test('take / list / release; the newest lease of an agent replaces the old one; expired ones vanish', () => {
   fresh();
@@ -53,7 +53,7 @@ const cfg = { cycleMin: 10, stallMin: 30 };
 test('cycle on the same ref, quiet for cycleMin → DEADLOCK → decide() calls the judge once', () => {
   fresh();
   Ls.take('stuart', { for: 'mel', what: 'plano', ref: '#7', now: T0 });
-  Ls.take('mel', { for: 'stuart', what: 'código', ref: '#7', now: T0 + MIN });
+  Ls.take('mel', { for: 'stuart', what: 'code', ref: '#7', now: T0 + MIN });
   const early = Ls.impasses(Ls.list(T0 + 5 * MIN), { now: T0 + 5 * MIN, activityOf: quietSince(T0), ...cfg });
   assert.deepEqual(early.deadlocks, []);
   const late = Ls.impasses(Ls.list(T0 + 12 * MIN), { now: T0 + 12 * MIN, activityOf: quietSince(T0), ...cfg });
@@ -105,43 +105,43 @@ test('a three-way cycle is found and the expired lease breaks it', () => {
   );
 });
 
-test('fsd-espera end to end', () => {
+test('fsd-await end to end', () => {
   fresh();
   const run = (args, agent = 'stuart') =>
-    spawnSync(join(BIN, 'fsd-espera'), args, { encoding: 'utf8', env: { ...process.env, FSD_AGENT: agent } });
+    spawnSync(join(BIN, 'fsd-await'), args, { encoding: 'utf8', env: { ...process.env, FSD_AGENT: agent } });
   assert.equal(run(['mel', 'o plano', '--ref', '#7', '--min', '20']).status, 0);
   assert.deepEqual(
     Ls.list().map((l) => `${l.agent}>${l.for}@${l.ref}`),
     ['stuart>mel@#7'],
   );
-  assert.equal(run(['fim']).status, 0);
+  assert.equal(run(['end']).status, 0);
   assert.deepEqual(Ls.list(), []);
   assert.equal(run(['mel', 'x']).status, 2);
   assert.equal(run(['eve', 'x', '--ref', '#1']).status, 1);
 });
 
-test('a wait with a condition: stored and listed; a bad one is refused; fsd-espera --quando reads the head of the PR', () => {
+test('a wait with a condition: stored and listed; a bad one is refused; fsd-await --when reads the head of the PR', () => {
   fresh();
   const { cond } = Ls.take('mel', { for: 'stuart', what: 'x', ref: '#9', cond: { pr: 9, on: 'merged' }, now: T0 });
   assert.deepEqual(Ls.list(T0)[0].cond, cond);
   for (const bad of [{ pr: 9, on: 'x' }, { pr: 9, on: 'new-head' }, null]) {
     assert.throws(
       () => Ls.take('mel', { for: 'stuart', what: 'x', ref: '#9', cond: bad }),
-      /condição: --quando merged\|closed/,
+      /condition: --when merged\|closed/,
     );
   }
   const gh = join(process.env.FSD_STATE, 'gh.json');
   writeFileSync(gh, JSON.stringify({ prs: { 9: { number: 9, headRefOid: 'abc', reviews: [] } } }));
   const run = (...args) =>
-    spawnSync(join(BIN, 'fsd-espera'), args, {
+    spawnSync(join(BIN, 'fsd-await'), args, {
       encoding: 'utf8',
       env: { ...process.env, FSD_AGENT: 'stuart', FSD_GH: join(BIN, '..', 'setup', 'fake-gh'), FAKE_GH_STATE: gh },
     });
-  assert.match(run('mel', 'x', '--ref', '#9', '--quando', 'new-head').stdout, /stuart espera mel em #9 \(new-head\)/);
+  assert.match(run('mel', 'x', '--ref', '#9', '--when', 'new-head').stdout, /stuart waits for mel on #9 \(new-head\)/);
   assert.deepEqual(Ls.list().find((x) => x.agent === 'stuart').cond, { pr: 9, on: 'new-head', head: 'abc' });
-  assert.equal(run('mel', 'x', '--ref', '#9', '--quando').status, 2);
-  assert.equal(run('mel', 'x', '--ref', '#9', '--quando', 'x').status, 1);
-  const no = run('mel', 'x', '--ref', '#8', '--quando', 'new-head');
+  assert.equal(run('mel', 'x', '--ref', '#9', '--when').status, 2);
+  assert.equal(run('mel', 'x', '--ref', '#9', '--when', 'x').status, 1);
+  const no = run('mel', 'x', '--ref', '#8', '--when', 'new-head');
   assert.equal(no.status, 1);
-  assert.match(no.stdout, /PR #8 não encontrado/);
+  assert.match(no.stdout, /PR #8 not found/);
 });

@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// fsd-denied-hook — PermissionDenied (grava, só ele) e PreToolUse / PostToolUse (entrega o comando do time).
-// Falha comum de comando (rede, exit 1) não é negação: PostToolUseFailure não grava. Negação sem linha na tabela grava o id genérico.
-// Nunca bloqueia nem pergunta: qualquer erro sai 0 calado. O texto vem do redirects.json, não do comando negado.
+// fsd-denied-hook — PermissionDenied (records, and only it does) and PreToolUse / PostToolUse (hands over the team command).
+// An ordinary command failure (network, exit 1) is not a denial: PostToolUseFailure records nothing. A denial with no row in the table records the generic id.
+// Never blocks or asks: any error exits 0 silently. The text comes from redirects.json, not from the denied command.
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 const git = (cwd, ...a) => {
   const r = spawnSync('git', ['-C', cwd, ...a], { encoding: 'utf8', timeout: 2000 });
   return r.status === 0 ? r.stdout.trim() : '';
 };
-// Pasta principal = git-dir igual ao git-common-dir (mesma regra do fsd-redirect-hook); sem isso 'git checkout' na principal nunca casa.
+// Main folder = git-dir equal to git-common-dir (same rule as fsd-redirect-hook); without it 'git checkout' in the main folder never matches.
 const isMain = (cwd) => {
   const d = git(cwd, 'rev-parse', '--path-format=absolute', '--git-dir');
   return !!d && d === git(cwd, 'rev-parse', '--path-format=absolute', '--git-common-dir');
@@ -22,7 +22,7 @@ try {
       const { redirect } = await import('./fsd-redirects.mjs');
       const r = redirect(i.tool_input.command, { agent: process.env.FSD_AGENT || '', cwd: i.cwd, isMain });
       record({ session: i.session_id, toolUseId: i.tool_use_id, id: r ? r.id : UNMATCHED });
-      // Sessão nova (FSD_RUNNER=session): o Kevin fica sabendo e a negação vai para denials.jsonl (T3.4.4).
+      // New session (FSD_RUNNER=session): Kevin is told and the denial goes to denials.jsonl (T3.4.4).
       if (process.env.FSD_RUNNER === 'session') {
         const { route, apply } = await import('./fsd-route.mjs');
         await apply(

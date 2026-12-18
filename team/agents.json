@@ -1,10 +1,10 @@
 {
   "repo": "fred-ships-donuts/fsd",
   "author": "fredericojacobi",
-  "_author": "Login do autor no GitHub: só a decisão dele libera um issue com aguardando-autor (fsd-admit, D8).",
-  "dispatch": { "_comment": "fsd-dispatch (time nativo, F3.2): maxConcurrent = agentes trabalhando ao mesmo tempo (D4: 1 até o freio de cota, depois 2); offline = mensagem para agente desligado (D11: byUrgency | wait | wake); loopSeconds = uma rodada a cada; taskLeaseMin = tarefa atribuída sem entrega e com o papel parado volta a ser enviada depois disso.", "maxConcurrent": 4, "_maxConcurrent": "Author decision (2026-12-08): the whole team works at the same time, one agent per role (stuart, mel, bob, kevin). The quota brake (PAUSE at the usage limit) replaces the D4 cap of 1.", "offline": "wake", "_offline": "Decisão do autor (D11): mensagem comum a papel desligado também religa (wake); esperar deixava a mensagem sem despertar.", "loopSeconds": 60, "taskLeaseMin": 120, "readyMin": 2, "_readyMin": "Cards que o supervisor mantém em cada fila Ready, puxando do Backlog pela posição no quadro (decisão do autor, 2026-11-25; 0 = não puxa): size:S vai para Ready for Development, M e L para Ready for Architecture.", "_admitEveryMin": "fsd-admit (decisão do autor nos issues com aguardando-autor) a cada admitEveryMin minutos (validação R30).", "admitEveryMin": 5, "triggersEveryMin": 5, "_triggersEveryMin": "blocked resolvido e label decision nova: conferidos a cada triggersEveryMin minutos (fsd-triggers).", "_endOfDayAt": "Fim do dia (D12): sessão ociosa com contexto ≥ endOfDayAt tokens fecha o dia. Abaixo do restartAbove por mediumFree: ociosa a 149 mil ela não fechava, e o turno seguinte já nascia bloqueado pelo guard. Sem o campo vale claude_common.context.restartAbove.", "endOfDayAt": 120000 },
+  "_author": "The author's GitHub login: only the author's decision releases an issue with awaiting-author (fsd-admit, D8).",
+  "dispatch": { "_comment": "fsd-dispatch (native team, F3.2): maxConcurrent = agents working at the same time (D4: 1 until the quota brake, then 2); offline = message to an agent that is off (D11: byUrgency | wait | wake); loopSeconds = one round every; taskLeaseMin = an assigned task with no delivery and the role stopped is sent again after this.", "maxConcurrent": 4, "_maxConcurrent": "Author decision (2026-12-08): the whole team works at the same time, one agent per role (stuart, mel, bob, kevin). The quota brake (PAUSE at the usage limit) replaces the D4 cap of 1.", "offline": "wake", "_offline": "Author decision (D11): a regular message to a role that is off also restarts it (wake); waiting left the message without waking it.", "loopSeconds": 60, "taskLeaseMin": 120, "readyMin": 2, "_readyMin": "Cards the supervisor keeps in each Ready queue, pulling from the Backlog by board position (author decision, 2026-11-25; 0 = does not pull): size:S goes to Ready for Development, M and L to Ready for Architecture.", "_admitEveryMin": "fsd-admit (author decision on issues with awaiting-author) every admitEveryMin minutes (validation R30).", "admitEveryMin": 5, "triggersEveryMin": 5, "_triggersEveryMin": "Resolved blocked and new decision label: checked every triggersEveryMin minutes (fsd-triggers).", "_endOfDayAt": "End of day (D12): an idle session with context ≥ endOfDayAt tokens closes the day. Below restartAbove by mediumFree: idle at 149k it did not close, and the next turn started already blocked by the guard. Without the field, claude_common.context.restartAbove applies.", "endOfDayAt": 120000 },
   "tokens": {
-    "_comment": "fsd-token (F1.6): o body do POST access_tokens. Cada token vale só para o repositório de \"repo\" e só com estas permissões; nenhum papel tem workflows (o CI não muda por agente). repo = o token do gh e do git; org = o do fsd-board (quadro da organização). Uma permissão fora da instalação do App faz o GitHub recusar (422).",
+    "_comment": "fsd-token (F1.6): the body of the access_tokens POST. Each token is valid only for the \"repo\" repository and only with these permissions; no role has workflows (an agent does not change CI). repo = the gh and git token; org = the fsd-board token (organization board). A permission outside the App installation makes GitHub refuse (422).",
     "repo": {
       "kevin": { "contents": "write", "pull_requests": "write", "issues": "write", "organization_projects": "write", "metadata": "read" },
       "mel": { "contents": "write", "pull_requests": "write", "issues": "write", "organization_projects": "write", "metadata": "read" },
@@ -13,9 +13,9 @@
     },
     "org": { "organization_projects": "write", "issues": "read", "pull_requests": "read", "metadata": "read" }
   },
-  "alert": { "_comment": "fsd-alert (#143): issue fixa onde o Kevin comenta o alerta quando nenhum canal de desktop entrega. Nunca é fechada.", "issue": 147 },
+  "alert": { "_comment": "fsd-alert (#143): pinned issue where Kevin comments the alert when no desktop channel delivers. It is never closed.", "issue": 147 },
   "claude_common": {
-    "_comment": "Ferramentas que nenhum agente usa; o fsd-users as nega no perfil. AskUserQuestion: agente autônomo não para à espera de humano.",
+    "_comment": "Tools no agent uses; fsd-users denies them in the profile. AskUserQuestion: an autonomous agent does not stop to wait for a human.",
     "disallowedTools": [
       "NotebookEdit",
       "Artifact",
@@ -34,18 +34,18 @@
       "ReportFindings"
     ],
     "settingSources": "user,local",
-    "_settingSources": "user,local pula o .claude/settings.json do projeto: só valem as configurações do fsd (claude-settings.json e o settings.json do agente).",
-    "usage": { "_comment": "Uso da conta do time (#193), lido da statusline das sessões; a partir de stopPct (%) em qualquer janela (5h ou semanal), ou quando a API recusa um turno por limite de uso, o guard manda terminar e parar e o PAUSE do time é criado. Decisão do autor (2026-12-10): a pausa por uso não sai sozinha; só o autor retoma, com fsd-resume.", "stopPct": 95 },
+    "_settingSources": "user,local skips the project's .claude/settings.json: only the fsd settings apply (claude-settings.json and the agent's settings.json).",
+    "usage": { "_comment": "Team account usage (#193), read from the sessions' statusline; from stopPct (%) in any window (5h or weekly), or when the API refuses a turn for the usage limit, the guard tells the role to finish and stop and the team PAUSE is created. Author decision (2026-12-10): the usage pause does not lift by itself; only the author resumes, with fsd-resume.", "stopPct": 95 },
     "context": {
-      "_comment": "Contexto por sessão: teto em limit (tokens, sem compactação automática; o teto é o limit, com a janela de 1M ligada). O fsd-context-guard julga sozinho: livre = limit − atual − marginTokens (tokens); custo = crescimento médio por chamada (últimas 20); restam = livre ÷ custo. Sessão pesada = alguma das 3 últimas chamadas custou ≥ heavyFactor × a média; aí valem as faixas heavy. Restam ≤ urgentAt → urgente (🔴, em negrito); < mediumAt → médio (🟡); senão nada. Mensagens no topo de bin/fsd-context-guard.",
+      "_comment": "Context per session: ceiling at limit (tokens, no automatic compaction; the ceiling is the limit, with the 1M window on). fsd-context-guard judges by itself: free = limit − current − marginTokens (tokens); cost = average growth per call (last 20); left = free ÷ cost. Heavy session = one of the last 3 calls cost ≥ heavyFactor × the average; then the heavy bands apply. Left ≤ urgentAt → urgent (🔴, in bold); < mediumAt → medium (🟡); otherwise nothing. Messages at the top of bin/fsd-context-guard.",
       "limit": 250000,
       "outputReserve": 32000,
-      "_outputReserve": "A API recusa o prompt antes do limit (o Stuart estourou com 177k de 200k em 2026-11-09): o guard conta como útil limit − outputReserve.",
+      "_outputReserve": "The API refuses the prompt before the limit (Stuart overflowed at 177k of 200k on 2026-11-09): the guard counts limit − outputReserve as usable.",
       "urgentFree": 15000,
       "mediumFree": 30000,
-      "_free": "Piso de espaço livre (tokens): a média por chamada (~1k) não prevê uma leitura grande, como um diff de revisão. Livre ≤ urgentFree → urgente; < mediumFree → médio.",
+      "_free": "Free space floor (tokens): the average per call (~1k) does not foresee a large read, such as a review diff. Free ≤ urgentFree → urgent; < mediumFree → medium.",
       "restartAbove": 150000,
-      "_restartAbove": "Acima disto (tokens) o guard nega toda ferramenta fora do conjunto de fechamento (commit, push, fsd-pr open, fsd-entrega…) e o fsd-restart pede conversa nova; abaixo, a sessão segue. Por agente: agents.<nome>.context.restartAbove.",
+      "_restartAbove": "Above this (tokens) the guard denies every tool outside the wrap-up set (commit, push, fsd-pr open, fsd-deliver…) and fsd-restart asks for a new conversation; below it, the session goes on. Per agent: agents.<name>.context.restartAbove.",
       "marginTokens": 5000,
       "heavyFactor": 1.5,
       "bands": {
@@ -124,29 +124,29 @@
     }
   },
   "timing": {
-    "_comment": "Tempos do time, lidos pelo fsd-timing.mjs (a unidade está no nome). Ping = de quanto em quanto tempo algo confere; prazo = depois de quanto tempo algo age. FSD_READY_GRACE e FSD_STOP_WAIT passam por cima numa sessão só.",
+    "_comment": "Team times, read by fsd-timing.mjs (the unit is in the name). Ping = how often something checks; deadline = after how long something acts. FSD_READY_GRACE and FSD_STOP_WAIT override them for one session.",
     "waits": {
-      "_comment": "Esperas (leases, fsd-espera e fsd-wait). expireMin (prazo, min): validade de uma espera sem --min.",
+      "_comment": "Waits (leases, fsd-await and fsd-wait). expireMin (deadline, min): validity of a wait without --min.",
       "expireMin": 120
     },
     "deadlock": {
-      "_comment": "Detector de impasse (o supervisor, sobre os leases). Prazos (min): cycleMin, ciclo de esperas no mesmo PR/issue sem atividade → DEADLOCK · stallMin, todos esperando, sem ciclo e sem atividade → STALLED.",
+      "_comment": "Deadlock detector (the supervisor, over the leases). Deadlines (min): cycleMin, a cycle of waits on the same PR/issue with no activity → DEADLOCK · stallMin, everyone waiting, no cycle and no activity → STALLED.",
       "cycleMin": 10,
       "stallMin": 30
     },
     "judge": {
-      "_comment": "fsd-judge (veredito de impasse numa sessão headless isolada). timeoutMin (prazo, min): a sessão que passa disso é morta e o caso vai para o autor.",
+      "_comment": "fsd-judge (deadlock verdict in an isolated headless session). timeoutMin (deadline, min): a session that runs past it is killed and the case goes to the author.",
       "timeoutMin": 10
     },
     "readyGraceMin": 10,
-    "_readyGraceMin": "Prazo: minutos depois da 2ª aprovação para fsd-pr --ready e fsd-merge --ready mostrarem o PR como parado.",
+    "_readyGraceMin": "Deadline: minutes after the 2nd approval for fsd-pr --ready and fsd-merge --ready to show the PR as stopped.",
     "cleanup": {
-      "_comment": "fsd-cleanup (tira worktree, branch local e branch remoto de PR já mesclado). loopSeconds (ping): de quanto em quanto tempo o supervisor o chama. mergedMin (prazo, min): idade mínima do merge antes de um branch ser removido.",
+      "_comment": "fsd-cleanup (removes the worktree, local branch and remote branch of an already merged PR). loopSeconds (ping): how often the supervisor calls it. mergedMin (deadline, min): minimum merge age before a branch is removed.",
       "loopSeconds": 600,
       "mergedMin": 60
     },
     "progress": {
-      "_comment": "O que parou (o supervisor confere a cada rodada, sem token; fsd-progress mostra na hora). everyMin (ping): no máximo uma conferência por esse tempo. stallMin (prazo): ninguém trabalha, há card aberto e o supervisor não tem o que fazer. cardMin (prazo): card aberto sem movimento (coluna, comentário, commit, PR) há tanto tempo. repeatMin (prazo): o mesmo quadro parado volta a ser avisado. pauseMin (prazo): PAUSE ligado há tanto tempo. inboxMin (prazo): aviso parado na caixa de um agente há tanto tempo.",
+      "_comment": "What stopped (the supervisor checks every round, with no token; fsd-progress shows it on demand). everyMin (ping): at most one check per this time. stallMin (deadline): nobody works, there is an open card and the supervisor has nothing to do. cardMin (deadline): open card with no movement (column, comment, commit, PR) for this long. repeatMin (deadline): the same stopped board is notified again. pauseMin (deadline): PAUSE on for this long. inboxMin (deadline): notice sitting in an agent's inbox for this long.",
       "everyMin": 5,
       "stallMin": 20,
       "cardMin": 240,
@@ -155,7 +155,7 @@
       "inboxMin": 15
     },
     "turn": {
-      "_comment": "Turno travado no time nativo (fsd-vigil). Prazos (min): silentMin, trabalhando sem ferramenta e sem sinal · Bash em andamento: o próprio timeout + toolGraceMin · toolDefaultMin, outra ferramenta (Agent, WebFetch…) sem sinal. maxUnstick: a mesma tarefa travada tantas vezes fica retida e o autor é avisado. watchSeconds: de quanto em quanto tempo o fsd-watch --loop repete a tabela (s). idleMin: papel ocioso há tanto tempo (min) com a tarefa sem entrega e sem espera recebe a tarefa de novo, até maxNudges vezes. maxRetries (teto, fluxo novo, maquinas.md §4.4): tentativas de um turno.",
+      "_comment": "Stuck turn in the native team (fsd-vigil). Deadlines (min): silentMin, working with no tool and no signal · Bash running: its own timeout + toolGraceMin · toolDefaultMin, another tool (Agent, WebFetch…) with no signal. maxUnstick: the same task stuck this many times is held and the author is notified. watchSeconds: how often fsd-watch --loop repeats the table (s). idleMin: a role idle for this long (min) with the task undelivered and no wait gets the task again, up to maxNudges times. maxRetries (ceiling, new flow, maquinas.md §4.4): attempts of a turn.",
       "silentMin": 30,
       "toolGraceMin": 2,
       "toolDefaultMin": 30,
@@ -166,35 +166,35 @@
       "maxRetries": 3
     },
     "stop": {
-      "_comment": "fsd-stop: pollSeconds (ping) confere se o papel respondeu HANDOFF-OK; waitSeconds é o prazo antes de desistir (a sessão fica aberta).",
+      "_comment": "fsd-stop: pollSeconds (ping) checks whether the role answered HANDOFF-OK; waitSeconds is the deadline before giving up (the session stays open).",
       "pollSeconds": 5,
       "waitSeconds": 300
     },
-    "_flow": "Prazos e tetos do fluxo novo (maquinas.md §8; turn.maxRetries, §4.4), de query a tray: obrigatórios no fsd-timing, cada Batch da sua regra os usa.",
+    "_flow": "Deadlines and ceilings of the new flow (maquinas.md §8; turn.maxRetries, §4.4), from query to tray: required in fsd-timing, each Batch of its rule uses them.",
     "query": {
-      "_comment": "Prazos (min) de uma consulta: answerMin, a resposta · judgeMin, o juiz · adversaryMin, o adversário · adversaryRetryMin, a nova tentativa do adversário.",
+      "_comment": "Deadlines (min) of a query: answerMin, the answer · judgeMin, the judge · adversaryMin, the adversary · adversaryRetryMin, the adversary's retry.",
       "answerMin": 5,
       "judgeMin": 3,
       "adversaryMin": 10,
       "adversaryRetryMin": 2
     },
     "gate": {
-      "_comment": "timeoutMin (prazo, min) de um gate · maxRounds (teto): rodadas.",
+      "_comment": "timeoutMin (deadline, min) of a gate · maxRounds (ceiling): rounds.",
       "timeoutMin": 3,
       "maxRounds": 2
     },
     "step": {
-      "_comment": "Tamanho de um Step (min): maxMin, o teto · normalMin, o normal · mergeHintMin e splitHintMin, os limites das dicas de juntar e de dividir.",
+      "_comment": "Size of a Step (min): maxMin, the ceiling · normalMin, the normal size · mergeHintMin and splitHintMin, the limits of the merge and split hints.",
       "maxMin": 30,
       "normalMin": 12,
       "mergeHintMin": 5,
       "splitHintMin": 20
     },
-    "stepReview": { "_comment": "maxMin (teto, min) da revisão de um Step.", "maxMin": 10 },
-    "fix": { "_comment": "maxMin (teto, min) de um Fix.", "maxMin": 10 },
-    "call": { "_comment": "fireMin (prazo, min) de um fire: o comando põe o until; o Baker não calcula prazo.", "fireMin": 30 },
+    "stepReview": { "_comment": "maxMin (ceiling, min) of a Step review.", "maxMin": 10 },
+    "fix": { "_comment": "maxMin (ceiling, min) of a Fix.", "maxMin": 10 },
+    "call": { "_comment": "fireMin (deadline, min) of a fire: the command sets the until; the Baker does not compute deadlines.", "fireMin": 30 },
     "tray": {
-      "_comment": "Itens de uma Tray: maxItems, o teto · recommendedItems, o recomendado.",
+      "_comment": "Items of a Tray: maxItems, the ceiling · recommendedItems, the recommended count.",
       "maxItems": 7,
       "recommendedItems": 4
     }

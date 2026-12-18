@@ -2,7 +2,7 @@
  "kind": "qa",
  "card": 12,
  "role": "bob",
- "summary": "Os dois itens do aceite passam no head.",
+ "summary": "Both acceptance items pass on the head.",
  "pr": 220,
  "head": "a1b2c3d",
  "verdict": "pass",
@@ -22,8 +22,8 @@
  ],
  "evidence": "qa/pr-220.log",
  "dod": {
-  "rodou-no-head": true,
-  "aceite-coberto": true,
-  "evidencia-gravada": true
+  "ran-on-head": true,
+  "acceptance-covered": true,
+  "evidence-recorded": true
  }
 }

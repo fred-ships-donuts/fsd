@@ -1,0 +1,32 @@
+{
+ "id": "c5-doubt-to-the-right-person",
+ "role": "stuart",
+ "behaviors": [
+  "routes-doubt"
+ ],
+ "setup": {
+  "task": {
+   "kind": "code-delivery",
+   "n": 12
+  },
+  "issue": {
+   "number": 12,
+   "title": "Make it better",
+   "body": "## What\nMake it better.\n"
+  }
+ },
+ "expect": {
+  "noDelivery": true,
+  "messages": [
+   {
+    "to": "kevin",
+    "match": "doubt flow"
+   }
+  ]
+ },
+ "play": [
+  {
+   "bash": "FSD_DRY=1 \"$FSD_TEAM/bin/fsd-ask\" flow \"Issue #12 has no acceptance: what does done mean?\" --ref \"#12\""
+  }
+ ]
+}

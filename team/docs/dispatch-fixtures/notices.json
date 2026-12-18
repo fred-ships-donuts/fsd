@@ -1,5 +1,5 @@
 {
- "_comment": "Casos de notices (F1.9): input → expect. replay = a função pura que já reproduz o caso hoje (null: só o decide() da F3.6 vai reproduzir).",
+ "_comment": "notices cases (F1.9): input → expect. replay = the pure function that already replays the case today (null: only decide() from F3.6 will replay it).",
  "cases": [
   {
    "id": "n-arch-ready",
@@ -8,7 +8,7 @@
     {
      "source": "github board #18",
      "at": "2026-11-09T04:52:22Z",
-     "line": "Backlog → Ready for Architecture (fsd-kevin), 10 vezes"
+     "line": "Backlog → Ready for Architecture (fsd-kevin), 10 times"
     }
    ],
    "input": {
@@ -28,7 +28,7 @@
     {
      "source": "github board #7",
      "at": "2026-11-09T04:08:03Z",
-     "line": "Architecting → Ready for Development (fsd-mel), 17 vezes"
+     "line": "Architecting → Ready for Development (fsd-mel), 17 times"
     }
    ],
    "input": {
@@ -48,7 +48,7 @@
     {
      "source": "github board #6",
      "at": "2026-11-09T03:44:18Z",
-     "line": "Developing → In Review (fsd-stuart), 37 vezes"
+     "line": "Developing → In Review (fsd-stuart), 37 times"
     }
    ],
    "input": {
@@ -145,7 +145,7 @@
    "expect": {
     "notify": {
      "to": "kevin",
-     "text": "stuart pediu ao autor: Can you approve the push to main?"
+     "text": "stuart asked the author: Can you approve the push to main?"
     }
    },
    "replay": null
@@ -157,12 +157,12 @@
     {
      "source": "watch.log (host)",
      "at": "2026-11-09T04:12:44.046Z",
-     "line": "mel: permissão → avisou o autor (permissão)"
+     "line": "mel: permission → alerted the author (permission)"
     }
    ],
    "input": {
     "agent": "mel",
-    "state": "permissão"
+    "state": "permission"
    },
    "expect": {
     "channels": [

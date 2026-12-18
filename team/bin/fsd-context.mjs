@@ -1,7 +1,8 @@
-// fsd-context.mjs — a configuração de contexto dos agentes: a única leitura de agents.json → claude_common.context,
-// com agents.<nome>.context por cima e, por cima de tudo, o agents.local.json desta instalação (mesma ordem, merge profundo). Sem valores padrão: campo faltando é erro de configuração, não um número escondido.
+// fsd-context.mjs — the context configuration of the agents: the only reader of agents.json → claude_common.context,
+// with agents.<name>.context on top and, on top of everything, the agents.local.json of this installation (same order, deep merge).
+// No default values: a missing field is a configuration error, not a hidden number.
 //   import { context } from './fsd-context.mjs'        context('stuart').restartAbove
-//   node fsd-context.mjs <agente> <campo…>             um valor por linha (para os scripts bash), ex.: bands.normal.urgentAt
+//   node fsd-context.mjs <agent> <field…>              one value per line (for the bash scripts), e.g. bands.normal.urgentAt
 import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,11 +23,20 @@ const REQUIRED = [
   'bands.heavy.mediumAt',
 ];
 const get = (o, path) => path.split('.').reduce((v, k) => v?.[k], o);
+/**
+ * Reads the context configuration of an agent: agents.json `claude_common.context`, then `agents.<name>.context`, then the
+ * same two from agents.local.json on top, merged field by field (also inside objects). There are no default values.
+ * @param {string} [agent] The agent name; defaults to `FSD_AGENT`.
+ * @returns {Record<string, any>} The merged configuration (`limit`, `restartAbove`, `bands.normal.urgentAt`, …).
+ * @throws {Error} When a required field is missing or is not a positive number (a configuration error, not a hidden number).
+ * @example
+ * context('stuart').restartAbove
+ */
 export function context(agent = process.env.FSD_AGENT) {
   const cfg = JSON.parse(readFileSync(join(HERE, '..', 'agents.json'), 'utf8'));
   const loc = localConfig();
-  // Ordem: agents.json (comum, depois o agente) e, por cima de tudo, o local (comum, depois o agente). Merge campo a
-  // campo, também dentro de objetos (bands.normal.urgentAt sozinho não apaga o resto de bands).
+  // Order: agents.json (common, then the agent) and, on top of everything, the local file (common, then the agent). Merge field
+  // by field, also inside objects (bands.normal.urgentAt alone does not erase the rest of bands).
   const c = [
     cfg.claude_common?.context,
     cfg.agents?.[agent]?.context,
@@ -35,23 +45,23 @@ export function context(agent = process.env.FSD_AGENT) {
   ].reduce((acc, o) => merge(acc, o), {});
   const missing = REQUIRED.filter((k) => !(Number(get(c, k)) > 0));
   if (missing.length) {
-    throw new Error(`agents.json/agents.local.json → context sem ${missing.join(', ')}`);
+    throw new Error(`agents.json/agents.local.json → context missing ${missing.join(', ')}`);
   }
   return c;
 }
 
-// ── Acima de restartAbove (#193): só o conjunto de fechamento passa. Uma lista, aqui. ──
-// Bash: cada comando do encadeamento (&&, ||, ;, |) tem de começar por uma destas entradas (cd e VAR=x antes são ignorados).
-// O push não está aqui (#342): o fsd-handoff salva o branch (commit, push sem PR, passagem, fsd-restart); o fsd-pr open entrega.
-// Cada entrada tem uma amostra na tabela SAMPLES do fsd-wrapup.test.mjs, conferida contra as regras de deny e os redirects de cada papel.
+// ── Above restartAbove (#193): only the wrap-up set passes. One list, here. ──
+// Bash: each command of the chain (&&, ||, ;, |) must start with one of these entries (cd and VAR=x before it are ignored).
+// Push is not here (#342): fsd-handoff saves the branch (commit, push without a PR, handoff, fsd-restart); fsd-pr open delivers.
+// Each entry has a sample in the SAMPLES table of fsd-wrapup.test.mjs, checked against the deny rules and the redirects of each role.
 /**
- * O conjunto de fechamento no Bash: o que um papel acima de restartAbove ainda pode rodar.
+ * The wrap-up set in Bash: what a role above restartAbove can still run.
  * @type {ReadonlyArray<RegExp>}
  */
 export const WRAP_BASH = Object.freeze([
   /^git(\s+-C\s+\S+)?\s+(add|commit|status|diff)(\s|$)/,
   /^fsd-handoff(\s|$)/,
-  // Conferências só de leitura, para saber o que falta salvar antes do fsd-handoff.
+  // Read-only checks, to know what is left to save before fsd-handoff.
   /^git(\s+-C\s+\S+)?\s+(log|show|rev-parse)(\s|$)/,
   /^git(\s+-C\s+\S+)?\s+branch(\s+(-[avr]+|-vv|--show-current|--list))*$/,
   /^git(\s+-C\s+\S+)?\s+remote(\s+-v|\s+get-url\s+\S+)?$/,
@@ -60,24 +70,24 @@ export const WRAP_BASH = Object.freeze([
   /^fsd-queue(\s|$)/,
   /^fsd-pr\s+open(\s|$)/,
   /^fsd-review\s+post(\s|$)/,
-  /^fsd-qa\s+(finish|clean)(\s|$)/, // clean fecha o terminal de uma verificação abandonada (o finish já fecha o dele)
+  /^fsd-qa\s+(finish|clean)(\s|$)/, // clean closes the terminal of an abandoned verification (finish already closes its own)
   /^fsd-restart(\s|$)/,
   /^fsd-notify(\s|$)/,
-  // Sessão nativa: sem a entrega do card o turno não acaba; a entrega e o recado fazem parte do fechamento.
-  /^fsd-entrega(\s|$)/,
+  // Native session: without the card delivery the turn does not end; the delivery and the message are part of the wrap-up.
+  /^fsd-deliver(\s|$)/,
   /^fsd-ticket(\s|$)/,
-  /^fsd-arq\s+publish(\s|$)/,
+  /^fsd-arch\s+publish(\s|$)/,
   /^fsd-issue\s+triage(\s|$)/,
-  /^fsd-diga(\s|$)/,
-  /^fsd-espera(\s|$)/,
+  /^fsd-say(\s|$)/,
+  /^fsd-await(\s|$)/,
 ]);
 const WRAP_TOOLS = [/^mcp__ai-memory__memory_handoff_/];
 /**
- * Se a ferramenta cabe no conjunto de fechamento acima de restartAbove: a passagem do ai-memory, ou um Bash em que
- * cada comando do encadeamento está em WRAP_BASH (sem substituição de comando nem git com --output).
- * @param {string} tool O nome da ferramenta.
- * @param {{ command?: string }} [input] A entrada da ferramenta; no Bash, `command`.
- * @returns {boolean} true quando passa.
+ * Whether the tool fits the wrap-up set above restartAbove: the ai-memory handoff, or a Bash call in which each
+ * command of the chain is in WRAP_BASH (no command substitution and no git with --output).
+ * @param {string} tool The tool name.
+ * @param {{ command?: string }} [input] The tool input; for Bash, `command`.
+ * @returns {boolean} true when it passes.
  */
 export function wrapUpAllowed(tool, input = {}) {
   if (WRAP_TOOLS.some((r) => r.test(tool))) {
@@ -86,7 +96,7 @@ export function wrapUpAllowed(tool, input = {}) {
   if (tool !== 'Bash') {
     return false;
   }
-  // O corpo de um heredoc não é comando: o que vem depois da linha com << é descartado. Aspas viram vazio (";" num título não separa).
+  // The body of a heredoc is not a command: what comes after the line with << is dropped. Quotes become empty (";" in a title does not split).
   const lines = String(input.command || '').split('\n');
   const cut = lines.findIndex((l) => l.includes('<<'));
   const text = (cut < 0 ? lines : lines.slice(0, cut + 1)).join('\n').replace(/'[^']*'|"[^"]*"/g, "''");
@@ -102,21 +112,21 @@ export function wrapUpAllowed(tool, input = {}) {
         .trim(),
     )
     .filter(Boolean);
-  // git log/show/diff com --output grava um arquivo: o conjunto de fechamento só lê (fora o commit).
+  // git log/show/diff with --output writes a file: the wrap-up set only reads (apart from the commit).
   const writes = (p) => /^git\s/.test(p) && /\s--output(=|\s|$)/.test(p);
   return (
     parts.length > 0 && parts.every((p) => /^cd\s+\S+$/.test(p) || (!writes(p) && WRAP_BASH.some((r) => r.test(p))))
   );
 }
 /**
- * O motivo da recusa acima de restartAbove: o tamanho do contexto, o limite e o fsd-handoff como o caminho para fechar.
- * @param {number} used Tokens de contexto em uso.
- * @param {number} above O limite restartAbove do papel.
- * @returns {string} O texto que o guard devolve ao papel.
+ * The reason of the refusal above restartAbove: the context size, the limit and fsd-handoff as the way to close.
+ * @param {number} used Context tokens in use.
+ * @param {number} above The role's restartAbove limit.
+ * @returns {string} The text the guard returns to the role.
  */
 export function wrapUpReason(used, above) {
   const k = (x) => `${Math.round(x / 1000)}k`;
-  return `Contexto ${k(used)} > ${k(above)}. Feche o dia agora: rode fsd-handoff (confere o que está só no disco, commit com --commit "<tipo>: <resumo> (#n)", push sem abrir PR, passagem, pedido de conversa nova), grave a passagem com memory_handoff_begin e termine o turno. A próxima tarefa abre uma sessão nova, que lê a passagem.`;
+  return `Context ${k(used)} > ${k(above)}. Close the day now: run fsd-handoff (checks what is only on disk, commit with --commit "<type>: <summary> (#n)", push without opening a PR, handoff, request for a new conversation), save the handoff with memory_handoff_begin and end the turn. The next task opens a new session, which reads the handoff.`;
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -35,9 +35,9 @@ test('transitions only use column keys', () => {
   }
 });
 
-// Comandos que escrevem uma coluna: team/bin/<by> tem STAGE.<to> em board(...), ou chega por afterReview (fsd-lib.mjs).
+// Commands that write a column: team/bin/<by> has STAGE.<to> in board(...), or gets there through afterReview (fsd-lib.mjs).
 const src = (f) => readFileSync(join(BIN, f), 'utf8');
-// Quem chama boardPr/afterReview usa cardColumn (#187): escreve todas as colunas que ele devolve.
+// Callers of boardPr/afterReview use cardColumn (#187): they write every column it returns.
 const COLUMN_FN = ['review', 'changes', 'dev', 'mergeReady', 'done'];
 const writes = (text) => [
   ...[...text.matchAll(/board\([^\n]*?STAGE\.(\w+)/g)].map((m) => m[1]),
@@ -46,10 +46,10 @@ const writes = (text) => [
 
 test('each command edge writes its target', () => {
   for (const t of TRANSITIONS.filter((x) => x.by !== 'manual')) {
-    assert.ok(existsSync(join(BIN, t.by)), `team/bin/${t.by} não existe`);
+    assert.ok(existsSync(join(BIN, t.by)), `team/bin/${t.by} does not exist`);
     const direct = writes(src(t.by)).includes(t.to);
     const viaReview = /afterReview/.test(src(t.by)) && writes(src('fsd-lib.mjs')).includes(t.to);
-    assert.ok(direct || viaReview, `${t.by} não escreve ${t.to}`);
+    assert.ok(direct || viaReview, `${t.by} does not write ${t.to}`);
   }
 });
 
@@ -61,7 +61,7 @@ test('every column a command writes has an inbound edge', () => {
     for (const k of writes(src(f))) {
       assert.ok(
         TRANSITIONS.some((t) => t.to === k),
-        `${f} escreve ${k} sem aresta em TRANSITIONS`,
+        `${f} writes ${k} with no edge in TRANSITIONS`,
       );
     }
   }
@@ -80,23 +80,23 @@ test('skills named in the diagram exist', () => {
 test('every column with an owner action has a skill and the blocked detour', () => {
   const out = render();
   for (const k of Object.keys(COLUMNS).filter((x) => x !== 'done')) {
-    assert.ok(out.includes(`  ${k} -.-> blocked`), `blocked a partir de ${k}`);
+    assert.ok(out.includes(`  ${k} -.-> blocked`), `blocked from ${k}`);
   }
   for (const k of ['backlog', 'mergeReady']) {
-    assert.ok(out.includes(`  sk_${k} -.- ${k}`), `skill em ${k}`);
+    assert.ok(out.includes(`  sk_${k} -.- ${k}`), `skill on ${k}`);
   }
 });
 
 test('block has the detours and balanced node ids', () => {
   const out = render();
-  for (const w of ['Changes Requested', 'blocked', 'ação negada', 'writing-handoffs', 'running-qa-workflow']) {
+  for (const w of ['Changes Requested', 'blocked', 'action denied', 'writing-handoffs', 'running-qa-workflow']) {
     assert.ok(out.includes(w), w);
   }
   assert.equal(out.split('```').length, 3);
   const defined = new Set([...out.matchAll(/^\s+(\w+)(?:\[|\(\[|\{\{)/gm)].map((m) => m[1]));
   for (const m of out.matchAll(/^\s+(\w+) (?:-->|-\.->|-\.-)(?:\|[^|]*\|)? (\w+)/gm)) {
     for (const id of [m[1], m[2]]) {
-      assert.ok(defined.has(id), `nó ${id} sem definição`);
+      assert.ok(defined.has(id), `node ${id} without a definition`);
     }
   }
 });
@@ -104,10 +104,10 @@ test('block has the detours and balanced node ids', () => {
 test('staleness: a changed owner makes --check fail until --write', () => {
   const dir = mkdtempSync(join(tmpdir(), 'flow-'));
   const f = join(dir, 'CONTRIBUTING.md');
-  writeFileSync(f, `x\n${START}\nvelho\n${END}\ny\n`);
+  writeFileSync(f, `x\n${START}\nold\n${END}\ny\n`);
   const [r1, o1] = quiet(() => main(['--check'], f));
   assert.equal(r1, 1);
-  assert.match(o1, /CONTRIBUTING\.md desatualizado/);
+  assert.match(o1, /CONTRIBUTING\.md is out of date/);
   assert.equal(quiet(() => main(['--write'], f))[0], 0);
   assert.equal(quiet(() => main(['--check'], f))[0], 0);
   const other = { ...COLUMNS, dev: { ...COLUMNS.dev, who: ['bob'] } };
@@ -116,11 +116,11 @@ test('staleness: a changed owner makes --check fail until --write', () => {
 
 test('missing markers → exit 2, file untouched', () => {
   const f = join(mkdtempSync(join(tmpdir(), 'flow-')), 'CONTRIBUTING.md');
-  writeFileSync(f, 'sem marcadores\n');
+  writeFileSync(f, 'no markers\n');
   const [r, o] = quiet(() => main(['--write'], f));
   assert.equal(r, 2);
-  assert.match(o, /sem os marcadores/);
-  assert.equal(readFileSync(f, 'utf8'), 'sem marcadores\n');
+  assert.match(o, /missing the markers/);
+  assert.equal(readFileSync(f, 'utf8'), 'no markers\n');
 });
 
 test('the real CONTRIBUTING.md is up to date; links without copies', () => {

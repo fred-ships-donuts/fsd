@@ -1,5 +1,5 @@
 {
- "_comment": "Casos de watch (F1.9): input → expect. O registro do vigia do time no tmux (removido). O destino de cada gatilho no nativo está em triggers.json.",
+ "_comment": "watch cases (F1.9): input → expect. The record of the tmux team watcher (removed). The native destination of each trigger is in triggers.json.",
  "cases": [
   {
    "id": "w-start-1",
@@ -8,21 +8,21 @@
     {
      "source": "watch.log (host)",
      "at": "2026-11-09",
-     "line": "sem sessão → subiu"
+     "line": "no session → started"
     },
     {
      "source": "github #212",
      "at": "2026-11-16T12:58:45Z",
-     "line": "kevin: sem sessão → subiu (depois de 8 min presos em cooldown por vigias de teste)"
+     "line": "kevin: no session → started (after 8 min stuck in cooldown because of test watchers)"
     }
    ],
    "input": {
     "session": false
    },
    "expect": {
-    "state": "sem sessão",
+    "state": "no session",
     "act": "start",
-    "result": "subiu"
+    "result": "started"
    },
    "replay": null
   },
@@ -65,7 +65,7 @@
     {
      "source": "github #161",
      "at": "2026-11-16",
-     "line": "perfil novo abria no diálogo de confiança da pasta"
+     "line": "a new profile opened on the folder trust dialog"
     }
    ],
    "input": {
@@ -77,7 +77,7 @@
     ]
    },
    "expect": {
-    "state": "diálogo da interface",
+    "state": "interface dialog",
     "act": "dismiss",
     "dialog": {
      "name": "trust folder",
@@ -100,7 +100,7 @@
     ]
    },
    "expect": {
-    "state": "diálogo da interface",
+    "state": "interface dialog",
     "act": "dismiss",
     "dialog": {
      "name": "auto mode onboarding",
@@ -122,7 +122,7 @@
     ]
    },
    "expect": {
-    "state": "permissão",
+    "state": "permission",
     "act": "alert",
     "dialog": null
    },
@@ -135,7 +135,7 @@
     {
      "source": "watch.log (host)",
      "at": "2026-11-09T04:12:44.046Z",
-     "line": "mel: permissão → avisou o autor (permissão)"
+     "line": "mel: permission → alerted the author (permission)"
     }
    ],
    "input": {
@@ -147,9 +147,9 @@
     ]
    },
    "expect": {
-    "state": "permissão",
+    "state": "permission",
     "act": "alert",
-    "result": "avisou o autor (permissão)"
+    "result": "told the author (permission)"
    },
    "replay": null
   },
@@ -170,7 +170,7 @@
     ]
    },
    "expect": {
-    "state": "limite de uso",
+    "state": "usage limit",
     "act": "alert",
     "reset": "5pm (America/Sao_Paulo)"
    },
@@ -187,9 +187,9 @@
     ]
    },
    "expect": {
-    "state": "limite de uso",
+    "state": "usage limit",
     "act": "alert",
-    "reset": "desconhecido"
+    "reset": "unknown"
    },
    "replay": null
   },
@@ -199,10 +199,10 @@
    "evidence": [],
    "input": {
     "mem": {
-     "alert:mel": "permissão"
+     "alert:mel": "permission"
     },
     "agent": "mel",
-    "state": "permissão"
+    "state": "permission"
    },
    "expect": {
     "alert": false
@@ -215,10 +215,10 @@
    "evidence": [],
    "input": {
     "mem": {
-     "alert:mel": "permissão"
+     "alert:mel": "permission"
     },
     "agent": "mel",
-    "state": "limite de uso"
+    "state": "usage limit"
    },
    "expect": {
     "alert": true
@@ -232,7 +232,7 @@
     {
      "source": "github #193",
      "at": "2026-11-16",
-     "line": "teto de contexto absoluto"
+     "line": "absolute context cap"
     }
    ],
    "input": {
@@ -343,7 +343,7 @@
     "safePoint": true
    },
    "expect": {
-    "state": "configuração antiga",
+    "state": "old configuration",
     "act": "reload"
    },
    "replay": null
@@ -360,7 +360,7 @@
     "lastAsk": null
    },
    "expect": {
-    "state": "pediu ao autor",
+    "state": "asked the author",
     "act": "redirect",
     "notify": [
      "kevin"
@@ -382,7 +382,7 @@
     "idleMin": 1
    },
    "expect": {
-    "state": "acabou de responder",
+    "state": "just answered",
     "act": null
    },
    "replay": null
@@ -419,7 +419,7 @@
     "restartAbove": 100000
    },
    "expect": {
-    "state": "ocioso sem Monitor",
+    "state": "idle without Monitor",
     "act": "nudge"
    },
    "replay": null
@@ -438,7 +438,7 @@
     "restartAbove": 100000
    },
    "expect": {
-    "state": "ocioso sem Monitor",
+    "state": "idle without Monitor",
     "act": "restart"
    },
    "replay": null
@@ -455,7 +455,7 @@
     "idleLimitMin": 30
    },
    "expect": {
-    "state": "acabou de responder",
+    "state": "just answered",
     "act": null
    },
    "replay": null
@@ -470,7 +470,7 @@
    },
    "expect": {
     "act": "start",
-    "result": "PAUSE: nada"
+    "result": "PAUSE: nothing"
    },
    "replay": null
   },
@@ -499,7 +499,7 @@
     {
      "source": "github #212",
      "at": "2026-11-16T12:50:00Z",
-     "line": "fsd-watch mostrava 'espera (start há 1 min)' em toda rodada: vigias de teste regravavam kevin:start no estado comum"
+     "line": "fsd-watch showed 'wait (start 1 min ago)' on every round: test watchers rewrote kevin:start in the shared state"
     }
    ],
    "input": {
@@ -509,7 +509,7 @@
    },
    "expect": {
     "act": "start",
-    "result": "espera (start há 1 min)"
+    "result": "wait (start 1 min ago)"
    },
    "replay": null
   }

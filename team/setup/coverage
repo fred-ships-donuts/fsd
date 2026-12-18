@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// coverage [--min <linhas> <branches> <funções>] [--list] [-- <arquivos de teste…>] — a cobertura de team/ pelos testes, em linhas, branches e funções.
-// O relatório do node conta só o arquivo carregado do próprio caminho. Aqui:
-//   - um teste que roda uma cópia de team/ (a cópia fixada do supervisor, um clone, uma pasta com espaços) conta para o arquivo de verdade,
-//     se o conteúdo é o mesmo (o nome e o tamanho do script no V8, e o texto quando a cópia ainda existe);
-//   - um executável ou módulo de team/ que nenhum teste carrega conta como 0%;
-//   - a união é por caractere: um trecho conta se algum processo o executou.
-// Piso padrão 90 90 90 no total de team/ (não por arquivo). --list mostra todos os arquivos; sem ele, os que estão abaixo do piso.
-// Saída: 0 · 1 teste falhou ou abaixo do piso · 2 uso.
+// coverage [--min <lines> <branches> <functions>] [--list] [-- <test files…>] — the coverage of team/ by the tests, in lines, branches and functions.
+// node's report counts only the file loaded from its own path. Here:
+//   - a test that runs a copy of team/ (the supervisor's pinned copy, a clone, a folder with spaces) counts for the real file,
+//     if the content is the same (the script name and size in V8, and the text when the copy still exists);
+//   - an executable or module of team/ that no test loads counts as 0%;
+//   - the union is per character: a range counts if some process ran it.
+// Default floor 90 90 90 on the team/ total (not per file). --list shows all the files; without it, the ones below the floor.
+// Exit: 0 · 1 a test failed or below the floor · 2 usage.
 import { mkdtempSync, readdirSync, readFileSync, rmSync, existsSync, statSync } from 'node:fs';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { join, dirname, basename, relative } from 'node:path';
@@ -24,11 +24,11 @@ if (
   min.some((n) => !(n >= 0 && n <= 100)) ||
   own.some((x, i) => !['--min', '--list'].includes(x) && !(mi >= 0 && i > mi && i <= mi + 3))
 ) {
-  console.log('uso: coverage [--min <linhas> <branches> <funções>] [--list] [-- <arquivos de teste…>]');
+  console.log('usage: coverage [--min <lines> <branches> <functions>] [--list] [-- <test files…>]');
   process.exit(2);
 }
 
-// Os arquivos de team/ que são JavaScript: módulos e executáveis com shebang do node. Testes ficam de fora.
+// The team/ files that are JavaScript: modules and executables with a node shebang. Tests are left out.
 export const isNode = (f, text) => /\.mjs$/.test(f) || /^#!.*\bnode\b/.test(text.split('\n')[0]);
 const files = new Map();
 for (const f of execFileSync('git', ['-C', ROOT, 'ls-files', 'team'], { encoding: 'utf8' })
@@ -51,7 +51,7 @@ const byName = new Map();
 for (const f of files.keys()) {
   byName.set(basename(f), [...(byName.get(basename(f)) || []), f]);
 }
-// O arquivo de team/ de que este script é o próprio ou uma cópia igual.
+// The team/ file this script is, or is an identical copy of.
 function owner(url, size) {
   let p;
   try {
@@ -89,7 +89,7 @@ function add(script) {
   const e = files.get(f),
     n = e.text.length,
     hit = new Uint8Array(n).fill(0);
-  // Do trecho maior para o menor: o de dentro corrige o de fora.
+  // From the largest range to the smallest: the inner one corrects the outer one.
   const ranges = script.functions
     .flatMap((x) => x.ranges)
     .sort((a, b) => b.endOffset - b.startOffset - (a.endOffset - a.startOffset) || a.startOffset - b.startOffset);
@@ -136,7 +136,7 @@ const run = spawnSync(
     maxBuffer: 1 << 30,
     env: { ...process.env, NODE_V8_COVERAGE: dir, NODE_TEST_CONTEXT: undefined },
   },
-); // dentro de um teste, o node --test viraria filho e não rodaria nada
+); // inside a test, node --test would become a child and run nothing
 for (const f of readdirSync(dir)) {
   let j;
   try {
@@ -152,7 +152,7 @@ for (const f of readdirSync(dir)) {
 }
 rmSync(dir, { recursive: true, force: true });
 
-// Linha conta se tem código (não vazia, não só comentário ou fechamento) e algum caractere dela foi executado.
+// A line counts if it has code (not empty, not only a comment or a closing) and some character of it ran.
 const pct = (a, b) => (b ? (100 * a) / b : 100),
   rows = [];
 let T = [0, 0, 0, 0, 0, 0];
@@ -189,7 +189,7 @@ for (const [f, e] of [...files].sort()) {
     bc = br.filter((o) => e.hit?.[o]).length,
     fn = [...e.functions.values()],
     fc = fn.filter((c) => c > 0).length;
-  // Nunca carregado: cada linha, e uma função e um branch que não rodaram, para o 0% pesar.
+  // Never loaded: each line, plus one function and one branch that did not run, so the 0% weighs.
   const b = e.hit ? [bc, br.length] : [0, 1],
     fu = e.hit ? [fc, fn.length] : [0, 1];
   rows.push({ f, l: pct(covered, lines), b: pct(...b), fn: pct(...fu), miss, loaded: !!e.hit });
@@ -199,12 +199,12 @@ const show = (x) => x.toFixed(1).padStart(6),
   below = (r) => r.l < min[0] || r.b < min[1] || r.fn < min[2];
 for (const r of rows.filter((x) => own.includes('--list') || below(x))) {
   console.log(
-    `${show(r.l)} ${show(r.b)} ${show(r.fn)}  ${r.f}${r.loaded ? '' : '  (nenhum teste carrega)'}${r.miss.length ? `  linhas ${r.miss.slice(0, 12).join(',')}${r.miss.length > 12 ? '…' : ''}` : ''}`,
+    `${show(r.l)} ${show(r.b)} ${show(r.fn)}  ${r.f}${r.loaded ? '' : '  (no test loads it)'}${r.miss.length ? `  lines ${r.miss.slice(0, 12).join(',')}${r.miss.length > 12 ? '…' : ''}` : ''}`,
   );
 }
 const total = [pct(T[0], T[1]), pct(T[2], T[3]), pct(T[4], T[5])];
 console.log(
-  `total team/: ${show(total[0])} linhas · ${show(total[1])} branches · ${show(total[2])} funções (piso ${min.join(' · ')}); ${rows.length} arquivos, ${rows.filter(below).length} abaixo`,
+  `total team/: ${show(total[0])} lines · ${show(total[1])} branches · ${show(total[2])} functions (floor ${min.join(' · ')}); ${rows.length} files, ${rows.filter(below).length} below`,
 );
 if (run.status !== 0) {
   console.log(
@@ -213,7 +213,7 @@ if (run.status !== 0) {
       .filter((l) => /^(✖|ℹ (pass|fail))/.test(l))
       .join('\n') || run.stderr,
   );
-  console.log('testes falharam');
+  console.log('tests failed');
   process.exit(1);
 }
 process.exit(total.some((x, i) => x < min[i]) ? 1 : 0);

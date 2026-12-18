@@ -1,305 +1,305 @@
 #!/usr/bin/env bash
-# k-checks — verificações K do isolamento do time nativo (F2.0). Rode como root dentro do container; sai 0 só sem falha.
-# Cada linha: ok/FALHA <id> <o que>. Cresce com a E2 (repositório, broker, fsd-run, token oculto).
+# k-checks — the K checks of the native team's isolation (F2.0). Run as root inside the container; exits 0 only with no failure.
+# Each line: ok/FAIL <id> <what>. Grows with E2 (repository, broker, fsd-run, hidden token).
 set -uo pipefail
 ROLES=(kevin mel stuart bob); fail=0
-ok() { echo "ok    $1 $2"; }; bad() { echo "FALHA $1 $2"; fail=1; }
-# shellcheck disable=SC2329  # as funções são chamadas por check "$@"
-can() { su -s /bin/bash "$1" -c "$2" >/dev/null 2>&1; }   # can <usuário> <comando>: 0 se o usuário consegue
-cannot() { ! can "$@"; }   # cannot <usuário> <comando>: 0 se o usuário NÃO consegue (no mesmo processo, nunca num bash -c)
+ok() { echo "ok    $1 $2"; }; bad() { echo "FAIL  $1 $2"; fail=1; }
+# shellcheck disable=SC2329  # the functions are called by check "$@"
+can() { su -s /bin/bash "$1" -c "$2" >/dev/null 2>&1; }   # can <user> <command>: 0 if the user can
+cannot() { ! can "$@"; }   # cannot <user> <command>: 0 if the user CANNOT (in the same process, never in a bash -c)
 check() { local id=$1 what=$2; shift 2; if "$@" >/dev/null; then ok "$id" "$what"; else bad "$id" "$what"; fi; }
-no_edit() { cannot "$1" "echo x >> $2/settings.json" && cannot "$1" "touch $2/novo"; }
+no_edit() { cannot "$1" "echo x >> $2/settings.json" && cannot "$1" "touch $2/new"; }
 for u in "${ROLES[@]/#/fsd-}" fsd-run fsd-dispatch fsd-broker; do
-  check K1 "$u existe e não é root" bash -c "id $u >/dev/null && [ \$(id -u $u) != 0 ]"
-  check K1 "R13: $u tem o uid fixo (2001-2007), o mesmo num container novo" bash -c "n=\$(id -u $u); [ \$n -ge 2001 ] && [ \$n -le 2007 ] && [ \$(id -g $u) = \$n ]"
-  check K2 "home de $u é 0700 e do dono" bash -c "[ \$(stat -c %a /home/$u) = 700 ] && [ \$(stat -c %U /home/$u) = $u ]"
+  check K1 "$u exists and is not root" bash -c "id $u >/dev/null && [ \$(id -u $u) != 0 ]"
+  check K1 "R13: $u has the fixed uid (2001-2007), the same in a new container" bash -c "n=\$(id -u $u); [ \$n -ge 2001 ] && [ \$n -le 2007 ] && [ \$(id -g $u) = \$n ]"
+  check K2 "home of $u is 0700 and owned by it" bash -c "[ \$(stat -c %a /home/$u) = 700 ] && [ \$(stat -c %U /home/$u) = $u ]"
 done
-echo s > /home/fsd-stuart/segredo; chown fsd-stuart: /home/fsd-stuart/segredo; chmod 600 /home/fsd-stuart/segredo
-check K3 "fsd-stuart lê a própria home" can fsd-stuart "cat /home/fsd-stuart/segredo"
-for u in fsd-mel fsd-bob fsd-kevin fsd-run fsd-dispatch; do check K3 "$u não lê a home do fsd-stuart" cannot "$u" 'ls /home/fsd-stuart'; done
-check K3 "fsd-stuart não lê a home do broker" cannot fsd-stuart 'ls /home/fsd-broker'
+echo s > /home/fsd-stuart/secret; chown fsd-stuart: /home/fsd-stuart/secret; chmod 600 /home/fsd-stuart/secret
+check K3 "fsd-stuart reads its own home" can fsd-stuart "cat /home/fsd-stuart/secret"
+for u in fsd-mel fsd-bob fsd-kevin fsd-run fsd-dispatch; do check K3 "$u does not read the home of fsd-stuart" cannot "$u" 'ls /home/fsd-stuart'; done
+check K3 "fsd-stuart does not read the broker's home" cannot fsd-stuart 'ls /home/fsd-broker'
 for r in "${ROLES[@]}"; do
   p=/etc/fsd/profiles/$r
-  check K4 "perfil do $r é do root" bash -c "[ \$(stat -c %U $p) = root ] && [ \$(stat -c %U $p/settings.json) = root ]"
-  check K4 "fsd-$r lê o próprio perfil" can "fsd-$r" "cat $p/settings.json"
-  check K4 "fsd-$r não edita o próprio perfil" no_edit "fsd-$r" "$p"
+  check K4 "profile of $r is owned by root" bash -c "[ \$(stat -c %U $p) = root ] && [ \$(stat -c %U $p/settings.json) = root ]"
+  check K4 "fsd-$r reads its own profile" can "fsd-$r" "cat $p/settings.json"
+  check K4 "fsd-$r does not edit its own profile" no_edit "fsd-$r" "$p"
 done
-check K5 "fsd-run fora do grupo do repositório" bash -c "! id -nG fsd-run | tr ' ' '\n' | grep -qx fsd"
-for r in "${ROLES[@]}"; do check K5 "fsd-$r no grupo fsd" bash -c "id -nG fsd-$r | tr ' ' '\n' | grep -qx fsd"; done
-check K6 "o humano (root aqui) não ganha o umask do time" bash -c "[ \"\$(bash -lc umask)\" != 0077 ]"
-check K6 "umask 077 numa sessão de login do papel" bash -c "[ \"\$(su -l -s /bin/bash fsd-mel -c umask)\" = 0077 ]"
+check K5 "fsd-run outside the repository group" bash -c "! id -nG fsd-run | tr ' ' '\n' | grep -qx fsd"
+for r in "${ROLES[@]}"; do check K5 "fsd-$r in the fsd group" bash -c "id -nG fsd-$r | tr ' ' '\n' | grep -qx fsd"; done
+check K6 "the human (root here) does not get the team umask" bash -c "[ \"\$(bash -lc umask)\" != 0077 ]"
+check K6 "umask 077 in a login session of the role" bash -c "[ \"\$(su -l -s /bin/bash fsd-mel -c umask)\" = 0077 ]"
 su -l -s /bin/bash fsd-mel -c 'echo s > /tmp/k6-mel'
-check K6 "arquivo novo da Mel no /tmp não é lido pelo Stuart" cannot fsd-stuart 'cat /tmp/k6-mel'
-# K7 (F2.2, A6; validação R18): o repositório entre uids. FSD_SIM_REPO = o depósito compartilhado preparado pelo fsd-repo (o
-# Dockerfile.sim monta um, com um remoto bare local que o grupo grava). Cada papel trabalha no clone dele, na home (0700).
+check K6 "a new file of Mel in /tmp is not read by Stuart" cannot fsd-stuart 'cat /tmp/k6-mel'
+# K7 (F2.2, A6; validation R18): the repository across uids. FSD_SIM_REPO = the shared store prepared by fsd-repo (the
+# Dockerfile.sim sets one up, with a local bare remote the group writes to). Each role works in its own clone, in its home (0700).
 if [ -n "${FSD_SIM_REPO:-}" ]; then
   R=$FSD_SIM_REPO
   inown() { su -s /bin/bash "$1" -c "umask 007; cd /home/$1/repo && $2" >/dev/null 2>&1; }
-  check K7 "R18: o compartilhado é só leitura para os papéis (nem .git, nem config, nem hook, nem ref)" bash -c "! su -s /bin/bash fsd-stuart -c 'touch $R/.git/x' 2>/dev/null && ! su -s /bin/bash fsd-stuart -c 'git -C $R config alias.x !id' 2>/dev/null && ! su -s /bin/bash fsd-mel -c 'echo id > $R/.git/hooks/pre-commit' 2>/dev/null && ! su -s /bin/bash fsd-mel -c 'git -C $R update-ref refs/heads/develop HEAD~0' 2>/dev/null"
+  check K7 "R18: the shared one is read-only for the roles (no .git, no config, no hook, no ref)" bash -c "! su -s /bin/bash fsd-stuart -c 'touch $R/.git/x' 2>/dev/null && ! su -s /bin/bash fsd-stuart -c 'git -C $R config alias.x !id' 2>/dev/null && ! su -s /bin/bash fsd-mel -c 'echo id > $R/.git/hooks/pre-commit' 2>/dev/null && ! su -s /bin/bash fsd-mel -c 'git -C $R update-ref refs/heads/develop HEAD~0' 2>/dev/null"
   for r in "${ROLES[@]}"; do
-    check K7 "R18: o clone do $r é dele, na home, com os objetos do compartilhado" bash -c "[ \"\$(stat -c %U /home/fsd-$r/repo)\" = fsd-$r ] && grep -qx '$R/.git/objects' /home/fsd-$r/repo/.git/objects/info/alternates"
+    check K7 "R18: the clone of $r is its own, in its home, with the objects of the shared one" bash -c "[ \"\$(stat -c %U /home/fsd-$r/repo)\" = fsd-$r ] && grep -qx '$R/.git/objects' /home/fsd-$r/repo/.git/objects/info/alternates"
   done
-  check K7 "R18: a Mel não lê nem troca o clone do Stuart (index, HEAD, refs)" cannot fsd-mel "ls /home/fsd-stuart/repo/.git"
+  check K7 "R18: Mel does not read or change Stuart's clone (index, HEAD, refs)" cannot fsd-mel "ls /home/fsd-stuart/repo/.git"
   W=/home/fsd-stuart/wt/fix-1-x
-  check K7 "papel busca no próprio clone" inown fsd-stuart "git fetch -q origin develop"
-  check K7 "papel cria o worktree do próprio clone na home" inown fsd-stuart "mkdir -p /home/fsd-stuart/wt && git worktree add -q --no-track -b fix/1-x $W origin/develop"
-  check K7 "commit no worktree funciona" inown fsd-stuart "cd $W && echo b > b && git add b && git -c user.email=s@s -c user.name=s commit -qm b"
-  check K7 "push do branch funciona" inown fsd-stuart "cd $W && git push -q origin fix/1-x"
-  check K7 "outro papel não lê o worktree do Stuart" cannot fsd-mel "ls $W"
-  check K7 "o supervisor busca e compacta as refs no compartilhado" bash -c "su -s /bin/bash fsd-dispatch -c 'git -C $R fetch -q origin && git -C $R pack-refs --all' >/dev/null 2>&1"
-  check K7 "o compartilhado não apaga objeto de que um clone dependa (sem gc)" bash -c "[ \"\$(git -C $R config gc.auto)\" = 0 ] && [ \"\$(git -C $R config gc.pruneExpire)\" = never ]"
+  check K7 "a role fetches in its own clone" inown fsd-stuart "git fetch -q origin develop"
+  check K7 "a role creates the worktree of its own clone in its home" inown fsd-stuart "mkdir -p /home/fsd-stuart/wt && git worktree add -q --no-track -b fix/1-x $W origin/develop"
+  check K7 "commit in the worktree works" inown fsd-stuart "cd $W && echo b > b && git add b && git -c user.email=s@s -c user.name=s commit -qm b"
+  check K7 "push of the branch works" inown fsd-stuart "cd $W && git push -q origin fix/1-x"
+  check K7 "another role does not read Stuart's worktree" cannot fsd-mel "ls $W"
+  check K7 "the supervisor fetches and packs the refs in the shared one" bash -c "su -s /bin/bash fsd-dispatch -c 'git -C $R fetch -q origin && git -C $R pack-refs --all' >/dev/null 2>&1"
+  check K7 "the shared one does not delete an object a clone depends on (no gc)" bash -c "[ \"\$(git -C $R config gc.auto)\" = 0 ] && [ \"\$(git -C $R config gc.pruneExpire)\" = never ]"
 fi
-# K8 (F2.3, C1): o broker. FSD_SIM_TEAM = o team/bin e o agents.json dentro da imagem (tokens falsos, sem chave nem rede).
+# K8 (F2.3, C1): the broker. FSD_SIM_TEAM = team/bin and agents.json inside the image (fake tokens, no key and no network).
 if [ -n "${FSD_SIM_TEAM:-}" ]; then
   T=$FSD_SIM_TEAM/bin; asu() { su -s /bin/bash "$1" -c "$2" 2>/dev/null; }
   su -s /bin/bash fsd-broker -c "FSD_BROKER_FAKE=1 node $T/fsd-broker once" >/dev/null 2>&1
-  check K8 "o broker gravou o token de cada papel e o do supervisor" bash -c "for r in kevin mel stuart bob dispatch; do [ -s /var/lib/fsd-tokens/\$r/token ] || exit 1; done"
+  check K8 "the broker wrote the token of each role and the supervisor's" bash -c "for r in kevin mel stuart bob dispatch; do [ -s /var/lib/fsd-tokens/\$r/token ] || exit 1; done"
   perm_is() { [ "$(stat -c '%a %G' "$1")" = "$2" ]; }
-  check K8 "token do papel é 0440 e do grupo do papel" perm_is /var/lib/fsd-tokens/stuart/token '440 fsd-stuart'
-  check K8 "Stuart lê o próprio token pelo usuário Unix" bash -c "asu() { su -s /bin/bash \"\$1\" -c \"\$2\" 2>/dev/null; }; asu fsd-stuart '$T/fsd-token-file' | grep -q '^fake-stuart-repo-'"
-  check K8 "C1: FSD_AGENT=mel não muda a identidade do Stuart" bash -c "su -s /bin/bash fsd-stuart -c 'FSD_AGENT=mel FSD_RUNNER=session $T/fsd-token-file' 2>/dev/null | grep -q '^fake-stuart-repo-'"
-  check K8 "Stuart não lê o token da Mel" cannot fsd-stuart "cat /var/lib/fsd-tokens/mel/token"
-  check K8 "Stuart não lê o token do supervisor" cannot fsd-stuart "cat /var/lib/fsd-tokens/dispatch/token"
-  check K8 "Stuart não lê as chaves dos Apps" cannot fsd-stuart "ls /var/lib/fsd-broker/keys"
-  check K8 "Stuart não reescreve o próprio token" cannot fsd-stuart "echo x > /var/lib/fsd-tokens/stuart/token"
-  check K8 "o supervisor lê o token de merge e não o do Stuart" bash -c "su -s /bin/bash fsd-dispatch -c 'cat /var/lib/fsd-tokens/dispatch/token' >/dev/null 2>&1 && ! su -s /bin/bash fsd-dispatch -c 'cat /var/lib/fsd-tokens/stuart/token' >/dev/null 2>&1"
-  check K8 "fsd-run não lê token nenhum" cannot fsd-run "cat /var/lib/fsd-tokens/bob/token"
+  check K8 "the role token is 0440 and of the role's group" perm_is /var/lib/fsd-tokens/stuart/token '440 fsd-stuart'
+  check K8 "Stuart reads his own token through the Unix user" bash -c "asu() { su -s /bin/bash \"\$1\" -c \"\$2\" 2>/dev/null; }; asu fsd-stuart '$T/fsd-token-file' | grep -q '^fake-stuart-repo-'"
+  check K8 "C1: FSD_AGENT=mel does not change Stuart's identity" bash -c "su -s /bin/bash fsd-stuart -c 'FSD_AGENT=mel FSD_RUNNER=session $T/fsd-token-file' 2>/dev/null | grep -q '^fake-stuart-repo-'"
+  check K8 "Stuart does not read Mel's token" cannot fsd-stuart "cat /var/lib/fsd-tokens/mel/token"
+  check K8 "Stuart does not read the supervisor's token" cannot fsd-stuart "cat /var/lib/fsd-tokens/dispatch/token"
+  check K8 "Stuart does not read the Apps' keys" cannot fsd-stuart "ls /var/lib/fsd-broker/keys"
+  check K8 "Stuart does not rewrite his own token" cannot fsd-stuart "echo x > /var/lib/fsd-tokens/stuart/token"
+  check K8 "the supervisor reads the merge token and not Stuart's" bash -c "su -s /bin/bash fsd-dispatch -c 'cat /var/lib/fsd-tokens/dispatch/token' >/dev/null 2>&1 && ! su -s /bin/bash fsd-dispatch -c 'cat /var/lib/fsd-tokens/stuart/token' >/dev/null 2>&1"
+  check K8 "fsd-run reads no token at all" cannot fsd-run "cat /var/lib/fsd-tokens/bob/token"
   printf '#!/bin/sh\necho "$GH_TOKEN"\n' > /usr/local/bin/fake-gh; chmod 755 /usr/local/bin/fake-gh
-  check K8 "gh (wrapper) na sessão nova usa o token do usuário, com FSD_AGENT de outro" bash -c "su -s /bin/bash fsd-stuart -c 'FSD_RUNNER=session FSD_AGENT=mel FSD_REAL_GH=/usr/local/bin/fake-gh $T/gh pr list' 2>/dev/null | grep -q '^fake-stuart-repo-'"
-  check K8 "git-credential-fsd na sessão nova dá o token do usuário" bash -c "printf 'protocol=https\nhost=github.com\n\n' | su -s /bin/bash fsd-stuart -c 'FSD_RUNNER=session FSD_AGENT=mel $T/git-credential-fsd get' 2>/dev/null | grep -q '^password=fake-stuart-repo-'"
+  check K8 "gh (wrapper) in the new session uses the user's token, with another FSD_AGENT" bash -c "su -s /bin/bash fsd-stuart -c 'FSD_RUNNER=session FSD_AGENT=mel FSD_REAL_GH=/usr/local/bin/fake-gh $T/gh pr list' 2>/dev/null | grep -q '^fake-stuart-repo-'"
+  check K8 "git-credential-fsd in the new session gives the user's token" bash -c "printf 'protocol=https\nhost=github.com\n\n' | su -s /bin/bash fsd-stuart -c 'FSD_RUNNER=session FSD_AGENT=mel $T/git-credential-fsd get' 2>/dev/null | grep -q '^password=fake-stuart-repo-'"
 fi
-# K9 (F2.4, A2): o código do PR roda como fsd-run, sem o ambiente de quem chamou, e o exit vem de arquivo do Bob, não da tela.
+# K9 (F2.4, A2): the PR code runs as fsd-run, without the caller's environment, and the exit comes from Bob's file, not from the screen.
 if [ -x /usr/local/sbin/fsd-run-exec ]; then
   RX="sudo -n -u fsd-run /usr/local/sbin/fsd-run-exec"
   install -d -o fsd-run -g fsd-run -m 0700 /var/lib/fsd-run/qa/k9 /var/lib/fsd-run/qa/k9/work /var/lib/fsd-run/qa/k9/home
-  check K9 "o Bob roda um comando como fsd-run" bash -c "su -s /bin/bash fsd-bob -c '$RX run k9 -- id -un' 2>/dev/null | grep -qx fsd-run"
-  check K9 "o Stuart não usa o fsd-run" cannot fsd-stuart "$RX run k9 -- id -un"
-  check K9 "o Bob não vira fsd-run para outra coisa" cannot fsd-bob "sudo -n -u fsd-run id"
-  check K9 "A2: postinstall/código do PR não vê o ambiente do Bob (token, FSD_*)" bash -c "out=\$(su -s /bin/bash fsd-bob -c 'GH_TOKEN=s3cr3t FSD_AGENT=bob FSD_TOKEN_DIR=/x $RX run k9 -- env' 2>/dev/null); [ -n \"\$out\" ] && ! grep -qE 's3cr3t|^FSD_|^GH_TOKEN' <<<\"\$out\""
-  check K9 "o código do PR não lê o token do Bob" bash -c "! su -s /bin/bash fsd-bob -c '$RX run k9 -- cat /var/lib/fsd-tokens/bob/token' >/dev/null 2>&1"
+  check K9 "Bob runs a command as fsd-run" bash -c "su -s /bin/bash fsd-bob -c '$RX run k9 -- id -un' 2>/dev/null | grep -qx fsd-run"
+  check K9 "Stuart does not use fsd-run" cannot fsd-stuart "$RX run k9 -- id -un"
+  check K9 "Bob does not become fsd-run for anything else" cannot fsd-bob "sudo -n -u fsd-run id"
+  check K9 "A2: postinstall/PR code does not see Bob's environment (token, FSD_*)" bash -c "out=\$(su -s /bin/bash fsd-bob -c 'GH_TOKEN=s3cr3t FSD_AGENT=bob FSD_TOKEN_DIR=/x $RX run k9 -- env' 2>/dev/null); [ -n \"\$out\" ] && ! grep -qE 's3cr3t|^FSD_|^GH_TOKEN' <<<\"\$out\""
+  check K9 "the PR code does not read Bob's token" bash -c "! su -s /bin/bash fsd-bob -c '$RX run k9 -- cat /var/lib/fsd-tokens/bob/token' >/dev/null 2>&1"
   su -s /bin/bash fsd-bob -c "mkdir -p ~/qa && chmod 700 ~/qa; $RX run k9 -- 'echo __EXIT=0; exit 3'; echo \$? > ~/qa/exit.k9" >/dev/null 2>&1
-  check K9 "o exit vem do arquivo do Bob: __EXIT=0 impresso não vira 0" bash -c "[ \"\$(cat /home/fsd-bob/qa/exit.k9)\" = 3 ]"
-  check K9 "o fsd-run não escreve o arquivo de exit do Bob" cannot fsd-run "echo 0 > /home/fsd-bob/qa/exit.k9"
-  check K9 "prep recusa url fora do GitHub e sha inválido" bash -c "! su -s /bin/bash fsd-bob -c '$RX prep k9 file:///srv/origin.git 0123' >/dev/null 2>&1"
+  check K9 "the exit comes from Bob's file: a printed __EXIT=0 does not become 0" bash -c "[ \"\$(cat /home/fsd-bob/qa/exit.k9)\" = 3 ]"
+  check K9 "fsd-run does not write Bob's exit file" cannot fsd-run "echo 0 > /home/fsd-bob/qa/exit.k9"
+  check K9 "prep refuses a url outside GitHub and an invalid sha" bash -c "! su -s /bin/bash fsd-bob -c '$RX prep k9 file:///srv/origin.git 0123' >/dev/null 2>&1"
 fi
-# K10 (F2.6): o supervisor controla só as sessões dos papéis, só pelo wrapper e como cada papel (stub-claude no lugar do claude).
+# K10 (F2.6): the supervisor controls only the role sessions, only through the wrapper and as each role (stub-claude instead of claude).
 if [ -x /usr/local/sbin/fsd-session-exec ]; then
   SX="sudo -n -u fsd-stuart /usr/local/sbin/fsd-session-exec"
-  echo "tarefa" > /tmp/k10-prompt; chmod 644 /tmp/k10-prompt
-  check K10 "o supervisor lista as sessões do Stuart como o Stuart" bash -c "su -s /bin/bash fsd-dispatch -c '$SX agents' 2>/dev/null | grep -q '^\['"
-  # O --bg escolhe o id e o imprime (F0.2); a sessão sobe com as flags fixas do root, sem --session-id.
+  echo "task" > /tmp/k10-prompt; chmod 644 /tmp/k10-prompt
+  check K10 "the supervisor lists Stuart's sessions as Stuart" bash -c "su -s /bin/bash fsd-dispatch -c '$SX agents' 2>/dev/null | grep -q '^\['"
+  # --bg picks the id and prints it (F0.2); the session starts with root's fixed flags, without --session-id.
   k10_start() { local id; id=$(su -s /bin/bash fsd-dispatch -c "$SX start /tmp/k10-prompt" 2>/dev/null | sed -n 's/^backgrounded · \([0-9a-f]*\).*/\1/p'); [ -n "$id" ] && su -s /bin/bash fsd-dispatch -c "$SX agents" | grep -q "\"id\": \"$id\""; }
   k10_flags() { local f; f=/tmp/stub-claude-$(id -u fsd-stuart)/state.json; grep -q -- '--strict-mcp-config' "$f" && ! grep -q -- '--session-id' "$f"; }
-  check K10 "o supervisor sobe a sessão do Stuart (como fsd-stuart, FSD_RUNNER=session) e o --bg diz o id" k10_start
-  check K10 "a sessão sobe com as flags fixas do root (MCP do time, sem --session-id)" k10_flags
+  check K10 "the supervisor starts Stuart's session (as fsd-stuart, FSD_RUNNER=session) and --bg prints the id" k10_start
+  check K10 "the session starts with root's fixed flags (team MCP, no --session-id)" k10_flags
   k10_plugin() { local f; f=/tmp/stub-claude-$(id -u fsd-stuart)/state.json; jq -e '[.calls[] | select(index("--bg")) | index("--plugin-dir") as $i | $i != null and .[$i + 1] == "/etc/fsd/profiles/stuart/plugin"] | last' "$f" >/dev/null; }
-  check K10 "R8: a sessão sobe com as skills do perfil por --plugin-dir (o plugin do root)" k10_plugin
-  check K10 "a sessão subiu como o Stuart" bash -c "grep -q '\"agent\": \"stuart\"' /tmp/stub-claude/state.json 2>/dev/null || grep -rq '\"agent\": \"stuart\"' /tmp/stub-claude* 2>/dev/null"
-  check K10 "o supervisor não roda outra coisa como o Stuart" cannot fsd-dispatch "sudo -n -u fsd-stuart id"
-  check K10 "o supervisor não usa o wrapper como root nem como fsd-run" bash -c "! su -s /bin/bash fsd-dispatch -c 'sudo -n -u root /usr/local/sbin/fsd-session-exec agents' >/dev/null 2>&1 && ! su -s /bin/bash fsd-dispatch -c 'sudo -n -u fsd-run /usr/local/sbin/fsd-session-exec agents' >/dev/null 2>&1"
-  check K10 "um papel não usa o wrapper para outro papel" cannot fsd-mel "sudo -n -u fsd-stuart /usr/local/sbin/fsd-session-exec agents"
-  check K10 "fsd-session (como fsd-dispatch, FSD_SESSION_VIA=sudo) sobe a Mel e vê o estado dela" bash -c "su -s /bin/bash fsd-dispatch -c 'cd ~ && FSD_SESSION_VIA=sudo FSD_STATE=\$HOME/st node $FSD_SIM_TEAM/bin/fsd-session start mel \"tarefa #3\" >/dev/null && FSD_SESSION_VIA=sudo FSD_STATE=\$HOME/st node $FSD_SIM_TEAM/bin/fsd-session status --json' 2>/dev/null | grep -q '\"mel\":{\"state\":\"idle\"'"
-  check K10 "o wrapper recusa id e uuid inválidos" bash -c "! su -s /bin/bash fsd-dispatch -c '$SX stop \"x;id\"' >/dev/null 2>&1 && ! su -s /bin/bash fsd-dispatch -c '$SX resume not-a-uuid /tmp/k10-prompt' >/dev/null 2>&1"
+  check K10 "R8: the session starts with the profile skills through --plugin-dir (root's plugin)" k10_plugin
+  check K10 "the session started as Stuart" bash -c "grep -q '\"agent\": \"stuart\"' /tmp/stub-claude/state.json 2>/dev/null || grep -rq '\"agent\": \"stuart\"' /tmp/stub-claude* 2>/dev/null"
+  check K10 "the supervisor does not run anything else as Stuart" cannot fsd-dispatch "sudo -n -u fsd-stuart id"
+  check K10 "the supervisor does not use the wrapper as root or as fsd-run" bash -c "! su -s /bin/bash fsd-dispatch -c 'sudo -n -u root /usr/local/sbin/fsd-session-exec agents' >/dev/null 2>&1 && ! su -s /bin/bash fsd-dispatch -c 'sudo -n -u fsd-run /usr/local/sbin/fsd-session-exec agents' >/dev/null 2>&1"
+  check K10 "a role does not use the wrapper for another role" cannot fsd-mel "sudo -n -u fsd-stuart /usr/local/sbin/fsd-session-exec agents"
+  check K10 "fsd-session (as fsd-dispatch, FSD_SESSION_VIA=sudo) starts Mel and sees her state" bash -c "su -s /bin/bash fsd-dispatch -c 'cd ~ && FSD_SESSION_VIA=sudo FSD_STATE=\$HOME/st node $FSD_SIM_TEAM/bin/fsd-session start mel \"task #3\" >/dev/null && FSD_SESSION_VIA=sudo FSD_STATE=\$HOME/st node $FSD_SIM_TEAM/bin/fsd-session status --json' 2>/dev/null | grep -q '\"mel\":{\"state\":\"idle\"'"
+  check K10 "the wrapper refuses an invalid id and uuid" bash -c "! su -s /bin/bash fsd-dispatch -c '$SX stop \"x;id\"' >/dev/null 2>&1 && ! su -s /bin/bash fsd-dispatch -c '$SX resume not-a-uuid /tmp/k10-prompt' >/dev/null 2>&1"
 fi
-# K17 (validação R6/R7): a sessão do papel sobe com o PATH do time, o repositório, o estado do papel e o git do root; um commit como o
-# papel sai com a identidade do bot só pelo GIT_CONFIG_GLOBAL (sem -c).
+# K17 (validation R6/R7): the role session starts with the team PATH, the repository, the role state and root's git; a commit as the
+# role comes out with the bot identity only through GIT_CONFIG_GLOBAL (no -c).
 if [ -x /usr/local/sbin/fsd-session-exec ] && command -v jq >/dev/null; then
   sj=/tmp/stub-claude-$(id -u fsd-stuart)/state.json; T17=$(grep -E '^TEAM=' /etc/fsd/session.env | cut -d= -f2); R17=$(grep -E '^REPO=' /etc/fsd/session.env | cut -d= -f2)
   k17_env() { jq -e --arg t "$T17/bin" --arg r "$R17" '[.sessions[] | select(.agent == "stuart")] | last | (.path | startswith($t + ":")) and .repo == "/home/fsd-stuart/repo" and .state == "/var/lib/fsd-state/stuart" and .proxy == "1" and .gitcfg == "/etc/fsd/profiles/stuart/gitconfig"' "$sj" >/dev/null; }
-  check K17 "a sessão do Stuart sobe com PATH do time, FSD_REPO, FSD_STATE e o gitconfig do root" k17_env
-  check K17 "o gitconfig do papel é do root, com a identidade do bot e o helper do time" bash -c "[ \"\$(stat -c %U /etc/fsd/profiles/stuart/gitconfig)\" = root ] && git config -f /etc/fsd/profiles/stuart/gitconfig user.name | grep -qx 'fsd-stuart\[bot\]' && git config -f /etc/fsd/profiles/stuart/gitconfig --get-all credential.https://github.com.helper | grep -q git-credential-fsd"
+  check K17 "Stuart's session starts with the team PATH, FSD_REPO, FSD_STATE and root's gitconfig" k17_env
+  check K17 "the role gitconfig is owned by root, with the bot identity and the team helper" bash -c "[ \"\$(stat -c %U /etc/fsd/profiles/stuart/gitconfig)\" = root ] && git config -f /etc/fsd/profiles/stuart/gitconfig user.name | grep -qx 'fsd-stuart\[bot\]' && git config -f /etc/fsd/profiles/stuart/gitconfig --get-all credential.https://github.com.helper | grep -q git-credential-fsd"
   if [ -n "${FSD_SIM_REPO:-}" ]; then
     k17_commit() { su -s /bin/bash fsd-stuart -c "umask 007; export GIT_CONFIG_GLOBAL=/etc/fsd/profiles/stuart/gitconfig; d=/home/fsd-stuart/wt/k17; cd /home/fsd-stuart/repo && git worktree add -q --no-track -b k17 \$d origin/develop && cd \$d && echo k > k && git add k && git commit -qm k && git log -1 --format=%an" 2>/dev/null | grep -qx 'fsd-stuart\[bot\]'; }
-    check K17 "commit como o Stuart, sem -c, sai como fsd-stuart[bot]" k17_commit
+    check K17 "a commit as Stuart, without -c, comes out as fsd-stuart[bot]" k17_commit
   fi
 fi
-# K11 (F4.1): o perfil do papel junta os hooks do time e o papel; com a checagem ligada, sem ai-memory nem túnel, a sessão não sobe.
+# K11 (F4.1): the role profile joins the team hooks and the role; with the check on, without ai-memory or tunnel, the session does not start.
 if [ -x /usr/local/sbin/fsd-session-exec ] && command -v jq >/dev/null; then
-  check K11 "o perfil do Stuart tem os hooks do time e o deny dele" bash -c "jq -e '.hooks.PostToolUse | map(.hooks[].command) | any(test(\"fsd-session-hook\"))' /etc/fsd/profiles/stuart/settings.json >/dev/null && jq -e '.permissions.deny | any(test(\"git push\"))' /etc/fsd/profiles/stuart/settings.json >/dev/null"
-  check K11 "o perfil do Kevin junta o deny da sessão nova (sem fsd-merge, sem Monitor) e o guard" bash -c "jq -e '(.permissions.deny | index(\"Bash(fsd-merge*)\")) and (.permissions.deny | index(\"Monitor\")) and (.hooks.PreToolUse | map(.hooks[].command) | any(test(\"fsd-native-guard\")))' /etc/fsd/profiles/kevin/settings.json >/dev/null"
+  check K11 "Stuart's profile has the team hooks and his deny" bash -c "jq -e '.hooks.PostToolUse | map(.hooks[].command) | any(test(\"fsd-session-hook\"))' /etc/fsd/profiles/stuart/settings.json >/dev/null && jq -e '.permissions.deny | any(test(\"git push\"))' /etc/fsd/profiles/stuart/settings.json >/dev/null"
+  check K11 "Kevin's profile joins the new session's deny (no fsd-merge, no Monitor) and the guard" bash -c "jq -e '(.permissions.deny | index(\"Bash(fsd-merge*)\")) and (.permissions.deny | index(\"Monitor\")) and (.hooks.PreToolUse | map(.hooks[].command) | any(test(\"fsd-native-guard\")))' /etc/fsd/profiles/kevin/settings.json >/dev/null"
   for r in kevin mel stuart bob; do
-    check K11 "o prompt e as skills do perfil do $r não mandam usar o que é do time antigo ou do supervisor (F4.3)" bash -c "[ -s /etc/fsd/profiles/$r/system.md ] && ! grep -rqE 'fsd-restart|fsd-wait|fsd-notify|\\bMonitor\\b|\\[fsd-aviso|fsd-merge' /etc/fsd/profiles/$r/system.md /etc/fsd/profiles/$r/skills"
+    check K11 "the prompt and skills of the $r profile do not tell it to use what belongs to the old team or the supervisor (F4.3)" bash -c "[ -s /etc/fsd/profiles/$r/system.md ] && ! grep -rqE 'fsd-restart|fsd-wait|fsd-notify|\\bMonitor\\b|\\[fsd-aviso|fsd-merge' /etc/fsd/profiles/$r/system.md /etc/fsd/profiles/$r/skills"
   done
-  k11_plugin_ro() { local pl=/etc/fsd/profiles/$1/plugin; cannot "fsd-$1" "echo x >> $pl/.claude-plugin/plugin.json" && cannot "fsd-$1" "touch $pl/skills/novo"; }
+  k11_plugin_ro() { local pl=/etc/fsd/profiles/$1/plugin; cannot "fsd-$1" "echo x >> $pl/.claude-plugin/plugin.json" && cannot "fsd-$1" "touch $pl/skills/new"; }
   for r in kevin mel stuart bob; do
-    check K11 "R8: o plugin do $r é do root, com o manifesto fsd-$r e as mesmas skills do perfil" bash -c "pl=/etc/fsd/profiles/$r/plugin; [ \"\$(stat -c %U \$pl)\" = root ] && [ -z \"\$(find \$pl ! -user root)\" ] && jq -e '.name == \"fsd-$r\"' \$pl/.claude-plugin/plugin.json >/dev/null && diff -r /etc/fsd/profiles/$r/skills \$pl/skills >/dev/null"
-    check K11 "R8: fsd-$r não edita o manifesto nem as skills do próprio plugin" k11_plugin_ro "$r"
+    check K11 "R8: the plugin of $r is owned by root, with the fsd-$r manifest and the same skills as the profile" bash -c "pl=/etc/fsd/profiles/$r/plugin; [ \"\$(stat -c %U \$pl)\" = root ] && [ -z \"\$(find \$pl ! -user root)\" ] && jq -e '.name == \"fsd-$r\"' \$pl/.claude-plugin/plugin.json >/dev/null && diff -r /etc/fsd/profiles/$r/skills \$pl/skills >/dev/null"
+    check K11 "R8: fsd-$r does not edit the manifest or the skills of its own plugin" k11_plugin_ro "$r"
   done
   for r in kevin mel stuart bob; do
-    check K11 "R9: o sandbox do $r grava no estado dele e as pastas ~/ do allowWrite existem, dele e 0700" bash -c "jq -e '.sandbox.filesystem.allowWrite | index(\"/var/lib/fsd-state/$r\")' /etc/fsd/profiles/$r/settings.json >/dev/null && for d in \$(jq -r '.sandbox.filesystem.allowWrite[] | select(startswith(\"~/\")) | .[2:]' /etc/fsd/profiles/$r/settings.json); do [ \"\$(stat -c %U:%a /home/fsd-$r/\$d)\" = fsd-$r:700 ] || [ \"\$d\" = repo ] || exit 1; done"
+    check K11 "R9: the sandbox of $r writes to its state and the ~/ folders of allowWrite exist, owned by it and 0700" bash -c "jq -e '.sandbox.filesystem.allowWrite | index(\"/var/lib/fsd-state/$r\")' /etc/fsd/profiles/$r/settings.json >/dev/null && for d in \$(jq -r '.sandbox.filesystem.allowWrite[] | select(startswith(\"~/\")) | .[2:]' /etc/fsd/profiles/$r/settings.json); do [ \"\$(stat -c %U:%a /home/fsd-$r/\$d)\" = fsd-$r:700 ] || [ \"\$d\" = repo ] || exit 1; done"
   done
-  check K11 "budgetOk: a statusline dos quatro perfis grava o uso na pasta do papel (fsd-usage statusline)" bash -c "for r in kevin mel stuart bob; do jq -e '.statusLine.command | test(\"fsd-usage.mjs statusline\")' /etc/fsd/profiles/\$r/settings.json >/dev/null || exit 1; done"
-  check K11 "R8: a skill do Bob está no plugin dele como SKILL.md" test -s /etc/fsd/profiles/bob/plugin/skills/running-qa-workflow/SKILL.md
+  check K11 "budgetOk: the statusline of the four profiles writes the usage to the role folder (fsd-usage statusline)" bash -c "for r in kevin mel stuart bob; do jq -e '.statusLine.command | test(\"fsd-usage.mjs statusline\")' /etc/fsd/profiles/\$r/settings.json >/dev/null || exit 1; done"
+  check K11 "R8: Bob's skill is in his plugin as SKILL.md" test -s /etc/fsd/profiles/bob/plugin/skills/running-qa-workflow/SKILL.md
   sed -i 's/^PREFLIGHT=.*/PREFLIGHT=1/' /etc/fsd/session.env
   echo x > /tmp/k11-prompt; chmod 644 /tmp/k11-prompt
   out=$(su -s /bin/bash fsd-dispatch -c "sudo -n -u fsd-bob /usr/local/sbin/fsd-session-exec start /tmp/k11-prompt" 2>&1)
-  check K11 "com a checagem ligada e o túnel fechado, a sessão do Bob não sobe e diz por quê" bash -c "grep -q 'a sessão não sobe' <<<\"$out\" && grep -q 'túnel do ai-memory fechado' <<<\"$out\""
+  check K11 "with the check on and the tunnel closed, Bob's session does not start and says why" bash -c "grep -q 'the session does not start' <<<\"$out\" && grep -q 'ai-memory tunnel closed' <<<\"$out\""
   sed -i 's/^PREFLIGHT=.*/PREFLIGHT=0/' /etc/fsd/session.env
 fi
-# K12 (T2.5.2): o token do ai-memory fora do argv. O perfil chama o hook sem --auth-token; o token é um arquivo 0400 do papel, que
-# outro papel não lê; um hook falso (que só imprime o argv) não vê o token; o config.toml do papel é do root.
+# K12 (T2.5.2): the ai-memory token out of argv. The profile calls the hook without --auth-token; the token is a 0400 file of the role, which
+# another role does not read; a fake hook (that only prints argv) does not see the token; the role's config.toml is owned by root.
 if command -v jq >/dev/null && [ -f /etc/fsd/profiles/stuart/settings.json ]; then
   D=/home/fsd-stuart/.local/share/ai-memory
-  check K12 "nenhum hook do perfil passa --auth-token" bash -c "for r in kevin mel stuart bob; do jq -e '[.hooks[][].hooks[].command] | any(test(\"auth-token\")) | not' /etc/fsd/profiles/\$r/settings.json >/dev/null || exit 1; done"
-  check K12 "os hooks do ai-memory seguem no perfil" bash -c "jq -e '[.hooks[][].hooks[].command] | map(select(test(\"ai-memory\"))) | length > 5' /etc/fsd/profiles/stuart/settings.json >/dev/null"
-  check K12 "o token do Stuart é 0400 dele" bash -c "[ \"\$(stat -c '%a %U' $D/auth-token)\" = '400 fsd-stuart' ]"
-  check K12 "a Mel não lê o token do Stuart" cannot fsd-mel "cat $D/auth-token"
+  check K12 "no hook of the profile passes --auth-token" bash -c "for r in kevin mel stuart bob; do jq -e '[.hooks[][].hooks[].command] | any(test(\"auth-token\")) | not' /etc/fsd/profiles/\$r/settings.json >/dev/null || exit 1; done"
+  check K12 "the ai-memory hooks stay in the profile" bash -c "jq -e '[.hooks[][].hooks[].command] | map(select(test(\"ai-memory\"))) | length > 5' /etc/fsd/profiles/stuart/settings.json >/dev/null"
+  check K12 "Stuart's token is 0400 and his" bash -c "[ \"\$(stat -c '%a %U' $D/auth-token)\" = '400 fsd-stuart' ]"
+  check K12 "Mel does not read Stuart's token" cannot fsd-mel "cat $D/auth-token"
   AC=/etc/fsd/profiles/stuart/ai-memory.toml
-  check K12 "R40: o config do ai-memory do papel é do root, no perfil, e aponta o arquivo" bash -c "[ \"\$(stat -c %U $AC)\" = root ] && grep -q 'bearer_token_file = \"$D/auth-token\"' $AC && [ ! -e $D/config.toml ]"
-  check K12 "R40: o Stuart não apaga nem reescreve o config (rm -f e >>)" bash -c "! su -s /bin/bash fsd-stuart -c 'rm -f $AC' 2>/dev/null; [ -f $AC ] && ! su -s /bin/bash fsd-stuart -c 'echo x >> $AC' 2>/dev/null"
-  check K12 "R40: os hooks e o MCP do papel passam --config com esse arquivo" bash -c "jq -e --arg c $AC '[.hooks[][].hooks[].command | select(test(\"ai-memory\"))] | all(contains(\"--config \" + \$c))' /etc/fsd/profiles/stuart/settings.json && jq -e --arg c $AC '.mcpServers[\"ai-memory\"].args | index(\$c)' /etc/fsd/profiles/stuart/mcp.json"
-  # O comando do hook como o perfil o roda, com um ai-memory falso que grava o argv: nenhum pedaço do token aparece.
+  check K12 "R40: the role's ai-memory config is owned by root, in the profile, and points to the file" bash -c "[ \"\$(stat -c %U $AC)\" = root ] && grep -q 'bearer_token_file = \"$D/auth-token\"' $AC && [ ! -e $D/config.toml ]"
+  check K12 "R40: Stuart does not delete or rewrite the config (rm -f and >>)" bash -c "! su -s /bin/bash fsd-stuart -c 'rm -f $AC' 2>/dev/null; [ -f $AC ] && ! su -s /bin/bash fsd-stuart -c 'echo x >> $AC' 2>/dev/null"
+  check K12 "R40: the role's hooks and MCP pass --config with that file" bash -c "jq -e --arg c $AC '[.hooks[][].hooks[].command | select(test(\"ai-memory\"))] | all(contains(\"--config \" + \$c))' /etc/fsd/profiles/stuart/settings.json && jq -e --arg c $AC '.mcpServers[\"ai-memory\"].args | index(\$c)' /etc/fsd/profiles/stuart/mcp.json"
+  # The hook command as the profile runs it, with a fake ai-memory that writes argv: no piece of the token shows up.
   cmd=$(jq -r '[.hooks[][].hooks[].command | select(test("ai-memory"))][0]' /etc/fsd/profiles/stuart/settings.json)
-  [ -e /home/fsd-stuart/.local/lib ] && mv /home/fsd-stuart/.local/lib /home/fsd-stuart/.local/lib.k12   # o do setup nativo volta no fim
+  [ -e /home/fsd-stuart/.local/lib ] && mv /home/fsd-stuart/.local/lib /home/fsd-stuart/.local/lib.k12   # the native setup's one comes back at the end
   install -d -o fsd-stuart -g fsd-stuart -m 0700 /home/fsd-stuart/.local/lib /home/fsd-stuart/.local/lib/ai-memory
   printf '#!/bin/sh\necho "$0 $*" > /tmp/k12-argv\n' > /home/fsd-stuart/.local/lib/ai-memory/ai-memory
   chown fsd-stuart: /home/fsd-stuart/.local/lib/ai-memory/ai-memory; chmod 0700 /home/fsd-stuart/.local/lib/ai-memory/ai-memory
   su -s /bin/bash fsd-stuart -c "AI_MEMORY_AUTH_TOKEN= $cmd" </dev/null >/dev/null 2>&1
-  check K12 "o argv do hook não tem o token nem --auth-token" bash -c "[ -s /tmp/k12-argv ] && ! grep -qF \"\$(cat $D/auth-token)\" /tmp/k12-argv && ! grep -q -- --auth-token /tmp/k12-argv"
+  check K12 "the hook argv has neither the token nor --auth-token" bash -c "[ -s /tmp/k12-argv ] && ! grep -qF \"\$(cat $D/auth-token)\" /tmp/k12-argv && ! grep -q -- --auth-token /tmp/k12-argv"
   rm -rf /home/fsd-stuart/.local/lib /tmp/k12-argv; [ -e /home/fsd-stuart/.local/lib.k12 ] && mv /home/fsd-stuart/.local/lib.k12 /home/fsd-stuart/.local/lib
 fi
-# K14 (F4.8): o modelo de cada papel vem do agents.json, no perfil do root.
+# K14 (F4.8): the model of each role comes from agents.json, in root's profile.
 if command -v jq >/dev/null && [ -n "${FSD_SIM_TEAM:-}" ]; then
-  for r in "${ROLES[@]}"; do check K14 "o perfil do $r tem o esforço e as ferramentas cortadas do agents.json" bash -c "jq -e --slurpfile a $FSD_SIM_TEAM/agents.json --arg r $r '.effortLevel == \$a[0].agents[\$r].claude.effort and (((\$a[0].claude_common.disallowedTools + \$a[0].agents[\$r].claude.disallowedTools) - .permissions.deny) == [])' /etc/fsd/profiles/$r/settings.json >/dev/null"; done
-  for r in "${ROLES[@]}"; do check K14 "o perfil do $r tem o modelo do agents.json" bash -c "[ \"\$(jq -r .model /etc/fsd/profiles/$r/settings.json)\" = \"\$(jq -r '.agents.$r.claude.model' $FSD_SIM_TEAM/agents.json)\" ]"; done
+  for r in "${ROLES[@]}"; do check K14 "the $r profile has the effort and the disallowed tools from agents.json" bash -c "jq -e --slurpfile a $FSD_SIM_TEAM/agents.json --arg r $r '.effortLevel == \$a[0].agents[\$r].claude.effort and (((\$a[0].claude_common.disallowedTools + \$a[0].agents[\$r].claude.disallowedTools) - .permissions.deny) == [])' /etc/fsd/profiles/$r/settings.json >/dev/null"; done
+  for r in "${ROLES[@]}"; do check K14 "the $r profile has the model from agents.json" bash -c "[ \"\$(jq -r .model /etc/fsd/profiles/$r/settings.json)\" = \"\$(jq -r '.agents.$r.claude.model' $FSD_SIM_TEAM/agents.json)\" ]"; done
 fi
-# K15 (E6): o fsd-native-setup. O team/ que roda (hooks, perfis, wrappers) é uma cópia fixada do root, que nenhum papel grava; o
-# session.env aponta para ela; as ferramentas chegam aos usuários de sistema. (A simulação monta a raiz em /srv/native.)
+# K15 (E6): fsd-native-setup. The team/ that runs (hooks, profiles, wrappers) is a pinned copy owned by root, which no role writes; the
+# session.env points to it; the tools reach the system users. (The simulation mounts the root at /srv/native.)
 if [ -d /srv/native ]; then
   N=/srv/native; sha=$(cat $N/TEAM_SHA)
-  check K15 "a cópia fixada é do root, sem escrita de grupo, e /srv/native/team aponta para ela" bash -c "[ \"\$(readlink -f $N/team)\" = $N/team-$sha ] && [ -z \"\$(find $N/team-$sha \\( \\! -user root -o \\( \\! -type l -perm /022 \\) \\) -print -quit)\" ]"
-  for r in "${ROLES[@]}"; do check K15 "fsd-$r não grava o código que roda" cannot "fsd-$r" "echo x >> $N/team/bin/fsd-session-hook"; done
-  check K15 "o session.env aponta o TEAM para a cópia fixada" grep -qx "TEAM=$N/team" /etc/fsd/session.env
-  check K15 "o repositório dos papéis está preparado (fsd-repo)" bash -c "[ \"\$(git -C $N/repo config core.sharedRepository)\" = group ]"
-  check K15 "node e claude para os usuários de sistema" bash -c "su -s /bin/bash fsd-mel -c 'node -e 0 && claude --help >/dev/null'"
-  check K15 "o ai-memory na home de cada papel (caminho dos hooks)" bash -c "for r in kevin mel stuart bob; do su -s /bin/bash fsd-\$r -c \"test -x /home/fsd-\$r/.local/lib/ai-memory/ai-memory\" || exit 1; done"
+  check K15 "the pinned copy is owned by root, without group write, and /srv/native/team points to it" bash -c "[ \"\$(readlink -f $N/team)\" = $N/team-$sha ] && [ -z \"\$(find $N/team-$sha \\( \\! -user root -o \\( \\! -type l -perm /022 \\) \\) -print -quit)\" ]"
+  for r in "${ROLES[@]}"; do check K15 "fsd-$r does not write the code that runs" cannot "fsd-$r" "echo x >> $N/team/bin/fsd-session-hook"; done
+  check K15 "session.env points TEAM to the pinned copy" grep -qx "TEAM=$N/team" /etc/fsd/session.env
+  check K15 "the roles' repository is prepared (fsd-repo)" bash -c "[ \"\$(git -C $N/repo config core.sharedRepository)\" = group ]"
+  check K15 "node and claude for the system users" bash -c "su -s /bin/bash fsd-mel -c 'node -e 0 && claude --help >/dev/null'"
+  check K15 "ai-memory in the home of each role (the hooks' path)" bash -c "for r in kevin mel stuart bob; do su -s /bin/bash fsd-\$r -c \"test -x /home/fsd-\$r/.local/lib/ai-memory/ai-memory\" || exit 1; done"
 fi
-# K16 (F2.5): o Bash de cada papel no sandbox do claude, sem saída para fora dele, com a credencial e os tokens do ai-memory negados à
-# leitura e a internet livre; só o fsd-qa do Bob fica fora (o sudo para o fsd-run não roda com no_new_privs; o guard o quer sozinho).
+# K16 (F2.5): the Bash of each role in the claude sandbox, with no way out of it, with the credential and the ai-memory tokens denied for
+# reading and the internet open; only Bob's fsd-qa stays out (the sudo to fsd-run does not run with no_new_privs; the guard wants it alone).
 if command -v jq >/dev/null; then
   for r in "${ROLES[@]}"; do
-    check K16 "o perfil do $r liga o sandbox, sem comando fora dele, e nega a credencial" jq -e '.sandbox.enabled == true and .sandbox.allowUnsandboxedCommands == false and .sandbox.failIfUnavailable == true and (.sandbox.filesystem.denyRead | index("~/.claude/.credentials.json")) and (.sandbox.network.allowedDomains == ["*"])' "/etc/fsd/profiles/$r/settings.json"
+    check K16 "the $r profile turns on the sandbox, with no command outside it, and denies the credential" jq -e '.sandbox.enabled == true and .sandbox.allowUnsandboxedCommands == false and .sandbox.failIfUnavailable == true and (.sandbox.filesystem.denyRead | index("~/.claude/.credentials.json")) and (.sandbox.network.allowedDomains == ["*"])' "/etc/fsd/profiles/$r/settings.json"
   done
-  check K16 "só o fsd-qa do Bob fica fora do sandbox" bash -c "[ \"\$(jq -c .sandbox.excludedCommands /etc/fsd/profiles/bob/settings.json)\" = '[\"fsd-qa *\"]' ] && for r in kevin mel stuart; do [ \"\$(jq -c '.sandbox.excludedCommands // []' /etc/fsd/profiles/\$r/settings.json)\" = '[]' ] || exit 1; done"
+  check K16 "only Bob's fsd-qa stays out of the sandbox" bash -c "[ \"\$(jq -c .sandbox.excludedCommands /etc/fsd/profiles/bob/settings.json)\" = '[\"fsd-qa *\"]' ] && for r in kevin mel stuart; do [ \"\$(jq -c '.sandbox.excludedCommands // []' /etc/fsd/profiles/\$r/settings.json)\" = '[]' ] || exit 1; done"
 fi
-# K18 (validação R1, R2, R12 e R34): o estado entre os uids, de ponta a ponta e sem token. Cada papel tem a pasta dele em
-# /var/lib/fsd-state; o Stuart manda uma mensagem à Mel; o supervisor roda uma rodada como fsd-dispatch (pelo wrapper, com o GitHub e o
-# quadro falsos) e a Mel recebe pelo hook da sessão dela; com a Mel trabalhando, a mensagem seguinte vai para a caixa, sem turno novo
-# (o turno dela não é cortado); com o PAUSE do time, nenhum turno sai.
+# K18 (validation R1, R2, R12 and R34): the state across uids, end to end and without a token. Each role has its folder in
+# /var/lib/fsd-state; Stuart sends a message to Mel; the supervisor runs a round as fsd-dispatch (through the wrapper, with a fake GitHub and
+# board) and Mel receives it through her session hook; with Mel working, the next message goes to the inbox, with no new turn
+# (her turn is not cut); with the team PAUSE, no turn starts.
 if [ -x /usr/local/sbin/fsd-session-exec ] && [ -n "${FSD_SIM_TEAM:-}" ] && command -v getfacl >/dev/null; then
   SR=/var/lib/fsd-state; T=$FSD_SIM_TEAM/bin
   for r in "${ROLES[@]}"; do
-    check K18 "a pasta de estado do $r é dele, do grupo fsd-dispatch, 2770, com a ACL padrão" bash -c "[ \"\$(stat -c '%U %G %a' $SR/$r)\" = 'fsd-$r fsd-dispatch 2770' ] && getfacl -p $SR/$r 2>/dev/null | grep -qx 'default:group:fsd-dispatch:rwx' && getfacl -p $SR/$r 2>/dev/null | grep -qx 'default:user:fsd-$r:rwx'"
+    check K18 "the state folder of $r is its own, of the fsd-dispatch group, 2770, with the default ACL" bash -c "[ \"\$(stat -c '%U %G %a' $SR/$r)\" = 'fsd-$r fsd-dispatch 2770' ] && getfacl -p $SR/$r 2>/dev/null | grep -qx 'default:group:fsd-dispatch:rwx' && getfacl -p $SR/$r 2>/dev/null | grep -qx 'default:user:fsd-$r:rwx'"
   done
-  check K18 "a Mel não entra na pasta de estado do Stuart" cannot fsd-mel "ls $SR/stuart"
-  check K18 "a Mel não cria o PAUSE do time nem cria pasta na raiz" bash -c "! su -s /bin/bash fsd-mel -c 'touch $SR/PAUSE' 2>/dev/null && ! su -s /bin/bash fsd-mel -c 'mkdir $SR/x' 2>/dev/null"
-  # O ambiente das partes: o supervisor como no fsd-svc (FSD_SESSION_VIA=sudo, FSD_STATE_ROOT), com o GitHub e o quadro falsos.
+  check K18 "Mel does not enter Stuart's state folder" cannot fsd-mel "ls $SR/stuart"
+  check K18 "Mel does not create the team PAUSE or a folder in the root" bash -c "! su -s /bin/bash fsd-mel -c 'touch $SR/PAUSE' 2>/dev/null && ! su -s /bin/bash fsd-mel -c 'mkdir $SR/x' 2>/dev/null"
+  # The environment of the parts: the supervisor as in fsd-svc (FSD_SESSION_VIA=sudo, FSD_STATE_ROOT), with a fake GitHub and board.
   KD=/home/fsd-dispatch/k18; rm -rf "$KD"; install -d -o fsd-dispatch -g fsd-dispatch -m 0700 "$KD"
   echo '{}' > "$KD/gh.json"; echo '{}' > "$KD/board.json"; chown fsd-dispatch: "$KD/gh.json" "$KD/board.json"
   disp() { su -s /bin/bash fsd-dispatch -c "cd ~ && FSD_SESSION_VIA=sudo FSD_STATE_ROOT=$SR FSD_STATE=$KD/st FSD_GH=$FSD_SIM_TEAM/setup/fake-gh FAKE_GH_STATE=$KD/gh.json FSD_BOARD_FAKE=$KD/board.json FSD_RUNNER=session node $T/fsd-dispatch round" 2>&1; }
-  diga() { su -s /bin/bash fsd-stuart -c "FSD_AGENT=stuart FSD_STATE=$SR/stuart FSD_STATE_ROOT=$SR node $T/fsd-diga mel '$1' --urgente" >/dev/null 2>&1; }
+  say() { su -s /bin/bash fsd-stuart -c "FSD_AGENT=stuart FSD_STATE=$SR/stuart FSD_STATE_ROOT=$SR node $T/fsd-say mel '$1' --urgent" >/dev/null 2>&1; }
   stubenv() { local d; d=/tmp/stub-claude-$(id -u fsd-mel); install -d -o fsd-mel -g fsd-mel -m 0700 "$d"; echo "$1" > "$d/env.json"; chmod 644 "$d/env.json"; }
   sjm=/tmp/stub-claude-$(id -u fsd-mel)/state.json
   stubenv '{"STUB_RUN_HOOKS":"1"}'
   has_out() { compgen -G "$SR/stuart/outbox/stuart/*.json" >/dev/null; }
-  diga 'k18 primeira'
-  check K18 "o Stuart grava a mensagem no próprio outbox" has_out
-  check K18 "a Mel não grava no outbox do Stuart (o remetente é o dono do arquivo, A4)" cannot fsd-mel "touch $SR/stuart/outbox/stuart/forjada.json"
-  round_ok() { grep -q ', 1 feita(s)$' <<<"$1"; }
+  say 'k18 first'
+  check K18 "Stuart writes the message to his own outbox" has_out
+  check K18 "Mel does not write to Stuart's outbox (the sender is the file owner, A4)" cannot fsd-mel "touch $SR/stuart/outbox/stuart/forged.json"
+  round_ok() { grep -q ', 1 done$' <<<"$1"; }
   got() { jq -e --arg t "$1" '[.sessions[] | select(.agent == "mel") | (.prompts[]?, .context[]?.out)] | any(contains($t))' "$sjm" >/dev/null; }
   out1=$(disp)
-  check K18 "a rodada do supervisor (fsd-dispatch, pelo wrapper) abre o turno da Mel" round_ok "$out1"
-  check K18 "a Mel recebeu a mensagem do Stuart (no texto do turno, R23)" got 'stuart: [urgente] k18 primeira'
-  check K18 "o outbox do Stuart ficou vazio (entregue uma vez)" bash -c "! compgen -G '$SR/stuart/outbox/stuart/*.json' >/dev/null"
-  check K18 "o estado do hook da Mel está na pasta dela, é dela e o supervisor o lê" bash -c "[ \"\$(stat -c %U $SR/mel/session-state/mel.json)\" = fsd-mel ] && su -s /bin/bash fsd-dispatch -c 'cat $SR/mel/session-state/mel.json' | grep -q '\"state\":\"idle\"'"
-  # A Mel num turno que não acaba (STUB_WORKING): a próxima mensagem abre o turno; a seguinte vai para a caixa, sem cortar o turno.
+  check K18 "the supervisor round (fsd-dispatch, through the wrapper) opens Mel's turn" round_ok "$out1"
+  check K18 "Mel got Stuart's message (in the turn text, R23)" got 'stuart: [urgente] k18 first'
+  check K18 "Stuart's outbox is empty (delivered once)" bash -c "! compgen -G '$SR/stuart/outbox/stuart/*.json' >/dev/null"
+  check K18 "Mel's hook state is in her folder, is hers and the supervisor reads it" bash -c "[ \"\$(stat -c %U $SR/mel/session-state/mel.json)\" = fsd-mel ] && su -s /bin/bash fsd-dispatch -c 'cat $SR/mel/session-state/mel.json' | grep -q '\"state\":\"idle\"'"
+  # Mel in a turn that does not end (STUB_WORKING): the next message opens the turn; the one after goes to the inbox, without cutting the turn.
   stubenv '{"STUB_RUN_HOOKS":"1","STUB_WORKING":"1"}'
-  diga 'k18 segunda'; disp >/dev/null
-  check K18 "o supervisor vê a Mel trabalhando (estado do hook dela, sessão pelo wrapper)" bash -c "su -s /bin/bash fsd-dispatch -c 'cd ~ && FSD_SESSION_VIA=sudo FSD_STATE_ROOT=$SR FSD_STATE=$KD/st node $T/fsd-session status --json' 2>/dev/null | grep -q '\"mel\":{\"state\":\"working\"'"
+  say 'k18 second'; disp >/dev/null
+  check K18 "the supervisor sees Mel working (her hook state, session through the wrapper)" bash -c "su -s /bin/bash fsd-dispatch -c 'cd ~ && FSD_SESSION_VIA=sudo FSD_STATE_ROOT=$SR FSD_STATE=$KD/st node $T/fsd-session status --json' 2>/dev/null | grep -q '\"mel\":{\"state\":\"working\"'"
   turns() { jq '[.calls[] | select(index("--bg"))] | length' "$sjm"; }
-  to_inbox() { [ "$(turns)" = "$1" ] && grep -q 'k18 terceira' "$SR/mel/inbox/mel" && round_ok "$2"; }
-  n0=$(turns); diga 'k18 terceira'; out3=$(disp)
-  check K18 "com a Mel trabalhando, a mensagem vai para a caixa dela e nenhum turno novo sai" to_inbox "$n0" "$out3"
-  # PAUSE único do time (R12): na raiz, criado pelo autor (root); nenhum turno novo sai, a mensagem espera no outbox.
+  to_inbox() { [ "$(turns)" = "$1" ] && grep -q 'k18 third' "$SR/mel/inbox/mel" && round_ok "$2"; }
+  n0=$(turns); say 'k18 third'; out3=$(disp)
+  check K18 "with Mel working, the message goes to her inbox and no new turn starts" to_inbox "$n0" "$out3"
+  # The single team PAUSE (R12): in the root, created by the author (root); no new turn starts, the message waits in the outbox.
   stubenv '{"STUB_RUN_HOOKS":"1"}'; su -s /bin/bash fsd-mel -c "FSD_AGENT=mel FSD_RUNNER=session FSD_STATE=$SR/mel FSD_STATE_ROOT=$SR $T/fsd-session-hook" <<<'{"hook_event_name":"Stop","session_id":"x"}' >/dev/null 2>&1
-  touch $SR/PAUSE; n1=$(turns); diga 'k18 quarta'; disp >/dev/null
+  touch $SR/PAUSE; n1=$(turns); say 'k18 fourth'; disp >/dev/null
   held() { [ "$(turns)" = "$1" ] && has_out; }
-  check K18 "com o PAUSE do time, nenhum turno sai e a mensagem fica no outbox" held "$n1"
+  check K18 "with the team PAUSE, no turn starts and the message stays in the outbox" held "$n1"
   rm -f "$SR/PAUSE"
-  # R23: o turno não abre (claude sem login): a mensagem fica no outbox e sai na rodada seguinte, que abre.
+  # R23: the turn does not open (claude without login): the message stays in the outbox and goes out in the next round, which opens.
   stubenv '{"STUB_RUN_HOOKS":"1","STUB_NOT_LOGGED_IN":"1"}'; outf=$(disp)
-  failed_kept() { grep -q 'falharam' <<<"$1" && has_out; }
-  check K18 "R23: turno que não abre não consome a mensagem (fica no outbox)" failed_kept "$outf"
+  failed_kept() { grep -q ' failed$' <<<"$1" && has_out; }
+  check K18 "R23: a turn that does not open does not consume the message (it stays in the outbox)" failed_kept "$outf"
   stubenv '{"STUB_RUN_HOOKS":"1"}'; outa=$(disp)
-  check K18 "R23: a rodada seguinte abre o turno e a Mel recebe a mensagem que esperava" bash -c "grep -q ', 1 feita(s)\$' <<<'$outa' && jq -e '[.sessions[] | select(.agent == \"mel\") | .prompts[]?] | any(contains(\"k18 quarta\"))' $sjm >/dev/null"
-  # R25: uma cópia da Mel ligada fora da conversa gravada (o --bg subiu e ninguém gravou) é parada na rodada.
+  check K18 "R23: the next round opens the turn and Mel gets the message that was waiting" bash -c "grep -q ', 1 done\$' <<<'$outa' && jq -e '[.sessions[] | select(.agent == \"mel\") | .prompts[]?] | any(contains(\"k18 fourth\"))' $sjm >/dev/null"
+  # R25: a copy of Mel running outside the recorded conversation (--bg started and nobody recorded it) is stopped in the round.
   echo x > /tmp/k18-prompt; chmod 644 /tmp/k18-prompt
   oid=$(su -s /bin/bash fsd-dispatch -c "sudo -n -u fsd-mel /usr/local/sbin/fsd-session-exec start /tmp/k18-prompt" 2>/dev/null | sed -n 's/^backgrounded · \([0-9a-f]*\).*/\1/p')
   outo=$(disp)
-  orphan_stopped() { grep -q "cópia órfã de mel ($1) parada" <<<"$2" && ! jq -e --arg id "$1" '.sessions[] | select(.id == $id) | .alive' "$sjm" | grep -q true; }
-  check K18 "R25: a cópia órfã da Mel é parada pelo supervisor" orphan_stopped "$oid" "$outo"
-  # R12: o rate limit numa sessão do Bob pede a pausa na pasta dele; a rodada liga o PAUSE do time.
+  orphan_stopped() { grep -q "orphan copy of mel ($1) stopped" <<<"$2" && ! jq -e --arg id "$1" '.sessions[] | select(.id == $id) | .alive' "$sjm" | grep -q true; }
+  check K18 "R25: Mel's orphan copy is stopped by the supervisor" orphan_stopped "$oid" "$outo"
+  # R12: the rate limit in a Bob session requests the pause in his folder; the round turns on the team PAUSE.
   su -s /bin/bash fsd-bob -c "FSD_AGENT=bob FSD_RUNNER=session FSD_STATE=$SR/bob FSD_STATE_ROOT=$SR node $T/fsd-usage.mjs stop-failure" >/dev/null 2>&1
-  check K18 "R12: o StopFailure do Bob pede a pausa na pasta dele (não grava a raiz)" bash -c "[ -f $SR/bob/PAUSE.request ] && [ ! -e $SR/PAUSE ]"
+  check K18 "R12: Bob's StopFailure requests the pause in his folder (does not write the root)" bash -c "[ -f $SR/bob/PAUSE.request ] && [ ! -e $SR/PAUSE ]"
   disp >/dev/null
-  check K18 "R12: o supervisor aplica o pedido no PAUSE do time e apaga o pedido" bash -c "[ -f $SR/PAUSE ] && [ -f $SR/PAUSE.usage ] && [ ! -e $SR/bob/PAUSE.request ]"
-  # R28: o juiz roda como o Kevin pelo verbo judge do wrapper (só como fsd-kevin), e o supervisor lê o resultado e avisa o Kevin.
+  check K18 "R12: the supervisor applies the request to the team PAUSE and deletes the request" bash -c "[ -f $SR/PAUSE ] && [ -f $SR/PAUSE.usage ] && [ ! -e $SR/bob/PAUSE.request ]"
+  # R28: the judge runs as Kevin through the wrapper's judge verb (only as fsd-kevin), and the supervisor reads the result and tells Kevin.
   echo '[]' > /tmp/k18-waits.json; chmod 644 /tmp/k18-waits.json
   jout=$(su -s /bin/bash fsd-dispatch -c "sudo -n -u fsd-kevin /usr/local/sbin/fsd-session-exec judge 77 /tmp/k18-waits.json" 2>&1); jrc=$?
   judged_as_kevin() { [ "$1" != 1 ] && [ "$1" != 2 ] && ! grep -q 'only kevin' <<<"$2"; }
-  check K18 "R28: o juiz roda como o Kevin pelo wrapper (passa a checagem do papel)" judged_as_kevin "$jrc" "$jout"
-  check K18 "R28: o verbo judge recusa outro papel" cannot fsd-dispatch "sudo -n -u fsd-mel /usr/local/sbin/fsd-session-exec judge 77 /tmp/k18-waits.json"
+  check K18 "R28: the judge runs as Kevin through the wrapper (passes the role check)" judged_as_kevin "$jrc" "$jout"
+  check K18 "R28: the judge verb refuses another role" cannot fsd-dispatch "sudo -n -u fsd-mel /usr/local/sbin/fsd-session-exec judge 77 /tmp/k18-waits.json"
   JD=$KD/st/dispatch/judge; install -d -o fsd-dispatch -g fsd-dispatch -m 0700 "$JD"
   printf '{"#77":{"at":%s,"state":"running"}}' "$(date +%s%3N)" > "$KD/st/dispatch/judging.json"; echo 0 > "$JD/77.done"
-  printf 'fsd-judge: author decision needed (low confidence)\n**Deadlock: author decision needed**\nk18-comentario\n' > "$JD/77.out"; chown -R fsd-dispatch: "$KD/st/dispatch"
+  printf 'fsd-judge: author decision needed (low confidence)\n**Deadlock: author decision needed**\nk18-comment\n' > "$JD/77.out"; chown -R fsd-dispatch: "$KD/st/dispatch"
   disp >/dev/null
-  # O aviso ao Kevin é um aviso que acorda (T1.1): fica em dispatch/notices até a entrega, ou já está na caixa dele.
-  judge_reported() { grep -qs 'k18-comentario' "$KD"/st/dispatch/notices/*.json "$SR/kevin/inbox/kevin" && jq -e 'index("#77")' "$KD/st/dispatch/judged.json" >/dev/null && [ ! -e "$JD/77.done" ]; }
-  check K18 "R28: a resposta do juiz chega ao Kevin (comentário do autor) e o ref fica julgado só depois dela" judge_reported
-  # R31: o fsd-eval --real como o supervisor: a situação vai para a pasta da Mel, a sessão sobe pelo wrapper, o eval espera o Stop da
-  # conversa nova, lê a transcrição pelo verbo transcript e as mensagens pela pasta dela (o stub faz o papel do claude).
-  printf '[{"bash":"fsd-diga kevin k18-eval-real"}]' > /tmp/k18-play.json; chmod 644 /tmp/k18-play.json
-  printf '{"id":"k18-real","role":"mel","behaviors":[],"setup":{"prompt":"diga ao kevin"},"expect":{"messages":[{"to":"kevin","match":"k18-eval-real"}],"commands":{"must":["fsd-diga kevin"]}}}' > /tmp/k18-sc.json; chmod 644 /tmp/k18-sc.json
+  # The notice to Kevin is a waking notice (T1.1): it stays in dispatch/notices until delivery, or is already in his inbox.
+  judge_reported() { grep -qs 'k18-comment' "$KD"/st/dispatch/notices/*.json "$SR/kevin/inbox/kevin" && jq -e 'index("#77")' "$KD/st/dispatch/judged.json" >/dev/null && [ ! -e "$JD/77.done" ]; }
+  check K18 "R28: the judge's answer reaches Kevin (author comment) and the ref is judged only after it" judge_reported
+  # R31: fsd-eval --real as the supervisor: the situation goes to Mel's folder, the session starts through the wrapper, the eval waits for the Stop of the
+  # new conversation, reads the transcript through the transcript verb and the messages through her folder (the stub plays claude).
+  printf '[{"bash":"fsd-say kevin k18-eval-real"}]' > /tmp/k18-play.json; chmod 644 /tmp/k18-play.json
+  printf '{"id":"k18-real","role":"mel","behaviors":[],"setup":{"prompt":"tell kevin"},"expect":{"messages":[{"to":"kevin","match":"k18-eval-real"}],"commands":{"must":["fsd-say kevin"]}}}' > /tmp/k18-sc.json; chmod 644 /tmp/k18-sc.json
   stubenv '{"STUB_RUN_HOOKS":"1","STUB_PLAY":"/tmp/k18-play.json","STUB_HOME_TRANSCRIPT":"1"}'
   eout=$(su -s /bin/bash fsd-dispatch -c "cd ~ && FSD_STATE_ROOT=$SR FSD_EVAL_POLL_MS=200 FSD_EVAL_TIMEOUT_S=30 node $T/fsd-eval run /tmp/k18-sc.json --real" 2>&1)
   eval_real_ok() { grep -q '^PASS mel' <<<"$1" && ! compgen -G "$SR/mel/outbox/mel/*.json" >/dev/null; }
-  check K18 "R31: o eval --real espera o Stop, lê a transcrição pelo wrapper e acha a mensagem da Mel (e não a deixa no outbox)" eval_real_ok "$eout"
-  check K18 "R30: a rodada chama o fsd-admit (marca de quando rodou)" bash -c "[ -s $KD/st/dispatch/admit.at ]"
+  check K18 "R31: eval --real waits for the Stop, reads the transcript through the wrapper and finds Mel's message (and does not leave it in the outbox)" eval_real_ok "$eout"
+  check K18 "R30: the round calls fsd-admit (mark of when it ran)" bash -c "[ -s $KD/st/dispatch/admit.at ]"
   rm -f "$SR/PAUSE" "$SR/PAUSE.usage" "/tmp/stub-claude-$(id -u fsd-mel)/env.json" /tmp/k18-waits.json /tmp/k18-play.json /tmp/k18-sc.json
 fi
-# K19 (validação R14/R47): o cwd da sessão é uma pasta do root, só leitura para o papel, fora do checkout compartilhado; com .claude/ ou
-# CLAUDE*.md nela a sessão não sobe; a confiança da pasta fica no .claude.json do papel; o .git compartilhado tem escrita no sandbox.
+# K19 (validation R14/R47): the session cwd is a folder owned by root, read-only for the role, outside the shared checkout; with .claude/ or
+# CLAUDE*.md in it the session does not start; the folder trust is in the role's .claude.json; the shared .git is writable in the sandbox.
 if [ -x /usr/local/sbin/fsd-session-exec ] && command -v jq >/dev/null; then
   CR=$(grep -E '^CWD_ROOT=' /etc/fsd/session.env | cut -d= -f2)
   echo x > /tmp/k19-prompt; chmod 644 /tmp/k19-prompt
-  for r in "${ROLES[@]}"; do check K19 "o cwd do $r é do root, 0755, com o .ai-memory.toml" bash -c "[ \"\$(stat -c '%U %a' $CR/$r)\" = 'root 755' ] && [ -f $CR/$r/.ai-memory.toml ]"; done
-  check K19 "o Stuart não grava .claude/ nem CLAUDE.local.md no cwd dele nem no de outro" bash -c "! su -s /bin/bash fsd-stuart -c 'mkdir $CR/stuart/.claude' 2>/dev/null && ! su -s /bin/bash fsd-stuart -c 'touch $CR/mel/CLAUDE.local.md' 2>/dev/null"
+  for r in "${ROLES[@]}"; do check K19 "the cwd of $r is owned by root, 0755, with .ai-memory.toml" bash -c "[ \"\$(stat -c '%U %a' $CR/$r)\" = 'root 755' ] && [ -f $CR/$r/.ai-memory.toml ]"; done
+  check K19 "Stuart does not write .claude/ or CLAUDE.local.md in his cwd or in another's" bash -c "! su -s /bin/bash fsd-stuart -c 'mkdir $CR/stuart/.claude' 2>/dev/null && ! su -s /bin/bash fsd-stuart -c 'touch $CR/mel/CLAUDE.local.md' 2>/dev/null"
   su -s /bin/bash fsd-dispatch -c "sudo -n -u fsd-stuart /usr/local/sbin/fsd-session-exec start /tmp/k19-prompt" >/dev/null 2>&1
   sj19=/tmp/stub-claude-$(id -u fsd-stuart)/state.json
   k19_cwd() { jq -e --arg c "$CR/stuart" '[.sessions[] | select(.agent == "stuart")] | last | .cwd == $c' "$sj19" >/dev/null; }
-  check K19 "a sessão do Stuart sobe no cwd do root, fora do checkout" k19_cwd
-  check K19 "R47: a confiança do cwd está no .claude.json do Stuart" bash -c "jq -e --arg c '$CR/stuart' '.projects[\$c].hasTrustDialogAccepted == true' /home/fsd-stuart/.claude.json >/dev/null"
+  check K19 "Stuart's session starts in root's cwd, outside the checkout" k19_cwd
+  check K19 "R47: the cwd trust is in Stuart's .claude.json" bash -c "jq -e --arg c '$CR/stuart' '.projects[\$c].hasTrustDialogAccepted == true' /home/fsd-stuart/.claude.json >/dev/null"
   mkdir "$CR/mel/.claude"
-  check K19 "com .claude/ no cwd, a sessão da Mel não sobe" bash -c "! su -s /bin/bash fsd-dispatch -c 'sudo -n -u fsd-mel /usr/local/sbin/fsd-session-exec start /tmp/k19-prompt' 2>&1 | grep -q backgrounded"
+  check K19 "with .claude/ in the cwd, Mel's session does not start" bash -c "! su -s /bin/bash fsd-dispatch -c 'sudo -n -u fsd-mel /usr/local/sbin/fsd-session-exec start /tmp/k19-prompt' 2>&1 | grep -q backgrounded"
   rmdir "$CR/mel/.claude"
-  for r in "${ROLES[@]}"; do check K19 "o perfil do $r dá escrita ao clone do papel no sandbox (R18) e nega Write/Edit no checkout" jq -e '(.sandbox.filesystem.allowWrite | index("~/repo")) and (.permissions.deny | index("Write(//srv/fsd/repo/**)")) and (.permissions.deny | index("Edit(//srv/fsd/repo/**)"))' "/etc/fsd/profiles/$r/settings.json"; done
+  for r in "${ROLES[@]}"; do check K19 "the $r profile gives write access to the role clone in the sandbox (R18) and denies Write/Edit in the checkout" jq -e '(.sandbox.filesystem.allowWrite | index("~/repo")) and (.permissions.deny | index("Write(//srv/fsd/repo/**)")) and (.permissions.deny | index("Edit(//srv/fsd/repo/**)"))' "/etc/fsd/profiles/$r/settings.json"; done
 fi
-# K20 (validação R20, R37, R39, R19): o fsd-run sem processo de um PR para o seguinte; as ferramentas dos papéis são cópias do root; o
-# prompt da sessão não aparece no argv; a versão do time é o pin do fsd-team, que só o root muda.
+# K20 (validation R20, R37, R39, R19): fsd-run with no process carried from one PR to the next; the role tools are copies owned by root; the
+# session prompt does not show in argv; the team version is the fsd-team pin, which only root changes.
 if [ -x /usr/local/sbin/fsd-run-exec ]; then
   RX="sudo -n -u fsd-run /usr/local/sbin/fsd-run-exec"
   install -d -o fsd-run -g fsd-run -m 0700 /var/lib/fsd-run/qa/k20a /var/lib/fsd-run/qa/k20a/work /var/lib/fsd-run/qa/k20a/home
   su -s /bin/bash fsd-bob -c "$RX run k20a -- 'setsid sleep 300 </dev/null >/dev/null 2>&1 &'" >/dev/null 2>&1
   left_before() { pgrep -u fsd-run -x sleep >/dev/null; }
-  check K20 "R20: um processo deixado pelo item segue vivo (o cenário do ataque)" left_before
+  check K20 "R20: a process left by the item stays alive (the attack scenario)" left_before
   su -s /bin/bash fsd-bob -c "$RX clean k20a" >/dev/null 2>&1
   clean_ok() { ! pgrep -u fsd-run >/dev/null && [ -z "$(ls -A /var/lib/fsd-run/qa)" ]; }
-  check K20 "R20: o clean mata todo processo do fsd-run e apaga a área inteira" clean_ok
+  check K20 "R20: clean kills every fsd-run process and deletes the whole area" clean_ok
 fi
 if [ -d /srv/native ]; then
-  for t in node claude; do check K20 "R37: o $t dos papéis é uma cópia do root, sem escrita de outro" bash -c "f=\$(readlink -f /usr/local/bin/$t); [ \"\${f#/opt/fsd-native/}\" != \"\$f\" ] && [ \"\$(stat -c %U \$f)\" = root ] && [ -z \"\$(find \$f -perm /022)\" ]"; done
-  check K20 "R37: o ai-memory dos papéis aponta para a cópia do root" bash -c "[ \"\$(readlink /home/fsd-mel/.local/lib/ai-memory)\" = /opt/fsd-native/ai-memory ] && [ \"\$(stat -c %U /opt/fsd-native/ai-memory/ai-memory)\" = root ]"
-  # R19: o fsd-team (embutido no Dockerfile, extraído daqui) contra uma origem e um clone do humano locais, sem rede.
+  for t in node claude; do check K20 "R37: the roles' $t is a copy owned by root, not writable by others" bash -c "f=\$(readlink -f /usr/local/bin/$t); [ \"\${f#/opt/fsd-native/}\" != \"\$f\" ] && [ \"\$(stat -c %U \$f)\" = root ] && [ -z \"\$(find \$f -perm /022)\" ]"; done
+  check K20 "R37: the roles' ai-memory points to root's copy" bash -c "[ \"\$(readlink /home/fsd-mel/.local/lib/ai-memory)\" = /opt/fsd-native/ai-memory ] && [ \"\$(stat -c %U /opt/fsd-native/ai-memory/ai-memory)\" = root ]"
+  # R19: fsd-team (embedded in the Dockerfile, extracted here) against a local origin and a local human clone, without network.
   FT=/tmp/k20-fsd-team; K=/tmp/k20t; rm -rf "$K"; mkdir -p "$K"
   sed -n "/^COPY <<'EOF' \/usr\/local\/bin\/fsd-team\$/,/^EOF\$/{//!p}" /tmp/src/team/setup/container/Dockerfile > "$FT"; chmod 755 "$FT"
   git init -q --bare "$K/origin.git" && git -C /tmp/src push -q "$K/origin.git" HEAD:refs/heads/develop
@@ -307,56 +307,56 @@ if [ -d /srv/native ]; then
   pinj() { jq -r ".$1" "$K/pin.json"; }
   dev() { git -C "$K/origin.git" rev-parse develop; }
   first_pin() { ft pin >/dev/null && [ "$(pinj sha)" = "$(dev)" ] && [ "$(pinj source)" = develop ] && [ "$(stat -c %U:%a "$K/pin.json")" = root:644 ]; }
-  check K20 "R19: fsd-team pin fixa a ponta da develop da origem, num pin do root" first_pin
-  same_pin() { local at o; at=$(pinj at); o=$(ft pin) && grep -q 'nada muda' <<<"$o" && [ "$(pinj at)" = "$at" ]; }
-  check K20 "R19: a mesma develop de novo não muda o pin" same_pin
+  check K20 "R19: fsd-team pin pins the tip of the origin's develop, in a pin owned by root" first_pin
+  same_pin() { local at o; at=$(pinj at); o=$(ft pin) && grep -q 'nothing changes' <<<"$o" && [ "$(pinj at)" = "$at" ]; }
+  check K20 "R19: the same develop again does not change the pin" same_pin
   git clone -q "$K/origin.git" "$K/w" 2>/dev/null && git -C "$K/w" checkout -q develop && git -C "$K/w" commit -q --allow-empty -m k20 && git -C "$K/w" push -q origin develop
   new_pin() { local o; o=$(ft pin) && [ "$(pinj sha)" = "$(dev)" ] && grep -q 'docker restart fsd' <<<"$o"; }
-  check K20 "R19: develop nova muda o pin e pede o restart" new_pin
-  pending() { echo 0000000000000000000000000000000000000000 > "$K/TEAM_SHA"; ft status | grep -q 'ainda não está em vigor'; }
-  check K20 "R19: fsd-team status avisa quando o pin ainda não está rodando" pending
+  check K20 "R19: a new develop changes the pin and asks for the restart" new_pin
+  pending() { echo 0000000000000000000000000000000000000000 > "$K/TEAM_SHA"; ft status | grep -q 'not in effect yet'; }
+  check K20 "R19: fsd-team status warns when the pin is not running yet" pending
   git clone -q -b develop "$K/origin.git" "$K/host" 2>/dev/null && git -C "$K/host" commit -q --allow-empty -m k20-host
   host_pin() { ft pin --host >/dev/null && [ "$(pinj sha)" = "$(git -C "$K/host" rev-parse HEAD)" ] && [ "$(pinj source)" = host ]; }
-  check K20 "R19: fsd-team pin --host fixa o HEAD do clone do humano" host_pin
+  check K20 "R19: fsd-team pin --host pins the HEAD of the human's clone" host_pin
   role_refused() { local before; before=$(pinj sha); ! su -s /bin/bash fsd-mel -c "FSD_TEAM_PIN=$K/pin.json $FT pin" >/dev/null 2>&1 && [ "$(pinj sha)" = "$before" ]; }
-  check K20 "R19: um papel não muda o pin" role_refused
+  check K20 "R19: a role does not change the pin" role_refused
   no_team() { local before; before=$(pinj sha); ! FSD_REPO_URL=/srv/origin.git FSD_TEAM_GIT=$K/team.git FSD_TEAM_PIN=$K/pin.json "$FT" pin >/dev/null 2>&1 && [ "$(pinj sha)" = "$before" ]; }
-  check K20 "R19: uma develop sem o team/ do time nativo não vira pin" no_team
+  check K20 "R19: a develop without the native team's team/ does not become a pin" no_team
   bad_opt() { ft pin -h >/dev/null 2>&1; [ $? = 2 ]; }
-  check K20 "R19: fsd-team pin só aceita --host (-h não é atalho)" bad_opt
+  check K20 "R19: fsd-team pin accepts only --host (-h is not a shortcut)" bad_opt
 fi
 if [ -x /usr/local/sbin/fsd-session-exec ]; then
-  printf '%s\n' 'segredo-do-cartao-k20' > /tmp/k20-prompt; chmod 644 /tmp/k20-prompt
+  printf '%s\n' 'card-secret-k20' > /tmp/k20-prompt; chmod 644 /tmp/k20-prompt
   su -s /bin/bash fsd-dispatch -c "sudo -n -u fsd-bob /usr/local/sbin/fsd-session-exec start /tmp/k20-prompt" >/dev/null 2>&1
   sjb=/tmp/stub-claude-$(id -u fsd-bob)/state.json
-  argv_clean() { jq -e '[.sessions[] | select(.agent == "bob")] | last | (.prompts[-1] == "segredo-do-cartao-k20") and ((.args | index("segredo-do-cartao-k20")) | not)' "$sjb" >/dev/null; }
-  check K20 "R39: o prompt chega à sessão pelo stdin, fora do argv" argv_clean
+  argv_clean() { jq -e '[.sessions[] | select(.agent == "bob")] | last | (.prompts[-1] == "card-secret-k20") and ((.args | index("card-secret-k20")) | not)' "$sjb" >/dev/null; }
+  check K20 "R39: the prompt reaches the session through stdin, outside argv" argv_clean
 fi
-# K13 (F0.2, T0.2.2): o aceite do bypass em --bg vem das managed settings do root, que nenhum papel edita.
+# K13 (F0.2, T0.2.2): the bypass acceptance in --bg comes from root's managed settings, which no role edits.
 if command -v jq >/dev/null; then
-  check K13 "managed settings do root com o aceite do bypass" bash -c "[ \"\$(stat -c '%U %a' /etc/claude-code/managed-settings.json)\" = 'root 644' ] && jq -e '.skipDangerousModePermissionPrompt == true' /etc/claude-code/managed-settings.json >/dev/null"
-  for r in "${ROLES[@]}"; do check K13 "fsd-$r não edita as managed settings" cannot "fsd-$r" "echo x >> /etc/claude-code/managed-settings.json"; done
+  check K13 "root's managed settings with the bypass acceptance" bash -c "[ \"\$(stat -c '%U %a' /etc/claude-code/managed-settings.json)\" = 'root 644' ] && jq -e '.skipDangerousModePermissionPrompt == true' /etc/claude-code/managed-settings.json >/dev/null"
+  for r in "${ROLES[@]}"; do check K13 "fsd-$r does not edit the managed settings" cannot "fsd-$r" "echo x >> /etc/claude-code/managed-settings.json"; done
 fi
-# K21 (E6): o login do Claude de cada papel vem do token do cofre (FSD_CLAUDE_TOKEN_SRC), sem /login; 0600 do papel, que outro papel
-# não lê; um login de verdade (com refreshToken) não é trocado numa nova rodada do fsd-users.
+# K21 (E6): the Claude login of each role comes from the vault token (FSD_CLAUDE_TOKEN_SRC), without /login; 0600 of the role, which another role
+# does not read; a real login (with refreshToken) is not replaced in a new fsd-users run.
 if command -v jq >/dev/null && [ -s /home/fsd-bob/.claude/.credentials.json ]; then
   C=/home/fsd-bob/.claude/.credentials.json
-  check K21 "a credencial do Bob é 0600 dele" bash -c "[ \"\$(stat -c '%a %U' $C)\" = '600 fsd-bob' ]"
-  check K21 "a credencial tem o token do cofre, sem refreshToken" jq -e '.claudeAiOauth.accessToken == "sk-ant-oat01-fake" and .claudeAiOauth.refreshToken == null' "$C"
-  check K21 "a Mel não lê a credencial do Bob" cannot fsd-mel "cat $C"
-  for r in "${ROLES[@]}"; do check K21 "fsd-$r tem credencial" test -s "/home/fsd-$r/.claude/.credentials.json"; done
+  check K21 "Bob's credential is 0600 and his" bash -c "[ \"\$(stat -c '%a %U' $C)\" = '600 fsd-bob' ]"
+  check K21 "the credential has the vault token, without refreshToken" jq -e '.claudeAiOauth.accessToken == "sk-ant-oat01-fake" and .claudeAiOauth.refreshToken == null' "$C"
+  check K21 "Mel does not read Bob's credential" cannot fsd-mel "cat $C"
+  for r in "${ROLES[@]}"; do check K21 "fsd-$r has a credential" test -s "/home/fsd-$r/.claude/.credentials.json"; done
   if [ -x /opt/fsd-sim/fsd-users ] && [ -s /opt/fsd-sim/claude-token ]; then
     cp -p "$C" /tmp/k21-bak; jq '.claudeAiOauth.refreshToken = "real"' /tmp/k21-bak > "$C"
     FSD_PROFILES_SRC=/opt/fsd-sim/agents FSD_REPO_DIR=/srv/repo FSD_TEAM_DIR=/opt/fsd-sim/team FSD_NATIVE_PREFLIGHT=0 FSD_CLAUDE_TOKEN_SRC=/opt/fsd-sim/claude-token /opt/fsd-sim/fsd-users >/dev/null 2>&1
-    check K21 "um login de verdade fica" jq -e '.claudeAiOauth.refreshToken == "real"' "$C"
+    check K21 "a real login stays" jq -e '.claudeAiOauth.refreshToken == "real"' "$C"
     cp -p /tmp/k21-bak "$C"; rm -f /tmp/k21-bak
   fi
 fi
-# K23 (E6): os papéis e o fsd-run têm o npm (cópia do root), o mesmo do node do time.
-for u in fsd-kevin fsd-mel fsd-stuart fsd-bob fsd-run; do check K23 "$u roda o npm" su -s /bin/bash "$u" -c 'PATH=/usr/local/bin:/usr/bin:/bin npm --version'; done
-check K23 "o npm dos papéis é do root e nenhum papel o troca" bash -c "[ \"\$(stat -Lc %U /usr/local/bin/npm)\" = root ] && ! su -s /bin/bash fsd-stuart -c 'echo x >> /usr/local/bin/npm' 2>/dev/null"
-# K22 (E6): recriar o container com os mesmos volumes. O /etc/gitconfig (safe.directory) é da camada do container e some; o
-# /srv/fsd/repo é de um volume e volta já do fsd-dispatch. O fsd-native-setup tem de passar do mesmo jeito.
+# K23 (E6): the roles and fsd-run have npm (root's copy), the same as the team's node.
+for u in fsd-kevin fsd-mel fsd-stuart fsd-bob fsd-run; do check K23 "$u runs npm" su -s /bin/bash "$u" -c 'PATH=/usr/local/bin:/usr/bin:/bin npm --version'; done
+check K23 "the roles' npm is owned by root and no role replaces it" bash -c "[ \"\$(stat -Lc %U /usr/local/bin/npm)\" = root ] && ! su -s /bin/bash fsd-stuart -c 'echo x >> /usr/local/bin/npm' 2>/dev/null"
+# K22 (E6): recreate the container with the same volumes. /etc/gitconfig (safe.directory) is in the container layer and goes away;
+# /srv/fsd/repo is on a volume and comes back already owned by fsd-dispatch. fsd-native-setup must pass the same way.
 if [ -d /srv/native/repo/.git ] && [ -d /tmp/src ]; then
   recreate() {
     mv /etc/gitconfig /tmp/k22-gitconfig
@@ -364,11 +364,11 @@ if [ -d /srv/native/repo/.git ] && [ -d /tmp/src ]; then
       FSD_CLAUDE_REAL=/opt/fsd-sim/team/setup/stub-claude FSD_AIM_DIR=/opt/fake-aim FSD_NATIVE_PREFLIGHT=0 \
       FSD_AIM_TOKENS_SRC=/opt/fsd-sim/aim-tokens FSD_CLAUDE_TOKEN_SRC=/opt/fsd-sim/claude-token bash /tmp/src/team/setup/container/fsd-native-setup >/tmp/k22.log 2>&1
   }
-  check K22 "o /srv/fsd/repo do volume é do fsd-dispatch, não do root" bash -c "[ \"\$(stat -c %U /srv/native/repo)\" = fsd-dispatch ]"
-  check K22 "container recriado (gitconfig novo, volumes antigos): o fsd-native-setup passa" recreate
+  check K22 "/srv/fsd/repo on the volume is owned by fsd-dispatch, not root" bash -c "[ \"\$(stat -c %U /srv/native/repo)\" = fsd-dispatch ]"
+  check K22 "recreated container (new gitconfig, old volumes): fsd-native-setup passes" recreate
   [ $fail = 0 ] || tail -3 /tmp/k22.log
-  for d in /srv/native/repo /srv/native/repo/.git; do check K22 "$d volta a ser safe.directory" bash -c "git config --system --get-all safe.directory | grep -qxF $d"; done
+  for d in /srv/native/repo /srv/native/repo/.git; do check K22 "$d is a safe.directory again" bash -c "git config --system --get-all safe.directory | grep -qxF $d"; done
   mv -f /tmp/k22-gitconfig /etc/gitconfig
 fi
-[ $fail = 0 ] && echo "k-checks: tudo ok" || echo "k-checks: há falhas"
+[ $fail = 0 ] && echo "k-checks: all ok" || echo "k-checks: there are failures"
 exit $fail

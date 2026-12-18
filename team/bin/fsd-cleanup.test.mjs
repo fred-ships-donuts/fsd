@@ -25,7 +25,7 @@ const json = (f, d) => {
   }
 };
 const { STAGE: COL } = await import('./fsd-stages.mjs');
-// GitHub e quadro falsos, estado próprio; o comando é o de verdade, por processo.
+// Fake GitHub and board, own state; the command is the real one, as a process.
 function world({ issues = {}, prs = {}, board = {}, agent = 'stuart', gh } = {}) {
   const st = mkdtempSync(join(tmpdir(), 'cmd-'));
   writeFileSync(join(st, 'gh.json'), JSON.stringify({ issues, prs }));
@@ -129,12 +129,12 @@ test('plan: only what was merged long enough ago, is closed, safe, and did not m
   assert.equal(go(p('fix/2')).list[0].remote, false);
   assert.equal(go(p('fix/1', { mergedAt: AGO(60) })).list.length, 1);
   for (const [x, o, re] of [
-    [p('fix/1', { mergedAt: AGO(59) }), {}, /há 59 min/],
-    [p('fix/1'), { open: ['fix/1'] }, /PR aberto/],
-    [p('fix/1', { mergedAt: 'x' }), {}, /sem a hora/],
-    [p('fix/1'), { remote: new Map([['fix/1', H('b')]]) }, /commit depois do merge/],
-    [p('a b'), {}, /fora do padrão/],
-    [p('fix/1', { headRefOid: 'x' }), {}, /fora do padrão/],
+    [p('fix/1', { mergedAt: AGO(59) }), {}, /merged 59 min ago/],
+    [p('fix/1'), { open: ['fix/1'] }, /open PR/],
+    [p('fix/1', { mergedAt: 'x' }), {}, /no merge time/],
+    [p('fix/1'), { remote: new Map([['fix/1', H('b')]]) }, /commit after the merge/],
+    [p('a b'), {}, /out of pattern/],
+    [p('fix/1', { headRefOid: 'x' }), {}, /out of pattern/],
   ]) {
     const r = go(x, o);
     assert.deepEqual(r.list, []);
@@ -184,7 +184,7 @@ test('valid: no name that git or a path could read as something else', () => {
   }
 });
 
-// Um clone de papel de verdade: origin, develop e branches com worktree em ~/wt.
+// A real role clone: origin, develop and branches with a worktree in ~/wt.
 function clone() {
   const d = mkdtempSync(join(tmpdir(), 'cl-')),
     home = join(d, 'home'),
@@ -231,40 +231,40 @@ test('cleanRole: a clean merged worktree and branch go; nothing of others is tou
     b = c.branch('fix/2', { wt: false }),
     k = c.branch('fix/3');
   assert.deepEqual(c.run([a, b, { branch: 'fix/9', sha: H('a') }, { branch: 'develop', sha: H('a') }, null]), [
-    { branch: 'fix/1', done: ['worktree', 'branch local'] },
-    { branch: 'fix/2', done: ['branch local'] },
+    { branch: 'fix/1', done: ['worktree', 'local branch'] },
+    { branch: 'fix/2', done: ['local branch'] },
   ]);
   assert.deepEqual(
     [c.has('fix/1'), c.has('fix/2'), c.has('fix/3'), existsSync(a.path), existsSync(k.path)],
     [false, false, true, false, true],
   );
-  assert.deepEqual(c.run('lixo'), []);
+  assert.deepEqual(c.run('garbage'), []);
 });
 test('cleanRole: dirty, unpushed, outside ~/wt, vanished and unreadable worktrees; fetch out of reach', () => {
   const c = clone(),
     why = (x) => c.run([x])[0]?.why;
   const dirty = c.branch('fix/1');
-  writeFileSync(join(dirty.path, 'novo'), '');
-  assert.match(why(dirty), /modificados ou novos/);
+  writeFileSync(join(dirty.path, 'new'), '');
+  assert.match(why(dirty), /modified or new files/);
   assert.ok(c.has('fix/1'));
   const un = c.branch('fix/2', { merge: false });
-  assert.match(why(un), /commit fora da develop/);
+  assert.match(why(un), /commit outside develop/);
   assert.ok(existsSync(un.path));
   const more = c.branch('fix/3');
   writeFileSync(join(more.path, 'z'), '');
   c.g(more.path, 'add', '-A');
-  c.g(more.path, 'commit', '-q', '-m', 'depois do merge');
-  assert.match(why(more), /commit fora da develop/);
+  c.g(more.path, 'commit', '-q', '-m', 'after the merge');
+  assert.match(why(more), /commit outside develop/);
   const out = c.branch('fix/4', { wt: false });
-  c.g(c.repo, 'worktree', 'add', '-q', join(c.d, 'fora'), 'fix/4');
-  assert.match(why(out), /fora de ~\/wt/);
-  assert.ok(existsSync(join(c.d, 'fora')));
+  c.g(c.repo, 'worktree', 'add', '-q', join(c.d, 'outside'), 'fix/4');
+  assert.match(why(out), /outside ~\/wt/);
+  assert.ok(existsSync(join(c.d, 'outside')));
   const gone = c.branch('fix/5');
   rmSync(gone.path, { recursive: true });
-  assert.deepEqual(c.run([gone]), [{ branch: 'fix/5', done: ['branch local'] }]);
+  assert.deepEqual(c.run([gone]), [{ branch: 'fix/5', done: ['local branch'] }]);
   const bad = c.branch('fix/6');
-  writeFileSync(join(bad.path, '.git'), 'gitdir: /nada');
-  assert.match(why(bad), /não li o worktree/);
+  writeFileSync(join(bad.path, '.git'), 'gitdir: /none');
+  assert.match(why(bad), /could not read the worktree/);
   const lock = c.branch('fix/7');
   c.g(c.repo, 'worktree', 'lock', lock.path);
   assert.match(why(lock), /worktree remove:/);
@@ -272,8 +272,8 @@ test('cleanRole: dirty, unpushed, outside ~/wt, vanished and unreadable worktree
   const f = clone(),
     x = f.branch('fix/1');
   rmSync(f.o, { recursive: true });
-  assert.deepEqual(f.run([x]), [{ branch: 'fix/1', why: 'fetch da develop falhou' }]);
-  assert.throws(() => C.cleanRole({ repo: '/nada', home: '/', list: [] }), /não li os branches/);
+  assert.deepEqual(f.run([x]), [{ branch: 'fix/1', why: 'fetch of develop failed' }]);
+  assert.throws(() => C.cleanRole({ repo: '/none', home: '/', list: [] }), /could not read the branches/);
 });
 test('the verb of the wrapper: a list in a file, JSON out; wrong use and garbage', () => {
   const c = clone(),
@@ -287,7 +287,7 @@ test('the verb of the wrapper: a list in a file, JSON out; wrong use and garbage
     });
   mkdirSync(join(c.home, '.fsd'));
   writeFileSync(join(c.home, '.fsd', 'marks.json'), JSON.stringify({ 'fix/1': { issue: '1' }, z: { issue: '2' } }));
-  assert.deepEqual(JSON.parse(run('role', f).stdout)[0].done, ['worktree', 'branch local']);
+  assert.deepEqual(JSON.parse(run('role', f).stdout)[0].done, ['worktree', 'local branch']);
   assert.deepEqual(json(join(c.home, '.fsd', 'marks.json')), { z: { issue: '2' } });
   assert.equal(run().status, 2);
   assert.equal(run('role').status, 2);
@@ -297,7 +297,7 @@ test('the verb of the wrapper: a list in a file, JSON out; wrong use and garbage
   assert.match(bad.stderr, /^fsd-cleanup: /);
 });
 
-// ── o comando ──
+// ── the command ──
 function cmd({ prs = {}, gh, more = () => {} } = {}) {
   const c = clone(),
     x = world({ agent: '', prs: {}, gh });
@@ -338,11 +338,11 @@ test('a round: local and remote of the merged go; the dirty one keeps its remote
     a = k.c.branch('fix/1'),
     b = k.c.branch('fix/2'),
     n = k.c.branch('fix/3');
-  writeFileSync(join(b.path, 'novo'), '');
+  writeFileSync(join(b.path, 'new'), '');
   k.set({ prs: { ...prOf(1, a), ...prOf(2, b), ...prOf(3, n, { mergedAt: AGO(5) }) } });
   const d = k.run(['--dry']);
   assert.equal(d.status, 0, d.stderr);
-  assert.match(d.stdout, /\[dry\] removeria fix\/1 \(PR #1, mesclado há 90 min\)/);
+  assert.match(d.stdout, /\[dry\] would remove fix\/1 \(PR #1, merged 90 min ago\)/);
   assert.deepEqual(k.deleted(), []);
   assert.equal(k.log(), '');
   assert.ok(k.c.has('fix/1'));
@@ -350,9 +350,9 @@ test('a round: local and remote of the merged go; the dirty one keeps its remote
   const r = k.run();
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.deepEqual(k.deleted(), ['fix/1']);
-  assert.match(k.log(), /local: removeu fix\/1: worktree, branch local/);
-  assert.match(k.log(), /pulou fix\/2 \(local\): worktree com arquivos/);
-  assert.match(k.log(), /pulou fix\/3: mesclado há 5 min/);
+  assert.match(k.log(), /local: removed fix\/1: worktree, local branch/);
+  assert.match(k.log(), /skipped fix\/2 \(local\): worktree with modified/);
+  assert.match(k.log(), /skipped fix\/3: merged 5 min ago/);
   assert.equal(k.c.has('fix/1'), false);
   assert.ok(existsSync(b.path));
   assert.equal(existsSync(join(k.x.st, 'cleanup.pid')), false);
@@ -362,24 +362,24 @@ test('PAUSE, nothing to do, a remote that refuses, GitHub and origin out of reac
     a = k.c.branch('fix/1');
   k.set({ prs: prOf(1, a), protected: ['fix/1'] });
   writeFileSync(join(k.x.st, 'PAUSE'), '');
-  assert.match(k.run().stdout, /PAUSE: nada/);
+  assert.match(k.run().stdout, /PAUSE: nothing/);
   assert.ok(k.c.has('fix/1'));
   rmSync(join(k.x.st, 'PAUSE'));
-  assert.match(k.run().stdout, /fix\/1: a origin recusou: .*cannot be deleted/);
-  assert.match(cmd().run().stdout, /nada mesclado para limpar/);
-  assert.match(cmd().run(['--dry']).stdout, /nada mesclado na origin para limpar/);
-  const off = cmd({ gh: 'echo fora >&2; exit 1' }).run();
+  assert.match(k.run().stdout, /fix\/1: origin refused: .*cannot be deleted/);
+  assert.match(cmd().run().stdout, /nothing merged to clean/);
+  assert.match(cmd().run(['--dry']).stdout, /nothing merged on origin to clean/);
+  const off = cmd({ gh: 'echo offline >&2; exit 1' }).run();
   assert.equal(off.status, 4);
-  assert.match(off.stdout, /rodada falhou: .*fora/);
+  assert.match(off.stdout, /round failed: .*offline/);
   const no = cmd({ more: (c) => rmSync(c.o, { recursive: true }) }).run();
   assert.equal(no.status, 4);
-  assert.match(no.stdout, /fetch do clone do time falhou[\s\S]*não li os branches da origin/);
+  assert.match(no.stdout, /fetch of the team clone failed[\s\S]*could not read the origin branches/);
   const { takePidFile } = await import('./fsd-pid.mjs');
   const two = cmd();
   takePidFile(join(two.x.st, 'cleanup.pid'));
   const t = two.run();
   assert.equal(t.status, 0);
-  assert.match(t.stdout, /já rodando \(pid \d+\)/);
+  assert.match(t.stdout, /already running \(pid \d+\)/);
   for (const w of [['x'], ['--loop', '-2'], ['5']]) {
     assert.equal(cmd().run(w).status, 2);
   }
@@ -387,20 +387,20 @@ test('PAUSE, nothing to do, a remote that refuses, GitHub and origin out of reac
 test('--loop: rounds that fail are said and it goes on; the same skip is logged once; the checkout follows develop', () => {
   const k = cmd(),
     b = k.c.branch('fix/2');
-  writeFileSync(join(b.path, 'novo'), '');
+  writeFileSync(join(b.path, 'new'), '');
   k.set({ prs: prOf(2, b) });
   const other = mkdtempSync(join(tmpdir(), 'ot-'));
   spawnSync('git', ['clone', '-q', k.c.o, other]);
-  k.c.g(other, 'commit', '-q', '--allow-empty', '-m', 'novo');
+  k.c.g(other, 'commit', '-q', '--allow-empty', '-m', 'new');
   k.c.g(other, 'push', '-q', 'origin', 'develop');
-  assert.match(k.run(['--dry']).stdout, /faria: checkout principal atrás da develop \(1 commits\)/);
+  assert.match(k.run(['--dry']).stdout, /would do: main checkout behind develop \(1 commits\)/);
   const r = k.run(['--loop', '0.01'], { FSD_CLEANUP_ROUNDS: '3' });
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(k.log().match(/pulou fix\/2/g).length, 1);
-  assert.match(k.log(), /checkout principal avançou 1 commits/);
+  assert.equal(k.log().match(/skipped fix\/2/g).length, 1);
+  assert.match(k.log(), /main checkout moved 1 commits/);
   const f = cmd({ gh: 'exit 1' }).run(['--loop', '0.01'], { FSD_CLEANUP_ROUNDS: '2' });
   assert.equal(f.status, 0);
-  assert.equal(f.stdout.match(/rodada falhou/g).length, 2);
+  assert.equal(f.stdout.match(/round failed/g).length, 2);
 });
 test('in the container each role cleans its own home by the wrapper; one that fails keeps the remote copies', () => {
   const k = cmd(),
@@ -411,8 +411,8 @@ test('in the container each role cleans its own home by the wrapper; one that fa
   const sudo = (body) =>
     writeFileSync(join(bin, 'sudo'), `#!/bin/sh\necho "$3 $5" >> ${k.x.st}/sudo\n${body}\n`, { mode: 0o755 });
   const run = () => k.run([], { FSD_SESSION_VIA: 'sudo', PATH: `${bin}:${process.env.PATH}` });
-  sudo('case "$3" in fsd-mel) echo quebrou >&2; exit 1;; *) echo "[]";; esac');
-  assert.match(run().stdout, /mel: limpeza da home falhou: quebrou/);
+  sudo('case "$3" in fsd-mel) echo broke >&2; exit 1;; *) echo "[]";; esac');
+  assert.match(run().stdout, /mel: cleaning the home failed: broke/);
   assert.deepEqual(k.deleted(), []);
   assert.deepEqual(readFileSync(join(k.x.st, 'sudo'), 'utf8').trim().split('\n'), [
     'fsd-kevin cleanup',
@@ -420,9 +420,9 @@ test('in the container each role cleans its own home by the wrapper; one that fa
     'fsd-stuart cleanup',
     'fsd-bob cleanup',
   ]);
-  sudo('echo lixo');
-  assert.match(run().stdout, /kevin: limpeza da home falhou/);
-  sudo('case "$3" in fsd-bob) echo \'[{"branch":"fix/1","done":["branch local"]}]\';; *) echo "[]";; esac');
-  assert.match(run().stdout, /bob: removeu fix\/1: branch local/);
+  sudo('echo garbage');
+  assert.match(run().stdout, /kevin: cleaning the home failed/);
+  sudo('case "$3" in fsd-bob) echo \'[{"branch":"fix/1","done":["local branch"]}]\';; *) echo "[]";; esac');
+  assert.match(run().stdout, /bob: removed fix\/1: local branch/);
   assert.deepEqual(k.deleted(), ['fix/1']);
 });

@@ -17,7 +17,7 @@ test('S1: a small card goes from the Backlog to Done with nobody touching it', (
     ['fsd-mel', 'APPROVED'],
   ]);
   assert.equal(Object.keys(x.gh().prs).length, 1);
-  // #347: na falha, o que acordou cada papel (os atos do mundo, o que o Kevin recebeu e o fim da saída das rodadas).
+  // #347: on failure, what woke each role (the world's acts, what Kevin received and the tail of the rounds' output).
   const why = () =>
     `\n${x.acts().join('\n')}\n--- kevin:\n${x
       .prompts('kevin')
@@ -28,7 +28,7 @@ test('S1: a small card goes from the Backlog to Done with nobody touching it', (
     [1, 1, 1, 0],
     why(),
   );
-  assert.doesNotMatch(x.out, /falhou|falharam/, why());
+  assert.doesNotMatch(x.out, /failed/, why());
   assert.deepEqual(x.alerts(), []);
 });
 test('S2: a large card without size is triaged, gets the plan of Mel and reaches Done', () => {
@@ -38,19 +38,19 @@ test('S2: a large card without size is triaged, gets the plan of Mel and reaches
   });
   x.until(() => done(x, 5)() && done(x, 6)(), 40);
   assert.match(x.gh().issues[5].comments[0].body, /Architect handoff[\s\S]*\*\*Plan:\*\*/);
-  assert.equal(x.turns('kevin', 'triagem'), 1);
+  assert.equal(x.turns('kevin', 'triage'), 1);
   assert.ok(x.gh().issues[6].labels.some((l) => l.name === 'size:S'));
-  assert.equal(x.turns('mel', 'arquitetura'), 1);
+  assert.equal(x.turns('mel', 'architecture'), 1);
 });
 test('S3: Bob asks for a change, Stuart corrects and both review the new head', () => {
   const x = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady }, plan: { bob: ['changes'] } });
   x.until(done(x, 5));
-  assert.equal(x.turns('stuart', 'correcao'), 1);
-  assert.deepEqual([x.turns('mel', 'revisao'), x.turns('bob', 'qa')], [2, 2]);
+  assert.equal(x.turns('stuart', 'fix'), 1);
+  assert.deepEqual([x.turns('mel', 'review'), x.turns('bob', 'qa')], [2, 2]);
   assert.equal(new Set(pr(x, 5).reviews.map((r) => r.commit.oid)).size, 2);
   const m = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady }, plan: { mel: ['changes'] } });
   m.until(done(m, 5));
-  assert.equal(m.turns('stuart', 'correcao'), 1);
+  assert.equal(m.turns('stuart', 'fix'), 1);
 });
 test('S10: a conflict after the approvals goes back to Stuart and the card still reaches Done', () => {
   const x = team({ issues: { 5: issue(5) }, board: { 5: COL.devReady } });
@@ -59,8 +59,8 @@ test('S10: a conflict after the approvals goes back to Stuart and the card still
     Object.values(s.prs)[0].mergeable = 'CONFLICTING';
   });
   x.until(done(x, 5));
-  assert.equal(x.turns('stuart', 'correcao'), 1);
-  assert.match(x.prompts('stuart').at(-1), /em conflito com a develop/);
+  assert.equal(x.turns('stuart', 'fix'), 1);
+  assert.match(x.prompts('stuart').at(-1), /conflicts with develop/);
   assert.equal(pr(x, 5).reviews.length, 4);
 });
 test('S11: a PR of Mel is reviewed by Bob and Kevin, never by her, and merged', () => {
@@ -104,38 +104,38 @@ test('S13: a block that is solved and a decision that is asked wake Kevin, once 
     x.round();
   }
   const all = x.prompts('kevin').join('\n');
-  assert.equal(all.match(/desbloqueado: #5/g).length, 1);
-  assert.equal(all.match(/#7 pede decisão/g).length, 1);
+  assert.equal(all.match(/unblocked: #5/g).length, 1);
+  assert.equal(all.match(/#7 asks for a decision/g).length, 1);
   assert.equal(x.turns('stuart'), 0);
 });
 test('S17: a message reaches who works, who is idle, who is off and who is stopped, each by its way', () => {
   const x = team({ issues: { 1: issue(1) }, plan: { mel: ['hang'] } });
   const send = (to, t) => x.cmd('fsd-notify', [to, t], { FSD_RUNNER: '' });
-  send('mel', 'um');
+  send('mel', 'one');
   x.round();
   assert.equal(x.hook('mel').state, 'working');
-  send('mel', 'dois');
+  send('mel', 'two');
   x.round();
-  assert.match(readFileSync(join(x.st, 'inbox', 'mel'), 'utf8'), /dois/);
-  send('bob', 'três');
+  assert.match(readFileSync(join(x.st, 'inbox', 'mel'), 'utf8'), /two/);
+  send('bob', 'three');
   x.round();
   x.round();
-  assert.ok(!x.prompts('bob').length || /três/.test(x.prompts('bob').join()));
+  assert.ok(!x.prompts('bob').length || /three/.test(x.prompts('bob').join()));
   const y = team({ issues: { 1: issue(1) } });
   y.cmd('fsd-notify', ['bob', 'a'], { FSD_RUNNER: '' });
   y.round();
-  assert.match(y.prompts('bob')[0], /autor: a/);
+  assert.match(y.prompts('bob')[0], /author: a/);
   y.cmd('fsd-notify', ['bob', 'b'], { FSD_RUNNER: '' });
   y.round();
-  assert.match(y.prompts('bob').at(-1), /autor: b/);
+  assert.match(y.prompts('bob').at(-1), /author: b/);
   y.put('stopped.json', { bob: { at: 1 } });
   y.cmd('fsd-notify', ['bob', 'c'], { FSD_RUNNER: '' });
   y.round();
   y.round();
   assert.equal(y.turns('bob'), 2);
-  y.cmd('fsd-stop', ['--religar', 'bob']);
+  y.cmd('fsd-stop', ['--relaunch', 'bob']);
   y.round();
-  assert.match(y.prompts('bob').at(-1), /autor: c/);
+  assert.match(y.prompts('bob').at(-1), /author: c/);
 });
 test('S18: a wait for a PR wakes who waits when it is merged, and when it can no longer be', () => {
   const x = team({
@@ -143,7 +143,7 @@ test('S18: a wait for a PR wakes who waits when it is merged, and when it can no
     prs: { 30: PR(30, 'mel', { isDraft: true }) },
     plan: { bob: ['wait:mel:30'] },
   });
-  x.cmd('fsd-notify', ['bob', 'olhe'], { FSD_RUNNER: '' });
+  x.cmd('fsd-notify', ['bob', 'look'], { FSD_RUNNER: '' });
   x.round();
   assert.ok(json(join(x.st, 'leases', 'bob.json')).cond);
   x.round();
@@ -153,21 +153,21 @@ test('S18: a wait for a PR wakes who waits when it is merged, and when it can no
   });
   x.round();
   x.round();
-  assert.match(x.prompts('bob').at(-1), /#30 mesclado\. Sua espera por mel/);
+  assert.match(x.prompts('bob').at(-1), /#30 merged\. Your wait for mel/);
   assert.equal(existsSync(join(x.st, 'leases', 'bob.json')), false);
   const y = team({
     issues: { 1: issue(1) },
     prs: { 30: PR(30, 'mel', { isDraft: true }) },
     plan: { bob: ['wait:mel:30'] },
   });
-  y.cmd('fsd-notify', ['bob', 'olhe'], { FSD_RUNNER: '' });
+  y.cmd('fsd-notify', ['bob', 'look'], { FSD_RUNNER: '' });
   y.round();
   y.setGh((s) => {
     s.prs[30].state = 'CLOSED';
   });
   y.round();
   y.round();
-  assert.match(y.prompts('bob').at(-1), /merged não acontece mais/);
+  assert.match(y.prompts('bob').at(-1), /merged can no longer happen/);
 });
 test('S19: two roles waiting for each other on the same issue go to the judge once', () => {
   const x = team({
@@ -175,7 +175,7 @@ test('S19: two roles waiting for each other on the same issue go to the judge on
     plan: { bob: ['wait:mel:9'], mel: ['wait:bob:9'] },
   });
   for (const r of ['bob', 'mel']) {
-    x.cmd('fsd-notify', [r, 'olhe'], { FSD_RUNNER: '' });
+    x.cmd('fsd-notify', [r, 'look'], { FSD_RUNNER: '' });
   }
   x.round();
   x.round();

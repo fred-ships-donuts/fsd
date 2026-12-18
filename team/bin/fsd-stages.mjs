@@ -1,9 +1,13 @@
-// fsd-stages.mjs — as etapas do quadro (colunas do campo Status do Project). Único lugar com os nomes:
-// os comandos usam a chave (STAGE.devReady) e o que vem da linha de comando ou do GitHub passa por stageName().
-// Kanban: "Ready …" = fila que o papel pode puxar; "-ing" = alguém trabalhando. Sem efeitos colaterais
-// (o fsd-board importa este módulo sem o fsd-lib).
-// O nome da coluna leva o responsável entre parênteses ("Ready for Development (Stuart)"). Nome e responsável vêm da mesma
-// linha da tabela, então não divergem. queue = fila de um papel: quem recebe o aviso quando um card chega (OWNERS).
+// fsd-stages.mjs — the board stages (columns of the Project Status field). The only place with the names:
+// commands use the key (STAGE.devReady) and what comes from the command line or from GitHub goes through stageName().
+// Kanban: "Ready …" = queue the role can pull from; "-ing" = someone working. No side effects
+// (fsd-board imports this module without fsd-lib).
+/**
+ * The board columns, by key. The column name carries the owner in parentheses ("Ready for Development (Stuart)"). Name and
+ * owner come from the same table row, so they do not diverge. `base`: the name without the owner · `who`: the roles that
+ * work in it · `queue`: a role's queue, whose owners get the notice when a card arrives ({@link OWNERS}).
+ * @type {Record<string, { base: string, who: string[], queue?: boolean }>}
+ */
 export const COLUMNS = {
   backlog: { base: 'Backlog', who: ['kevin'] },
   archReady: { base: 'Ready for Architecture', who: ['mel'], queue: true },
@@ -15,14 +19,18 @@ export const COLUMNS = {
   mergeReady: { base: 'Ready to Merge', who: ['kevin'] },
   done: { base: 'Done', who: [] },
 };
-// Transições do card: from/to são chaves de COLUMNS ('any' em from = qualquer coluna); by = o comando de team/bin que escreve o destino, ou
-// 'manual' (Kevin, fsd-board move, a interface do GitHub). Dados puros: o fsd-flow desenha o fluxo daqui e o fsd-flow.test.mjs confere
-// com o código dos comandos (coluna escrita por um comando sem aresta aqui, ou aresta cujo comando não escreve o destino, falha o npm test).
+/**
+ * Card transitions: `from`/`to` are {@link COLUMNS} keys (`'any'` in `from` = any column); `by` = the team/bin command that
+ * writes the target, or `'manual'` (Kevin, fsd-board move, the GitHub UI). Pure data: fsd-flow draws the flow from here and
+ * fsd-flow.test.mjs checks it against the command code (a column written by a command with no edge here, or an edge whose
+ * command does not write the target, fails npm test).
+ * @type {Array<{ from: string, to: string, by: string }>}
+ */
 export const TRANSITIONS = [
   { from: 'backlog', to: 'archReady', by: 'fsd-dispatch' },
   { from: 'backlog', to: 'devReady', by: 'fsd-dispatch' },
-  { from: 'archReady', to: 'arch', by: 'fsd-arq' },
-  { from: 'arch', to: 'devReady', by: 'fsd-arq' },
+  { from: 'archReady', to: 'arch', by: 'fsd-arch' },
+  { from: 'arch', to: 'devReady', by: 'fsd-arch' },
   { from: 'devReady', to: 'dev', by: 'fsd-dev' },
   { from: 'dev', to: 'review', by: 'fsd-pr' },
   { from: 'changes', to: 'review', by: 'fsd-pr' },
@@ -32,11 +40,11 @@ export const TRANSITIONS = [
   { from: 'review', to: 'mergeReady', by: 'fsd-review' },
   { from: 'review', to: 'mergeReady', by: 'fsd-qa' },
   { from: 'review', to: 'mergeReady', by: 'fsd-dispatch' },
-  { from: 'review', to: 'changes', by: 'fsd-dispatch' }, // conflito com a develop
+  { from: 'review', to: 'changes', by: 'fsd-dispatch' }, // conflict with develop
   { from: 'mergeReady', to: 'changes', by: 'fsd-dispatch' },
   { from: 'mergeReady', to: 'done', by: 'fsd-merge' },
   { from: 'any', to: 'backlog', by: 'fsd-qa' },
-  { from: 'any', to: 'backlog', by: 'fsd-issue' }, // fsd-issue new cria em Backlog (ou na coluna de --to)
+  { from: 'any', to: 'backlog', by: 'fsd-issue' }, // fsd-issue new creates in Backlog (or in the --to column)
   { from: 'dev', to: 'devReady', by: 'manual' },
 ];
 
@@ -44,18 +52,22 @@ const cap = (a) => a[0].toUpperCase() + a.slice(1);
 const full = (c) => (c.who.length ? `${c.base} (${c.who.map(cap).join(', ')})` : c.base);
 export const STAGE = Object.fromEntries(Object.entries(COLUMNS).map(([k, c]) => [k, full(c)]));
 
-// Dono de cada fila: quem é avisado quando um card chega nela (fora os avisos próprios de cada comando).
+/**
+ * Owners of each queue, by full column name: who is notified when a card arrives in it (besides each command's own
+ * notices). Only columns marked `queue` in {@link COLUMNS} are here.
+ * @type {Record<string, string[]>}
+ */
 export const OWNERS = Object.fromEntries(
   Object.entries(COLUMNS)
     .filter(([, c]) => c.queue)
     .map(([k, c]) => [STAGE[k], c.who]),
 );
 
-// Responsáveis de cada etapa (inclusive as que não são fila): quem trabalha nela. O fsd-dev start usa para a regra de um card por vez.
+// Owners of each stage (including those that are not queues): who works in it. fsd-dev start uses it for the one-card-at-a-time rule.
 export const WHO = Object.fromEntries(Object.entries(COLUMNS).map(([k, c]) => [STAGE[k], c.who]));
 
-// Nomes antigos, aceitos por compatibilidade com handoffs e hábitos: os do kanban sem o responsável (até 2026-11-15) e os de antes
-// do kanban (2026-11-08). Servem também enquanto o quadro do GitHub ainda não foi renomeado (fsd-board rename).
+// Old names, accepted for compatibility with handoffs and habits: the kanban ones without the owner (until 2026-11-15) and those from
+// before the kanban (2026-11-08). They also serve while the GitHub board is not renamed yet (fsd-board rename).
 const LEGACY = {
   ...Object.fromEntries(Object.entries(COLUMNS).map(([k, c]) => [c.base.toLowerCase(), STAGE[k]])),
   'waiting for architecture': STAGE.archReady,
@@ -65,7 +77,13 @@ const LEGACY = {
   'waiting for release': STAGE.mergeReady,
 };
 
-// Chave (devReady), nome atual com ou sem o responsável (qualquer caixa) ou nome antigo → nome atual; desconhecido volta como veio.
+/**
+ * Normalizes a stage to its current full name. Accepts a key (`devReady`), the current name with or without the owner (any
+ * case) or an old name (before the owner suffix or before the kanban).
+ * @param {string | null | undefined} x The stage as it came from the command line or from GitHub.
+ * @returns {string} The current name with the owner, e.g. `Ready for Development (Stuart)`; an unknown name comes back
+ *   trimmed, as it came.
+ */
 export function stageName(x) {
   const s = String(x || '').trim();
   const k = s.toLowerCase();

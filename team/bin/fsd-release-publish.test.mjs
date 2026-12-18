@@ -1,5 +1,5 @@
-// E5 (F5.3): o PR de release só entra com o autor aprovando o head e o CI verde; a tag assinada verifica (T5.3.1); os assets batem
-// com os checksums e o SBOM é válido (T5.3.2); a auditoria é encadeada e acusa adulteração (T5.3.3); o rollback ensaia em dry (T5.3.4).
+// E5 (F5.3): the release PR only goes in with the author approving the head and green CI; the signed tag verifies (T5.3.1); the assets match
+// their checksums and the SBOM is valid (T5.3.2); the audit is chained and catches tampering (T5.3.3); the rollback rehearses in dry (T5.3.4).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -41,14 +41,14 @@ test('T5.3.1 gate: author approval on the head and green CI; anything missing re
       author: 'theauthor',
       ciState: green,
     }).join(),
-    /sem a aprovação do autor/,
+    /no approval from the author/,
   );
   assert.match(
     releaseGate(pr({ reviews: [{ state: 'APPROVED', author: { login: 'theauthor' }, commit: { oid: 'old' } }] }), {
       author: 'theauthor',
       ciState: green,
     }).join(),
-    /no head/,
+    /on the head/,
   );
   assert.match(
     releaseGate(
@@ -60,7 +60,7 @@ test('T5.3.1 gate: author approval on the head and green CI; anything missing re
       }),
       { author: 'theauthor', ciState: green },
     ).join(),
-    /sem a aprovação/,
+    /no approval/,
   );
   assert.match(releaseGate(pr(), { author: 'theauthor', ciState: () => 'pending' }).join(), /CI pending/);
   assert.match(
@@ -150,20 +150,20 @@ test('T5.3.3 (E34): the head of the chain is anchored, so the last entry and the
   assert.deepEqual(auditVerify(f), { ok: true, entries: 1 });
   const one = readFileSync(f, 'utf8');
   writeFileSync(f, one.replace('"sha":"a"', '"sha":"z"'));
-  assert.deepEqual(auditVerify(f), { ok: false, at: 0, why: 'a última entrada não confere com a cabeça' });
+  assert.deepEqual(auditVerify(f), { ok: false, at: 0, why: 'the last entry does not match the head' });
   writeFileSync(f, one);
   auditAppend(f, { event: 'rollback', tag: 'v1.0.0', fix: 'v1.0.1' });
   const head = readFileSync(`${f}.head`, 'utf8');
   writeFileSync(f, one);
-  assert.deepEqual(auditVerify(f), { ok: false, at: 1, why: 'a cabeça registra 2 entrada(s) e o arquivo tem 1' });
+  assert.deepEqual(auditVerify(f), { ok: false, at: 1, why: 'the head records 2 entry(ies) and the file has 1' });
   writeFileSync(f, '');
-  assert.deepEqual(auditVerify(f), { ok: false, at: 0, why: 'a cabeça registra 2 entrada(s) e o arquivo tem 0' });
+  assert.deepEqual(auditVerify(f), { ok: false, at: 0, why: 'the head records 2 entry(ies) and the file has 0' });
   writeFileSync(f, one);
   writeFileSync(`${f}.head`, JSON.stringify({ entries: 1, hash: JSON.parse(head).hash }));
-  assert.deepEqual(auditVerify(f), { ok: false, at: 0, why: 'a última entrada não confere com a cabeça' });
-  for (const bad of ['não é json', '{"entries":-1,"hash":"x"}', '{"entries":1}']) {
+  assert.deepEqual(auditVerify(f), { ok: false, at: 0, why: 'the last entry does not match the head' });
+  for (const bad of ['not json', '{"entries":-1,"hash":"x"}', '{"entries":1}']) {
     writeFileSync(`${f}.head`, bad);
-    assert.deepEqual(auditVerify(f), { ok: false, at: 0, why: 'sem a cabeça da cadeia, ou ela está ilegível' });
+    assert.deepEqual(auditVerify(f), { ok: false, at: 0, why: 'no head of the chain, or it is unreadable' });
   }
 });
 
@@ -207,10 +207,10 @@ test('publish --dry with an approved, green PR; refusal without approval; rollba
   }
   const no = run(['publish', '300', '--dry'], pr({ statusCheckRollup: ci, reviews: [] }));
   assert.equal(no.status, 1);
-  assert.match(no.stdout, /sem a aprovação do autor/);
+  assert.match(no.stdout, /no approval from the author/);
   const rb = spawnSync(join(BIN, 'fsd-release'), ['rollback', 'v1.1.0', 'v1.1.1', '--dry'], { encoding: 'utf8' });
   assert.match(rb.stdout, /gh release edit v1\.1\.0 --prerelease .*Superseded by v1\.1\.1/);
-  assert.match(rb.stdout, /a tag não é movida nem apagada/);
+  assert.match(rb.stdout, /the tag is neither moved nor deleted/);
   auditAppend(join(d, 'releases.jsonl'), { event: 'release', tag: 'v1.0.0' });
   assert.equal(
     spawnSync(join(BIN, 'fsd-release'), ['audit', 'verify'], {

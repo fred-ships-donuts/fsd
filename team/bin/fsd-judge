@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// fsd-judge <n> — só o Kevin. Uma sessão headless isolada e só de leitura (claude -p --model sonnet --effort medium) dá o
-// veredito de um impasse no PR/issue <n>, em três etapas (Facts, Rule, Verdict), e devolve JSON.
-// Confiança alta e nenhuma trava: comenta "Decision (judge, …)" e avisa as partes. Qualquer outro caso (confiança baixa,
-// decisão do autor, assunto reservado, 2º impasse, erro, timeout, JSON inválido): não aplica nada e imprime o comentário
-// "Deadlock: author decision needed" (o Kevin posta, depois de conferir a regra do "Impasse total" no team.md).
-// Trava global: $FSD_JUDGE_STATE/judge.lock. Impasses já julgados: $FSD_JUDGE_STATE/judged/<n>.json. FSD_JUDGE_STATE (padrão: o FSD_STATE) só separa esse estado das credenciais e das esperas, que seguem no FSD_STATE.
-// FSD_DRY=1: não comenta, não avisa e não grava judged/. FSD_JUDGE_FIXTURE=<arquivo> (só com FSD_DRY=1): lê a resposta do
-// arquivo em vez de chamar o claude e imprime o comando que chamaria.
-// Saída: linha 1 = o JSON do veredito (ou "fsd-judge: author decision needed (<motivo>)"). Exit 0 nos dois caminhos · 1 recusa · 2 uso · 4 GitHub.
+// fsd-judge <n> — Kevin only. An isolated, read-only headless session (claude -p --model sonnet --effort medium) gives the
+// verdict on a deadlock in PR/issue <n>, in three steps (Facts, Rule, Verdict), and returns JSON.
+// High confidence and no guard hit: comments "Decision (judge, …)" and tells the parties. Any other case (low confidence,
+// author decision, reserved matter, 2nd deadlock, error, timeout, invalid JSON): applies nothing and prints the comment
+// "Deadlock: author decision needed" (Kevin posts it, after checking the "Full deadlock" rule in team.md).
+// Global lock: $FSD_JUDGE_STATE/judge.lock. Deadlocks already judged: $FSD_JUDGE_STATE/judged/<n>.json. FSD_JUDGE_STATE (default: FSD_STATE) only keeps this state apart from the credentials and the waits, which stay in FSD_STATE.
+// FSD_DRY=1: no comment, no notice and nothing written to judged/. FSD_JUDGE_FIXTURE=<file> (only with FSD_DRY=1): reads the answer from the
+// file instead of calling claude and prints the command it would run.
+// Output: line 1 = the verdict JSON (or "fsd-judge: author decision needed (<reason>)"). Exit 0 on both paths · 1 refusal · 2 usage · 4 GitHub.
 const L = await import('./fsd-lib.mjs');
 import { judgeArgs, answerOf, runSession } from './fsd-judge.mjs';
 import {
@@ -27,7 +27,7 @@ const { timing } = await import('./fsd-timing.mjs');
 
 const arg = process.argv[2];
 if (!/^\d+$/.test(arg || '')) {
-  L.die('uso: fsd-judge <n>', 2);
+  L.die('usage: fsd-judge <n>', 2);
 }
 if (L.ME !== 'kevin') {
   L.die('fsd-judge: only kevin runs the judge', 1);
@@ -36,10 +36,10 @@ const n = Number(arg);
 const ref = `#${n}`;
 const FIXTURE = process.env.FSD_JUDGE_FIXTURE;
 if (FIXTURE && !L.DRY) {
-  L.die('fsd-judge: FSD_JUDGE_FIXTURE só vale com FSD_DRY=1', 2);
+  L.die('fsd-judge: FSD_JUDGE_FIXTURE only works with FSD_DRY=1', 2);
 }
 
-// --- Trava global: uma instância por vez.
+// --- Global lock: one instance at a time.
 const stateDir = process.env.FSD_JUDGE_STATE || L.stateDir();
 const lockFile = join(stateDir, 'judge.lock');
 const alive = (pid) => {
@@ -92,9 +92,9 @@ for (const [sig, c] of [
   process.on(sig, () => process.exit(128 + c));
 }
 
-// --- Entradas, coletadas aqui e não pelo modelo.
-// Validação R28: no time nativo as esperas são os leases. O supervisor os passa num arquivo (FSD_JUDGE_WAITS_FILE), porque o Kevin não
-// lê a pasta dos colegas; sem o arquivo, lê os leases que alcança.
+// --- Inputs, collected here and not by the model.
+// Validation R28: in the native team the waits are the leases. The supervisor passes them in a file (FSD_JUDGE_WAITS_FILE), because Kevin does not
+// read his teammates' folders; without the file, it reads the leases it can reach.
 const waitsAll = process.env.FSD_JUDGE_WAITS_FILE
   ? (() => {
       try {
@@ -106,10 +106,10 @@ const waitsAll = process.env.FSD_JUDGE_WAITS_FILE
     })()
   : (await import('./fsd-lease.mjs')).list();
 const waits = waitsAll.filter((w) => w && w.ref === ref && L.AGENTS.includes(w.agent) && L.AGENTS.includes(w.for));
-// FSD_JUDGE_META=<json {kind, title, state, labels, url}> (só com FSD_DRY): o ref sem o GitHub (testes das fixtures, F4.4).
+// FSD_JUDGE_META=<json {kind, title, state, labels, url}> (only with FSD_DRY): the ref without GitHub (fixture tests, F4.4).
 const META = process.env.FSD_JUDGE_META;
 if (META && !L.DRY) {
-  L.die('fsd-judge: FSD_JUDGE_META só vale com FSD_DRY=1', 2);
+  L.die('fsd-judge: FSD_JUDGE_META only works with FSD_DRY=1', 2);
 }
 let kind = 'pr',
   info;
@@ -125,14 +125,14 @@ if (META) {
   }
 }
 if (!info.ok) {
-  L.die(`fsd-judge: ${ref} não encontrado (${info.err.slice(0, 120)})`, 4);
+  L.die(`fsd-judge: ${ref} not found (${info.err.slice(0, 120)})`, 4);
 }
 const meta = JSON.parse(info.out);
 const labels = (meta.labels || []).map((l) => l.name ?? l);
 const author = process.env.FSD_AUTHOR || 'FSD_AUTHOR';
 const parties = new Set(waits.flatMap((w) => [w.agent, w.for]));
 
-// --- Caminho do autor (4.3): não aplica nada, só imprime o comentário.
+// --- Author path (4.3): applies nothing, only prints the comment.
 function authorPath(reason, detail, answer) {
   console.log(`fsd-judge: author decision needed (${reason})`);
   const who = waits.length
@@ -163,7 +163,7 @@ if (existsSync(join(stateDir, 'judged', `${n}.json`))) {
   authorPath('second deadlock', 'the judge already gave a verdict for this ref and the deadlock came back.');
 }
 
-// --- A sessão (argv em fsd-judge.mjs: só leitura, sem git, deny de segredos, --json-schema).
+// --- The session (argv in fsd-judge.mjs: read only, no git, secrets denied, --json-schema).
 const claudeArgs = judgeArgs({ stateDir: L.stateDir() });
 const prompt = `${readFileSync(join(L.ROOT, 'judge-prompt.md'), 'utf8')}\n\n## Inputs\n\n${JSON.stringify({ ref, kind, title: meta.title, state: meta.state, labels, url: meta.url, author_env: author, waits }, null, 1)}\n`;
 
@@ -177,10 +177,10 @@ if (FIXTURE) {
     failure = 'judge error';
   }
 } else {
-  // Os hooks estão desligados nos --settings do juiz (disableAllHooks, fsd-judge.mjs), então nada esvazia a caixa do Kevin; o juiz lê o
-  // GitHub como Kevin (gh pr view|diff e gh issue view, só leitura pela allowlist). Antes rodava como "judge", sem App, e o gh falhava.
+  // Hooks are off in the judge's --settings (disableAllHooks, fsd-judge.mjs), so nothing empties Kevin's box; the judge reads
+  // GitHub as Kevin (gh pr view|diff and gh issue view, read only through the allowlist). It used to run as "judge", with no App, and gh failed.
   const env = { ...process.env, FSD_AGENT: 'kevin' };
-  // Prazo: FSD_JUDGE_TIMEOUT_MS (testes) ou timing.judge.timeoutMin. No prazo, SIGINT; depois SIGTERM (runSession).
+  // Deadline: FSD_JUDGE_TIMEOUT_MS (tests) or timing.judge.timeoutMin. At the deadline, SIGINT; then SIGTERM (runSession).
   const timeoutMs = Number(process.env.FSD_JUDGE_TIMEOUT_MS) || Number(timing().judge.timeoutMin) * 60000;
   const r = await runSession({
     bin: process.env.FSD_JUDGE_CLAUDE || 'claude',
@@ -208,7 +208,7 @@ if (failure) {
   );
 }
 
-// --- Valida a resposta: tudo presente, com o tipo certo. Resposta parcial nunca vale.
+// --- Validates the answer: everything present, with the right type. A partial answer never counts.
 const str = (v) => typeof v === 'string' && v.trim() !== '';
 const isAgent = (v) => str(v) && L.AGENTS.includes(v);
 function parse(raw) {
@@ -254,7 +254,7 @@ if (!ans) {
   authorPath('invalid JSON', 'the judge answer was not valid, complete JSON; nothing was applied.');
 }
 
-// --- Travas determinísticas, independentes do que o modelo diz.
+// --- Deterministic guards, independent of what the model says.
 const body = JSON.stringify([ans.verdict, ans.rule]);
 if (ans.confidence !== 'high') {
   authorPath('low confidence', `the judge was not confident: ${ans.rule.text}`, ans);
@@ -276,7 +276,7 @@ if (
   );
 }
 
-// --- Caminho do juiz (4.2): comenta primeiro, avisa depois.
+// --- Judge path (4.2): comment first, notify after.
 console.log(JSON.stringify(ans));
 const comment = [
   `**Decision (judge, ${L.today()})**`,
@@ -305,15 +305,15 @@ for (const [agent, text2] of notices) {
     console.log(`you: ${text2.replace(`${ref} `, '')}`);
     continue;
   }
-  // Validação R28: na sessão nova o aviso vai pelo outbox do Kevin (o supervisor entrega).
+  // Validation R28: in the new session the notice goes through Kevin's outbox (the supervisor delivers it).
   if (process.env.FSD_RUNNER === 'session') {
     const r = L.DRY
       ? { ok: true }
       : (await import('./fsd-messenger.mjs')).say({ to: agent, text: text2, urgent: true, ref }, { from: 'kevin' });
-    console.log(`${agent}: ${r.ok ? 'no outbox' : r.errors.join('; ')}`);
+    console.log(`${agent}: ${r.ok ? 'in the outbox' : r.errors.join('; ')}`);
     continue;
   }
-  console.log(`${agent}: ${L.noticeSummary(L.notify([agent], text2)) || 'sem entrega'}`);
+  console.log(`${agent}: ${L.noticeSummary(L.notify([agent], text2)) || 'not delivered'}`);
 }
 if (!L.DRY) {
   mkdirSync(join(stateDir, 'judged'), { recursive: true });

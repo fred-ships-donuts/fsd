@@ -1,4 +1,4 @@
-// cmd-world.mjs — o mundo dos testes de comando: estado próprio, GitHub (fake-gh) e quadro falsos, e o comando de verdade por processo.
+// cmd-world.mjs — the world of the command tests: own state, fake GitHub (fake-gh) and board, and the real command run as a process.
 import { mkdtempSync, writeFileSync, readFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -18,8 +18,8 @@ export const tmp = (p = 'cmd-') => mkdtempSync(join(tmpdir(), p));
 export const exe = (f, body) =>
   writeFileSync(f, body.startsWith('#!') ? body : `#!/bin/sh\n${body}\n`, { mode: 0o755 });
 /**
- * O statusCheckRollup de um PR com a regressão toda verde: um check SUCCESS para cada job obrigatório (os mesmos de
- * REQUIRED_CI, em fsd-lib.mjs). Para um PR falso pronto para o merge.
+ * The statusCheckRollup of a PR with the whole regression green: one SUCCESS check for each required job (the same as
+ * REQUIRED_CI, in fsd-lib.mjs). For a fake PR ready to merge.
  *
  * @type {{ workflowName: string, name: string, status: string, conclusion: string }[]}
  */
@@ -70,7 +70,18 @@ export const issue = (number, o = {}) => ({
   ...o,
 });
 export const labels = (...l) => l.map((name) => ({ name }));
-// gh: um trecho de sh que roda antes do fake-gh (para falhar ou responder outra coisa).
+/**
+ * A command test world: its own state folder, a fake GitHub (fake-gh) and a fake board, and the real commands run as processes.
+ *
+ * @param {object} [o] the starting world.
+ * @param {object} [o.issues] fake GitHub issues by number.
+ * @param {object} [o.prs] fake GitHub PRs by number.
+ * @param {object} [o.board] fake board: the column of each card.
+ * @param {string} [o.agent] FSD_AGENT of the commands (default stuart).
+ * @param {string} [o.runner] FSD_RUNNER of the commands (default session).
+ * @param {string} [o.gh] a piece of sh that runs before fake-gh (to fail or answer something else).
+ * @returns {object} the state folder, the base environment and helpers to run commands and read or change the state.
+ */
 export function world({ issues = {}, prs = {}, board = {}, agent = 'stuart', runner = 'session', gh } = {}) {
   const st = tmp();
   writeFileSync(join(st, 'gh.json'), JSON.stringify({ issues, prs }));
@@ -129,7 +140,11 @@ export function world({ issues = {}, prs = {}, board = {}, agent = 'stuart', run
     col: (n) => json(join(st, 'board.json'))[n],
   };
 }
-// Um repositório git de verdade com origin e develop; branch(b) abre um worktree com um commit.
+/**
+ * A real git repository with origin and develop, and a fake commitlint that refuses "wip".
+ *
+ * @returns {object} the folder, the bare origin, the repo, the git helper g and branch(b), which opens a worktree with a commit.
+ */
 export function gitRepo() {
   const d = tmp('git-'),
     o = join(d, 'o.git'),

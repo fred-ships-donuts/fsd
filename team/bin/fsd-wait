@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// fsd-wait — o que importa agora, ou a espera por um colega. No time nativo ninguém espera dormindo: mostra o que há, registra a espera (se
-// for o caso) e sai na hora; quem acorda é o supervisor. Termine o turno.
-// fsd-wait any                      o que importa para o seu papel agora (kevin: PR pronto parado, revisar, impasse, bloqueio resolvido, Backlog,
-//                                   decision; mel: revisar, Ready for Architecture; stuart: seus PRs, Ready for Development; bob: verificar)
-// fsd-wait todo | mine | ready | deadlock | blocked | backlog | decision | column "<coluna>"     um caso só
-// fsd-wait pr <n> merged|closed|approved|changes|new-head   já aconteceu: diz. Senão registra a espera com a condição: o supervisor confere a
-//                                   cada rodada e acorda você quando acontecer ou quando não puder mais acontecer
-// Esperando um colega: --waiting-for <agente> "<o quê>" [--pr <n> | --issue <n>]  registra a espera (o mesmo que fsd-espera). --now não muda nada.
-// Saída: 0 · 1 espera não registrada · 2 uso · 4 GitHub.
+// fsd-wait — what matters now, or the wait for a teammate. In the native team nobody waits asleep: it shows what there is, records the wait (if
+// needed) and exits right away; the supervisor is the one who wakes you. End the turn.
+// fsd-wait any                      what matters for your role now (kevin: ready PR sitting idle, review, deadlock, resolved block, Backlog,
+//                                   decision; mel: review, Ready for Architecture; stuart: your PRs, Ready for Development; bob: verify)
+// fsd-wait todo | mine | ready | deadlock | blocked | backlog | decision | column "<column>"     a single case
+// fsd-wait pr <n> merged|closed|approved|changes|new-head   already happened: says so. Otherwise records the wait with the condition: the supervisor
+//                                   checks every round and wakes you when it happens or when it can no longer happen
+// Waiting for a teammate: --waiting-for <agent> "<what>" [--pr <n> | --issue <n>]  records the wait (same as fsd-await). --now changes nothing.
+// Exit: 0 · 1 wait not recorded · 2 usage · 4 GitHub.
 const L = await import('./fsd-lib.mjs');
 const Le = await import('./fsd-lease.mjs');
 const Tr = await import('./fsd-triggers.mjs');
@@ -49,7 +49,7 @@ if (WF.ref && !WF.for) {
 }
 if (WF.for && /^(author|autor)$/i.test(WF.for)) {
   usage(
-    'do not wait for the author. Decide with Kevin (fsd-issue decide) or take the team command (team.md, "Ação negada")',
+    'do not wait for the author. Decide with Kevin (fsd-issue decide) or take the team command (team.md, "Denied action")',
   );
 }
 if (WF.for && !L.AGENTS.includes(WF.for)) {
@@ -76,16 +76,16 @@ const W = {
   todo: () =>
     has(
       L.todo(me).map((p) => `#${p.number}@${p.headRefOid.slice(0, 7)}`),
-      (n) => `revisar ${n.join(' ')}`,
+      (n) => `review ${n.join(' ')}`,
     ),
   mine: () =>
     has(
       L.openPrs().filter((p) => L.norm(p.author?.login) === me),
       (l) =>
-        `seus PRs: ${l
+        `your PRs: ${l
           .map((p) => {
             const s = L.reviewState(p);
-            return `#${p.number} ${s.changes.length ? `mudanças pedidas (fsd-review read ${p.number})` : `aprov ${s.approvers.length}/2`}`;
+            return `#${p.number} ${s.changes.length ? `changes requested (fsd-review read ${p.number})` : `approvals ${s.approvers.length}/2`}`;
           })
           .join(' · ')}`,
     ),
@@ -94,7 +94,7 @@ const W = {
       L.openPrs()
         .filter((p) => L.ready(p))
         .map((p) => '#' + p.number),
-      (n) => `pronto, o supervisor mescla: ${n.join(' ')}`,
+      (n) => `ready, the supervisor merges: ${n.join(' ')}`,
     ),
   deadlock: () => {
     const f = Le.impasses(Le.list(L.clock()), { now: L.clock(), activityOf: L.activityOf });
@@ -127,36 +127,36 @@ const ANY = {
   stuart: ['mine', 'devReady'],
   bob: ['todo'],
 };
-const run = (k) => (W[k] ? W[k]() : W.column(L.STAGE[k])); // "backlog" é caso e coluna: vale o caso (sem as reservadas)
-const END = 'Nada mais a fazer aqui: termine o turno; o supervisor acorda você.';
-// A espera: um lease (fsd-lease). Sem o colega dito, é por quem tem o PR na mão.
+const run = (k) => (W[k] ? W[k]() : W.column(L.STAGE[k])); // "backlog" is both a case and a column: the case wins (without the reserved ones)
+const END = 'Nothing more to do here: end the turn; the supervisor wakes you.';
+// The wait: a lease (fsd-lease). Without a named teammate, it is for whoever holds the PR.
 function lease({ who, what, ref, cond }) {
   if (!L.AGENTS.includes(L.ME)) {
-    usage('rode dentro da sessão de um agente');
+    usage('run inside an agent session');
   }
   if (L.DRY) {
-    console.log(`[dry] espera ${L.ME}→${who} ${ref ?? ''}${cond ? ` (${cond.on})` : ''}`);
+    console.log(`[dry] wait ${L.ME}→${who} ${ref ?? ''}${cond ? ` (${cond.on})` : ''}`);
     return;
   }
   try {
     const l = Le.take(L.ME, { for: who, what, ref, cond });
     console.log(
-      `espera registrada: ${L.ME} espera ${l.for}${l.ref ? ` em ${l.ref}` : ''}${cond ? ` (${cond.on})` : ''} até ${l.until}. ${END}`,
+      `wait recorded: ${L.ME} waits for ${l.for}${l.ref ? ` on ${l.ref}` : ''}${cond ? ` (${cond.on})` : ''} until ${l.until}. ${END}`,
     );
   } catch (e) {
     L.die(`fsd-wait: ${e.message}`, 1);
   }
 }
-// Avisos na caixa primeiro, como sempre. Com FSD_DRY a caixa fica.
+// Inbox notices first, as always. With FSD_DRY the inbox stays.
 if (L.inboxValid(L.ME) && !L.DRY) {
   const n = L.inboxDrain(L.ME);
   if (n.length) {
-    console.log(`avisos (${n.length}): ${n.map((i) => L.noticeLine(i).replace(/\s*\n\s*/g, ' ')).join(' | ')}`);
+    console.log(`notices (${n.length}): ${n.map((i) => L.noticeLine(i).replace(/\s*\n\s*/g, ' ')).join(' | ')}`);
   }
 }
 if (kind === 'pr') {
   if (!/^\d+$/.test(x || '') || !Tr.CONDITIONS.includes(y)) {
-    L.die(`uso: fsd-wait pr <n> ${Tr.CONDITIONS.join('|')}`, 2);
+    L.die(`usage: fsd-wait pr <n> ${Tr.CONDITIONS.join('|')}`, 2);
   }
   const p = L.pr(x),
     cond = { pr: Number(x), on: y, ...(y === 'new-head' ? { head: p.headRefOid } : {}) },
@@ -171,18 +171,18 @@ if (kind === 'pr') {
 } else {
   if (!(kind === 'any' || kind === 'column' || W[kind])) {
     L.die(
-      'uso: fsd-wait any | pr <n> <condição> | todo | mine | ready | deadlock | blocked | backlog | decision | column "<coluna>" [--waiting-for <agente> "<o quê>" [--pr <n> | --issue <n>]]',
+      'usage: fsd-wait any | pr <n> <condition> | todo | mine | ready | deadlock | blocked | backlog | decision | column "<column>" [--waiting-for <agent> "<what>" [--pr <n> | --issue <n>]]',
       2,
     );
   }
   if (kind === 'column' && !x) {
-    L.die('uso: fsd-wait column "<coluna>"', 2);
+    L.die('usage: fsd-wait column "<column>"', 2);
   }
   if (kind === 'any' && !ANY[L.ME]) {
-    L.die('fsd-wait any: rode dentro da sessão de um agente', 2);
+    L.die('fsd-wait any: run inside an agent session', 2);
   }
   const out = (kind === 'any' ? ANY[L.ME].map(run) : [kind === 'column' ? W.column(x) : W[kind]()]).filter(Boolean);
-  console.log(out.join('\n') || 'nada agora');
+  console.log(out.join('\n') || 'nothing now');
   if (WF.for) {
     lease({ who: WF.for, what: WF.what, ref: WF.ref });
   } else if (kind === 'any') {

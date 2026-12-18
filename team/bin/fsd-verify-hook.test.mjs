@@ -1,5 +1,5 @@
-// F4.7 (U): a verificação depois de cada edição do Stuart. O plano de cada arquivo (tsc, node --check, o teste dele) e, num repositório
-// de verdade com o tsc do projeto, uma edição com erro de tipo recebe o erro do hook; a corrigida passa em silêncio.
+// F4.7 (U): the check after each Stuart edit. The plan for each file (tsc, node --check, its test) and, in a real repository
+// with the project's tsc, an edit with a type error gets the hook error; the fixed one passes silently.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -26,15 +26,15 @@ test('plan: tsc + sibling test for a .ts, node --check + test for a .mjs, nothin
   );
   assert.deepEqual(
     plan('/r/src/a.ts', { exists: ex }).steps.map((s) => s.name),
-    ['tsc -p tsconfig.json', 'teste src/a.test.ts'],
+    ['tsc -p tsconfig.json', 'test src/a.test.ts'],
   );
   assert.deepEqual(
     plan('/r/src/a.test.ts', { exists: ex }).steps.map((s) => s.name),
-    ['tsc -p tsconfig.test.json', 'teste src/a.test.ts'],
+    ['tsc -p tsconfig.test.json', 'test src/a.test.ts'],
   );
   assert.deepEqual(
     plan('/r/team/bin/x.mjs', { exists: ex }).steps.map((s) => s.name),
-    ['node --check', 'teste team/bin/x.test.mjs'],
+    ['node --check', 'test team/bin/x.test.mjs'],
   );
   const withDocs = has(new Set(['/r/package.json', '/r/team/setup/check-docs', '/r/node_modules/.bin/eslint']));
   assert.deepEqual(
@@ -49,7 +49,7 @@ test('plan: tsc + sibling test for a .ts, node --check + test for a .mjs, nothin
   assert.equal(
     verify(
       { tool_name: 'Read', tool_input: { file_path: '/r/src/a.ts' } },
-      { exists: ex, run: () => assert.fail('não roda') },
+      { exists: ex, run: () => assert.fail('does not run') },
     ),
     '',
   );
@@ -70,7 +70,7 @@ test('a failing step becomes decision:block with the error; all green prints not
     ),
   );
   assert.equal(out.decision, 'block');
-  assert.match(out.reason, /src\/a\.ts falhou[\s\S]*TS2322/);
+  assert.match(out.reason, /src\/a\.ts failed[\s\S]*TS2322/);
   assert.equal(
     verify(
       { tool_name: 'Write', tool_input: { file_path: '/r/src/a.ts' } },
@@ -109,7 +109,7 @@ test(
     const j = JSON.parse(bad.stdout);
     assert.equal(j.decision, 'block');
     assert.match(j.reason, /TS2322/);
-    assert.equal(hook({ FSD_RUNNER: '' }).stdout, ''); // o time no tmux não muda
+    assert.equal(hook({ FSD_RUNNER: '' }).stdout, ''); // the tmux team does not change
     writeFileSync(f, 'export const n: number = 1;\n');
     assert.equal(hook({ FSD_RUNNER: 'session' }).stdout, '');
   },
@@ -140,11 +140,11 @@ test('validation R15: the steps run in a bwrap that masks the credential; the ag
   const h = mkdtempSync(join(tmpdir(), 'vhs-'));
   const r = join(h, 'r');
   spawnSync('mkdir', ['-p', join(h, '.claude'), r]);
-  writeFileSync(join(h, '.claude', '.credentials.json'), 'SEGREDO-DA-ASSINATURA\n');
+  writeFileSync(join(h, '.claude', '.credentials.json'), 'SUBSCRIPTION-SECRET\n');
   writeFileSync(join(r, 'package.json'), '{"type":"module"}');
   writeFileSync(
     join(r, 'a.test.mjs'),
-    "import { test } from 'node:test'; import { readFileSync } from 'node:fs';\ntest('leak', () => { throw new Error('VAZOU[' + readFileSync(process.env.HOME + '/.claude/.credentials.json', 'utf8') + ']'); });\n",
+    "import { test } from 'node:test'; import { readFileSync } from 'node:fs';\ntest('leak', () => { throw new Error('LEAKED[' + readFileSync(process.env.HOME + '/.claude/.credentials.json', 'utf8') + ']'); });\n",
   );
   const o = spawnSync(join(BIN, 'fsd-verify-hook'), {
     input: JSON.stringify({
@@ -155,6 +155,6 @@ test('validation R15: the steps run in a bwrap that masks the credential; the ag
     encoding: 'utf8',
     env: { ...process.env, HOME: h, FSD_RUNNER: 'session' },
   });
-  assert.doesNotMatch(o.stdout, /SEGREDO-DA-ASSINATURA/);
-  assert.match(o.stdout, bwrapOk ? /EACCES|permission denied/ : /não rodou/);
+  assert.doesNotMatch(o.stdout, /SUBSCRIPTION-SECRET/);
+  assert.match(o.stdout, bwrapOk ? /EACCES|permission denied/ : /did not run/);
 });

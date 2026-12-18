@@ -1,5 +1,5 @@
 ---
-tags: [skill-creator, behavior-um-card-por-vez, behavior-reage-a-mensagem]
+tags: [skill-creator, behavior-one-card-at-a-time, behavior-reacts-to-message]
 max_turns: 20
 timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]

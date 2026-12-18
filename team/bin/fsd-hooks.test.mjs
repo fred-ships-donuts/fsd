@@ -1,4 +1,4 @@
-// Os hooks por processo: fsd-redirect-hook, fsd-redirects, fsd-stop-guard, fsd-native-guard, fsd-denied-hook e fsd-context-guard.
+// The hooks by process: fsd-redirect-hook, fsd-redirects, fsd-stop-guard, fsd-native-guard, fsd-denied-hook and fsd-context-guard.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'node:fs';
@@ -30,7 +30,7 @@ test('fsd-redirect-hook: names the team command with the worktree, the PR and th
   assert.match(h('git checkout develop', g.repo), /fsd-dev start/);
   assert.equal(h('git checkout develop', dir), undefined);
   assert.match(h('git switch x'), /fsd-dev start 9/);
-  assert.match(h('gh pr review --approve', dir, { PATH: '/nada:' + process.env.PATH }), /fsd-review post <n>/);
+  assert.match(h('gh pr review --approve', dir, { PATH: '/nothing:' + process.env.PATH }), /fsd-review post <n>/);
   for (const c of ['ls', 'git status', 'git push --force', 'echo "git push"', 'cat <<X\ngit push\nX', '']) {
     assert.equal(h(c), undefined, c);
   }
@@ -52,7 +52,7 @@ test('tokenize: quotes, escapes, heredocs, pipes, redirections and subshells', (
   assert.deepEqual(t('a 2>&1 &> x'), [['a', '2>&1', '&>', 'x']]);
   assert.deepEqual(t('cat <<EOF\ngit push\nEOF\nls'), [['cat'], ['ls']]);
   assert.deepEqual(t("cat <<-'E O'\nx\nE O\nls"), [['cat'], ['ls']]);
-  assert.deepEqual(t('cat <<EOF\nsem fim'), [['cat']]);
+  assert.deepEqual(t('cat <<EOF\nno end'), [['cat']]);
   assert.deepEqual(t('cat <<< x\ngit push'), [
     ['cat', '<<<', 'x'],
     ['git', 'push'],
@@ -112,8 +112,8 @@ test('redirect: wrappers, global options, cd, entries with say, captures and def
   assert.equal(r('pushd; ls'), null);
   assert.equal(r('A=1'), null);
   assert.equal(r('gh api x/pulls/1', { prOfBranch: () => '9' }).command, 'r 1');
-  assert.equal(R.reasonOf('nada', 'x', cfg), null);
-  assert.match(R.reasonOf('_unmatched'), /fsd-duvida fluxo/);
+  assert.equal(R.reasonOf('nothing', 'x', cfg), null);
+  assert.match(R.reasonOf('_unmatched'), /fsd-ask flow/);
   assert.match(R.reasonOf('p', 'bob', cfg), /no <n>/);
   assert.match(R.reasonOf('p', 'mel', cfg), /Use: go/);
   assert.match(R.reasonOf('m', '', cfg), /^Blocked: this action is blocked for agents\. Do not/);
@@ -127,19 +127,19 @@ test('fsd-redirects: --table, --test (with and without faults), --write, --check
     md = join(d, 'r.md'),
     run = (a, env = { FSD_REDIRECTS_MD: md }) =>
       spawnSync(join(BIN, 'fsd-redirects'), a, { encoding: 'utf8', env: { ...process.env, ...env } });
-  assert.match(run(['--table']).stdout, /^\| Ação negada/);
+  assert.match(run(['--table']).stdout, /^\| Denied action/);
   assert.equal(run(['--test']).status, 0);
   writeFileSync(join(d, 'f.tsv'), '# c\n\nbob\tworktree\tgit push\tpass\nbob\tmain\n');
   const t = run(['--test', join(d, 'f.tsv')]);
   assert.equal(t.status, 1);
-  assert.match(t.stdout, /2 de 2 fixtures falharam[\s\S]*esperado: pass[\s\S]*faltam colunas/);
+  assert.match(t.stdout, /2 of 2 fixtures failed[\s\S]*expected: pass[\s\S]*missing columns/);
   assert.equal(run(['--check']).status, 2);
-  writeFileSync(md, 'sem marcas');
+  writeFileSync(md, 'no markers');
   assert.equal(run(['--write']).status, 2);
-  writeFileSync(md, `a\n${R.START}\nvelho\n${R.END}\nb\n`);
+  writeFileSync(md, `a\n${R.START}\nold\n${R.END}\nb\n`);
   assert.equal(run(['--check']).status, 1);
-  assert.match(run(['--write']).stdout, /atualizada/);
-  assert.match(run(['--write']).stdout, /já estava/);
+  assert.match(run(['--write']).stdout, /updated/);
+  assert.match(run(['--write']).stdout, /was already/);
   assert.equal(run(['--check']).status, 0);
   assert.match(readFileSync(md, 'utf8'), /^a\n[\s\S]*\nb\n$/);
   assert.equal(run([]).status, 2);
@@ -189,11 +189,11 @@ test('fsd-native-guard: only in the session; denies by rule, by tool and on its 
     g = (raw, env = {}) =>
       J(x.run('fsd-native-guard', [], env, typeof raw === 'string' ? raw : JSON.stringify(raw)))?.hookSpecificOutput
         ?.permissionDecisionReason;
-  assert.match(g({ tool_name: 'Bash', tool_input: { command: 'fsd-merge 7' } }), /negado: "fsd-merge 7"/);
-  assert.match(g({ tool_name: 'Monitor' }), /não existe na sessão/);
+  assert.match(g({ tool_name: 'Bash', tool_input: { command: 'fsd-merge 7' } }), /denied: "fsd-merge 7"/);
+  assert.match(g({ tool_name: 'Monitor' }), /does not exist in the native team session/);
   assert.equal(g({ tool_name: 'Bash', tool_input: { command: 'ls' } }), undefined);
   assert.equal(g({ tool_name: 'Read' }), undefined);
-  assert.match(g('{'), /fsd-native-guard falhou/);
+  assert.match(g('{'), /fsd-native-guard failed/);
   assert.equal(g({ tool_name: 'Monitor' }, { FSD_RUNNER: '' }), undefined);
   assert.equal(g(''), undefined);
 });
@@ -208,7 +208,7 @@ test('fsd-denied-hook: a denial is recorded, told to Kevin, and the next tool sa
     tool_input: { command: 'git push' },
     cwd: x.st,
   });
-  assert.match(x.outbox('stuart')[0].text, /stuart teve um comando negado: git push/);
+  assert.match(x.outbox('stuart')[0].text, /stuart had a command denied: git push/);
   assert.match(readFileSync(join(x.st, 'denials.jsonl'), 'utf8'), /git push/);
   assert.match(
     J(h({ hook_event_name: 'PreToolUse', session_id: 's' })).hookSpecificOutput.additionalContext,
@@ -222,11 +222,11 @@ test('fsd-denied-hook: a denial is recorded, told to Kevin, and the next tool sa
     tool_name: 'Bash',
     tool_input: { command: 'xyz' },
     cwd: x.st,
-    reason: 'porque',
+    reason: 'because',
   });
   assert.match(
     J(h({ hook_event_name: 'PostToolUse', session_id: 'z' })).hookSpecificOutput.additionalContext,
-    /fsd-duvida fluxo/,
+    /fsd-ask flow/,
   );
   h(
     {
@@ -245,7 +245,7 @@ test('fsd-denied-hook: a denial is recorded, told to Kevin, and the next tool sa
     '{',
     { hook_event_name: 'PermissionDenied', tool_name: 'Read' },
     { hook_event_name: 'Outro' },
-    { hook_event_name: 'PreToolUse', session_id: 'nada' },
+    { hook_event_name: 'PreToolUse', session_id: 'nothing' },
   ]) {
     const r = h(o);
     assert.equal(r.status, 0);
@@ -283,25 +283,25 @@ test('fsd-context-guard: the bands, once per level, the stop that blocks once, a
     urgent = [line(140000), line(148000)];
   assert.equal(guard(x, free, { hook_event_name: 'PostToolUse', tool_name: 'Read' }).stdout, '');
   const m = J(guard(x, medium, { hook_event_name: 'PostToolUse' }));
-  assert.match(m.hookSpecificOutput.additionalContext, /🟡 \[prioridade média\]/);
+  assert.match(m.hookSpecificOutput.additionalContext, /🟡 \[medium priority\]/);
   assert.equal(guard(x, medium, { hook_event_name: 'PostToolUse' }).stdout, '');
-  assert.match(J(guard(x, medium, { hook_event_name: 'UserPromptSubmit' })).systemMessage, /finalizar e handoff/);
+  assert.match(J(guard(x, medium, { hook_event_name: 'UserPromptSubmit' })).systemMessage, /wrap up and hand off/);
   assert.match(
     J(guard(x, urgent, { hook_event_name: 'PostToolUse' })).hookSpecificOutput.additionalContext,
-    /🔴 \[prioridade alta\]/,
+    /🔴 \[high priority\]/,
   );
   assert.match(
     guard(x, [line(90000), line(90100), line(90200), line(90300), line(90400), line(131000)], {
       hook_event_name: 'UserPromptSubmit',
       session_id: 'pesada',
     }).stdout,
-    /pico de 41k/,
+    /peak of 41k/,
   );
   assert.equal(J(guard(x, urgent, { hook_event_name: 'Stop' })).decision, 'block');
   assert.equal(guard(x, urgent, { hook_event_name: 'Stop' }).stdout, '');
-  assert.equal(guard(x, urgent, { hook_event_name: 'Stop', stop_hook_active: true, session_id: 'novo' }).stdout, '');
-  assert.match(guard(x, urgent, { hook_event_name: 'Stop' }, {}, ['--print']).stdout, /atual 148k.*→ urgent/);
-  assert.match(guard(x, free, {}, {}, ['--print']).stdout, /→ nada/);
+  assert.equal(guard(x, urgent, { hook_event_name: 'Stop', stop_hook_active: true, session_id: 'new' }).stdout, '');
+  assert.match(guard(x, urgent, { hook_event_name: 'Stop' }, {}, ['--print']).stdout, /current 148k.*→ urgent/);
+  assert.match(guard(x, free, {}, {}, ['--print']).stdout, /→ none/);
   assert.match(guard(x, medium, {}, {}, ['--print']).stdout, /→ medium\n🟡/);
   const s = world({ agent: 'stuart' });
   assert.equal(guard(s, urgent, { hook_event_name: 'Stop' }).stdout, '');
@@ -333,20 +333,20 @@ test('fsd-context-guard: live records of the tools in the folder of the role; ga
   for (const raw of ['', '{', '{"hook_event_name":"PostToolUse"}']) {
     assert.equal(guard(x, [], raw, env).status, 0);
   }
-  assert.equal(guard(x, [], { hook_event_name: 'PostToolUse', transcript_path: '/nada' }, env).stdout, '');
+  assert.equal(guard(x, [], { hook_event_name: 'PostToolUse', transcript_path: '/nothing' }, env).stdout, '');
   const none = world({ agent: '' });
   assert.equal(guard(none, [line(10)], { hook_event_name: 'PreToolUse', tool_name: 'Read' }).stdout, '');
   assert.equal(
-    guard(x, ['lixo', line(5, 1, { isSidechain: true }), line(10)], { hook_event_name: 'PostToolUse' }, env).stdout,
+    guard(x, ['junk', line(5, 1, { isSidechain: true }), line(10)], { hook_event_name: 'PostToolUse' }, env).stdout,
     '',
   );
   const l = world({ agent: 'mel', runner: '' });
   l.put('agents.local.json', '{');
   const w = guard(l, [line(10)], { hook_event_name: 'PostToolUse' });
-  assert.match(w.stderr, /usando só o agents\.json/);
+  assert.match(w.stderr, /using only agents\.json/);
   const big =
     Array.from({ length: 40 }, (_, i) => line(60000 + i * 100)).join('\n') +
     '\n' +
     JSON.stringify({ type: 'user', x: 'y'.repeat(1 << 21) });
-  assert.match(guard(world({ agent: 'mel', runner: '' }), [big], {}, {}, ['--print']).stdout, /atual 64k/);
+  assert.match(guard(world({ agent: 'mel', runner: '' }), [big], {}, {}, ['--print']).stdout, /current 64k/);
 });

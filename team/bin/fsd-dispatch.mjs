@@ -1,95 +1,104 @@
-// fsd-dispatch.mjs — a decisão do supervisor de sessões e mensageiro (F3.1, T3.1.1). Pura: sem arquivo, rede, relógio ou
-// processo; tudo entra em `state` e sai como uma lista de ações. Quem executa (ligar, retomar, entregar, mesclar) é o laço da F3.2.
+// fsd-dispatch.mjs — the decision of the session supervisor and messenger (F3.1, T3.1.1). Pure: no file, network, clock or
+// process; everything comes in through `state` and goes out as a list of actions. The F3.2 loop executes them (launch, resume, deliver, merge).
 //
 // state = {
 //   now,                                    ms
-//   paused,                                 PAUSE ligado (o único freio; vale também o PAUSE.usage)
-//   budgetOk,                               orçamento de cota (false = como PAUSE para turnos novos)
-//   maxConcurrent,                          quantos agentes podem estar trabalhando ao mesmo tempo (D4: 1, depois 2)
-//   offline: 'byUrgency'|'wait'|'wake',     D11: mensagem para agente desligado (padrão byUrgency: urgente religa, comum espera)
-//   sessions: { <papel>: { state: 'working'|'idle'|'off', id?, task? } }   task = { key } da tarefa em andamento
-//   readyMin,                               quantos cards manter em cada fila Ready, puxados do Backlog (0 = não puxa)
-//   cards[].author  papel do autor do PR (null = gente, undefined = sem PR) · .reviewers  quem revisa · .noCard  PR sem card (n = o PR) · .conflict
-//   cards: (na ordem do quadro) [{ n, column, size?: 'S'|'M'|'L', held?, blocked?, unsized?, pr?, head?, reviewedBy?: [papel] }]   column = chave de COLUMNS; unsized = sem size:
-//   messages: [{ id, from, to, text, urgent?, quiet? }]                   o que está no outbox, ainda não entregue; quiet não abre turno
-//   deadlocks: [{ ref, key }]                                              de findDeadlocks (fsd-lib), sem juiz ainda
-//   cooling: { <papel>: <até> }           o turno dele vem falhando (fsd-failures): sem turno até lá, e sem ocupar a vez dos outros
-//   stopped: [papel]                        parado pelo autor (fsd-stop): nenhum turno, nenhuma tarefa; as mensagens esperam
-//   heldTasks: [key]                        tarefa que travou vezes demais: ninguém a recebe até o card mudar
-//   sessions[r].blown                       a conversa passou do limite da API: aposenta sem pedir nada nela
-//   sessions[r].stuck = { why, quietMin }   turno travado (fsd-vigil)
-//   judged: [ref]                                                          refs que já foram ao juiz
-//   usage: { five_hour?: { utilization }, seven_day?: { utilization } }    uso da conta agora (teamCache); null = sem leitura
-//   stopPct                                 o limite da pausa por uso (agents.json → claude_common.usage.stopPct)
-//   estimates: { <kind>: pp }               custo previsto de cada tipo de Job em pontos da janela (fsd-consumo estimate); null = sem amostra
-//   restartAbove                            acima disso o guard nega tudo menos o fechamento (agents.json → context.restartAbove)
-//   usagePause                              o PAUSE é por uso (PAUSE.usage): cada conversa aberta recebe um turno de fechamento
+//   paused,                                 PAUSE on (the only brake; PAUSE.usage counts too)
+//   budgetOk,                               quota budget (false = like PAUSE for new turns)
+//   maxConcurrent,                          how many agents can be working at the same time (D4: 1, later 2)
+//   offline: 'byUrgency'|'wait'|'wake',     D11: message to an agent that is off (default byUrgency: urgent relaunches, normal waits)
+//   sessions: { <role>: { state: 'working'|'idle'|'off', id?, task? } }   task = { key } of the task in progress
+//   readyMin,                               how many cards to keep in each Ready queue, pulled from the Backlog (0 = does not pull)
+//   cards[].author  role of the PR author (null = a human, undefined = no PR) · .reviewers  who reviews · .noCard  PR without a card (n = the PR) · .conflict
+//   cards: (in board order) [{ n, column, size?: 'S'|'M'|'L', held?, blocked?, unsized?, pr?, head?, reviewedBy?: [role] }]   column = key of COLUMNS; unsized = no size:
+//   messages: [{ id, from, to, text, urgent?, quiet? }]                   what is in the outbox, not delivered yet; quiet does not open a turn
+//   deadlocks: [{ ref, key }]                                              from findDeadlocks (fsd-lib), no judge yet
+//   cooling: { <role>: <until> }           its turn keeps failing (fsd-failures): no turn until then, and it does not take the others' slot
+//   stopped: [role]                         stopped by the author (fsd-stop): no turn, no task; the messages wait
+//   heldTasks: [key]                        a task that got stuck too many times: nobody gets it until the card changes
+//   sessions[r].blown                       the conversation went past the API limit: retire it without asking anything in it
+//   sessions[r].stuck = { why, quietMin }   stuck turn (fsd-vigil)
+//   judged: [ref]                                                          refs that already went to the judge
+//   usage: { five_hour?: { utilization }, seven_day?: { utilization } }    account usage now (teamCache); null = no reading
+//   stopPct                                 the usage pause limit (agents.json → claude_common.usage.stopPct)
+//   estimates: { <kind>: pp }               expected cost of each Job kind in window points (fsd-cost estimate); null = no sample
+//   restartAbove                            above this the guard denies everything except the wrap-up (agents.json → context.restartAbove)
+//   usagePause                              the PAUSE is a usage one (PAUSE.usage): each open conversation gets a wrap-up turn
 // }
-// Ações (na ordem em que o laço executa):
-//   { type: 'inbox', to, ids }                       destino trabalhando: vai para a caixa; o hook PostToolUse entrega
-//   { type: 'turn', to, how: 'resume'|'wake', id?, task?, ids }   turno novo na mesma conversa (ocioso: stop + --resume <id>;
-//                                                    desligado: religa pelo id ou abre sessão nova). Leva a tarefa e as mensagens juntas
-//                                                    fresh: true = desligado com ctx ≥ endOfDayAt: conversa nova, não a cheia
-//   { type: 'hold', to, ids, why }                   fica na caixa até o próximo turno do destino
-//   { type: 'merge', n }                             card em Ready to Merge: o supervisor mescla (D2; o portão é o mergeGate)
-//   { type: 'pull', n, column }                      card do Backlog para Ready: size:S → devReady, M e L → archReady (0 token)
-//   { type: 'judge', ref }                           impasse: chama o juiz uma vez por ref
-//   { type: 'endofday', to } · { type: 'retire', to } fim do dia: pede o fechamento; depois, aposenta a conversa (state.endOfDayAt,
-//                                                    sessions[r].ctx e sessions[r].eod)
-//   { type: 'unstick', to, id, why }                 turno travado: para a sessão e devolve a tarefa (vale sob PAUSE)
-//   { type: 'skip', to, key, kind, n, why: 'does not fit', est, pct, window }   o Job não cabe no que sobra da janela (#359):
-//                                                    não abre, fica na fila, não é falha e não conta tentativa
-//   { type: 'endofday', to, why: 'usage' }          pausa por uso (#359): turno de fechamento (fsd-handoff) para cada conversa aberta
-// Regras: PAUSE ou orçamento estourado → nenhum turno novo (a caixa de quem trabalha ainda recebe; o merge espera também).
-// maxConcurrent conta quem já trabalha mais os turnos abertos nesta rodada. Prioridade dos turnos: correção primeiro
-// (Changes Requested do Stuart), depois revisão, depois Ready for Development, depois arquitetura, depois triagem do Backlog,
-// depois mensagens soltas.
-// Dentro de cada coluna vale a posição no quadro, de cima para baixo (decisão do autor, 2026-11-25): cards vem nessa ordem e o número não conta.
-// O Stuart pega um card por vez: com um card em Developing ou em Changes Requested, Ready for Development não sai para ele.
+// Actions (in the order the loop executes them):
+//   { type: 'inbox', to, ids }                       recipient working: goes to the inbox; the PostToolUse hook delivers
+//   { type: 'turn', to, how: 'resume'|'wake', id?, task?, ids }   new turn in the same conversation (idle: stop + --resume <id>;
+//                                                    off: relaunches by id or opens a new session). Carries the task and the messages together
+//                                                    fresh: true = off with ctx ≥ endOfDayAt: a new conversation, not the full one
+//   { type: 'hold', to, ids, why }                   stays in the inbox until the recipient's next turn
+//   { type: 'merge', n }                             card in Ready to Merge: the supervisor merges (D2; the gate is mergeGate)
+//   { type: 'pull', n, column }                      card from Backlog to Ready: size:S → devReady, M and L → archReady (0 tokens)
+//   { type: 'judge', ref }                           deadlock: calls the judge once per ref
+//   { type: 'endofday', to } · { type: 'retire', to } end of day: asks for the wrap-up; then retires the conversation (state.endOfDayAt,
+//                                                    sessions[r].ctx and sessions[r].eod)
+//   { type: 'unstick', to, id, why }                 stuck turn: stops the session and gives the task back (applies under PAUSE)
+//   { type: 'skip', to, key, kind, n, why: 'does not fit', est, pct, window }   the Job does not fit in what is left of the window (#359):
+//                                                    it does not open, stays in the queue, is not a failure and does not count as an attempt
+//   { type: 'endofday', to, why: 'usage' }          usage pause (#359): wrap-up turn (fsd-handoff) for each open conversation
+// Rules: PAUSE or budget blown → no new turn (the inbox of whoever is working still receives; the merge waits too).
+// maxConcurrent counts who is already working plus the turns opened in this round. Turn priority: fix first
+// (Stuart's Changes Requested), then review, then Ready for Development, then architecture, then Backlog triage,
+// then loose messages.
+// Within each column the position on the board counts, top to bottom (author's decision, 2026-11-25): cards come in that order and the number does not count.
+// Stuart takes one card at a time: with a card in Developing or in Changes Requested, Ready for Development does not go out to him.
 import { COLUMNS } from './fsd-stages.mjs';
 
+/**
+ * The tasks each board column gives: role and the F3.7 contract kind.
+ * @type {Record<string, Array<{ role: string, kind: string }>>}
+ */
 export const TASK_OF = {
-  // coluna → tarefas (papel e tipo do contrato da F3.7)
-  archReady: [{ role: 'mel', kind: 'arquitetura' }],
-  devReady: [{ role: 'stuart', kind: 'entrega-codigo' }],
-  changes: [{ role: 'stuart', kind: 'correcao' }],
+  // column → tasks (role and the F3.7 contract kind)
+  archReady: [{ role: 'mel', kind: 'architecture' }],
+  devReady: [{ role: 'stuart', kind: 'code-delivery' }],
+  changes: [{ role: 'stuart', kind: 'fix' }],
   review: [
-    { role: 'mel', kind: 'revisao' },
+    { role: 'mel', kind: 'review' },
     { role: 'bob', kind: 'qa' },
   ],
-  // Validação R4: card já em andamento (Developing, Architecting) continua com a mesma chave da tarefa, então só volta depois que a
-  // tarefa anterior terminou sem entrega (turno acabou, lease vencido, fim do dia): o card não fica parado.
-  dev: [{ role: 'stuart', kind: 'entrega-codigo' }],
-  arch: [{ role: 'mel', kind: 'arquitetura' }],
-  // Validação R4 (decisão do autor): card no Backlog sem size: ganha um turno de triagem do Kevin (fsd-issue triage --entrega).
-  backlog: [{ role: 'kevin', kind: 'triagem' }],
+  // Validation R4: a card already in progress (Developing, Architecting) keeps the same task key, so it only comes back after the
+  // previous task ended without a delivery (turn over, lease expired, end of day): the card does not stall.
+  dev: [{ role: 'stuart', kind: 'code-delivery' }],
+  arch: [{ role: 'mel', kind: 'architecture' }],
+  // Validation R4 (author's decision): a Backlog card without size: gets a triage turn from Kevin (fsd-issue triage --delivery).
+  backlog: [{ role: 'kevin', kind: 'triage' }],
 };
-const PRIORITY = ['changes', 'review', 'dev', 'devReady', 'arch', 'archReady', 'backlog']; // correção primeiro; terminar antes de começar
-// O conflito volta no mesmo head: a marca separa a tarefa dele da correção que já foi feita nesse head.
+const PRIORITY = ['changes', 'review', 'dev', 'devReady', 'arch', 'archReady', 'backlog']; // fix first; finish before starting
+// The conflict comes back on the same head: the mark separates its task from the fix already done on that head.
 export const taskKey = (card, kind) =>
   `${kind}:#${card.n}${card.head ? `@${card.head}` : ''}${card.conflict ? '!conflito' : ''}`;
-// Quem faz o quê num card: a correção é do autor do PR; a revisão, de quem revisa esse autor. O QA (Bob) precisa do aceite de um issue e de
-// um PR que não é dele; sem isso, ele revisa.
+/**
+ * Who does what on a card: the fix belongs to the PR author; the review, to whoever reviews that author. QA (Bob) needs
+ * the acceptance of an issue and a PR that is not his; without that, he reviews.
+ * @param {string} col The column key (COLUMNS).
+ * @param {Record<string, any>} c The card.
+ * @returns {Array<{ role: string, kind: string }>} The tasks of the card in that column.
+ */
 export function tasksOf(col, c) {
   if (col === 'changes') {
-    return c.author === null ? [] : [{ role: c.author || 'stuart', kind: 'correcao' }];
+    return c.author === null ? [] : [{ role: c.author || 'stuart', kind: 'fix' }];
   }
   if (col !== 'review') {
     return TASK_OF[col];
   }
   return (c.reviewers || TASK_OF.review.map((t) => t.role)).map((role) => ({
     role,
-    kind: role === 'bob' && !c.noCard ? 'qa' : 'revisao',
+    kind: role === 'bob' && !c.noCard ? 'qa' : 'review',
   }));
 }
 
 /**
- * O Job cabe no que sobra da janela? (#359) Não cabe quando uso + estimativa ≥ stopPct em alguma janela.
- * Sem leitura de uso, sem limite ou sem estimativa: cabe (abre como antes).
- * @param {object|null|undefined} usage uso agora (teamCache)
- * @param {number|null|undefined} est custo previsto em pp
- * @param {number|undefined} stopPct limite
- * @returns {{pct:number, window:string}|null} a janela em que não cabe, ou null quando cabe
+ * Does the Job fit in what is left of the window? (#359) It does not fit when usage + estimate ≥ stopPct in some window.
+ * No usage reading, no limit or no estimate: it fits (opens as before).
+ * @param {object|null|undefined} usage usage now (teamCache)
+ * @param {number|null|undefined} est expected cost in pp
+ * @param {number|undefined} stopPct limit
+ * @returns {{pct:number, window:string}|null} the window where it does not fit, or null when it fits
  */
 export function overflow(usage, est, stopPct) {
   if (!usage || !(stopPct > 0) || !Number.isFinite(est)) {
@@ -105,9 +114,9 @@ export function overflow(usage, est, stopPct) {
 }
 
 /**
- * A decisão de uma rodada do supervisor: do estado (sessões, quadro, caixas, PAUSE, uso) às ações, na ordem em que o laço as executa.
- * @param {Record<string, any>} state o estado descrito no topo deste arquivo
- * @returns {Array<Record<string, any>>} as ações
+ * The decision of one supervisor round: from the state (sessions, board, inboxes, PAUSE, usage) to the actions, in the order the loop executes them.
+ * @param {Record<string, any>} state the state described at the top of this file
+ * @returns {Array<Record<string, any>>} the actions
  */
 export function decide(state) {
   /** @type {Record<string, any>} */
@@ -135,7 +144,7 @@ export function decide(state) {
   const turned = new Set();
   const pendingFor = (r) => s.messages.filter((m) => m.to === r);
 
-  // 0a. Turno travado: a sessão é parada antes de qualquer outra coisa dela; a tarefa volta na rodada seguinte.
+  // 0a. Stuck turn: the session is stopped before anything else of it; the task comes back in the next round.
   for (const r of Object.keys(s.sessions).sort()) {
     const se = s.sessions[r];
     if (se.state === 'working' && se.stuck && !s.cooling[r]) {
@@ -149,7 +158,7 @@ export function decide(state) {
       turned.add(r);
     }
   }
-  // 0b. Contexto estourado: pedir o fechamento gastaria turnos que a API recusa; a conversa sai e a tarefa volta numa nova.
+  // 0b. Blown context: asking for the wrap-up would spend turns the API refuses; the conversation goes and the task comes back in a new one.
   for (const r of Object.keys(s.sessions).sort()) {
     const se = s.sessions[r];
     if (se.blown && se.state !== 'working' && !s.cooling[r]) {
@@ -157,26 +166,26 @@ export function decide(state) {
       turned.add(r);
     }
   }
-  // 0. Fim do dia (T3.4.2, D12): sessão ociosa com contexto ≥ endOfDayAt recebe o pedido de fechamento (vale até sob PAUSE: é
-  //    fechar, não começar); depois de pedido (eod) e com a sessão ociosa de novo, o supervisor a aposenta (retire, 0 token).
-  //    sessions[r].restart = o papel pediu conversa nova (fsd-restart): ocioso, aposenta; desligado, o próximo turno já abre outra.
+  // 0. End of day (T3.4.2, D12): an idle session with context ≥ endOfDayAt gets the wrap-up request (applies even under PAUSE: it is
+  //    finishing, not starting); once asked (eod) and with the session idle again, the supervisor retires it (retire, 0 tokens).
+  //    sessions[r].restart = the role asked for a new conversation (fsd-restart): idle, retire it; off, the next turn already opens another.
   for (const r of Object.keys(s.sessions).sort()) {
     const se = s.sessions[r];
     if (s.cooling[r] || s.stopped.includes(r) || turned.has(r)) {
       continue;
     }
     if (se.eodHold) {
-      // #340: acima de restartAbove o guard nega tudo menos o fechamento, então o papel não consegue seguir nem fechar: a conversa é
-      // aposentada como a estourada (o worktree fica; o Kevin sabe o que ficou só no disco) e a tarefa volta numa conversa nova.
+      // #340: above restartAbove the guard denies everything except the wrap-up, so the role can neither go on nor wrap up: the conversation
+      // is retired like a blown one (the worktree stays; Kevin knows what is only on disk) and the task comes back in a new conversation.
       if (se.state === 'idle' && s.restartAbove > 0 && (se.ctx || 0) >= s.restartAbove) {
         out.push({ type: 'retire', to: r, ...(se.id ? { id: se.id } : {}), held: true });
         turned.add(r);
       }
       continue;
-    } // validação R27: abaixo de restartAbove, o fechamento já foi pedido 3 vezes e o Kevin avisado; o papel segue trabalhando
-    // #359: pausa por uso. Toda conversa aberta e parada recebe um turno de fechamento (fsd-handoff); depois o retire a aposenta.
-    // Quem está desligado (sem conversa), parado pelo autor (fsd-stop) ou com o contexto estourado não recebe. Quem está trabalhando
-    // recebe o pedido no próprio turno (o fsd-context-guard) e, se pediu conversa nova (fsd-restart), sai direto pelo retire.
+    } // validation R27: below restartAbove, the wrap-up was already asked 3 times and Kevin was told; the role keeps working
+    // #359: usage pause. Every open, idle conversation gets a wrap-up turn (fsd-handoff); then retire retires it.
+    // A role that is off (no conversation), stopped by the author (fsd-stop) or with a blown context does not get one. A working role
+    // gets the request in its own turn (fsd-context-guard) and, if it asked for a new conversation (fsd-restart), leaves straight through retire.
     if (s.usagePause && se.state === 'idle' && !se.eod && !se.restart && !se.blown) {
       out.push({ type: 'endofday', to: r, ...(se.id ? { id: se.id } : {}), why: 'usage' });
       turned.add(r);
@@ -197,14 +206,14 @@ export function decide(state) {
       busy++;
     }
   }
-  // 1. Mensagens para quem está trabalhando: caixa, a qualquer hora (até sob PAUSE: o agente está fechando o trabalho).
+  // 1. Messages to whoever is working: inbox, at any time (even under PAUSE: the agent is finishing its work).
   for (const r of [...new Set(s.messages.map((m) => m.to))].sort()) {
     if (sess(r).state === 'working' && !turned.has(r)) {
       out.push({ type: 'inbox', to: r, ids: pendingFor(r).map((m) => m.id) });
     }
   }
 
-  // 2. Tarefas do quadro, por prioridade. Um turno por papel por rodada; nunca para quem trabalha; nunca a mesma tarefa de novo.
+  // 2. Board tasks, by priority. One turn per role per round; never to whoever is working; never the same task again.
   const stuartBusy = s.cards.some(
     (c) =>
       !c.blocked &&
@@ -216,13 +225,13 @@ export function decide(state) {
       for (const t of tasksOf(col, c)) {
         if (col === 'devReady' && stuartBusy) {
           continue;
-        } // um card por vez para o Stuart
+        } // one card at a time for Stuart
         if (col === 'backlog' && !c.unsized) {
           continue;
-        } // já triado (tem size:): fica no Backlog até o autor puxar
+        } // already triaged (has size:): stays in the Backlog until the author pulls it
         if (col === 'review' && (c.reviewedBy || []).includes(t.role)) {
           continue;
-        } // já revisou este head
+        } // already reviewed this head
         tasks.push({ role: t.role, kind: t.kind, card: c, key: taskKey(c, t.kind) });
       }
     }
@@ -242,7 +251,7 @@ export function decide(state) {
     if (frozen || busy >= s.maxConcurrent) {
       continue;
     }
-    // #359: o Job só abre se couber no que sobra da janela. Não cabe: fica na fila (não é falha, não conta tentativa).
+    // #359: the Job only opens if it fits in what is left of the window. It does not fit: stays in the queue (not a failure, not an attempt).
     const est = s.estimates[t.kind] ?? s.estimates['*'] ?? null,
       over = overflow(s.usage, est, s.stopPct);
     if (over) {
@@ -270,7 +279,7 @@ export function decide(state) {
     busy++;
   }
 
-  // 3. Mensagens para quem não trabalha e não ganhou turno com tarefa.
+  // 3. Messages to whoever is not working and did not get a turn with a task.
   for (const r of [...new Set(s.messages.map((m) => m.to))].sort()) {
     const se = sess(r);
     if (se.state === 'working' || turned.has(r)) {
@@ -281,23 +290,23 @@ export function decide(state) {
       urgent = list.some((m) => m.urgent);
     const wantsTurn = se.state === 'idle' || s.offline === 'wake' || (s.offline === 'byUrgency' && urgent);
     if (s.stopped.includes(r)) {
-      out.push({ type: 'hold', to: r, ids, why: 'parado pelo autor (fsd-stop)' });
+      out.push({ type: 'hold', to: r, ids, why: 'stopped by the author (fsd-stop)' });
       continue;
     }
     if (list.every((m) => m.quiet)) {
-      out.push({ type: 'hold', to: r, ids, why: 'sem pressa: vai no próximo turno' });
+      out.push({ type: 'hold', to: r, ids, why: 'no rush: goes on the next turn' });
       continue;
     }
     if (s.cooling[r]) {
-      out.push({ type: 'hold', to: r, ids, why: 'o turno dele vem falhando: espera a próxima tentativa' });
+      out.push({ type: 'hold', to: r, ids, why: 'its turn keeps failing: waits for the next attempt' });
       continue;
     }
     if (!wantsTurn) {
-      out.push({ type: 'hold', to: r, ids, why: 'desligado: entrega no próximo turno (SessionStart)' });
+      out.push({ type: 'hold', to: r, ids, why: 'off: delivered on the next turn (SessionStart)' });
       continue;
     }
     if (frozen) {
-      out.push({ type: 'hold', to: r, ids, why: 'PAUSE ou orçamento' });
+      out.push({ type: 'hold', to: r, ids, why: 'PAUSE or budget' });
       continue;
     }
     if (busy >= s.maxConcurrent) {
@@ -316,7 +325,7 @@ export function decide(state) {
     busy++;
   }
 
-  // 4. Merge (D2) e juiz: 0 token, fora do maxConcurrent; o PAUSE segura os dois.
+  // 4. Merge (D2) and judge: 0 tokens, outside maxConcurrent; PAUSE holds both.
   if (!s.paused) {
     for (const c of s.cards.filter((x) => x.column === 'mergeReady' && !x.blocked)) {
       out.push({ type: 'merge', n: c.pr ?? c.n });
@@ -328,7 +337,7 @@ export function decide(state) {
     }
   }
 
-  // 5. Backlog (decisão do autor, 2026-11-25): o supervisor mantém readyMin cards em cada fila Ready, do topo do quadro para baixo. Com size:, sem bloqueio e sem held (reservado, permanente ou com decisão pendente). O turno vem depois.
+  // 5. Backlog (author's decision, 2026-11-25): the supervisor keeps readyMin cards in each Ready queue, from the top of the board down. With size:, not blocked and not held (reserved, permanent or with a pending decision). The turn comes later.
   if (!frozen && s.readyMin > 0) {
     const have = (col) => s.cards.filter((c) => c.column === col && !c.blocked).length;
     const count = { devReady: have('devReady'), archReady: have('archReady') };

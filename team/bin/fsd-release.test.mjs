@@ -1,5 +1,5 @@
-// E5 (F5.2): a próxima versão pelos commits do produto (T5.2.1), a seção do CHANGELOG e a versão do package.json (T5.2.2) e o PR de
-// release com notas, versão, checklist e o autor como revisor (T5.2.3, dry).
+// E5 (F5.2): the next version from the product commits (T5.2.1), the CHANGELOG section and the package.json version (T5.2.2) and the
+// release PR with notes, version, checklist and the author as reviewer (T5.2.3, dry).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -26,7 +26,7 @@ test('T5.2.1: bump per commit — only what ships counts', () => {
 
 test('T5.2.1: next version from the last tag (examples)', () => {
   const v = (lastTag, commits) => nextVersion({ lastTag, base: '1.0.0', commits }).version;
-  assert.equal(v(null, [c('feat: a')]), '1.0.0'); // primeira release: a do package.json
+  assert.equal(v(null, [c('feat: a')]), '1.0.0'); // first release: the package.json one
   assert.equal(v('v1.0.0', [c('fix: a'), c('feat: b')]), '1.1.0');
   assert.equal(v('v1.2.3', [c('fix: a')]), '1.2.4');
   assert.equal(v('v1.2.3', [c('fix: a'), c('feat!: b')]), '2.0.0');
@@ -45,7 +45,7 @@ test('T5.2.2: Unreleased becomes the version section; the links move; the packag
     text,
     /\[Unreleased\]: https:\/\/github\.com\/o\/r\/compare\/v1\.1\.0\.\.\.HEAD\n\[1\.1\.0\]: https:\/\/github\.com\/o\/r\/compare\/v1\.0\.0\.\.\.v1\.1\.0\n\[1\.0\.0\]/,
   );
-  assert.throws(() => promoteUnreleased(text, '1.2.0', 'd', 'o/r'), /vazio/);
+  assert.throws(() => promoteUnreleased(text, '1.2.0', 'd', 'o/r'), /empty/);
   const first = promoteUnreleased(
     '# C\n\n## [Unreleased]\n\n- A.\n\n[Unreleased]: https://github.com/o/r/commits/develop\n',
     '1.0.0',
@@ -97,12 +97,12 @@ test('fsd-release plan / prepare --dry on a real repository with a tag', () => {
       encoding: 'utf8',
       env: { ...process.env, FSD_REPO: d, FSD_RELEASE_REF: 'HEAD', FSD_NOW: String(Date.parse('2026-12-01')) },
     });
-  assert.match(run('plan').stdout, /nada a lançar desde v1\.0\.0/);
+  assert.match(run('plan').stdout, /nothing to release since v1\.0\.0/);
   mkdirSync(join(d, 'team'));
   writeFileSync(join(d, 'team', 't'), '1');
   sh(d, 'add', '-A');
   sh(d, 'commit', '-qm', 'feat: tooling only');
-  assert.match(run('plan').stdout, /nada a lançar/);
+  assert.match(run('plan').stdout, /nothing to release/);
   writeFileSync(join(d, 'src', 'a.ts'), '2');
   sh(d, 'add', '-A');
   sh(d, 'commit', '-qm', 'fix: a bug');
@@ -117,5 +117,5 @@ test('fsd-release plan / prepare --dry on a real repository with a tag', () => {
     /\[dry\] branch release\/v1\.0\.1 .*CHANGELOG \[1\.0\.1\] - 2026-12-01; package\.json 1\.0\.1/,
   );
   assert.match(p.stdout, /gh pr create --base main --head release\/v1\.0\.1 --title "release: v1\.0\.1" --reviewer /);
-  assert.equal(run('nada').status, 2);
+  assert.equal(run('nothing').status, 2);
 });

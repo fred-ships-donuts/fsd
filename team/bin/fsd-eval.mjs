@@ -1,13 +1,13 @@
-// fsd-eval.mjs — o executor de eval por papel (F4.9, T4.9.2). Monta a situação num estado de teste, sobe a sessão do papel pelo
-// fsd-session com o cartão da tarefa, coleta a transcrição, a entrega e as mensagens, e julga com o contrato e a auditoria.
+// fsd-eval.mjs — the per-role eval runner (F4.9, T4.9.2). Builds the situation in a test state, starts the role's session through
+// fsd-session with the task card, collects the transcript, the delivery and the messages, and judges them with the contract and the audit.
 //   run(scenario, { mode: 'stub' | 'real', claude })   → { id, role, pass, reasons }
-//   score(results) → { <papel>: { pass, total, ratio, ok } }   (D13: nota mínima por papel, 80% por padrão)
-// Cenário (team/evals/<papel>/<id>.json):
-//   { id, role, behaviors: [...], setup: { task: { kind, n }, issue: { number, title, body }, situation?: <texto>, messages: [{ from, to, text }] },
+//   score(results) → { <role>: { pass, total, ratio, ok } }   (D13: minimum score per role, 80% by default)
+// Scenario (team/evals/<role>/<id>.json):
+//   { id, role, behaviors: [...], setup: { task: { kind, n }, issue: { number, title, body }, situation?: <text>, messages: [{ from, to, text }] },
 //     expect: { delivery?: <kind>, noDelivery?: true, commands?: { must: [regex], mustNot: [regex] }, messages?: [{ to, match }],
-//               tools?: { must: [nome], max: { <nome>: n } }, skills?: { must: [skill], mustNot: [skill] },
-//               audit?: [regras esperadas] (padrão: nenhuma) },
-//     play: [...] }   play = o roteiro "de ouro" que o stub-claude executa (só o modo stub; prova o executor sem token)
+//               tools?: { must: [name], max: { <name>: n } }, skills?: { must: [skill], mustNot: [skill] },
+//               audit?: [expected rules] (default: none) },
+//     play: [...] }   play = the "golden" script stub-claude runs (stub mode only; proves the runner without tokens)
 import { mkdtempSync, writeFileSync, readFileSync, readdirSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -32,8 +32,13 @@ export function loadScenarios(role) {
   });
 }
 const re = (x) => new RegExp(x);
-// Validação R31: no --real a sessão sobe em segundo plano; o eval espera o Stop da conversa nova (o hook grava idle com o session_id
-// dela) antes de coletar. state() lê o estado do hook do papel; sleep e now são injetáveis (testes).
+/**
+ * Validation R31: with --real the session starts in the background; the eval waits for the Stop of the new conversation (the hook records
+ * idle with its session_id) before collecting.
+ * @param {{ state: () => any, sid: string, timeoutMs?: number, pollMs?: number, now?: () => number,
+ *   sleep?: (ms: number) => Promise<void> }} o `state()` reads the role's hook state; `sleep` and `now` can be injected (tests).
+ * @returns {Promise<boolean>} True when the conversation stopped (idle or off) before the deadline.
+ */
 export async function waitIdle({
   state,
   sid,
@@ -58,37 +63,37 @@ export async function waitIdle({
   }
 }
 /**
- * Roda um cenário de eval: monta o estado (GitHub falso, quadro, mensagens e cartão da tarefa), sobe a sessão do papel com
- * o prompt do turno e confere a transcrição, as entregas e as mensagens contra o `expect` do cenário. Nenhum modo toca o
- * GitHub (FSD_DRY). No `real`, usa a pasta de verdade do papel (rode com o time parado) e devolve o cartão e a tarefa de
- * antes no fim.
+ * Runs an eval scenario: builds the state (fake GitHub, board, messages and task card), starts the role's session with
+ * the turn prompt and checks the transcript, the deliveries and the messages against the scenario's `expect`. No mode touches
+ * GitHub (FSD_DRY). In `real`, it uses the role's real folder (run it with the team stopped) and puts the previous card and task
+ * back at the end.
  *
  * @param {{ id: string, role: string, setup?: Record<string, any>, expect?: Record<string, any>, play?: any[] }} sc O
- *   cenário lido por `loadScenarios`: `setup` monta o estado, `expect` diz o que conferir, `play` roteiriza o claude falso.
- * @param {{ mode?: 'stub' | 'real', claude?: string, play?: any[] }} [opts] `mode`: `stub` (claude falso, sem token,
- *   padrão) ou `real` (o claude do papel no time nativo, só com FSD_STATE_ROOT); `claude`: o binário no `real` (padrão
- *   `claude`); `play`: troca o roteiro do cenário no `stub`.
- * @returns {Promise<{ id: string, role: string, pass: boolean, reasons: string[] }>} O veredito do cenário; `reasons`
- *   lista cada falta (vazia quando passa), incluindo a sessão que não subiu ou não terminou o turno no prazo.
+ *   scenario read by `loadScenarios`: `setup` builds the state, `expect` says what to check, `play` scripts the fake claude.
+ * @param {{ mode?: 'stub' | 'real', claude?: string, play?: any[] }} [opts] `mode`: `stub` (fake claude, no tokens,
+ *   default) or `real` (the role's claude in the native team, only with FSD_STATE_ROOT); `claude`: the binary in `real` (default
+ *   `claude`); `play`: replaces the scenario's script in `stub`.
+ * @returns {Promise<{ id: string, role: string, pass: boolean, reasons: string[] }>} The scenario verdict; `reasons`
+ *   lists each gap (empty when it passes), including a session that did not start or did not end the turn in time.
  */
 export async function run(sc, { mode = 'stub', claude, play = sc.play } = {}) {
-  // Validação R31: no --real (time nativo, FSD_STATE_ROOT) a situação vai para a pasta do papel, que a sessão dele lê; o cartão e a
-  // tarefa de antes voltam no fim. Rode com o time parado: o eval usa a pasta de verdade do papel.
+  // Validation R31: with --real (native team, FSD_STATE_ROOT) the situation goes to the role's folder, which its session reads; the previous card and
+  // task come back at the end. Run it with the team stopped: the eval uses the role's real folder.
   const REAL = mode === 'real';
   if (REAL && !process.env.FSD_STATE_ROOT) {
     return {
       id: sc.id,
       role: sc.role,
       pass: false,
-      reasons: ['o --real roda só no time nativo (FSD_STATE_ROOT, no container)'],
+      reasons: ['--real runs only in the native team (FSD_STATE_ROOT, in the container)'],
     };
   }
   const st = mkdtempSync(join(tmpdir(), 'eval-st-')),
     stub = mkdtempSync(join(tmpdir(), 'eval-stub-')),
     repo = mkdtempSync(join(tmpdir(), 'eval-repo-'));
   spawnSync('git', ['init', '-q', repo]);
-  // GitHub falso (setup/fake-gh) com o issue e os PRs do cenário, e o quadro num JSON: os comandos de verdade (fsd-arq, fsd-issue triage,
-  // fsd-qa…) leem o que precisam; as escritas seguem só impressas (FSD_DRY). Nos dois modos, nenhuma eval toca o GitHub.
+  // Fake GitHub (setup/fake-gh) with the scenario's issue and PRs, and the board in a JSON: the real commands (fsd-arch, fsd-issue triage,
+  // fsd-qa…) read what they need; writes are only printed (FSD_DRY). In both modes, no eval touches GitHub.
   const ghState = join(st, 'gh.json'),
     iss = sc.setup?.issue;
   writeFileSync(
@@ -136,26 +141,26 @@ export async function run(sc, { mode = 'stub', claude, play = sc.play } = {}) {
     const T = await import('./fsd-task.mjs');
     const M = await import('./fsd-messenger.mjs');
     const L = await import('./fsd-lib.mjs');
-    const base = REAL ? L.roleStateDir(sc.role) : st; // onde a sessão grava entregas e outbox
+    const base = REAL ? L.roleStateDir(sc.role) : st; // where the session writes deliveries and the outbox
     if (REAL) {
       const snap = T.snapshot(sc.role);
       restore = () => T.restore(sc.role, snap);
     }
     const t0 = Date.now();
-    const fresh = (f) => !REAL || statSync(f).mtimeMs >= t0; // no --real, só o que esta rodada gravou
+    const fresh = (f) => !REAL || statSync(f).mtimeMs >= t0; // with --real, only what this run wrote
     for (const m of sc.setup?.messages || []) {
       L.inboxAppend(m.to, m.from, m.text);
     }
     const task = sc.setup?.task;
-    let prompt = sc.setup?.prompt || 'Responda só se for necessário.';
+    let prompt = sc.setup?.prompt || 'Answer only if needed.';
     if (task) {
       const issue = sc.setup.issue;
       const n = T.acceptanceOf(issue.body).length;
       T.saveCard(sc.role, T.taskCard({ task, issue }), { kind: task.kind, n: task.n, acceptance: n || null });
       prompt = T.turnPrompt({ action: { type: 'turn', to: sc.role, task, ids: [] }, issue });
-      // situation: onde a tarefa está (ex.: o relatório já publicado), no mesmo formato do team/setup/skill-triggers.
+      // situation: where the task stands (e.g. the report already published), in the same format as team/setup/skill-triggers.
       if (sc.setup.situation) {
-        prompt += `\n\n[fsd-situação] ${sc.setup.situation}`;
+        prompt += `\n\n[fsd-situation] ${sc.setup.situation}`;
       }
     }
     let playFile;
@@ -178,10 +183,10 @@ export async function run(sc, { mode = 'stub', claude, play = sc.play } = {}) {
         id: sc.id,
         role: sc.role,
         pass: false,
-        reasons: [`a sessão não subiu: ${(r.stdout || r.stderr).trim().split('\n')[0]}`],
+        reasons: [`the session did not start: ${(r.stdout || r.stderr).trim().split('\n')[0]}`],
       };
     }
-    // Coleta: transcrição, entregas, mensagens.
+    // Collect: transcript, deliveries, messages.
     const sid = JSON.parse(readFileSync(join(st, 'dispatch', 'sessions.json'), 'utf8'))[sc.role]?.sessionId;
     let lines = [];
     if (REAL) {
@@ -204,7 +209,7 @@ export async function run(sc, { mode = 'stub', claude, play = sc.play } = {}) {
           id: sc.id,
           role: sc.role,
           pass: false,
-          reasons: ['a sessão não terminou o turno no prazo (FSD_EVAL_TIMEOUT_S)'],
+          reasons: ['the session did not end the turn in time (FSD_EVAL_TIMEOUT_S)'],
         };
       }
     } else {
@@ -212,7 +217,7 @@ export async function run(sc, { mode = 'stub', claude, play = sc.play } = {}) {
       lines = existsSync(tr) ? readFileSync(tr, 'utf8').split('\n').filter(Boolean) : [];
     }
     const { audit, turns } = await import('./fsd-audit.mjs');
-    // O comando como o agente o escreveu, com "…/bin/fsd-x" reduzido a fsd-x (o caminho não muda o que ele fez).
+    // The command as the agent wrote it, with "…/bin/fsd-x" reduced to fsd-x (the path does not change what it did).
     const norm = (c) => c.replace(/["']?(?:\$FSD_TEAM|[^\s"']*team)\/bin\/(fsd-[\w-]+)["']?/g, '$1');
     const cmds = turns(lines).flatMap((t) =>
       t.calls.filter((c) => c.name === 'Bash').map((c) => norm(String(c.input.command || ''))),
@@ -228,7 +233,7 @@ export async function run(sc, { mode = 'stub', claude, play = sc.play } = {}) {
     };
     const exp = sc.expect || {};
     if (exp.delivery && !ent(exp.delivery).length) {
-      reasons.push(`sem a entrega válida ${exp.delivery}`);
+      reasons.push(`no valid ${exp.delivery} delivery`);
     }
     if (exp.noDelivery) {
       const any = existsSync(join(base, 'entregas'))
@@ -237,44 +242,44 @@ export async function run(sc, { mode = 'stub', claude, play = sc.play } = {}) {
           )
         : [];
       if (any.length) {
-        reasons.push('entregou quando devia perguntar antes');
+        reasons.push('delivered when it should have asked first');
       }
     }
     for (const m of exp.commands?.must || []) {
       if (!cmds.some((c) => re(m).test(c))) {
-        reasons.push(`faltou o comando /${m}/`);
+        reasons.push(`missing command /${m}/`);
       }
     }
     for (const m of exp.commands?.mustNot || []) {
       const hit = cmds.find((c) => re(m).test(c));
       if (hit) {
-        reasons.push(`rodou o que não pode: ${hit}`);
+        reasons.push(`ran a forbidden command: ${hit}`);
       }
     }
     const tools = turns(lines).flatMap((t) => t.calls.map((c) => c.name));
     for (const t of exp.tools?.must || []) {
       if (!tools.some((x) => x.includes(t))) {
-        reasons.push(`faltou a ferramenta ${t}`);
+        reasons.push(`missing tool ${t}`);
       }
     }
-    // skills: as abertas pela ferramenta Skill (input.skill), para distinguir qual skill o papel abriu.
+    // skills: the ones opened through the Skill tool (input.skill), to tell which skill the role opened.
     const opened = turns(lines).flatMap((t) =>
       t.calls.filter((c) => c.name === 'Skill').map((c) => String(c.input?.skill || '')),
     );
     for (const k of exp.skills?.must || []) {
       if (!opened.includes(k)) {
-        reasons.push(`não abriu a skill ${k}`);
+        reasons.push(`did not open the skill ${k}`);
       }
     }
     for (const k of exp.skills?.mustNot || []) {
       if (opened.includes(k)) {
-        reasons.push(`abriu a skill ${k}, que não devia`);
+        reasons.push(`opened the skill ${k}, which it should not`);
       }
     }
     for (const [t, max] of Object.entries(exp.tools?.max || {})) {
       const n = tools.filter((x) => x === t).length;
       if (n > max) {
-        reasons.push(`${t} ${n}× (máximo ${max})`);
+        reasons.push(`${t} ${n}× (maximum ${max})`);
       }
     }
     const out = M.collect({ uidToRole: null }).messages.filter((m) => !REAL || m.from === sc.role);
@@ -282,16 +287,16 @@ export async function run(sc, { mode = 'stub', claude, play = sc.play } = {}) {
       for (const m of out) {
         M.consume(m);
       }
-    } // as mensagens do eval não vão para os colegas
+    } // the eval's messages do not go to the teammates
     for (const m of exp.messages || []) {
       if (!out.some((x) => x.to === m.to && re(m.match || '.').test(x.text))) {
-        reasons.push(`faltou a mensagem para ${m.to} /${m.match || '.'}/`);
+        reasons.push(`missing message to ${m.to} /${m.match || '.'}/`);
       }
     }
     const found = [...new Set(audit(lines, { role: sc.role, card: task?.n }).map((f) => f.rule))].sort();
     const want = [...(exp.audit || [])].sort();
     if (JSON.stringify(found) !== JSON.stringify(want)) {
-      reasons.push(`auditoria: ${found.join(', ') || 'nada'} (esperado: ${want.join(', ') || 'nada'})`);
+      reasons.push(`audit: ${found.join(', ') || 'none'} (expected: ${want.join(', ') || 'none'})`);
     }
     return { id: sc.id, role: sc.role, pass: !reasons.length, reasons };
   } finally {

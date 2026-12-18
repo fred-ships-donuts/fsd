@@ -15,7 +15,7 @@ const json = (f, d) => {
   }
 };
 const { STAGE: COL } = await import('./fsd-stages.mjs');
-// GitHub e quadro falsos, estado próprio; o comando é o de verdade, por processo.
+// Fake GitHub and board, own state; the command is the real one, by process.
 function world({ issues = {}, prs = {}, board = {}, agent = 'stuart', gh } = {}) {
   const st = mkdtempSync(join(tmpdir(), 'cmd-'));
   writeFileSync(join(st, 'gh.json'), JSON.stringify({ issues, prs }));
@@ -109,7 +109,7 @@ const issue = (number, o = {}) => ({
 
 test('from a role: the outbox of the sender, one per colleague, never to itself', () => {
   const x = world();
-  const r = x.run('fsd-notify', ['mel,fsd-bob,stuart,mel', 'oi']);
+  const r = x.run('fsd-notify', ['mel,fsd-bob,stuart,mel', 'hi']);
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout, 'sent: mel,bob\n');
   assert.deepEqual(
@@ -118,8 +118,8 @@ test('from a role: the outbox of the sender, one per colleague, never to itself'
       .map((m) => [m.to, m.text, m.quiet])
       .sort(),
     [
-      ['bob', 'oi', undefined],
-      ['mel', 'oi', undefined],
+      ['bob', 'hi', undefined],
+      ['mel', 'hi', undefined],
     ],
   );
   assert.deepEqual(x.notices(), []);
@@ -138,7 +138,7 @@ test('from the author and from the supervisor: the queue of notices, with who se
       .map((n) => [n.from, n.to, n.text])
       .sort(),
     [
-      ['autor', 'mel', 'a'],
+      ['author', 'mel', 'a'],
       ['supervisor', 'bob', 'c'],
       ['supervisor', 'kevin', 'b'],
     ],
@@ -157,7 +157,7 @@ test('wrong use, unknown agent, dry, text too long and a closed folder', () => {
   assert.deepEqual(x.outbox('stuart'), []);
   const big = x.run('fsd-notify', ['mel', 'x'.repeat(4001)]);
   assert.equal(big.status, 1);
-  assert.match(big.stdout, /mel did not receive: .*longo demais/);
+  assert.match(big.stdout, /mel did not receive: .*too long/);
   mkdirSync(join(x.st, 'outbox'));
   chmodSync(join(x.st, 'outbox'), 0o500);
   const c = x.run('fsd-notify', ['mel', 'a']);
@@ -168,7 +168,7 @@ test('L.notify: quiet unless asked to wake; the summary says who was and was not
   const x = world();
   const code = `import * as L from '${join(BIN, 'fsd-lib.mjs')}'; console.log(L.noticeSummary(L.notify(['mel', 'bob', 'stuart', 'eve'], 'a'))); L.notify(['mel'], 'b', { wake: true }); console.log(JSON.stringify(L.notify([], 'c')), L.noticeSummary({ delivered: [], queued: ['mel'] }));`;
   const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', env: x.base });
-  assert.equal(r.stdout, 'avisados: mel,bob\n{"delivered":[],"queued":[]} não avisados: mel\n', r.stderr);
+  assert.equal(r.stdout, 'notified: mel,bob\n{"delivered":[],"queued":[]} not notified: mel\n', r.stderr);
   assert.deepEqual(
     x
       .outbox('stuart')
@@ -188,22 +188,22 @@ test('L.notify: quiet unless asked to wake; the summary says who was and was not
 });
 test('fsd-inbox: append to a colleague from a session goes by the outbox; the own box, count, valid and drain as before', () => {
   const x = world();
-  assert.equal(x.run('fsd-inbox', ['append', 'mel', 'stuart', 'oi']).status, 0);
-  assert.equal(x.outbox('stuart')[0].text, 'oi');
+  assert.equal(x.run('fsd-inbox', ['append', 'mel', 'stuart', 'hi']).status, 0);
+  assert.equal(x.outbox('stuart')[0].text, 'hi');
   assert.equal(existsSync(join(x.st, 'inbox', 'mel')), false);
   assert.equal(x.run('fsd-inbox', ['append', 'stuart', 'bob', 'eu']).status, 0);
   assert.equal(x.run('fsd-inbox', ['count']).stdout, '1\n');
-  assert.match(x.run('fsd-inbox', ['drain']).stdout, /pendentes: 1\]\n\[.*\] bob: eu/);
+  assert.match(x.run('fsd-inbox', ['drain']).stdout, /pending notices: 1\]\n\[.*\] bob: eu/);
   assert.equal(x.run('fsd-inbox', ['drain']).stdout, '');
   assert.equal(x.run('fsd-inbox', ['drain', 'eve']).stdout, '');
   assert.equal(x.run('fsd-inbox', ['valid', 'mel']).status, 0);
   assert.equal(x.run('fsd-inbox', ['valid', 'eve']).status, 1);
   assert.equal(x.run('fsd-inbox', ['append', 'mel']).status, 2);
-  assert.equal(x.run('fsd-inbox', ['nada']).status, 2);
+  assert.equal(x.run('fsd-inbox', ['nothing']).status, 2);
   const e = x.run('fsd-inbox', ['append', 'eve', 'a', 'b']);
   assert.equal(e.status, 1);
   assert.match(e.stderr, /fsd-inbox: /);
-  assert.equal(x.run('fsd-inbox', ['append', 'mel', 'autor', 'fora'], { FSD_AGENT: '', FSD_RUNNER: '' }).status, 0);
+  assert.equal(x.run('fsd-inbox', ['append', 'mel', 'author', 'fora'], { FSD_AGENT: '', FSD_RUNNER: '' }).status, 0);
   assert.match(readFileSync(join(x.st, 'inbox', 'mel'), 'utf8'), /fora/);
   assert.equal(x.run('fsd-inbox', ['count'], { FSD_AGENT: 'bob' }).stdout, '0\n');
 });

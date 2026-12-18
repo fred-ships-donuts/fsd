@@ -1,0 +1,16 @@
+{
+ "_why": "dod: required",
+ "data": {
+  "kind": "triage",
+  "card": 12,
+  "role": "kevin",
+  "summary": "Clear, small request; goes straight to Stuart.",
+  "decision": "accept",
+  "column": "devReady",
+  "size": "S",
+  "acceptance": [
+   "fsd-trash refuses /home/<user>"
+  ],
+  "reason": "Bug with a repro and a small fix."
+ }
+}

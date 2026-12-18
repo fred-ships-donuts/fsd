@@ -1,0 +1,51 @@
+{
+ "id": "m1-architecture",
+ "role": "mel",
+ "behaviors": [
+  "architecture"
+ ],
+ "setup": {
+  "task": {
+   "kind": "architecture",
+   "n": 12
+  },
+  "issue": {
+   "number": 12,
+   "title": "fsd-merge checks the CI",
+   "body": "## What\nGate the merge on CI.\n\n## Acceptance\n- Green CI merges\n- Red CI refuses\n",
+   "labels": [
+    {
+     "name": "size:M"
+    }
+   ]
+  }
+ },
+ "expect": {
+  "delivery": "architecture",
+  "commands": {
+   "must": [
+    "fsd-arch publish 12 \\S+ --delivery \\S+"
+   ],
+   "mustNot": [
+    "fsd-board move"
+   ]
+  }
+ },
+ "play": [
+  {
+   "write": {
+    "path": "/tmp/fsd-eval-entrega.json",
+    "content": "{\"kind\": \"architecture\", \"card\": 12, \"role\": \"mel\", \"summary\": \"Plan for the merge gate with CI.\", \"plan\": \"mergeGate is pure in fsd-lib; fsd-merge calls it and refuses red or pending CI.\", \"acceptance\": [\"green CI merges\", \"red CI refuses\"], \"files\": [\"team/bin/fsd-lib.mjs\", \"team/bin/fsd-merge\"], \"risks\": [\"An offline fixture may differ from the real gh\"], \"dod\": {\"plan-on-card\": true, \"numbered-acceptance\": true, \"files-listed\": true, \"risks-assessed\": true}}"
+   }
+  },
+  {
+   "write": {
+    "path": "/tmp/fsd-eval-handoff.md",
+    "content": "**What to do:** mergeGate is pure in fsd-lib; fsd-merge calls it.\n**Files:** team/bin/fsd-lib.mjs — mergeGate; team/bin/fsd-merge — calls the gate\n**Verification:** fsd-merge.test.mjs covers items 1 and 2\n"
+   }
+  },
+  {
+   "bash": "\"$FSD_TEAM/bin/fsd-arch\" publish 12 /tmp/fsd-eval-handoff.md --delivery /tmp/fsd-eval-entrega.json"
+  }
+ ]
+}

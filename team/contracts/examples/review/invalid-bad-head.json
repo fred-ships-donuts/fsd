@@ -1,0 +1,35 @@
+{
+ "_why": "head: invalid format",
+ "data": {
+  "kind": "review",
+  "card": 12,
+  "role": "mel",
+  "summary": "Code is correct; one more test requested.",
+  "pr": 220,
+  "head": "HEAD",
+  "verdict": "approve",
+  "findings": [
+   {
+    "file": "team/bin/fsd-merge",
+    "line": 14,
+    "severity": "suggestion",
+    "text": "The variable name could be clearer."
+   }
+  ],
+  "acceptance": [
+   {
+    "item": 1,
+    "status": "ok"
+   },
+   {
+    "item": 2,
+    "status": "ok"
+   }
+  ],
+  "dod": {
+   "diff-read": true,
+   "acceptance-checked": true,
+   "ci-checked": true
+  }
+ }
+}

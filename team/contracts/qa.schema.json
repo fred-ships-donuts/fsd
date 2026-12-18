@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "title": "entrega qa (bob)",
+ "title": "qa delivery (bob)",
  "type": "object",
  "additionalProperties": false,
  "required": [
@@ -89,27 +89,27 @@
    "type": "object",
    "additionalProperties": false,
    "required": [
-    "rodou-no-head",
-    "aceite-coberto",
-    "evidencia-gravada"
+    "ran-on-head",
+    "acceptance-covered",
+    "evidence-recorded"
    ],
    "properties": {
-    "rodou-no-head": {
+    "ran-on-head": {
      "type": "boolean"
     },
-    "aceite-coberto": {
+    "acceptance-covered": {
      "type": "boolean"
     },
-    "evidencia-gravada": {
+    "evidence-recorded": {
      "type": "boolean"
     }
    }
   }
  },
  "x-dod": [
-  "rodou-no-head",
-  "aceite-coberto",
-  "evidencia-gravada"
+  "ran-on-head",
+  "acceptance-covered",
+  "evidence-recorded"
  ],
  "x-trace": true
 }

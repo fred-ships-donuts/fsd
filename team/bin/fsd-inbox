@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// fsd-inbox — caixa de avisos não entregues ($FSD_STATE/inbox/<agente>, JSONL). Nunca derruba quem chama (o hook de SessionStart).
-//   fsd-inbox drain [agente]          imprime e esvazia a caixa (padrão: $FSD_AGENT); caixa vazia: não imprime nada
-//   fsd-inbox append <agente> <de> <texto>   guarda um aviso; da sessão de um papel para um colega, vai pelo outbox (a caixa do outro é fechada)
-//   fsd-inbox valid <agente>          exit 0 se for um agente de agents.json
-//   fsd-inbox count [agente]          quantos avisos esperam
+// fsd-inbox — box of undelivered notices ($FSD_STATE/inbox/<agent>, JSONL). Never brings down the caller (the SessionStart hook).
+//   fsd-inbox drain [agent]           prints and empties the box (default: $FSD_AGENT); empty box: prints nothing
+//   fsd-inbox append <agent> <from> <text>   stores a notice; from a role's session to a teammate it goes through the outbox (the other's box is closed)
+//   fsd-inbox valid <agent>           exit 0 if it is an agent from agents.json
+//   fsd-inbox count [agent]           how many notices are waiting
 const L = await import('./fsd-lib.mjs');
 const [cmd, a, b, c] = process.argv.slice(2);
 try {
@@ -12,7 +12,7 @@ try {
     if (L.inboxValid(ag)) {
       const n = L.inboxDrain(ag);
       if (n.length) {
-        console.log(`[fsd-avisos pendentes: ${n.length}]\n${n.map(L.noticeLine).join('\n')}`);
+        console.log(`[fsd pending notices: ${n.length}]\n${n.map(L.noticeLine).join('\n')}`);
       }
     }
   } else if (cmd === 'count') {
@@ -21,7 +21,7 @@ try {
     process.exit(L.inboxValid(a) ? 0 : 1);
   } else if (cmd === 'append') {
     if (!a || !b || c === undefined) {
-      console.error('uso: fsd-inbox append <agente> <de> <texto>');
+      console.error('usage: fsd-inbox append <agent> <from> <text>');
       process.exit(2);
     }
     if (process.env.FSD_RUNNER === 'session' && L.AGENTS.includes(L.ME) && L.ME !== a) {
@@ -34,7 +34,7 @@ try {
       L.inboxAppend(a, b, c);
     }
   } else {
-    console.error('uso: fsd-inbox drain [agente] | count [agente] | valid <agente> | append <agente> <de> <texto>');
+    console.error('usage: fsd-inbox drain [agent] | count [agent] | valid <agent> | append <agent> <from> <text>');
     process.exit(2);
   }
 } catch (e) {

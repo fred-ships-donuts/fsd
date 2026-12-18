@@ -25,41 +25,41 @@ const setup = (toast, notify, file = true, github = true) => {
       return github;
     },
   };
-  return { calls, run: () => deliver({ agent: 'bob', state: 'permissão', text: 't', channels }) };
+  return { calls, run: () => deliver({ agent: 'bob', state: 'permission', text: 't', channels }) };
 };
 
-test('toast entrega: notify-send não roda, o arquivo é escrito, sem GitHub', () => {
+test('toast delivers: notify-send does not run, the file is written, no GitHub', () => {
   const s = setup(true, true);
   assert.deepEqual(s.run(), ['toast', 'file']);
   assert.deepEqual(s.calls, ['toast', 'file']);
 });
-test('toast falha e notify-send entrega: notify-send vale; arquivo sim, GitHub não', () => {
+test('toast fails and notify-send delivers: notify-send wins; file yes, GitHub no', () => {
   const s = setup(false, true);
   assert.deepEqual(s.run(), ['notify-send', 'file']);
   assert.deepEqual(s.calls, ['toast', 'notify-send', 'file']);
 });
-test('nenhum desktop entrega: arquivo e GitHub', () => {
+test('no desktop delivers: file and GitHub', () => {
   const s = setup(false, false);
   assert.deepEqual(s.run(), ['file', 'github']);
 });
-test('canal que lança não para os outros', () => {
+test('a channel that throws does not stop the others', () => {
   const s = setup('throw', 'throw');
   assert.deepEqual(s.run(), ['file', 'github']);
   const t = setup(true, true, 'throw', true);
   assert.deepEqual(t.run(), ['toast']);
 });
-test('sem canais: lista vazia, sem lançar', () => {
+test('no channels: empty list, no throw', () => {
   assert.deepEqual(deliver({ agent: 'a', state: 's', text: 't', channels: {} }), []);
   assert.deepEqual(deliver({ agent: 'a', state: 's', text: 't' }), []);
 });
 
-test('sanitize: tira controle e quebra de linha, junta espaços, corta no limite', () => {
+test('sanitize: strips control characters and line breaks, joins spaces, cuts at the limit', () => {
   assert.equal(sanitize('a\nb\u0007\tc   d'), 'a b c d');
   assert.equal(sanitize('x'.repeat(50), 10), 'x'.repeat(10));
   assert.equal(sanitize(undefined), '');
 });
 
-test('deliver põe só texto saneado nos canais', () => {
+test('deliver puts only sanitized text in the channels', () => {
   let got;
   deliver({
     agent: 'b\nob',

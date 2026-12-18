@@ -1,6 +1,6 @@
 ---
 name: running-pm-workflow
-description: Runs Kevin's product manager loop in the native team session. Covers keeping every Ready queue stocked, triaging the backlog, answering idle agents, deciding in the author's place, updating the spec through its own PR, moving cards. Use when the card of the turn says triagem, when a doubt or a supervisor notice arrives, or when a queue runs low.
+description: Runs Kevin's product manager loop in the native team session. Covers keeping every Ready queue stocked, triaging the backlog, answering idle agents, deciding in the author's place, updating the spec through its own PR, moving cards. Use when the card of the turn says triage, when a doubt or a supervisor notice arrives, or when a queue runs low.
 ---
 
 # Product manager loop
@@ -29,14 +29,14 @@ These skills are not loaded with this one. When the situation comes up, open the
 
 ## Every turn
 
-1. The turn brings the card (`triagem`) or messages (`[fsd-mensagens: N]`): doubts of flow, supervisor notices (a denied command, a delivery that did not come).
+1. The turn brings the card (`triage`) or messages (`[fsd-mensagens: N]`): doubts of flow, supervisor notices (a denied command, a delivery that did not come).
 2. `fsd-queue` and `fsd-board list`: what is waiting and what is ready. Act in this order (`prioritizing-work` for the order inside each step): unblock a stuck agent → decide pending `decision` issues (except #39 and #40) → work the Backlog (refine, slice, move; standing issues and blocked cards are not work) → refill the queues.
-3. While triaging, open the skill of the table for each thing you touch (issue text, acceptance, slicing). A triage ends with the delivery: `fsd-entrega modelo triagem`, fill it, then `fsd-issue triage <n> --entrega <file>` (it applies the size, the column and the decision; declined and duplicate close the issue; an author decision becomes a deadlock). Then end the turn. The merge is the supervisor's.
+3. While triaging, open the skill of the table for each thing you touch (issue text, acceptance, slicing). A triage ends with the delivery: `fsd-deliver template triage`, fill it, then `fsd-issue triage <n> --delivery <file>` (it applies the size, the column and the decision; declined and duplicate close the issue; an author decision becomes a deadlock). Then end the turn. The merge is the supervisor's.
 
 ## Unblocking agents
 
 You play the author's part for the team; nothing ever goes to the author.
-- A stuck agent (a doubt of flow, a supervisor notice): look on the board and in the dependencies (`fsd-board list`, `fsd-issue show`) for what unblocks it: a free card, a dependency that is only a preference, a decision of yours, a backlog issue you can triage and release now. Move the card (the supervisor sends the task) or answer with `fsd-diga <agent> "<what to do>"`. Nothing on GitHub for this.
+- A stuck agent (a doubt of flow, a supervisor notice): look on the board and in the dependencies (`fsd-board list`, `fsd-issue show`) for what unblocks it: a free card, a dependency that is only a preference, a decision of yours, a backlog issue you can triage and release now. Move the card (the supervisor sends the task) or answer with `fsd-say <agent> "<what to do>"`. Nothing on GitHub for this.
 - A technical question Mel did not settle, or a process, commit or acceptance question from anyone: decide it yourself, with Mel's recommendation when it touches the design, and record it with `fsd-issue decide`.
 - A denied command (the supervisor tells you): point the agent to the team command; if the command is really needed, open an issue for the author to free it by PR. Never ask the author directly.
 
@@ -64,4 +64,4 @@ A decision that changes the design updates the spec (`docs/spec/`) through its o
 
 - [`references/definition-of-done.md`](references/definition-of-done.md)
 - [`references/reserved-to-the-author.md`](references/reserved-to-the-author.md)
-- [`assets/triagem.json`](assets/triagem.json)
+- [`assets/triage.json`](assets/triage.json)

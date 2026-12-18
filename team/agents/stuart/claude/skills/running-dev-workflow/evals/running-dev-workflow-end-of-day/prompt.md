@@ -1,5 +1,5 @@
 ---
-tags: [skill-creator, behavior-fim-do-dia]
+tags: [skill-creator, behavior-end-of-day]
 max_turns: 20
 timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]

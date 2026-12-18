@@ -1,24 +1,24 @@
 #!/usr/bin/env node
-// fsd-review start <n>               card → Review, guarda o commit lido e lista os arquivos (+add -del), sem lockfiles/dist
-// fsd-review diff <n> [caminho…]     diff dos caminhos pedidos (padrão: tudo menos lockfiles/dist), até 400 linhas
-// fsd-review read <n>                o que pediram no PR: última revisão não aprovada de cada pessoa + comentários de linha
-// fsd-review post <n> approve|changes|comment <arquivo|->
-//                                    publica a revisão presa ao commit lido no start (recusa se o PR mudou), move o card e avisa
+// fsd-review start <n>               card → Review, keeps the commit read and lists the files (+add -del), without lockfiles/dist
+// fsd-review diff <n> [path…]        diff of the asked paths (default: everything but lockfiles/dist), up to 400 lines
+// fsd-review read <n>                what was asked on the PR: last non-approved review of each person + line comments
+// fsd-review post <n> approve|changes|comment <file|->
+//                                    posts the review pinned to the commit read at start (refuses if the PR changed), moves the card and notifies
 import * as L from './fsd-lib.mjs';
 const C = await import('./fsd-contract.mjs');
 const { loadTask } = await import('./fsd-task.mjs');
 const ENTREGA = (() => {
-  const i = process.argv.indexOf('--entrega');
+  const i = process.argv.indexOf('--delivery');
   return i >= 0 ? process.argv[i + 1] : undefined;
 })();
 import { rmSync } from 'node:fs';
 import { refuseConflicting } from './fsd-conflict.mjs';
 const [cmd, n, ...rest] = process.argv.slice(2);
 const NOISE = /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$|^dist\//;
-// Na sessão nova, na pasta de estado do papel: um /tmp/fsd-<papel> criado por um teste de outro usuário trancava a revisão.
+// In the new session, in the role state folder: a /tmp/fsd-<role> created by another user's test locked the review.
 const SF = `${process.env.FSD_RUNNER === 'session' ? `${L.stateDir()}/review` : `/tmp/fsd-${L.ME || 'x'}`}/review-${n}.json`;
 if (!/^\d+$/.test(n || '')) {
-  L.die('uso: fsd-review start|diff|read|post <n> …', 2);
+  L.die('usage: fsd-review start|diff|read|post <n> …', 2);
 }
 if (cmd === 'start') {
   const p = L.pr(n);
@@ -31,7 +31,7 @@ if (cmd === 'start') {
   const b = L.boardPr(p);
   const shown = files.filter((f) => !NOISE.test(f.path));
   console.log(
-    `#${n} ${p.title.slice(0, 60)} | head ${p.headRefOid.slice(0, 7)} | ${files.length} arquivos${files.length - shown.length ? ` (${files.length - shown.length} ocultos)` : ''}${b ? ' | ' + b : ''}`,
+    `#${n} ${p.title.slice(0, 60)} | head ${p.headRefOid.slice(0, 7)} | ${files.length} files${files.length - shown.length ? ` (${files.length - shown.length} hidden)` : ''}${b ? ' | ' + b : ''}`,
   );
   for (const f of shown) {
     console.log(`${f.path} +${f.additions} -${f.deletions}`);
@@ -46,10 +46,10 @@ if (cmd === 'start') {
   console.log(
     parts.length
       ? L.clip(parts.join(''), 400).replace(
-          /… \+(\d+) linhas$/,
-          `… +$1 linhas: passe caminhos (fsd-review diff ${n} <caminho>)`,
+          /… \+(\d+) (?:linhas|lines)$/,
+          `… +$1 lines: pass paths (fsd-review diff ${n} <path>)`,
         )
-      : 'nenhum arquivo com esse caminho no PR',
+      : 'no file with that path in the PR',
   );
 } else if (cmd === 'read') {
   const p = L.pr(n);
@@ -68,18 +68,18 @@ if (cmd === 'start') {
         `${c.path}:${c.line ?? c.original_line ?? '?'} — ${L.norm(c.user?.login)}: ${c.body.replace(/\s+/g, ' ').slice(0, 200)}`,
     );
   if (lines.length) {
-    out.push('## comentários de linha\n' + lines.join('\n'));
+    out.push('## line comments\n' + lines.join('\n'));
   }
-  console.log(out.join('\n\n') || 'nenhum pedido em aberto');
+  console.log(out.join('\n\n') || 'no open request');
 } else if (cmd === 'post') {
   const [kind, file] = rest;
   const ev = { approve: 'APPROVE', changes: 'REQUEST_CHANGES', comment: 'COMMENT' }[kind];
   if (!ev) {
-    L.die('uso: fsd-review post <n> approve|changes|comment <arquivo|->', 2);
+    L.die('usage: fsd-review post <n> approve|changes|comment <file|->', 2);
   }
   const body = L.readArgFile(file).trim();
   if (!body) {
-    L.die('revisão vazia', 2);
+    L.die('empty review', 2);
   }
   const refuse = refuseConflicting(L.pr(n), 'fsd-review');
   if (refuse) {
@@ -89,29 +89,32 @@ if (cmd === 'start') {
     const p = L.pr(n),
       who = L.agentOf(p.author?.login);
     if (L.ME === 'bob' && kind !== 'comment' && L.closes(p.body).length) {
-      L.die(`o Bob dá veredito de PR que fecha issue só pelo fsd-qa, inclusive o de documentação: fsd-qa prep ${n}`, 1);
+      L.die(
+        `Bob gives a verdict on a PR that closes an issue only through fsd-qa, documentation ones included: fsd-qa prep ${n}`,
+        1,
+      );
     }
     if (L.ME === 'kevin' && !L.REVIEWERS.includes(who)) {
-      L.die(`o Kevin revisa só PR de ${L.REVIEWERS.join(' e ')} (o #${n} é de ${who})`, 1);
+      L.die(`Kevin reviews only PRs by ${L.REVIEWERS.join(' and ')} (#${n} is by ${who})`, 1);
     }
     if (L.ME && who === L.ME) {
-      L.die(`ninguém revisa o próprio PR (#${n})`, 1);
+      L.die(`nobody reviews their own PR (#${n})`, 1);
     }
   }
   const st = L.state(SF);
   if (!st) {
-    L.die(`rode fsd-review start ${n} antes de publicar`, 1);
+    L.die(`run fsd-review start ${n} before posting`, 1);
   }
   const cur = L.pr(n).headRefOid;
   if (st.sha !== cur) {
-    L.die(`#${n} tem commit novo (${cur.slice(0, 7)}): rode fsd-review start ${n} e revise de novo`, 1);
+    L.die(`#${n} has a new commit (${cur.slice(0, 7)}): run fsd-review start ${n} and review again`, 1);
   }
   if (kind !== 'comment') {
-    // T3.7.3: na sessão nova a revisao sai com o JSON do contrato (--entrega), conferido com o que este comando entrega.
+    // T3.7.3: in the new session the review goes out with the contract JSON (--delivery), checked against what this command delivers.
     var delivery = null;
     if (C.sessionRunner()) {
       const r = C.requireDelivery({
-        kind: 'revisao',
+        kind: 'review',
         file: ENTREGA,
         acceptance: loadTask(L.ME)?.acceptance ?? undefined,
         expect: {
@@ -122,7 +125,7 @@ if (cmd === 'start') {
         },
       });
       if (!r.ok) {
-        L.die(`entrega inválida: nada foi publicado.\n${r.errors.map((e) => `- ${e}`).join('\n')}`, 1);
+        L.die(`invalid delivery: nothing was posted.\n${r.errors.map((e) => `- ${e}`).join('\n')}`, 1);
       }
       delivery = r.data;
     }
@@ -149,10 +152,10 @@ if (cmd === 'start') {
     C.saveDelivery(delivery);
   }
   console.log(
-    [`#${n} revisão ${kind} publicada (${st.sha.slice(0, 7)})`, kind === 'comment' ? '' : L.afterReview(n)]
+    [`#${n} review ${kind} posted (${st.sha.slice(0, 7)})`, kind === 'comment' ? '' : L.afterReview(n)]
       .filter(Boolean)
       .join(' | '),
   );
 } else {
-  L.die('uso: fsd-review start|diff|read|post <n> …', 2);
+  L.die('usage: fsd-review start|diff|read|post <n> …', 2);
 }

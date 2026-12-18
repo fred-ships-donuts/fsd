@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// check-docs [--base <ref>] [arquivo...]   confere a documentação do código (CONTRIBUTING.md, "Documentação do código").
-// A regra vale para todo o código, mas é cobrada aos poucos, só no que uma tarefa mexeu: a função, o método, a classe,
-// a interface ou a constante exportada que tem uma linha tocada. Linha tocada é a que o git blame atribui a um commit
-// da própria branch (desde a base, padrão origin/develop ou develop, e depois que a regra passou a existir) ou que ainda
-// não foi commitada; as que vieram por merge e os commits só de formatação (.git-blame-ignore-revs) não contam.
-// Com arquivos na linha de comando, confere só esses (é o que o hook de verificação do Stuart roda depois de cada edição).
-//   1. ESLint (eslint.config.mjs): todo exportado com JSDoc, descrição, @param de cada parâmetro, @returns, @throws.
-//   2. Nos .mjs/.js/.cjs que não são teste: o tsc (checkJs, sem strict) confere os tipos do JSDoc nas linhas tocadas.
-// Os executáveis sem extensão ficam de fora: são a porta de entrada, e o cabeçalho de uso deles já é a documentação.
-// Sai 0 sem problemas, 1 com algum, 2 com uso errado.
+// check-docs [--base <ref>] [file...]   checks the code documentation (CONTRIBUTING.md, "Code documentation").
+// The rule applies to all the code, but it is enforced little by little, only on what a task touched: the exported function, method, class,
+// interface or constant that has a touched line. A touched line is one that git blame assigns to a commit
+// of the branch itself (since the base, default origin/develop or develop, and after the rule came to exist) or that is not
+// committed yet; lines that came through a merge and format-only commits (.git-blame-ignore-revs) do not count.
+// With files on the command line, checks only those (this is what Stuart's verification hook runs after each edit).
+//   1. ESLint (eslint.config.mjs): every export with JSDoc, description, @param for each parameter, @returns, @throws.
+//   2. In the .mjs/.js/.cjs files that are not tests: tsc (checkJs, no strict) checks the JSDoc types on the touched lines.
+// The executables without an extension are left out: they are the entry point, and their usage header is already the documentation.
+// Exits 0 with no problems, 1 with any, 2 on wrong usage.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, dirname, relative, resolve } from 'node:path';
@@ -28,14 +28,14 @@ for (let i = 0; i < args.length; i++) {
   if (args[i] === '--base' && args[i + 1]) {
     base = args[++i];
   } else if (args[i].startsWith('-')) {
-    console.log('uso: check-docs [--base <ref>] [arquivo...]');
+    console.log('usage: check-docs [--base <ref>] [file...]');
     process.exit(2);
   } else {
     given.push(relative(ROOT, resolve(args[i])));
   }
 }
 if (!existsSync(join(ROOT, 'eslint.config.mjs'))) {
-  console.log('check-docs: sem eslint.config.mjs, a regra ainda não existe aqui; nada a conferir');
+  console.log('check-docs: no eslint.config.mjs, the rule does not exist here yet; nothing to check');
   process.exit(0);
 }
 
@@ -52,12 +52,12 @@ const ZERO = /^0{40}$/;
 function ownCommits() {
   const ref = base || ['origin/develop', 'develop'].find((r) => git('rev-parse', '--verify', '-q', r).status === 0);
   if (!ref) {
-    console.log('check-docs: sem origin/develop nem develop; passe --base <ref>');
+    console.log('check-docs: no origin/develop and no develop; pass --base <ref>');
     process.exit(2);
   }
   const mb = git('merge-base', ref, 'HEAD');
   if (mb.status !== 0) {
-    console.log(`check-docs: ${ref} não tem base comum com HEAD`);
+    console.log(`check-docs: ${ref} has no common base with HEAD`);
     process.exit(2);
   }
   let from = mb.stdout.trim();
@@ -121,7 +121,7 @@ for (const f of candidates.filter((x) => CODE.test(x) && !SKIP.test(x) && exists
   }
 }
 if (!touched.size) {
-  console.log('check-docs: nenhum trecho de JS/TS tocado para conferir');
+  console.log('check-docs: no touched JS/TS section to check');
   process.exit(0);
 }
 const files = [...touched.keys()];
@@ -134,7 +134,7 @@ const hit = (f, from, to) => {
   return false;
 };
 
-// O que pode ter documentação: o trecho de cada um vai do primeiro comentário antes dele até a última linha.
+// What can have documentation: the section of each one goes from the first comment before it to its last line.
 const DOCUMENTABLE = [
   'FunctionDeclaration',
   'FunctionExpression',
@@ -163,7 +163,7 @@ const spanPlugin = {
     },
   },
 };
-// A mensagem pertence ao menor trecho que contém a linha dela; conta se esse trecho tem uma linha tocada.
+// A message belongs to the smallest section that contains its line; it counts if that section has a touched line.
 const owner = (f, line) =>
   (spans.get(f) || []).filter((s) => s.from <= line && line <= s.to).sort((a, b) => a.to - a.from - (b.to - b.from))[0];
 
@@ -179,7 +179,7 @@ for (const r of results) {
   const f = relative(ROOT, r.filePath);
   const kept = r.messages.filter((m) => {
     if (m.fatal || !m.ruleId) {
-      return true; // erro de parse: o arquivo inteiro não foi conferido
+      return true; // parse error: the whole file was not checked
     }
     const s = owner(f, m.line);
     return s ? hit(f, s.from, s.to) : touched.get(f)?.has(m.line);
@@ -199,7 +199,7 @@ if (js.length) {
       '--noEmit',
       '--allowJs',
       '--checkJs',
-      // Sem strict: confere os tipos que o JSDoc declara, sem cobrar tipo de todo helper interno.
+      // No strict: checks the types the JSDoc declares, without requiring a type on every internal helper.
       '--strict',
       'false',
       '--module',
@@ -215,7 +215,7 @@ if (js.length) {
     ],
     { cwd: ROOT, encoding: 'utf8' },
   );
-  // Cada erro começa em "arquivo(linha,coluna): error TS…"; as linhas indentadas seguintes são a continuação dele.
+  // Each error starts with "file(line,column): error TS…"; the indented lines that follow continue it.
   let keep = false;
   for (const l of (tsc.stdout || '').split('\n')) {
     const m = /^(.+?)\((\d+),\d+\): error /.exec(l);
@@ -234,11 +234,9 @@ if (js.length) {
   }
   if (tsc.error) {
     bad++;
-    console.log(`check-docs: o tsc não rodou (${tsc.error.message})`);
+    console.log(`check-docs: tsc did not run (${tsc.error.message})`);
   }
 }
 
-console.log(
-  `check-docs: ${files.length} arquivo(s) conferido(s), ${bad ? `${bad} problema(s)` : 'documentação em dia'}`,
-);
+console.log(`check-docs: ${files.length} file(s) checked, ${bad ? `${bad} problem(s)` : 'documentation up to date'}`);
 process.exit(bad ? 1 : 0);

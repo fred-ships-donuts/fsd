@@ -1,5 +1,5 @@
-// fsd-merge: o portão de merge (mergeGate) exige o CI da regressão verde, e o comando recusa CI vermelho ou pendente.
-// O comando roda com FSD_DRY=1 e FSD_MERGE_FIXTURE (o PR vem de um arquivo, sem gh nem rede).
+// fsd-merge: the merge gate (mergeGate) requires a green regression CI, and the command refuses red or pending CI.
+// The command runs with FSD_DRY=1 and FSD_MERGE_FIXTURE (the PR comes from a file, no gh and no network).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -45,20 +45,20 @@ test('mergeGate: green CI, 2 current approvals and no conflict can merge', () =>
 test('mergeGate: red CI is refused', () => {
   const g = mergeGate(pr({ statusCheckRollup: [check('build', 'FAILURE'), ...ci('SUCCESS').slice(1)] }));
   assert.equal(g.fail.length, 1);
-  assert.match(g.fail[0], /CI da regressão vermelho/);
+  assert.match(g.fail[0], /regression CI red/);
 });
 
 test('mergeGate: pending or missing CI is refused', () => {
-  assert.match(mergeGate(pr({ statusCheckRollup: [] })).fail.join(), /CI da regressão pendente/);
+  assert.match(mergeGate(pr({ statusCheckRollup: [] })).fail.join(), /regression CI pending/);
   assert.match(
     mergeGate(pr({ statusCheckRollup: [check('test', '', 'IN_PROGRESS'), ...ci('SUCCESS').slice(1)] })).fail.join(),
-    /pendente/,
+    /pending/,
   );
 });
 
 test('mergeGate: the other rules still hold', () => {
-  assert.match(mergeGate(pr({ reviews: [approved('fsd-mel[bot]')] })).fail.join(), /1\/2 aprovações/);
-  assert.match(mergeGate(pr({ mergeable: 'CONFLICTING' })).fail.join(), /conflito/);
+  assert.match(mergeGate(pr({ reviews: [approved('fsd-mel[bot]')] })).fail.join(), /1\/2 current approvals/);
+  assert.match(mergeGate(pr({ mergeable: 'CONFLICTING' })).fail.join(), /conflict/);
   assert.match(mergeGate(pr({ baseRefName: 'main' })).fail.join(), /base main/);
   assert.equal(mergeGate(pr({ mergeable: 'UNKNOWN' })).calculating, true);
 });
@@ -66,21 +66,21 @@ test('mergeGate: the other rules still hold', () => {
 test('fsd-merge <n>: green merges (dry), red and pending exit 1 with the reason', () => {
   const ok = merge(pr());
   assert.equal(ok.code, 0, ok.out);
-  assert.match(ok.out, /seria mesclado/);
+  assert.match(ok.out, /would be merged/);
   const red = merge(
     pr({ statusCheckRollup: [check('paths', 'FAILURE'), ...ci('SUCCESS').filter((c) => c.name !== 'paths')] }),
   );
   assert.equal(red.code, 1, red.out);
-  assert.match(red.out, /CI da regressão vermelho/);
+  assert.match(red.out, /regression CI red/);
   const pend = merge(pr({ statusCheckRollup: [] }));
   assert.equal(pend.code, 1, pend.out);
-  assert.match(pend.out, /CI da regressão pendente/);
+  assert.match(pend.out, /regression CI pending/);
 });
 
 test('fsd-merge <n> --check: reports ready without merging', () => {
   const r = merge(pr(), '--check');
   assert.equal(r.code, 0, r.out);
-  assert.match(r.out, /pronto para merge/);
+  assert.match(r.out, /ready to merge/);
 });
 
 test('fsd-merge: the fixture only works with FSD_DRY=1', () => {
@@ -97,7 +97,7 @@ test('fsd-merge: the fixture only works with FSD_DRY=1', () => {
 test('validation R22 (author decision): a code PR (from the Stuart) needs the Mel and the Bob; Kevin + Mel is not enough', () => {
   const g = mergeGate(pr({ reviews: [approved('fsd-mel[bot]'), approved('fsd-kevin[bot]')] }));
   assert.ok(
-    g.fail.some((f) => /falta a aprovação de bob/.test(f)),
+    g.fail.some((f) => /missing approval from bob/.test(f)),
     g.fail.join('; '),
   );
   assert.deepEqual(

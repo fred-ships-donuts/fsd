@@ -1,4 +1,4 @@
 #!/usr/bin/env node
-// fsd-redirects --test [arquivo] | --write | --check | --table  (a lógica está em fsd-redirects.mjs)
+// fsd-redirects --test [file] | --write | --check | --table  (the logic is in fsd-redirects.mjs)
 import { main } from './fsd-redirects.mjs';
 process.exit(main(process.argv.slice(2)));

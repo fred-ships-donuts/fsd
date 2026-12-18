@@ -1,6 +1,6 @@
-// Validação, pacote 1 (segunda parte): a tarefa entregue não volta (R44); o fim do dia desistido solta o papel (R27); a tarefa leva o
-// head (R45); o hook grava o contexto no fim do turno (R11); o rate limit numa sessão de papel pede a pausa na pasta dele (R12); o
-// cartão de antes volta quando o turno não abre (R23).
+// Validation, package 1 (second part): a delivered task does not come back (R44); a given-up end of day releases the role (R27); the task
+// carries the head (R45); the hook saves the context at the end of the turn (R11); a rate limit in a role session asks for the pause in
+// its folder (R12); the previous card comes back when the turn does not open (R23).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -44,7 +44,7 @@ test('R44: a task with a valid delivery does not expire with the lease, so it is
     now: later,
     cfg: { delivered: () => false },
   });
-  assert.equal(calls.length, 2); // sem entrega, o lease vence e a tarefa volta
+  assert.equal(calls.length, 2); // no delivery, the lease expires and the task comes back
 });
 
 test('R27: an end of day given up (eodHold) neither asks again nor retires, and the role gets its task', () => {
@@ -65,8 +65,8 @@ test('R27: an end of day given up (eodHold) neither asks again nor retires, and 
   );
 });
 
-// #340: acima de restartAbove o guard nega tudo menos o fechamento; preso no eodHold, o papel não segue nem fecha. A conversa é
-// aposentada (held) e a tarefa espera a próxima rodada, numa conversa nova.
+// #340: above restartAbove the guard denies everything except the wrap-up; stuck in eodHold, the role neither goes on nor wraps up.
+// The conversation is retired (held) and the task waits for the next round, in a new conversation.
 test('#340: an end of day given up above restartAbove is retired, and the task waits for the new conversation', () => {
   const s = {
     endOfDayAt: 100,
@@ -75,12 +75,12 @@ test('#340: an end of day given up above restartAbove is retired, and the task w
     cards: [{ n: 3, column: 'archReady' }],
   };
   assert.deepEqual(decide(s), [{ type: 'retire', to: 'mel', id: 'a1', held: true }]);
-  // abaixo do limite vale o R27: o papel segue com a tarefa
+  // below the limit R27 applies: the role goes on with the task
   assert.deepEqual(
     decide({ ...s, restartAbove: 600 }).map((a) => a.type),
     ['turn'],
   );
-  // trabalhando: espera o turno acabar
+  // working: waits for the turn to end
   assert.deepEqual(
     decide({ ...s, sessions: team({ mel: { state: 'working', id: 'a1', ctx: 500, eodHold: true } }) }),
     [],
@@ -143,11 +143,11 @@ test('R12: a rate limit in a role session asks for the pause in its own folder; 
 
 test('R23: snapshot and restore give back the card and the task of before (and remove what did not exist)', () => {
   fresh();
-  T.saveCard('stuart', 'cartão velho', { kind: 'correcao', n: 4 });
+  T.saveCard('stuart', 'old card', { kind: 'fix', n: 4 });
   const snap = T.snapshot('stuart');
-  T.saveCard('stuart', 'cartão novo', { kind: 'entrega-codigo', n: 8 });
+  T.saveCard('stuart', 'new card', { kind: 'code-delivery', n: 8 });
   T.restore('stuart', snap);
-  assert.equal(T.loadCard('stuart'), 'cartão velho');
+  assert.equal(T.loadCard('stuart'), 'old card');
   assert.equal(T.loadTask('stuart').n, 4);
   const none = T.snapshot('bob');
   T.saveCard('bob', 'x', { kind: 'qa', n: 1 });

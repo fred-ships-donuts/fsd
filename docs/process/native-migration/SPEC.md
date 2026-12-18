@@ -5,7 +5,7 @@ Covers requirements R1 to R15 of the [PRD](PRD.md). The supervisor is `fsd-dispa
 ## 1. New pieces
 
 ### 1.1 Notices (`fsd-notices.mjs`) — R4
-- One file per notice in `$FSD_STATE/dispatch/notices/<id>.json`: `{ from, to, text, urgent, ref?, key? }`. `from` is `supervisor` or `autor`.
+- One file per notice in `$FSD_STATE/dispatch/notices/<id>.json`: `{ from, to, text, urgent, ref?, key? }`. `from` is `supervisor` or `author`.
 - `add()` with the same `key` as a notice not yet delivered does not duplicate it; it replaces the text.
 - `list()` returns the outbox message format (with `file`), so `decide()`, `deliver` and `consume` work unchanged: the notice restarts the role, enters the turn or goes to the inbox of whoever is working.
 - Unreadable file, unknown recipient or empty text: refused, with a line in the log, and removed from the queue.
@@ -50,7 +50,7 @@ Pure. Input: sessions, hook state, tools in progress, clock and `timing.turn`.
 | PR open without a card | reviewers work from the PR; with the gate open, the supervisor merges |
 | PR from Mel, Bob or Kevin | the other two review, never the author; the fix goes back to the PR author |
 
-Reviewers: Stuart and human author → Mel and Bob; Mel → Bob and Kevin; Bob → Mel and Kevin; Kevin → Mel and Bob. Without a card there is no numbered acceptance: the task is `revisao` for everyone. A human PR with requested changes does not become anyone's task.
+Reviewers: Stuart and human author → Mel and Bob; Mel → Bob and Kevin; Bob → Mel and Kevin; Kevin → Mel and Bob. Without a card there is no numbered acceptance: the task is `review` for everyone. A human PR with requested changes does not become anyone's task.
 
 ### 1.7 Conditional waits — R7
 The lease gets `cond: { pr, on, head? }`. The supervisor checks on each round: condition met → releases the lease and notifies whoever was waiting; PR closed without the condition → releases it and gives the reason.
@@ -78,7 +78,7 @@ States: **F** works as it did · **M** changed form, same purpose · **D** depre
 | `fsd-inbox drain, count, valid, append` | M | `append` to a peer goes through the outbox; the rest is the same |
 | `fsd-restart [--dry-run]` | M | below `restartAbove`: goes on; above: asks the supervisor for a new conversation, which retires it with nothing only on disk |
 | `fsd-handoff [--state] [--commit] [--push] [--comment -] [--note] [--restart]` | M | closes the conversation above `restartAbove`: each part on its own with its parameter; without a parameter, runs the ones that fit and says which were skipped and why |
-| `fsd-stop <papéis>`, `--all`, `--sem-handoff`, `--force` | M | asks for the close, waits, stops and marks stopped; `--religar` undoes it |
+| `fsd-stop <papéis>`, `--all`, `--no-handoff`, `--force` | M | asks for the close, waits, stops and marks stopped; `--relaunch` undoes it |
 | `fsd-agent <papel>`, `<papel> <comando>` | M | shell or command as the role's user, in the container |
 | `fsd-agent <papel> claude ["texto"]` | M | opens the conversation (`claude attach`); with text, sends it as the author; a stopped role is restarted |
 | `fsd-agent fred`, `--model`, `--effort` | D | see `deprecated-commands.md` |
@@ -92,7 +92,7 @@ States: **F** works as it did · **M** changed form, same purpose · **D** depre
 | `fsd-review start, diff, read, post` | M | Kevin: only reviewer PRs; Bob: only PRs without an issue |
 | `fsd-issue show, new, decide, triage` | M | `new` allowed for Mel |
 | `fsd-pr` and subcommands | M | native texts and notices |
-| `fsd-arq`, `fsd-board` | M | notices arrive |
+| `fsd-arch`, `fsd-board` | M | notices arrive |
 | `fsd-qa` and subcommands | M | `fsd-qa wait` for a slow command (#310) |
 | `fsd-merge <n>`, `--ready` | M | supervisor and author; still denied for a role (D2), see `deprecated-commands.md` |
 | `fsd-judge` | F | |
@@ -101,9 +101,9 @@ States: **F** works as it did · **M** changed form, same purpose · **D** depre
 | `fsd-context-guard`, `fsd-stop-guard`, `fsd-redirect-hook`, `fsd-redirects` | M | native texts and notices |
 | `fsd-flow` | M | native diagram |
 | `fsd-token`, `fsd-token-file`, `gh`, `git-credential-fsd`, `fsd-denied-hook`, `fsd-map`, `fsd-mcp-filter`, `fsd-trash`, `fsd-verify-hook` | F | |
-| `fsd-aceitar`, `fsd-secrets`, `fsd-sync-pair`, `fsd-memory-backup` | F | from the machine |
+| `fsd-accept`, `fsd-secrets`, `fsd-sync-pair`, `fsd-memory-backup` | F | from the machine |
 | `fsd-release` | F | untouched (postponed) |
-| `fsd-session`, `fsd-session-hook`, `fsd-dispatch`, `fsd-diga`, `fsd-duvida`, `fsd-espera`, `fsd-entrega`, `fsd-ticket`, `fsd-admit`, `fsd-broker`, `fsd-native-guard`, `fsd-audit`, `fsd-eval` | F | already native |
+| `fsd-session`, `fsd-session-hook`, `fsd-dispatch`, `fsd-say`, `fsd-ask`, `fsd-await`, `fsd-deliver`, `fsd-ticket`, `fsd-admit`, `fsd-broker`, `fsd-native-guard`, `fsd-audit`, `fsd-eval` | F | already native |
 | modules `fsd-pane`, `fsd-dialogs`, `fsd-revive`, `fsd-reload`, `fsd-fresh` | D | no separate pane or watcher |
 | container services `fsd-watch` and `fsd-cleanup` and systemd timers | D | the supervisor does it |
 

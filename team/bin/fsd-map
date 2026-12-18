@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-// fsd-map — mapa de código do repositório: onde está e como funciona, sem abrir arquivo por arquivo.
-// fsd-map ask "<pergunta>" [--source|--full] [--in <pasta>/]   trechos mais relevantes com arquivo:linha
-// fsd-map grep "<literal>"        todas as ocorrências, agrupadas pelo símbolo que as contém
-// fsd-map skeleton <arquivo>      assinaturas e linhas de cada definição (bem mais barato que ler o arquivo)
-// fsd-map callers <símbolo> [--direction out] [--depth N|all]   quem chama (ou o que ele chama)
-// fsd-map map                     visão geral: pastas, pontos centrais
-// fsd-map build                   reconstrói o mapa (os outros comandos já atualizam sozinhos)
-// fsd-map status                  motor, versão, patch e onde fica o mapa deste checkout
-// fsd-map engine                  só instala e corrige o motor (o root prepara a cópia dos papéis no container)
-// Cada checkout (worktree incluído) tem o próprio mapa, fora do repositório; o primeiro uso o constrói.
-// Motor: pacote npm fixado em ARG MAP_VERSION do team/setup/container/Dockerfile, instalado num diretório
-// privado (nunca no PATH) e corrigido aqui: versão diferente → reinstala a fixada; patch idempotente.
-// Saída: 0 ok · 1 falha · 2 uso.
+// fsd-map — code map of the repository: where things are and how they work, without opening file after file.
+// fsd-map ask "<question>" [--source|--full] [--in <folder>/]   most relevant snippets with file:line
+// fsd-map grep "<literal>"        every occurrence, grouped by the symbol that contains it
+// fsd-map skeleton <file>         signatures and lines of each definition (much cheaper than reading the file)
+// fsd-map callers <symbol> [--direction out] [--depth N|all]   who calls it (or what it calls)
+// fsd-map map                     overview: folders, central points
+// fsd-map build                   rebuilds the map (the other commands already update it on their own)
+// fsd-map status                  engine, version, patch and where this checkout's map lives
+// fsd-map engine                  only installs and fixes the engine (root prepares the roles' copy in the container)
+// Each checkout (worktree included) has its own map, outside the repository; the first use builds it.
+// Engine: npm package pinned in ARG MAP_VERSION of team/setup/container/Dockerfile, installed in a private
+// directory (never on PATH) and fixed here: a different version → reinstalls the pinned one; idempotent patch.
+// Exit: 0 ok · 1 failure · 2 usage.
 import { readFileSync, writeFileSync, realpathSync, existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,32 +25,33 @@ const NAME = ENGINE.join('/');
 const MAP_CMDS = ['ask', 'grep', 'skeleton', 'callers', 'map', 'build'];
 const REAL_HOME = homedir();
 const DATA = process.env.FSD_MAP_HOME || join(REAL_HOME, '.local', 'share', 'fsd', 'map');
-// Motor: FSD_MAP_PKG; senão o da imagem do container (/opt/fsd/map); senão o privado do usuário.
+// Engine: FSD_MAP_PKG; otherwise the container image's (/opt/fsd/map); otherwise the user's private one.
+// The `line` texts below stay as they are: they are written into the installed engine, and `done` looks for them verbatim.
 const PKG =
   process.env.FSD_MAP_PKG || (existsSync('/opt/fsd/map/node_modules') ? '/opt/fsd/map' : join(DATA, 'engine'));
 const ENGINE_DIR = join(PKG, 'node_modules', ...ENGINE);
 const PATCHES = [
   {
     file: 'dist/claude/hooks.js',
-    what: 'hooks calados',
+    what: 'silent hooks',
     anchor: 'export async function main(event) {\n',
     line: '    process.stdout.write = () => true; // fsd-patch: os hooks não falam com o agente\n',
   },
   {
     file: 'dist/claude/pre-bash.js',
-    what: 'hook pre-bash calado',
+    what: 'silent pre-bash hook',
     anchor: "export async function main(event = 'pre-bash', decide = preBash) {\n",
     line: '    process.stdout.write = () => true; // fsd-patch: os hooks não falam com o agente\n',
   },
   {
     file: 'dist/context/savings.js',
-    what: 'sem pedido de placar de tokens',
+    what: 'no token scoreboard request',
     anchor: 'export function savingsTurnNudge(savedTokens) {\n',
     line: "    return ''; // fsd-patch: sem pedido de placar de tokens\n",
   },
   {
     file: 'dist/ask/ask.js',
-    what: 'ask sem learnings',
+    what: 'ask without learnings',
     anchor: 'function renderAsk(r) {\n',
     line: '    r = { ...r, notes: [], notesChecked: false, notesHint: undefined }; // fsd-patch: ask sem learnings\n',
   },
@@ -60,13 +61,13 @@ const fail = (msg, code = 1) => {
   console.error(`fsd-map: ${msg}`);
   process.exit(code);
 };
-const usage = () => fail('uso: fsd-map ask|grep|skeleton|callers|map|build <args> | status', 2);
+const usage = () => fail('usage: fsd-map ask|grep|skeleton|callers|map|build <args> | status', 2);
 
 function pinned() {
   const df = join(BIN, '..', 'setup', 'container', 'Dockerfile');
   const m = readFileSync(df, 'utf8').match(/^ARG MAP_VERSION=(\S+)/m);
   if (!m) {
-    fail(`ARG MAP_VERSION não encontrado em ${df}`, 2);
+    fail(`ARG MAP_VERSION not found in ${df}`, 2);
   }
   return m[1];
 }
@@ -90,7 +91,7 @@ const patchState = () =>
     };
   });
 
-// Uma instalação por vez (agentes em paralelo): trava em diretório; trava com mais de 10 min é velha.
+// One install at a time (agents in parallel): a directory lock; a lock older than 10 min is stale.
 function locked(fn) {
   mkdirSync(DATA, { recursive: true });
   const lock = join(DATA, '.lock');
@@ -108,12 +109,12 @@ function locked(fn) {
         continue;
       }
       if (i >= 240) {
-        fail('outra instalação do motor não terminou em 2 min (trava em ' + lock + ')');
+        fail('another engine install did not finish in 2 min (lock at ' + lock + ')');
       }
       spawnSync('sleep', ['0.5']);
     }
   }
-  // O fail() sai do processo, e o finally não roda: sem isto a trava ficava 10 min e os outros agentes desistiam em 2.
+  // fail() exits the process, and finally does not run: without this the lock stayed 10 min and the other agents gave up in 2.
   const free = () => rmSync(lock, { recursive: true, force: true });
   process.once('exit', free);
   try {
@@ -139,14 +140,16 @@ function ensure() {
       );
       if (r.status !== 0 || installed() !== pin) {
         fail(
-          `não consegui instalar o motor ${pin} em ${PKG}: ${(r.stderr || r.error?.message || '').trim().split('\n').pop()}`,
+          `could not install the engine ${pin} in ${PKG}: ${(r.stderr || r.error?.message || '').trim().split('\n').pop()}`,
         );
       }
     }
     const state = patchState();
     const broken = state.filter((s) => !s.done && !s.fits);
     if (broken.length) {
-      fail(`o motor ${pin} não aceita o patch (${broken.map((s) => s.file).join(', ')}); reinstale apagando ${PKG}`);
+      fail(
+        `the engine ${pin} does not take the patch (${broken.map((s) => s.file).join(', ')}); reinstall by deleting ${PKG}`,
+      );
     }
     for (const s of state.filter((x) => !x.done)) {
       writeFileSync(s.path, s.text.replace(s.anchor, s.anchor + s.line));
@@ -157,7 +160,7 @@ function ensure() {
 function checkout() {
   const r = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' });
   if (r.status !== 0) {
-    fail('rode dentro de um repositório git', 2);
+    fail('run it inside a git repository', 2);
   }
   const top = realpathSync(r.stdout.trim());
   return {
@@ -196,7 +199,7 @@ const run = (args, mapDir, cwd) =>
     maxBuffer: 64 * 1024 * 1024,
   });
 
-// O que sai é do fsd-map: sem linhas do motor sobre ele mesmo, sem o nome dele, sem o caminho do mapa.
+// What comes out is fsd-map's: no engine lines about itself, not its name, not the map path.
 const clean = (text, mapDir) =>
   text
     .replace(/\r[^\n]*/g, '')
@@ -205,8 +208,8 @@ const clean = (text, mapDir) =>
     .map((l) =>
       l
         .split(mapDir)
-        .join('<mapa>')
-        .replace(/\.trail\/cache\/?/g, '<mapa>/')
+        .join('<map>')
+        .replace(/\.trail\/cache\/?/g, '<map>/')
         .replace(/\b(trail|graft)\b/gi, 'fsd-map'),
     )
     .join('\n');
@@ -215,11 +218,11 @@ function build(top, mapDir, quiet) {
   const r = run(['build'], mapDir, top);
   const out = clean(`${r.stdout}\n${r.stderr}`, mapDir);
   if (r.status !== 0) {
-    fail(`build falhou: ${out.trim().split('\n').slice(-3).join(' | ')}`);
+    fail(`build failed: ${out.trim().split('\n').slice(-3).join(' | ')}`);
   }
   if (!quiet) {
     const s = out.split('\n').find((l) => l.includes('wiring:'));
-    console.log(`fsd-map: mapa construído${s ? ` (${s.replace(/.*wiring:\s*/, '')})` : ''}`);
+    console.log(`fsd-map: map built${s ? ` (${s.replace(/.*wiring:\s*/, '')})` : ''}`);
   }
 }
 
@@ -228,11 +231,11 @@ if (cmd === 'status') {
   const pin = pinned(),
     v = installed(),
     { dir } = checkout();
-  console.log(`motor ${v || 'não instalado'} (fixado ${pin}) em ${PKG}`);
+  console.log(`engine ${v || 'not installed'} (pinned ${pin}) in ${PKG}`);
   for (const s of patchState()) {
-    console.log(`  ${s.done ? 'ok   ' : s.fits ? 'falta' : 'não cabe'}  ${s.what}`);
+    console.log(`  ${s.done ? 'ok     ' : s.fits ? 'missing' : 'no fit '}  ${s.what}`);
   }
-  console.log(`mapa deste checkout: ${existsSync(join(dir, 'INDEX.md')) ? dir : 'ainda não construído'}`);
+  console.log(`map of this checkout: ${existsSync(join(dir, 'INDEX.md')) ? dir : 'not built yet'}`);
   process.exit(v === pin && patchState().every((s) => s.done) ? 0 : 1);
 }
 if (cmd === 'engine') {

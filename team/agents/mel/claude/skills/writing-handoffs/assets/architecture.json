@@ -1,0 +1,24 @@
+{
+ "kind": "architecture",
+ "card": 12,
+ "role": "mel",
+ "summary": "Plan for the merge gate with CI.",
+ "plan": "Pure mergeGate in fsd-lib; fsd-trash calls it and refuses red or pending CI.",
+ "acceptance": [
+  "Green CI merges",
+  "Red CI refuses"
+ ],
+ "files": [
+  "team/bin/fsd-lib.mjs",
+  "team/bin/fsd-trash"
+ ],
+ "risks": [
+  "An offline fixture may diverge from the real gh"
+ ],
+ "dod": {
+  "plan-on-card": true,
+  "numbered-acceptance": true,
+  "files-listed": true,
+  "risks-assessed": true
+ }
+}

@@ -1,5 +1,5 @@
 {
- "_comment": "F3.6: cada gatilho de triggers.json reproduzido no decide() (decide.state → decide.expect, conferido em dispatch-fixtures.test.mjs) ou com a divergência explicada (category: substituido | fim-do-dia | lease | permanece; where = a parte do plano que cuida dele).",
+ "_comment": "F3.6: each trigger of triggers.json replayed in decide() (decide.state → decide.expect, checked in dispatch-fixtures.test.mjs) or with the divergence explained (category: substituido | end-of-day | lease | permanece; where = the part of the plan that handles it).",
  "replay": [
   {
    "trigger": "W.start",
@@ -32,21 +32,21 @@
       "to": "stuart",
       "how": "wake",
       "task": {
-       "kind": "entrega-codigo",
+       "kind": "code-delivery",
        "n": 5
       },
       "ids": []
      }
     ]
    },
-   "note": "O vigia subia toda sessão faltando; o decide() liga o papel só quando há trabalho para ele (sessão desligada é o estado normal, D1)."
+   "note": "The watcher started every missing session; decide() turns the role on only when there is work for it (a session that is off is the normal state, D1)."
   },
   {
    "trigger": "W.overflow",
    "divergence": {
-    "category": "fim-do-dia",
+    "category": "end-of-day",
     "where": "T3.4.2",
-    "reason": "Contexto estourado vira o fim do dia (D12): passagem, commit, push e sessão nova na próxima tarefa. Não há painel para ler."
+    "reason": "Blown context becomes the end of day (D12): handoff, commit, push and a new session on the next task. There is no pane to read."
    }
   },
   {
@@ -54,7 +54,7 @@
    "divergence": {
     "category": "substituido",
     "where": "F4.1, #161",
-    "reason": "Sessão --bg não tem diálogo de interface; o perfil sai confiável (fsd-profile) e o --bg não mostra onboarding."
+    "reason": "A --bg session has no interface dialog; the profile comes out trusted (fsd-profile) and --bg shows no onboarding."
    }
   },
   {
@@ -62,7 +62,7 @@
    "divergence": {
     "category": "substituido",
     "where": "D6, T3.4.4",
-    "reason": "Em bypassPermissions não há caixa de permissão; comando negado pelo deny/guard vira aviso ao Kevin e registro (T3.4.4)."
+    "reason": "In bypassPermissions there is no permission box; a command denied by the deny/guard becomes a notice to Kevin and a record (T3.4.4)."
    }
   },
   {
@@ -93,22 +93,22 @@
     },
     "expect": []
    },
-   "note": "O limite de uso agora entra pelo StopFailure rate_limit (PAUSE reativo, F1.4); com PAUSE o decide() não abre turno."
+   "note": "The usage limit now comes in through StopFailure rate_limit (reactive PAUSE, F1.4); with PAUSE decide() opens no turn."
   },
   {
    "trigger": "W.alertOnce",
    "divergence": {
     "category": "permanece",
     "where": "fsd-alert",
-    "reason": "A deduplicação do alerta ao autor continua no fsd-alert, chamado pelo supervisor."
+    "reason": "Deduplication of the alert to the author stays in fsd-alert, called by the supervisor."
    }
   },
   {
    "trigger": "W.contextCap",
    "divergence": {
-    "category": "fim-do-dia",
+    "category": "end-of-day",
     "where": "T3.4.2",
-    "reason": "O teto de contexto continua no guard (fsd-context-guard); acima dele o agente fecha o dia em vez de ser reiniciado pelo vigia."
+    "reason": "The context cap stays in the guard (fsd-context-guard); above it the agent ends the day instead of being restarted by the watcher."
    }
   },
   {
@@ -116,7 +116,7 @@
    "divergence": {
     "category": "lease",
     "where": "T3.2.2",
-    "reason": "Sessão travada vira lease vencido: o laço da F3.2 para a sessão e reabre a tarefa, sem ler o painel."
+    "reason": "A stuck session becomes an expired lease: the F3.2 loop stops the session and reopens the task, without reading the pane."
    }
   },
   {
@@ -163,14 +163,14 @@
      }
     ]
    },
-   "note": "Trabalhando: nada novo; mensagem vai para a caixa e chega na próxima ferramenta (F3.3)."
+   "note": "Working: nothing new; a message goes to the box and arrives at the next tool (F3.3)."
   },
   {
    "trigger": "W.staleConfig",
    "divergence": {
-    "category": "fim-do-dia",
+    "category": "end-of-day",
     "where": "F4.1",
-    "reason": "Mudança de config do papel força o fim do dia (estudo §4, peça 3); a próxima tarefa abre sessão nova com a config nova."
+    "reason": "A change to the role config forces the end of day (study §4, piece 3); the next task opens a new session with the new config."
    }
   },
   {
@@ -178,7 +178,7 @@
    "divergence": {
     "category": "substituido",
     "where": "T3.4.4, D8",
-    "reason": "Pedido ao autor vira encaminhamento: dúvida técnica para a Mel, de fluxo para o Kevin, decisão do autor para 'Deadlock: author decision needed'."
+    "reason": "A request to the author becomes a referral: technical questions to Mel, flow questions to Kevin, author decisions to 'Deadlock: author decision needed'."
    }
   },
   {
@@ -186,7 +186,7 @@
    "divergence": {
     "category": "substituido",
     "where": "D1, D6",
-    "reason": "Ninguém dorme num Monitor (negado); o supervisor acorda o papel com a tarefa."
+    "reason": "Nobody sleeps on a Monitor (denied); the supervisor wakes the role with the task."
    }
   },
   {
@@ -221,7 +221,7 @@
       "to": "stuart",
       "how": "resume",
       "task": {
-       "kind": "entrega-codigo",
+       "kind": "code-delivery",
        "n": 5
       },
       "ids": [],
@@ -229,14 +229,14 @@
      }
     ]
    },
-   "note": "Ocioso com trabalho: turno novo na mesma conversa com a tarefa, no lugar do empurrão 'você está parado'."
+   "note": "Idle with work: a new turn in the same conversation with the task, instead of the 'you are stalled' nudge."
   },
   {
    "trigger": "W.idleHeavy",
    "divergence": {
-    "category": "fim-do-dia",
+    "category": "end-of-day",
     "where": "T3.4.2",
-    "reason": "Ocioso com contexto alto: fecha o dia; a próxima tarefa abre sessão nova."
+    "reason": "Idle with high context: ends the day; the next task opens a new session."
    }
   },
   {
@@ -261,7 +261,7 @@
     },
     "expect": []
    },
-   "note": "Ocioso sem trabalho e sem mensagem: nada (o desligamento por ociosidade é do supervisor nativo)."
+   "note": "Idle with no work and no message: nothing (shutting down on idleness belongs to the native supervisor)."
   },
   {
    "trigger": "W.pause",
@@ -310,11 +310,11 @@
       "ids": [
        "m1"
       ],
-      "why": "PAUSE ou orçamento"
+      "why": "PAUSE or budget"
      }
     ]
    },
-   "note": "PAUSE: nenhum turno novo e nenhum merge; a mensagem espera."
+   "note": "PAUSE: no new turn and no merge; the message waits."
   },
   {
    "trigger": "W.cooldown",
@@ -331,7 +331,7 @@
        "state": "idle",
        "id": "s",
        "task": {
-        "key": "entrega-codigo:#5"
+        "key": "code-delivery:#5"
        }
       },
       "bob": {
@@ -347,7 +347,7 @@
     },
     "expect": []
    },
-   "note": "O cooldown do vigia vira idempotência: a mesma tarefa (mesma chave) não é reenviada."
+   "note": "The watcher cooldown becomes idempotence: the same task (same key) is not sent again."
   },
   {
    "trigger": "L.usageStop",
@@ -387,7 +387,7 @@
      }
     ]
    },
-   "note": "Uso no limite: o fsd-usage cria o PAUSE; com o orçamento estourado o decide() não abre turno, mas o merge (0 token) sai."
+   "note": "Usage at the limit: fsd-usage creates the PAUSE; with the budget blown decide() opens no turn, but the merge (0 tokens) goes out."
   },
   {
    "trigger": "L.usageBack",
@@ -420,14 +420,14 @@
       "to": "stuart",
       "how": "wake",
       "task": {
-       "kind": "entrega-codigo",
+       "kind": "code-delivery",
        "n": 5
       },
       "ids": []
      }
     ]
    },
-   "note": "Janela resetou: o PAUSE sai (fsd-usage) e o decide() volta a abrir turnos."
+   "note": "The window reset: the PAUSE goes away (fsd-usage) and decide() opens turns again."
   },
   {
    "trigger": "L.usageReactive",
@@ -457,14 +457,14 @@
     },
     "expect": []
    },
-   "note": "StopFailure rate_limit cria o PAUSE reativo; nada sai até ele cair."
+   "note": "StopFailure rate_limit creates the reactive PAUSE; nothing goes out until it drops."
   },
   {
    "trigger": "L.cleanupDown",
    "divergence": {
     "category": "permanece",
     "where": "F3.2",
-    "reason": "A limpeza continua um laço próprio; o laço do supervisor confere que ele está de pé, como o vigia fazia."
+    "reason": "Cleanup stays a loop of its own; the supervisor loop checks that it is up, as the watcher did."
    }
   },
   {
@@ -472,7 +472,7 @@
    "divergence": {
     "category": "permanece",
     "where": "F3.2",
-    "reason": "O supervisor tem o mesmo pid file com identidade (fsd-pid.mjs) e é religado pelo supervisord/systemd."
+    "reason": "The supervisor has the same pid file with identity (fsd-pid.mjs) and is restarted by supervisord/systemd."
    }
   },
   {
@@ -480,7 +480,7 @@
    "divergence": {
     "category": "permanece",
     "where": "fsd-progress",
-    "reason": "Os achados do fsd-progress continuam no laço, com aviso ao Kevin."
+    "reason": "The fsd-progress findings stay in the loop, with a notice to Kevin."
    }
   },
   {
@@ -488,7 +488,7 @@
    "divergence": {
     "category": "permanece",
     "where": "fsd-progress",
-    "reason": "O aviso de PAUSE ligado há muito tempo continua no fsd-progress, chamado pelo laço do supervisor."
+    "reason": "The notice of a PAUSE that has been on for a long time stays in fsd-progress, called by the supervisor loop."
    }
   },
   {
@@ -496,7 +496,7 @@
    "divergence": {
     "category": "permanece",
     "where": "fsd-progress",
-    "reason": "Idem: aviso parado na caixa."
+    "reason": "Same: a notice left in the box."
    }
   },
   {
@@ -526,7 +526,7 @@
     },
     "expect": []
    },
-   "note": "Card em Done: nenhuma tarefa e nenhum merge; o decide() não faz nada."
+   "note": "Card in Done: no task and no merge; decide() does nothing."
   },
   {
    "trigger": "C.closed",
@@ -550,7 +550,7 @@
     },
     "expect": []
    },
-   "note": "Fechado sem merge ou draft: o card fica onde está e não entra no decide()."
+   "note": "Closed without merge, or draft: the card stays where it is and does not enter decide()."
   },
   {
    "trigger": "C.changes",
@@ -583,14 +583,14 @@
       "to": "stuart",
       "how": "wake",
       "task": {
-       "kind": "correcao",
+       "kind": "fix",
        "n": 9
       },
       "ids": []
      }
     ]
    },
-   "note": "Changes Requested: correção primeiro, para o Stuart."
+   "note": "Changes Requested: the fix first, for Stuart."
   },
   {
    "trigger": "C.pulled",
@@ -622,9 +622,9 @@
       }
      ]
     },
-    "expect": [{"type": "turn", "to": "stuart", "how": "resume", "id": "s", "task": {"kind": "entrega-codigo", "n": 9}, "ids": []}]
+    "expect": [{"type": "turn", "to": "stuart", "how": "resume", "id": "s", "task": {"kind": "code-delivery", "n": 9}, "ids": []}]
    },
-   "note": "Developing: o Stuart está nele e não pega outro (um card por vez); o card em andamento continua (validação R4)."
+   "note": "Developing: Stuart is on it and does not take another (one card at a time); the card in progress goes on (validation R4)."
   },
   {
    "trigger": "C.conflict",
@@ -657,14 +657,14 @@
       "to": "stuart",
       "how": "wake",
       "task": {
-       "kind": "correcao",
+       "kind": "fix",
        "n": 9
       },
       "ids": []
      }
     ]
    },
-   "note": "Conflito cai em Changes Requested (cardColumn) e vira correção."
+   "note": "A conflict falls into Changes Requested (cardColumn) and becomes a fix."
   },
   {
    "trigger": "C.newPush",
@@ -699,7 +699,7 @@
       "to": "mel",
       "how": "wake",
       "task": {
-       "kind": "revisao",
+       "kind": "review",
        "n": 7
       },
       "ids": []
@@ -716,7 +716,7 @@
      }
     ]
    },
-   "note": "Push novo: o head muda, a chave da tarefa muda e os dois revisam de novo."
+   "note": "New push: the head changes, the task key changes and both review again."
   },
   {
    "trigger": "C.reReview",
@@ -760,7 +760,7 @@
      }
     ]
    },
-   "note": "Pedido de nova revisão: In Review; quem já revisou este head não é chamado de novo."
+   "note": "New review request: In Review; whoever already reviewed this head is not called again."
   },
   {
    "trigger": "C.mergeReady",
@@ -795,7 +795,7 @@
      }
     ]
    },
-   "note": "Ready to Merge: o supervisor mescla (D2); antes era o Kevin."
+   "note": "Ready to Merge: the supervisor merges (D2); before, Kevin did."
   },
   {
    "trigger": "C.ciNotGreen",
@@ -829,7 +829,7 @@
     },
     "expect": []
    },
-   "note": "CI não verde: fica em In Review; com as duas revisões dadas, ninguém é chamado (espera o CI)."
+   "note": "CI not green: stays in In Review; with both reviews given, nobody is called (it waits for CI)."
   },
   {
    "trigger": "C.thirdParty",
@@ -863,14 +863,14 @@
       "to": "mel",
       "how": "wake",
       "task": {
-       "kind": "revisao",
+       "kind": "review",
        "n": 7
       },
       "ids": []
      }
     ]
    },
-   "note": "Aprovação de terceiro não conta: o card segue em In Review e o time revisa."
+   "note": "A third-party approval does not count: the card stays in In Review and the team reviews."
   },
   {
    "trigger": "N.queueOwner",
@@ -926,7 +926,7 @@
       "to": "stuart",
       "how": "wake",
       "task": {
-       "kind": "entrega-codigo",
+       "kind": "code-delivery",
        "n": 5
       },
       "ids": []
@@ -936,14 +936,14 @@
       "to": "mel",
       "how": "wake",
       "task": {
-       "kind": "arquitetura",
+       "kind": "architecture",
        "n": 6
       },
       "ids": []
      }
     ]
    },
-   "note": "O aviso ao dono da fila vira a própria tarefa, na ordem de prioridade."
+   "note": "The notice to the queue owner becomes the task itself, in priority order."
   },
   {
    "trigger": "N.noQueue",
@@ -978,16 +978,16 @@
       }
      ]
     },
-    "expect": [{"type": "turn", "to": "stuart", "how": "wake", "task": {"kind": "entrega-codigo", "n": 3}, "ids": []}]
+    "expect": [{"type": "turn", "to": "stuart", "how": "wake", "task": {"kind": "code-delivery", "n": 3}, "ids": []}]
    },
-   "note": "Backlog não é fila; Architecting e Developing continuam a tarefa (validação R4), terminar antes de começar: com maxConcurrent 1, o de Developing primeiro."
+   "note": "Backlog is not a queue; Architecting and Developing continue the task (validation R4), finish before starting: with maxConcurrent 1, the Developing one first."
   },
   {
    "trigger": "N.redirectKevin",
    "divergence": {
     "category": "substituido",
     "where": "T3.4.4",
-    "reason": "Vira o encaminhamento de dúvidas, por fsd-diga para o Kevin."
+    "reason": "Becomes the referral of questions, through fsd-say to Kevin."
    }
   },
   {
@@ -995,7 +995,7 @@
    "divergence": {
     "category": "permanece",
     "where": "fsd-alert",
-    "reason": "O alerta ao autor continua pelo fsd-alert, só para o que for dele (D8)."
+    "reason": "The alert to the author stays in fsd-alert, only for what is the author's (D8)."
    }
   }
  ]

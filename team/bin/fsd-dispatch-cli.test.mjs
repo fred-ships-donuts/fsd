@@ -1,6 +1,6 @@
-// O supervisor de ponta a ponta, por processo: a coleta (o estado exato que chega ao decide), cada ação executada (sucesso e falha) e os
-// comandos round/loop/pin/status. GitHub, quadro e claude falsos (fake-gh, FSD_BOARD_FAKE, stub-claude); o código é o de verdade, numa
-// cópia do team/ em que só o decide (para ver o estado ou mandar uma ação) e os comandos chamados podem ser trocados.
+// The supervisor end to end, by process: the gathering (the exact state that reaches decide), each executed action (success and failure)
+// and the round/loop/pin/status commands. Fake GitHub, board and claude (fake-gh, FSD_BOARD_FAKE, stub-claude); the code is the real one,
+// in a copy of team/ where only decide (to see the state or send an action) and the called commands can be swapped.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -37,7 +37,7 @@ const json = (f, d) => {
 const exe = (f, s) => writeFileSync(f, `#!/bin/sh\n${s}\n`, { mode: 0o755 });
 const tmp = (p) => mkdtempSync(join(tmpdir(), p));
 
-// world({ decide, cmds, agents, issues, prs, board, gh }) — decide: 'real' | 'dump' (grava o estado, 0 ação) | [ações]
+// world({ decide, cmds, agents, issues, prs, board, gh }) — decide: 'real' | 'dump' (saves the state, 0 actions) | [actions]
 function world({ decide = 'real', cmds = {}, agents = () => {}, issues = {}, prs = {}, board = {}, gh } = {}) {
   const w = tmp('sup-'),
     team = join(w, 'team'),
@@ -129,7 +129,7 @@ function world({ decide = 'real', cmds = {}, agents = () => {}, issues = {}, prs
         return [];
       }
     },
-    // O que o papel tem para receber: os avisos do supervisor (que acordam) e a caixa.
+    // What the role has to receive: the supervisor notices (which wake) and the inbox.
     inbox: (a) => {
       const out = [];
       try {
@@ -180,7 +180,7 @@ const issue = (n, o = {}) => ({
   ...o,
 });
 const COL = (await import('./fsd-stages.mjs')).STAGE;
-// Uma ação só, executada de verdade; devolve a rodada e o que ficou no diário.
+// A single action, really executed; returns the round and what is left in the journal.
 const act = (a, o = {}) => {
   const x = world({ decide: [].concat(a), ...o });
   (o.before || (() => {}))(x);
@@ -220,7 +220,7 @@ test('gather: cards with column, blocked, unsized, PR, head and who already revi
       2: COL.review,
       3: COL.backlog,
       4: COL.backlog,
-      5: 'Coluna que não existe',
+      5: 'Column that does not exist',
       6: COL.devReady,
       7: COL.review,
     },
@@ -234,11 +234,11 @@ test('gather: cards with column, blocked, unsized, PR, head and who already revi
       7: issue(7),
     },
     prs: {
-      20: pr(20, 'Closes #2', [rv('mel', 'APPROVED', 'h1'), rv('bob', 'APPROVED', 'velho')]),
+      20: pr(20, 'Closes #2', [rv('mel', 'APPROVED', 'h1'), rv('bob', 'APPROVED', 'old')]),
       21: pr(21, 'Closes #7', [rv('mel', 'DISMISSED', 'h1'), rv('bob', 'CHANGES_REQUESTED', 'h1')]),
     },
   });
-  ok(x.run(['round']), /0 ação\(ões\), 0 feita\(s\)\n/);
+  ok(x.run(['round']), /0 action\(s\), 0 done\n/);
   const c = Object.fromEntries(x.state().cards.map((k) => [k.n, k]));
   assert.deepEqual(c[1], { n: 1, column: 'devReady', blocked: false });
   assert.deepEqual(c[2], {
@@ -250,8 +250,8 @@ test('gather: cards with column, blocked, unsized, PR, head and who already revi
     reviewedBy: ['mel'],
     author: 'stuart',
     reviewers: ['mel', 'bob'],
-  }); // a do Bob é de outro head
-  assert.deepEqual(c[7].reviewedBy, ['bob']); // DISMISSED não conta
+  }); // Bob's is from another head
+  assert.deepEqual(c[7].reviewedBy, ['bob']); // DISMISSED does not count
   assert.deepEqual(c[3], { n: 3, column: 'backlog', blocked: false, unsized: true });
   assert.equal(c[4].unsized, undefined);
   assert.equal(c[5], undefined);
@@ -358,7 +358,7 @@ test('gather: the round records the column changes and the cost of a closed turn
   assert.ok(log(x, 'consumo.jsonl').every((c) => c.usd === 0.2 && c.model === 'm'));
   x = mk();
   mkdirSync(join(x.st, 'colunas.jsonl'));
-  ok(x.run(['round']), /consumo não registrado: EISDIR/);
+  ok(x.run(['round']), /usage not recorded: EISDIR/);
 });
 
 test('gather: a PullRequest item is not a card; an empty answer of gh and an issue without labels are fine', () => {
@@ -382,8 +382,8 @@ test('gather: a PullRequest item is not a card; an empty answer of gh and an iss
 
 test('gather: the board fails → the round fails with the reason; garbage in the board is not an empty board', () => {
   for (const [body, re] of [
-    ['echo "quadro fora" >&2; exit 4', /fsd-board list falhou: .*quadro fora/],
-    ['echo lixo', /JSON|lixo/],
+    ['echo "board down" >&2; exit 4', /fsd-board list failed: .*board down/],
+    ['echo junk', /JSON|junk/],
   ]) {
     const x = world({ decide: 'dump', cmds: { 'fsd-board': body } });
     const r = x.run(['round']);
@@ -408,9 +408,9 @@ test('gather: PAUSE, and the account usage over the limit, reach decide', () => 
       delete c.claude_common.usage;
     },
   });
-  const r = b.run(['round']); // freio ilegível: a rodada falha, não segue sem freio
+  const r = b.run(['round']); // unreadable brake: the round fails, it does not go on without a brake
   assert.notEqual(r.status, 0);
-  assert.match(r.stdout, /claude_common\.usage sem stopPct/);
+  assert.match(r.stdout, /claude_common\.usage has no stopPct/);
   assert.equal(b.state(), undefined);
 });
 
@@ -477,7 +477,7 @@ test('gather: sessions on, working and off; context from the hook, else from the
   const hs = join(x.st, 'session-state');
   mkdirSync(hs);
   writeFileSync(join(hs, 'kevin.json'), JSON.stringify({ state: 'working', session_id: 'sk', ctx: 1234 }));
-  writeFileSync(join(hs, 'mel.json'), JSON.stringify({ state: 'idle', session_id: 'outra', ctx: 9 }));
+  writeFileSync(join(hs, 'mel.json'), JSON.stringify({ state: 'idle', session_id: 'other', ctx: 9 }));
   const pj = join(x.home, '.claude', 'projects');
   mkdirSync(join(pj, 'a'), { recursive: true });
   mkdirSync(join(pj, 'b'));
@@ -490,9 +490,9 @@ test('gather: sessions on, working and off; context from the hook, else from the
   const s = x.state().sessions;
   assert.deepEqual(s.kevin, { state: 'working', id: 'aa1', sessionId: 'sk', ctx: 1234 });
   assert.deepEqual(s.mel, { state: 'idle', id: 'aa2', sessionId: 'sm', eod: true, ctx: 42 });
-  assert.deepEqual(s.stuart, { state: 'idle', id: 'aa3', sessionId: 'ss', eodHold: true }); // sem transcript
+  assert.deepEqual(s.stuart, { state: 'idle', id: 'aa3', sessionId: 'ss', eodHold: true }); // no transcript
   assert.deepEqual(s.bob, { state: 'off', sessionId: 'sb' });
-  // a pasta dos transcripts também vem do CLAUDE_CONFIG_DIR; sem a pasta, sem contexto e sem erro
+  // the transcripts folder also comes from CLAUDE_CONFIG_DIR; no folder, no context and no error
   const cc = join(x.w, 'cc');
   mkdirSync(join(cc, 'projects', 'p'), { recursive: true });
   writeFileSync(
@@ -501,27 +501,27 @@ test('gather: sessions on, working and off; context from the hook, else from the
   );
   ok(x.run(['round'], { CLAUDE_CONFIG_DIR: cc }));
   assert.equal(x.state().sessions.mel.ctx, 7);
-  ok(x.run(['round'], { CLAUDE_CONFIG_DIR: join(x.w, 'nada') }));
+  ok(x.run(['round'], { CLAUDE_CONFIG_DIR: join(x.w, 'nothing') }));
   assert.equal(x.state().sessions.mel.ctx, undefined);
 });
 
 test('gather (R25): a live copy that is not the stored conversation is stopped and does not count; --dry only says so', () => {
   const mk = () => {
     const x = world({ decide: 'dump' });
-    x.put('sessions.json', { mel: { sessionId: 'certa' } });
+    x.put('sessions.json', { mel: { sessionId: 'right' } });
     x.live([
       { id: 'bad1', name: 'mel', sessionId: 'orfa' },
-      { id: 'ok1', name: 'mel', sessionId: 'certa' },
-      { id: 'out1', name: 'alguem', sessionId: 'z' },
-      { id: 'kev1', name: 'kevin', sessionId: 'sem-gravada' },
+      { id: 'ok1', name: 'mel', sessionId: 'right' },
+      { id: 'out1', name: 'someone', sessionId: 'z' },
+      { id: 'kev1', name: 'kevin', sessionId: 'not-saved' },
     ]);
     return x;
   };
   const d = mk();
-  ok(d.run(['round', '--dry']), /cópia órfã de mel \(bad1\) seria parada/);
+  ok(d.run(['round', '--dry']), /orphan copy of mel \(bad1\) would be stopped/);
   assert.equal(d.stub().sessions.find((s) => s.id === 'bad1').alive, true);
   const x = mk();
-  ok(x.run(['round']), /cópia órfã de mel \(bad1\) parada/);
+  ok(x.run(['round']), /orphan copy of mel \(bad1\) stopped/);
   assert.deepEqual(
     x
       .stub()
@@ -568,8 +568,8 @@ test('gather: the card of a closed issue without an open PR is not work, whateve
     ],
   );
 });
-// O caso de 2026-11-24: o daemon aposentou o Stuart ocioso e a linha ficou (blocked, sem pid). Contava como ligada, o turno fazia stop,
-// que falha sempre, e o card não saiu por 3 horas (151 falhas).
+// The 2026-11-24 case: the daemon retired the idle Stuart and the row stayed (blocked, no pid). It counted as running, the turn did a stop,
+// which always fails, and the card did not go out for 3 hours (151 failures).
 const DEAD = { id: 'ef62', name: 'stuart', sessionId: 'ss', dead: true, prompts: ['a'], context: [] };
 test('gather: a row without pid and status is off, keeps the context the hook saved, and as an orphan is left alone', () => {
   const x = world({ decide: 'dump' });
@@ -582,8 +582,8 @@ test('gather: a row without pid and status is off, keeps the context the hook sa
   );
   ok(x.run(['round']));
   assert.deepEqual(x.state().sessions.stuart, { state: 'off', sessionId: 'ss', ctx: 149003 });
-  x.put('sessions.json', { stuart: { sessionId: 'outra' } });
-  assert.doesNotMatch(ok(x.run(['round'])).stdout, /órfã/);
+  x.put('sessions.json', { stuart: { sessionId: 'other' } });
+  assert.doesNotMatch(ok(x.run(['round'])).stdout, /orphan/);
   assert.equal(x.state().sessions.stuart.ctx, undefined);
 });
 test('turn: a dead row does not block it (no stop); fresh opens a new conversation that reads the handoff and clears the end-of-day mark', () => {
@@ -594,7 +594,7 @@ test('turn: a dead row does not block it (no stop); fresh opens a new conversati
         to: 'stuart',
         how: 'wake',
         ...(fresh ? { fresh } : {}),
-        task: { key: 'correcao:#1', kind: 'correcao', n: 1 },
+        task: { key: 'fix:#1', kind: 'fix', n: 1 },
         ids: [],
       },
       {
@@ -606,12 +606,12 @@ test('turn: a dead row does not block it (no stop); fresh opens a new conversati
         },
       },
     );
-    ok(r, /1 feita/);
+    ok(r, /1 done/);
     const all = x.stub();
     assert.ok(!all.calls.some((c) => c[0] === 'stop'));
     const s = all.sessions.at(-1);
     assert.equal(s.copyOf, fresh ? undefined : 'ss');
-    assert.equal(/Sessão nova/.test(s.prompts.at(-1)), fresh);
+    assert.equal(/New session/.test(s.prompts.at(-1)), fresh);
     assert.equal(x.get('sessions.json').stuart.sessionId, s.sessionId);
     assert.deepEqual(x.get('eod.json'), fresh ? { mel: { asks: 2 } } : { stuart: { asks: 1 }, mel: { asks: 2 } });
   }
@@ -658,16 +658,16 @@ test('pull: moves the card on the board; a board that does not move it is a fail
   );
   assert.equal(end.phase, 'done');
   assert.equal(json(join(x.st, 'board.json'))[5], COL.devReady);
-  const bad = act({ type: 'pull', n: 5, column: 'devReady' }, { cmds: { 'fsd-board': 'echo fora >&2; exit 4' } });
+  const bad = act({ type: 'pull', n: 5, column: 'devReady' }, { cmds: { 'fsd-board': 'echo down >&2; exit 4' } });
   assert.equal(bad.end.phase, 'failed');
 });
 
 test('gather: an interactive session of the same name is not touched', () => {
   const x = world({ decide: 'dump' });
   exe(join(x.w, 'claude'), `echo '[{"id":"i1","kind":"interactive","name":"mel","sessionId":"orfa"}]'`);
-  x.put('sessions.json', { mel: { sessionId: 'certa' } });
+  x.put('sessions.json', { mel: { sessionId: 'right' } });
   const r = ok(x.run(['round'], { FSD_CLAUDE: join(x.w, 'claude') }));
-  assert.doesNotMatch(r.stdout, /órfã/);
+  assert.doesNotMatch(r.stdout, /orphan/);
   assert.equal(x.state().sessions.mel.state, 'off');
 });
 
@@ -686,17 +686,17 @@ test('gather (R12): PAUSE.request of a role becomes the PAUSE of the team; --dry
   assert.ok(existsSync(d.req));
   assert.equal(existsSync(join(d.root, 'PAUSE')), false);
   const a = mk();
-  ok(a.x.run(['round'], a.env), /bob bateu no limite da conta: PAUSE do time/);
+  ok(a.x.run(['round'], a.env), /bob hit the account limit: team PAUSE/);
   assert.equal(existsSync(a.req), false);
   assert.ok(existsSync(join(a.root, 'PAUSE')));
   assert.equal(a.x.state().paused, true);
   const f = mk();
   symlinkSync(join(f.root, 'nao', 'existe'), join(f.root, 'PAUSE'));
-  ok(f.x.run(['round'], f.env), /pausa pedida por bob falhou: ENOENT/);
+  ok(f.x.run(['round'], f.env), /pause asked by bob failed: ENOENT/);
   assert.ok(existsSync(f.req));
 });
 
-// O remetente é o dono do arquivo: rodando como fsd-<papel>, todos os arquivos do teste seriam desse papel.
+// The sender is the file owner: running as fsd-<role>, all the test files would belong to that role.
 test(
   'gather: messages of the outbox reach decide; a bad one is refused, with or without a known sender',
   { skip: /^fsd-/.test(userInfo().username) },
@@ -706,18 +706,18 @@ test(
       mkdirSync(join(x.st, 'outbox', r), { recursive: true });
       writeFileSync(join(x.st, 'outbox', r, f), typeof v === 'string' ? v : JSON.stringify(v));
     };
-    box('mel', '1.json', { to: 'stuart', text: 'oi', urgent: true });
-    box('mel', '2.json', { to: 'mel', text: 'eu mesma' });
-    box('mel', '3.json', '{lixo');
+    box('mel', '1.json', { to: 'stuart', text: 'hi', urgent: true });
+    box('mel', '2.json', { to: 'mel', text: 'myself' });
+    box('mel', '3.json', '{junk');
     box('zeca', '4.json', { to: 'mel', text: 'x' });
     const r = ok(x.run(['round']));
     assert.deepEqual(
       x.state().messages.map((m) => [m.id, m.from, m.to, m.text, m.urgent]),
-      [['1', 'mel', 'stuart', 'oi', true]],
+      [['1', 'mel', 'stuart', 'hi', true]],
     );
-    assert.match(r.stdout, /mensagem recusada \(mel\): .*para si mesmo/);
-    assert.match(r.stdout, /mensagem recusada \(\?\): ilegível/);
-    assert.match(r.stdout, /mensagem recusada \(\?\): remetente desconhecido/);
+    assert.match(r.stdout, /message refused \(mel\): .*message to yourself/);
+    assert.match(r.stdout, /message refused \(\?\): unreadable/);
+    assert.match(r.stdout, /message refused \(\?\): unknown sender/);
   },
 );
 
@@ -753,7 +753,7 @@ test('gather: a cycle of waits is a deadlock for decide; a stalled wait tells Ke
   ok(y.run(['round']));
   ok(y.run(['round']));
   assert.equal(y.inbox('kevin').length, 1);
-  assert.match(y.inbox('kevin')[0], /STALLED #6.*\(parado; ninguém em ciclo\)/);
+  assert.match(y.inbox('kevin')[0], /STALLED #6.*\(stalled; nobody in a cycle\)/);
   rmSync(join(y.st, 'leases', 'mel.json'));
   ok(y.run(['round']));
   assert.deepEqual(y.get('stalled.json'), {});
@@ -762,7 +762,7 @@ test('gather: a cycle of waits is a deadlock for decide; a stalled wait tells Ke
   assert.equal(y.inbox('kevin').length, 2);
 });
 
-// O resultado do juiz (R28).
+// The judge's result (R28).
 const judging = (st = 'running', agoMin = 1) => ({ '#5': { at: T0 - agoMin * MIN, state: st } });
 const judged = ({ out, done, j = judging(), dry = false, agents }) => {
   const x = world({ decide: 'dump', agents });
@@ -781,20 +781,20 @@ test('judge result: decided → judged, Kevin told, files gone, never sent again
   const x = judged({ out: 'fsd-judge: ok', done: '0\n' });
   assert.deepEqual(x.get('judged.json'), ['#5']);
   assert.deepEqual(x.get('judging.json'), {});
-  assert.match(x.inbox('kevin')[0], /^#5: o juiz decidiu/);
+  assert.match(x.inbox('kevin')[0], /^#5: the judge decided/);
   assert.equal(existsSync(join(x.D, 'judge', '5.done')), false);
   assert.equal(existsSync(join(x.D, 'judge', '5.out')), false);
   assert.deepEqual(x.state().judged, ['#5']);
-  assert.match(judged({ done: '0\n' }).inbox('kevin')[0], /o juiz decidiu/); // sem o .out
+  assert.match(judged({ done: '0\n' }).inbox('kevin')[0], /the judge decided/); // without the .out
 });
 test('judge result: author decision → Kevin gets the comment to post, whole even without the marker', () => {
   const a = judged({
-    out: 'fsd-judge: author decision needed\nresto\n**Deadlock: author decision needed**\ncorpo',
+    out: 'fsd-judge: author decision needed\nrest\n**Deadlock: author decision needed**\nbody',
     done: '0',
   });
   assert.match(
     a.inbox('kevin')[0],
-    /^\[urgente\] #5: o juiz pede a decisão do autor.*\n\*\*Deadlock: author decision needed\*\*\ncorpo$/,
+    /^\[urgente\] #5: the judge asks for the author's decision.*\n\*\*Deadlock: author decision needed\*\*\nbody$/,
   );
   assert.doesNotMatch(a.inbox('kevin')[0], /resto/);
   const b = judged({ out: 'fsd-judge: author decision needed\nsem marcador XYZ', done: '0' });
@@ -806,17 +806,17 @@ test('judge result: author decision → Kevin gets the comment to post, whole ev
   );
 });
 test('judge result: failed → Kevin told with the first line, the ref waits 30 min and goes back', () => {
-  const x = judged({ out: 'quebrou\nmais', done: '3\n' });
+  const x = judged({ out: 'broke\nmore', done: '3\n' });
   assert.equal(x.get('judging.json')['#5'].state, 'failed');
-  assert.match(x.inbox('kevin')[0], /\[urgente\] #5: o juiz falhou \(exit 3\): quebrou$/);
+  assert.match(x.inbox('kevin')[0], /\[urgente\] #5: the judge failed \(exit 3\): broke$/);
   assert.equal(x.get('judged.json'), undefined);
   assert.deepEqual(x.state().judged, ['#5']);
   assert.deepEqual(judged({ j: judging('failed', 29) }).get('judging.json'), judging('failed', 29));
   assert.deepEqual(judged({ j: judging('failed', 31) }).get('judging.json'), {});
 });
 test('judge result: a .done still empty or unreadable is not a decision: it waits', () => {
-  for (const done of ['', '\n', 'lixo']) {
-    const x = judged({ out: 'a meio', done });
+  for (const done of ['', '\n', 'junk']) {
+    const x = judged({ out: 'halfway', done });
     assert.equal(x.get('judged.json'), undefined);
     assert.deepEqual(x.get('judging.json'), judging());
     assert.deepEqual(x.inbox('kevin'), []);
@@ -829,8 +829,8 @@ test('judge result: still running waits; past twice the deadline it fails and Ke
   assert.deepEqual(none.inbox('kevin'), []);
   const late = judged({ j: judging('running', 21) });
   assert.equal(late.get('judging.json')['#5'].state, 'failed');
-  assert.match(late.inbox('kevin')[0], /o juiz não terminou no prazo/);
-  assert.equal(judged({ done: 'lixo', j: judging('running', 21) }).get('judging.json')['#5'].state, 'failed'); // .done ilegível também vence
+  assert.match(late.inbox('kevin')[0], /the judge did not finish in time/);
+  assert.equal(judged({ done: 'junk', j: judging('running', 21) }).get('judging.json')['#5'].state, 'failed'); // an unreadable .done also expires
   const cfg0 = (c) => {
     c.timing.judge.timeoutMin = 30;
   };
@@ -845,7 +845,7 @@ test('judge result: --dry changes nothing', () => {
   assert.deepEqual(x.inbox('kevin'), []);
 });
 
-// ── As ações ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// ── The actions ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const msg = (x, id, to, text, o = {}) => {
   const d = join(x.st, 'outbox', 'mel');
   mkdirSync(d, { recursive: true });
@@ -861,25 +861,25 @@ const withMsgs = (a, ids, cmds) => {
 };
 test('exec inbox: delivers only the messages of the action and takes them out of the outbox', () => {
   const { x, r, end } = withMsgs({ type: 'inbox', to: 'bob', ids: ['1', '2'] }, ['1', '2', '3'], {});
-  ok(r, /1 ação\(ões\), 1 feita\(s\)\n/);
+  ok(r, /1 action\(s\), 1 done\n/);
   assert.deepEqual(x.inbox('bob'), ['texto 1', 'texto 2']);
-  assert.equal(end.result, '2 na caixa de bob');
+  assert.equal(end.result, '2 in the inbox of bob');
   assert.ok(existsSync(join(x.st, 'outbox', 'mel', '3.json')));
 });
 test('exec hold (R5): delivers nothing', () => {
   const { x, end, left } = withMsgs({ type: 'hold', to: 'bob', ids: ['1'], why: 'PAUSE' }, ['1'], {});
   assert.deepEqual(left, ['1']);
   assert.deepEqual(x.inbox('bob'), []);
-  assert.equal(end.result, '1 esperando bob (PAUSE)');
+  assert.equal(end.result, '1 waiting for bob (PAUSE)');
 });
 test('exec turn with messages: they go in the prompt and leave the outbox only if the turn opened', () => {
   const a = { type: 'turn', to: 'bob', how: 'wake', ids: ['1'] };
-  const y = withMsgs(a, ['1'], { 'fsd-session': 'echo aberto' });
+  const y = withMsgs(a, ['1'], { 'fsd-session': 'echo opened' });
   assert.deepEqual(y.left, []);
-  assert.equal(y.end.result, 'aberto');
+  assert.equal(y.end.result, 'opened');
   assert.match(y.x.calls().join('\n'), /fsd-session\|\|turn bob [\s\S]*texto 1/);
   const n = withMsgs(a, ['1'], { 'fsd-session': 'echo "preflight recusou" >&2; exit 1' });
-  ok(n.r, /1 falharam/);
+  ok(n.r, /1 failed/);
   assert.deepEqual(n.left, ['1']);
   assert.equal(n.end.phase, 'failed');
   assert.equal(n.end.error, 'preflight recusou');
@@ -888,11 +888,11 @@ const task = {
   type: 'turn',
   to: 'stuart',
   how: 'wake',
-  task: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5 },
+  task: { key: 'code-delivery:#5', kind: 'code-delivery', n: 5 },
   ids: [],
 };
 test('exec turn with a task: the card is saved before the call; a refused turn restores the card of before and the task goes back', () => {
-  const y = act(task, { cmds: { 'fsd-session': 'echo aberto' }, issues: { 5: issue(5) } });
+  const y = act(task, { cmds: { 'fsd-session': 'echo opened' }, issues: { 5: issue(5) } });
   ok(y.r);
   assert.equal(y.x.get('tasks.json').stuart.n, 5);
   assert.match(y.x.calls()[0], /fsd-session\|\|turn stuart/);
@@ -911,13 +911,13 @@ test('exec turn with a task: the card is saved before the call; a refused turn r
   assert.match(T(y.x).card, /#5/);
   const x = world({ decide: [task], cmds: { 'fsd-session': 'echo recusado; exit 1' }, issues: { 5: issue(5) } });
   const before = T(x);
-  ok(x.run(['round'], x.fixture()), /1 falharam/);
+  ok(x.run(['round'], x.fixture()), /1 failed/);
   assert.deepEqual(T(x), before);
   assert.equal(x.get('tasks.json').stuart, undefined);
-  x.put('tasks.json', { stuart: { key: 'k', kind: 'correcao', n: 4, at: T0 } });
+  x.put('tasks.json', { stuart: { key: 'k', kind: 'fix', n: 4, at: T0 } });
   ok(x.run(['round'], x.fixture({ sessions: { stuart: { state: 'working' } } })));
-  assert.equal(x.get('tasks.json').stuart.n, 4); // devolve a anterior
-  const none = act(task, { cmds: { 'fsd-session': 'echo aberto' }, issues: { 5: issue(5, { body: 'sem critério' }) } });
+  assert.equal(x.get('tasks.json').stuart.n, 4); // gives the previous one back
+  const none = act(task, { cmds: { 'fsd-session': 'echo opened' }, issues: { 5: issue(5, { body: 'no criteria' }) } });
   ok(none.r);
   assert.equal(none.end.phase, 'done');
 });
@@ -925,8 +925,8 @@ test('exec turn with a task: the card is saved before the call; a refused turn r
 test('exec endofday: marks, asks and counts; a refused turn takes the mark back', () => {
   const a = { type: 'endofday', to: 'mel', id: 'a1' };
   const y = act(a, { cmds: { 'fsd-session': 'exit 0' } });
-  assert.equal(y.end.result, 'fim do dia pedido');
-  assert.match(y.x.calls()[0], /turn mel \[fsd-fim-do-dia\]/);
+  assert.equal(y.end.result, 'end of day asked');
+  assert.match(y.x.calls()[0], /turn mel \[fsd-end-of-day\]/);
   assert.ok(existsSync(join(y.x.st, 'session-state', 'mel.eod')));
   assert.deepEqual(y.x.get('eod.json').mel, { sessionId: null, at: T0, asks: 1 });
   const z = act(a, {
@@ -943,7 +943,7 @@ test('exec endofday: marks, asks and counts; a refused turn takes the mark back'
   assert.equal(n.x.get('eod.json'), undefined);
 });
 
-// Repositório com o worktree do papel (a Mel, por padrão): sujo (mudança sem commit) e/ou com commit sem push. Devolve o caminho.
+// Repository with the role's worktree (Mel, by default): dirty (uncommitted change) and/or with an unpushed commit. Returns the path.
 const git = (cwd, ...a) => {
   const r = spawnSync('git', ['-C', cwd, '-c', 'user.name=s', '-c', 'user.email=s@s', ...a], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
@@ -972,7 +972,7 @@ const RET = { type: 'retire', to: 'mel', id: 'a1' };
 const retire = (s, o = {}) =>
   act(RET, {
     ...o,
-    cmds: { 'fsd-session': 'echo feito', ...(o.cmds || {}) },
+    cmds: { 'fsd-session': 'echo done', ...(o.cmds || {}) },
     before: (x) => {
       x.base.FSD_ROLE_HOME_PREFIX = `${x.w}/roles-`;
       if (s) {
@@ -987,51 +987,51 @@ const retire = (s, o = {}) =>
   });
 test('exec retire: nothing left on the disk → retired; the marks and the task of the role are cleared, the others stay', () => {
   const { x, end } = retire({}, {});
-  assert.equal(end.result, 'aposentado');
+  assert.equal(end.result, 'retired');
   assert.deepEqual(x.calls(), ['fsd-session||retire mel']);
   assert.deepEqual(x.get('eod.json'), { bob: { asks: 1 } });
   assert.deepEqual(Object.keys(x.get('tasks.json')), ['bob']);
   assert.equal(existsSync(join(x.st, 'session-state', 'mel.eod')), false);
-  const f = retire({}, { cmds: { 'fsd-session': 'echo "não deu"; exit 1' } });
-  assert.equal(f.end.error, 'não deu');
+  const f = retire({}, { cmds: { 'fsd-session': 'echo "did not work"; exit 1' } });
+  assert.equal(f.end.error, 'did not work');
   assert.deepEqual(Object.keys(f.x.get('eod.json')), ['mel', 'bob']);
   assert.ok(f.x.get('tasks.json').mel);
 });
 test('exec retire: work only on the disk → not retired, asked again (up to 3), then Kevin once', () => {
   for (const [s, re] of [
-    [{ dirty: 1 }, /fix\/1-a \(1 mudança\(s\) sem commit\)/],
-    [{ ahead: 1 }, /fix\/1-a \(1 commit\(s\) sem push\)/],
-    [{ dirty: 1, ahead: 1 }, /1 mudança\(s\) sem commit, 1 commit\(s\) sem push/],
-    [{ off: 1 }, /sem acesso para conferir/],
+    [{ dirty: 1 }, /fix\/1-a \(1 uncommitted change\(s\)\)/],
+    [{ ahead: 1 }, /fix\/1-a \(1 unpushed commit\(s\)\)/],
+    [{ dirty: 1, ahead: 1 }, /1 uncommitted change\(s\), 1 unpushed commit\(s\)/],
+    [{ off: 1 }, /no access to check/],
   ]) {
     const { x, end } = retire(s);
-    assert.match(end.result, /^não aposentado: /);
+    assert.match(end.result, /^not retired: /);
     assert.match(end.result, re);
-    assert.match(x.calls().join('\n'), /turn mel \[fsd-fim-do-dia\]/);
-    assert.match(x.calls().join('\n'), /Ainda só no disco: /);
+    assert.match(x.calls().join('\n'), /turn mel \[fsd-end-of-day\]/);
+    assert.match(x.calls().join('\n'), /Still only on disk: /);
     assert.equal(x.get('eod.json').mel.asks, 2);
     assert.ok(x.get('tasks.json').mel);
   }
   const no = retire({ dirty: 1 }, { more: (x) => x.put('eod.json', {}) });
   assert.equal(no.x.get('eod.json').mel.asks, 1);
   const bad = retire({ dirty: 1 }, { cmds: { 'fsd-session': 'echo ocupada; exit 1' } });
-  assert.match(bad.end.result, /^não aposentado: .* \(pedido falhou\)$/);
-  assert.doesNotMatch(retire({ dirty: 1 }).end.result, /pedido falhou/);
+  assert.match(bad.end.result, /^not retired: .* \(request failed\)$/);
+  assert.doesNotMatch(retire({ dirty: 1 }).end.result, /request failed/);
   const dead = retire({ dirty: 1 }, { cmds: { 'fsd-session': 'kill -9 $$' } });
-  assert.match(dead.end.result, /\(pedido falhou\)$/);
+  assert.match(dead.end.result, /\(request failed\)$/);
   const up = retire({ dirty: 1 }, { more: (x) => x.put('eod.json', { mel: { asks: 3 } }) });
   assert.deepEqual(up.x.calls(), []);
   assert.equal(up.x.get('eod.json').mel.gaveUp, true);
-  assert.match(up.x.inbox('kevin')[0], /mel não consegue fechar o dia: fix\/1-a/);
+  assert.match(up.x.inbox('kevin')[0], /mel cannot wrap up the day: fix\/1-a/);
   const again = retire({ dirty: 1 }, { more: (x) => x.put('eod.json', { mel: { asks: 3, gaveUp: true } }) });
   assert.deepEqual(again.x.inbox('kevin'), []);
 });
-// #340: preso acima do limite (held), a conversa é aposentada mesmo com algo só no disco; o Kevin sabe o que ficou e a tarefa volta.
+// #340: stuck above the limit (held), the conversation is retired even with something only on disk; Kevin knows what is left and the task comes back.
 test('exec retire held (#340): retired with work only on the disk; Kevin hears what is left; the task comes back', () => {
   const { x, end } = act(
     { ...RET, held: true },
     {
-      cmds: { 'fsd-session': 'echo feito' },
+      cmds: { 'fsd-session': 'echo done' },
       before: (y) => {
         y.base.FSD_ROLE_HOME_PREFIX = `${y.w}/roles-`;
         wt(y, { dirty: 1 });
@@ -1040,11 +1040,11 @@ test('exec retire held (#340): retired with work only on the disk; Kevin hears w
       },
     },
   );
-  assert.equal(end.result, 'aposentado');
+  assert.equal(end.result, 'retired');
   assert.deepEqual(x.calls(), ['fsd-session||retire mel']);
   assert.match(
     x.inbox('kevin')[0],
-    /mel passou do limite de contexto .* Ainda só no disco: fix\/1-a \(1 mudança\(s\) sem commit\)/,
+    /mel went past the context limit .* Still only on disk: fix\/1-a \(1 uncommitted change\(s\)\)/,
   );
   assert.deepEqual(x.get('tasks.json'), {});
   assert.deepEqual(x.get('eod.json'), {});
@@ -1054,15 +1054,15 @@ const sudo = (x, body) => {
 };
 test('exec retire in the container (R11): the role itself says what is unsaved; an unreadable answer never retires', () => {
   const via = (unsaved) => {
-    const x = world({ decide: [RET], cmds: { 'fsd-session': 'echo feito' } });
+    const x = world({ decide: [RET], cmds: { 'fsd-session': 'echo done' } });
     sudo(x, `case "$*" in *unsaved*) ${unsaved};; *) echo "[]";; esac`);
     x.put('eod.json', { mel: { asks: 1 } });
     x.run(['round'], { ...x.fixture(), FSD_SESSION_VIA: 'sudo', PATH: `${x.w}:${process.env.PATH}` });
     return x;
   };
-  assert.equal(via('echo "[]"').journal().at(-1).result, 'aposentado');
-  for (const b of ['echo lixo', 'exit 1']) {
-    assert.match(via(b).journal().at(-1).result, /não aposentado: \? \(sem acesso para conferir\)/);
+  assert.equal(via('echo "[]"').journal().at(-1).result, 'retired');
+  for (const b of ['echo junk', 'exit 1']) {
+    assert.match(via(b).journal().at(-1).result, /not retired: \? \(no access to check\)/);
   }
   assert.match(
     via('echo \'[{"branch":"b","dirty":2,"ahead":0}]\'')
@@ -1082,7 +1082,7 @@ test('exec merge: as Kevin; 0 and 3 are answers, 1 is a refusal of the gate (sof
   }
   for (const c of [1, 2, 4]) {
     const { x, r, end } = m(c);
-    ok(r, /1 falharam/);
+    ok(r, /1 failed/);
     assert.equal(Object.values(x.get('failures.json'))[0].soft === true, c === 1);
     assert.equal(end.phase, 'failed');
     assert.equal(end.error, `resposta ${c}`);
@@ -1104,7 +1104,7 @@ test('exec judge: as Kevin, with only the waits of the ref; output and exit are 
   mkdirSync(join(x.D, 'judge'));
   writeFileSync(join(x.D, 'judge', '5.done'), '9');
   ok(x.run(['round'], x.fixture()));
-  assert.equal(x.journal().at(-1).result, 'juiz chamado');
+  assert.equal(x.journal().at(-1).result, 'judge called');
   assert.equal(x.get('judging.json')['#5'].state, 'running');
   assert.equal(waitFor(join(x.D, 'judge', '5.done')), '0');
   const out = readFileSync(join(x.D, 'judge', '5.out'), 'utf8');
@@ -1126,15 +1126,15 @@ test('exec judge in the container: by the wrapper, as fsd-kevin', () => {
 });
 test('exec: an unknown action fails by name; the actions after it still run', () => {
   const { x, r } = act([
-    { type: 'nada', to: 'mel' },
+    { type: 'nothing', to: 'mel' },
     { type: 'hold', to: 'bob', ids: [], why: 'y' },
   ]);
-  ok(r, /2 ação\(ões\), 1 feita\(s\), 1 falharam/);
+  ok(r, /2 action\(s\), 1 done, 1 failed/);
   assert.deepEqual(
     x.journal().map((e) => e.phase),
     ['intent', 'failed', 'intent', 'done'],
   );
-  assert.match(x.journal()[1].error, /ação desconhecida: nada/);
+  assert.match(x.journal()[1].error, /unknown action: nothing/);
 });
 test('--dry and FSD_DRY print the actions and run none', () => {
   for (const [args, env] of [
@@ -1149,19 +1149,19 @@ test('--dry and FSD_DRY print the actions and run none', () => {
 
 // ── admit, pin, status, loop ────────────────────────────────────────────────────────────────────────────────────────────────────
 test('admit (R30): every admitEveryMin, on its own clock; its answer goes to the log except "nothing to do"; not in --dry', () => {
-  const x = world({ decide: 'dump', cmds: { 'fsd-admit': 'echo "admitido #1"; echo "mais" >&2' } });
+  const x = world({ decide: 'dump', cmds: { 'fsd-admit': 'echo "admitted #1"; echo "more" >&2' } });
   ok(x.run(['round'], { FSD_DRY: '1' }));
   assert.deepEqual(x.calls(), []);
-  ok(x.run(['round']), /fsd-admit: admitido #1 \| mais/);
+  ok(x.run(['round']), /fsd-admit: admitted #1 \| more/);
   ok(x.run(['round'], { FSD_NOW: String(T0 + 4 * MIN) }));
   assert.equal(x.calls().length, 1);
   ok(x.run(['round'], { FSD_NOW: String(T0 + 6 * MIN) }));
   assert.equal(x.calls().length, 2);
   assert.equal(readFileSync(join(x.D, 'admit.at'), 'utf8'), String(T0 + 6 * MIN));
-  x.put('admit.at', 'lixo');
+  x.put('admit.at', 'junk');
   ok(x.run(['round']));
   assert.equal(x.calls().length, 3);
-  for (const body of ['echo "nada a fazer"', 'exit 0']) {
+  for (const body of ['echo "fsd-admit: nothing to do"', 'exit 0']) {
     const y = world({ decide: 'dump', cmds: { 'fsd-admit': body } });
     assert.doesNotMatch(ok(y.run(['round'])).stdout, /fsd-admit/);
   }
@@ -1175,31 +1175,28 @@ test('admit (R30): every admitEveryMin, on its own clock; its answer goes to the
   ok(z.run(['round']));
   ok(z.run(['round'], { FSD_NOW: String(T0 + 4 * MIN) }));
   assert.equal(z.calls().length, 1);
-  const e = world({ decide: 'dump', cmds: { 'fsd-admit': 'echo oi' } });
+  const e = world({ decide: 'dump', cmds: { 'fsd-admit': 'echo hi' } });
   mkdirSync(join(e.D, 'admit.at'));
-  ok(e.run(['round']), /fsd-admit: oi/); // sem poder gravar a hora, a rodada segue
+  ok(e.run(['round']), /fsd-admit: hi/); // unable to save the time, the round goes on
   const g = world({ decide: 'dump' });
   rmSync(join(g.bin, 'fsd-admit'));
-  ok(g.run(['round'])); // comando ausente: a rodada segue
+  ok(g.run(['round'])); // missing command: the round goes on
 });
 test('pin: from FSD_PIN_SHA or from the HEAD of the repo; a bad sha is refused; status shows the pin, tasks and judge', () => {
   const x = world();
   ok(x.run(['status']));
   assert.equal(JSON.parse(x.run(['status']).stdout).pin, null);
-  ok(
-    x.run(['pin'], { FSD_PIN_SHA: 'abcdef1234' }),
-    /cópia fixada abcdef1 em .*abcdef1234.*\nrode: .*fsd-dispatch loop/,
-  );
+  ok(x.run(['pin'], { FSD_PIN_SHA: 'abcdef1234' }), /pinned copy abcdef1 at .*abcdef1234.*\nrun: .*fsd-dispatch loop/);
   git(x.repo, 'init', '-q');
   git(x.repo, 'commit', '-q', '--allow-empty', '-m', 'a');
-  ok(x.run(['pin']), /cópia fixada [0-9a-f]{7}/);
+  ok(x.run(['pin']), /pinned copy [0-9a-f]{7}/);
   const y = world();
   const r = y.run(['pin']);
   assert.notEqual(r.status, 0);
-  assert.match(r.stdout, /sha inválido/);
+  assert.match(r.stdout, /invalid sha/);
   git(y.w, 'init', '-q');
   git(y.w, 'commit', '-q', '--allow-empty', '-m', 'a');
-  ok(y.run(['pin'], { FSD_REPO: '' }), /cópia fixada [0-9a-f]{7}/); // sem FSD_REPO, o clone em que o team/ mora
+  ok(y.run(['pin'], { FSD_REPO: '' }), /pinned copy [0-9a-f]{7}/); // without FSD_REPO, the clone where team/ lives
   x.put('tasks.json', { mel: { n: 1 } });
   x.put('judged.json', ['#1']);
   x.put('judging.json', { '#2': 1 });
@@ -1209,10 +1206,10 @@ test('pin: from FSD_PIN_SHA or from the HEAD of the repo; a bad sha is refused; 
 });
 test('no command or an unknown one: usage, exit 2', () => {
   const x = world();
-  for (const a of [[], ['nada']]) {
+  for (const a of [[], ['nothing']]) {
     const r = x.run(a);
     assert.equal(r.status, 2);
-    assert.match(r.stdout, /uso: fsd-dispatch/);
+    assert.match(r.stdout, /usage: fsd-dispatch/);
   }
 });
 const LIVE = { FSD_DISPATCH_LIVE: '1', FSD_DISPATCH_ROUNDS: '1' };
@@ -1220,11 +1217,11 @@ test('loop: only from the pinned copy; the message says which one is in use', ()
   const x = world({ decide: 'dump' });
   const a = x.run(['loop']);
   assert.equal(a.status, 1);
-  assert.match(a.stdout, /em uso: nenhuma/);
+  assert.match(a.stdout, /in use: none/);
   ok(x.run(['pin'], { FSD_PIN_SHA: 'abcdef1' }));
   const b = x.run(['loop']);
   assert.equal(b.status, 1);
-  assert.match(b.stdout, /em uso: .*abcdef1/);
+  assert.match(b.stdout, /in use: .*abcdef1/);
 });
 test('loop: one at a time; the pid file is freed at the end; a pid file that cannot be written is said', () => {
   const x = world({
@@ -1243,7 +1240,7 @@ test('loop: one at a time; the pid file is freed at the end; a pid file that can
     waitFor(join(x.w, 'state.dump'));
     const r = x.run(['loop'], LIVE);
     assert.equal(r.status, 0);
-    assert.match(r.stdout, new RegExp(`já rodando \\(pid ${p.pid}\\)`));
+    assert.match(r.stdout, new RegExp(`already running \\(pid ${p.pid}\\)`));
     assert.ok(existsSync(f));
   } finally {
     p.kill('SIGKILL');
@@ -1252,7 +1249,7 @@ test('loop: one at a time; the pid file is freed at the end; a pid file that can
   mkdirSync(join(z.D, 'dispatch.pid'));
   const q = z.run(['loop'], LIVE);
   assert.equal(q.status, 0);
-  assert.match(q.stdout, /não consegui o pid file/);
+  assert.match(q.stdout, /could not get the pid file/);
   const y = world({ decide: 'dump', cmds: { 'fsd-session': 'exit 0', 'fsd-admit': 'exit 0' } });
   ok(y.run(['loop'], LIVE));
   assert.equal(existsSync(join(y.D, 'dispatch.pid')), false);
@@ -1280,24 +1277,24 @@ test('loop: boot of the roles before the first round (R32): the first line, stde
     const x = world({ decide: 'dump', cmds: { 'fsd-session': body, 'fsd-admit': 'exit 0' } });
     return { x, r: ok(x.run(['loop'], { ...LIVE, ...env })) };
   };
-  const a = b('echo "religou mel"; echo mais');
-  assert.match(a.r.stdout, /^religou mel\n/);
-  assert.doesNotMatch(a.r.stdout, /mais/);
+  const a = b('echo "relaunched mel"; echo more');
+  assert.match(a.r.stdout, /^relaunched mel\n/);
+  assert.doesNotMatch(a.r.stdout, /more/);
   assert.match(a.x.calls()[0], /fsd-session\|\|boot/);
   assert.match(b('echo erro >&2').r.stdout, /^erro\n/);
-  assert.match(b('exit 0').r.stdout, /fsd-session boot: sem saída/);
+  assert.match(b('exit 0').r.stdout, /fsd-session boot: no output/);
   assert.deepEqual(b('exit 0', { FSD_DRY: '1' }).x.calls(), []);
   const f = world({ decide: 'dump', cmds: { 'fsd-session': 'exit 0' } });
   ok(f.run(['loop'], { ...LIVE, ...f.fixture() }));
   assert.deepEqual(f.calls(), []);
   const g = world({ decide: 'dump', cmds: { 'fsd-admit': 'exit 0' } });
   rmSync(join(g.bin, 'fsd-session'));
-  ok(g.run(['loop'], LIVE), /fsd-session boot: sem saída/);
+  ok(g.run(['loop'], LIVE), /fsd-session boot: no output/);
 });
 test('loop: what the loop before left without an end is said and marked abandoned', () => {
   const x = world({ decide: 'dump', cmds: { 'fsd-session': 'exit 0', 'fsd-admit': 'exit 0' } });
   x.put('journal.jsonl', '{"t":1,"id":"a","phase":"intent","action":{"type":"merge","n":1}}\n');
-  ok(x.run(['loop'], LIVE), /1 ação\(ões\) do laço anterior ficaram sem fim/);
+  ok(x.run(['loop'], LIVE), /1 action\(s\) of the previous loop never finished/);
   assert.equal(x.journal().at(-1).phase, 'abandoned');
 });
 test('loop: loopSeconds between rounds (60 without it)', () => {
@@ -1322,7 +1319,7 @@ test('loop: loopSeconds between rounds (60 without it)', () => {
     encoding: 'utf8',
     env: { ...y.base, FSD_DISPATCH_LIVE: '1', FSD_DISPATCH_ROUNDS: '2' },
   });
-  assert.equal(r.status, 124); // ainda esperando a 2ª
+  assert.equal(r.status, 124); // still waiting for the 2nd
 });
 
 test('exec: a called command that says nothing, dies or is missing fails with a reason, for every action that calls one', () => {
@@ -1335,9 +1332,9 @@ test('exec: a called command that says nothing, dies or is missing fails with a 
   };
   for (const [k, [a, cmd]] of Object.entries(acts)) {
     for (const [how, re] of [
-      ['exit 9', /^sem saída \(exit 9\)$/],
-      ['kill -9 $$', /^sem saída \(SIGKILL\)$/],
-      [null, /^sem saída \(ENOENT\)$/],
+      ['exit 9', /^no output \(exit 9\)$/],
+      ['kill -9 $$', /^no output \(SIGKILL\)$/],
+      [null, /^no output \(ENOENT\)$/],
     ]) {
       const { r, end } = act(a, {
         issues: { 5: issue(5) },
@@ -1349,7 +1346,7 @@ test('exec: a called command that says nothing, dies or is missing fails with a 
           git(x.repo, 'init', '-q');
         },
       });
-      ok(r, /1 falharam/);
+      ok(r, /1 failed/);
       assert.equal(end.phase, 'failed', k);
       assert.match(end.error, re, `${k} ${how}`);
     }
@@ -1360,7 +1357,7 @@ test('exec merge: every exit code from 0 to 255 is an answer (0, 3) or a failure
     decide: Array.from({ length: 256 }, (_, n) => ({ type: 'merge', n })),
     cmds: { 'fsd-merge': 'echo r; exit $1' },
   });
-  ok(x.run(['round'], x.fixture()), /256 ação\(ões\), 2 feita\(s\), 254 falharam/);
+  ok(x.run(['round'], x.fixture()), /256 action\(s\), 2 done, 254 failed/);
   assert.deepEqual(
     x
       .journal()
@@ -1372,8 +1369,8 @@ test('exec merge: every exit code from 0 to 255 is an answer (0, 3) or a failure
 
 test('a task with its delivery made does not expire (R44), by the contract of its kind; without it, after the lease, it goes out again', () => {
   for (const [kind, contract] of [
-    ['correcao', 'entrega-codigo'],
-    ['revisao', 'revisao'],
+    ['fix', 'code-delivery'],
+    ['review', 'review'],
   ]) {
     for (const made of [true, false]) {
       const x = world({ decide: 'dump' });
@@ -1390,26 +1387,26 @@ test('a task with its delivery made does not expire (R44), by the contract of it
 });
 test('exec: no messages in the state and no ids in the action are the same as none', () => {
   for (const fx of [{}, { messages: undefined }]) {
-    const { end } = act({ type: 'turn', to: 'bob', how: 'wake' }, { fx, cmds: { 'fsd-session': 'echo aberto' } });
-    assert.equal(end.result, 'aberto');
+    const { end } = act({ type: 'turn', to: 'bob', how: 'wake' }, { fx, cmds: { 'fsd-session': 'echo opened' } });
+    assert.equal(end.result, 'opened');
   }
   const { end } = act(
     { type: 'turn', to: 'bob', how: 'wake' },
-    { fx: { messages: [{ id: '1', to: 'bob', file: '/nao' }] }, cmds: { 'fsd-session': 'echo aberto' } },
+    { fx: { messages: [{ id: '1', to: 'bob', file: '/nope' }] }, cmds: { 'fsd-session': 'echo opened' } },
   );
-  assert.equal(end.result, 'aberto');
+  assert.equal(end.result, 'opened');
 });
 test('exec retire: without FSD_REPO, the clone the team/ lives in', () => {
-  const x = world({ decide: [RET], cmds: { 'fsd-session': 'echo feito' } });
+  const x = world({ decide: [RET], cmds: { 'fsd-session': 'echo done' } });
   git(x.w, 'init', '-q');
   x.run(['round'], { ...x.fixture(), FSD_REPO: '' });
-  assert.equal(x.journal().at(-1).result, 'aposentado');
+  assert.equal(x.journal().at(-1).result, 'retired');
 });
 test('loop: a round that throws anything (Error, text, nothing) is said in one line and the next one runs', () => {
   for (const [what, re] of [
-    ["new Error('um\\ndois')", /rodada falhou: um\n/],
-    ["'texto'", /rodada falhou: texto\n/],
-    ['undefined', /rodada falhou: undefined\n/],
+    ["new Error('one\\ntwo')", /round failed: one\n/],
+    ["'text'", /round failed: text\n/],
+    ['undefined', /round failed: undefined\n/],
   ]) {
     const x = world({
       decide: 'dump',
@@ -1423,12 +1420,12 @@ test('loop: a round that throws anything (Error, text, nothing) is said in one l
       `export * from ${JSON.stringify(join(x.bin, 'real-decide.mjs'))};\nexport const decide = () => { throw ${what}; };\n`,
     );
     const r = ok(x.run(['loop'], { ...LIVE, FSD_DISPATCH_ROUNDS: '2' }), re);
-    assert.equal(r.stdout.match(/rodada falhou/g).length, 2);
-    assert.doesNotMatch(r.stdout, /dois/);
+    assert.equal(r.stdout.match(/round failed/g).length, 2);
+    assert.doesNotMatch(r.stdout, /two/);
   }
 });
 
-// ── Migração nativa, etapa 1: vigiar ──────────────────────────────────────────────────────────────────────────────────────────────
+// ── Native migration, stage 1: watch ──────────────────────────────────────────────────────────────────────────────────────────────
 const alerts = (x) => x.calls().filter((c) => c.startsWith('fsd-alert|'));
 const notice = (x, n) => {
   const d = join(x.D, 'notices');
@@ -1437,7 +1434,7 @@ const notice = (x, n) => {
     join(d, `${n.id || 1}.json`),
     typeof n.raw === 'string'
       ? n.raw
-      : JSON.stringify({ from: 'supervisor', to: 'kevin', text: 'oi', urgent: false, ...n }),
+      : JSON.stringify({ from: 'supervisor', to: 'kevin', text: 'hi', urgent: false, ...n }),
   );
 };
 const working = (x, role, at, o = {}) => {
@@ -1464,7 +1461,7 @@ const ISO = (ms) => new Date(ms).toISOString();
 test('a notice of the supervisor wakes Kevin who is off, and goes to the box of who works', () => {
   let x = world();
   notice(x, { text: 'acorde' });
-  ok(x.run(['round']), /1 ação\(ões\), 1 feita/);
+  ok(x.run(['round']), /1 action\(s\), 1 done/);
   const s = x.stub().sessions.find((y) => y.agent === 'kevin');
   assert.match(s.prompts[0], /supervisor: acorde/);
   assert.deepEqual(readdirSync(join(x.D, 'notices')), []);
@@ -1477,13 +1474,13 @@ test('a notice of the supervisor wakes Kevin who is off, and goes to the box of 
 });
 test('a broken notice is refused, said and gone; the round goes on', () => {
   const x = world({ decide: 'dump' });
-  notice(x, { id: 1, raw: '{meio' });
-  notice(x, { id: 2, to: 'ninguem' });
+  notice(x, { id: 1, raw: '{half' });
+  notice(x, { id: 2, to: 'nobody' });
   notice(x, { id: 3, text: '  ' });
   notice(x, { id: 4, raw: 'null' });
   notice(x, { id: 5 });
   const r = ok(x.run(['round']));
-  assert.equal(r.stdout.match(/aviso recusado/g).length, 4);
+  assert.equal(r.stdout.match(/notice refused/g).length, 4);
   assert.equal(x.state().messages.length, 1);
   assert.deepEqual(readdirSync(join(x.D, 'notices')), ['5.json']);
 });
@@ -1498,15 +1495,15 @@ test('a message left in the box of a role that is not working comes back to the 
   ok(d.run(['round', '--dry']));
   assert.ok(existsSync(join(d.st, 'inbox', 'mel')));
   const x = mk();
-  ok(x.run(['round']), /1 mensagem\(ns\) parada\(s\) na caixa de mel/);
+  ok(x.run(['round']), /1 message\(s\) stuck in the inbox of mel/);
   assert.match(x.stub().sessions.find((y) => y.agent === 'mel').prompts[0], /bob: viu\?/);
   const w = mk();
   working(w, 'mel', ISO(T0));
   ok(w.run(['round']));
-  assert.ok(existsSync(join(w.st, 'inbox', 'mel'))); // trabalhando: o hook dela entrega
+  assert.ok(existsSync(join(w.st, 'inbox', 'mel'))); // working: her hook delivers
 });
 test('stuck turn: the session is stopped, the task goes back, Kevin is told; alive ones are left alone', () => {
-  const task = { stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 - 60 * MIN } };
+  const task = { stuart: { key: 'code-delivery:#5', kind: 'code-delivery', n: 5, at: T0 - 60 * MIN } };
   const mk = (at, more = () => {}) => {
     const x = world({ board: { 5: COL.dev }, issues: { 5: issue(5) } });
     x.put('tasks.json', task);
@@ -1522,11 +1519,11 @@ test('stuck turn: the session is stopped, the task goes back, Kevin is told; ali
   assert.equal(x.get('tasks.json').stuart, undefined);
   assert.match(
     x.inbox('kevin')[0],
-    /stuart travou \(sem sinal, 31 min sem sinal\) em entrega-codigo #5.*a tarefa volta/,
+    /stuart got stuck \(no signal, 31 min without a signal\) on code-delivery #5.*the task comes back/,
   );
   assert.deepEqual(alerts(x), []);
   assert.deepEqual(
-    { ...x.get('stuck.json')['entrega-codigo:#5'], last: 0 },
+    { ...x.get('stuck.json')['code-delivery:#5'], last: 0 },
     { n: 1, last: 0, role: 'stuart', card: 5, column: 'dev', head: null, held: false },
   );
   x = mk(ISO(T0 - 30 * MIN));
@@ -1536,16 +1533,16 @@ test('stuck turn: the session is stopped, the task goes back, Kevin is told; ali
   x = mk(ISO(T0 - 31 * MIN));
   writeFileSync(join(x.st, 'PAUSE'), '');
   run(x);
-  assert.equal(live(x), false); // sob PAUSE também
+  assert.equal(live(x), false); // under PAUSE too
   x = mk(ISO(T0 - 31 * MIN));
   ok(x.run(['round', '--dry']), /"type":"unstick"/);
   assert.equal(live(x), true);
-  for (const bad of ['raw:{meio', 'raw:{"state":"working"}', 'raw:{"state":"working","at":"nunca"}']) {
+  for (const bad of ['raw:{half', 'raw:{"state":"working"}', 'raw:{"state":"working","at":"never"}']) {
     x = mk(bad);
     run(x);
     assert.equal(live(x), true, bad);
-  } // sem hora: conta da primeira vez
-  x = mk('raw:{"state":"working","at":"nunca"}');
+  } // no time: counts from the first time
+  x = mk('raw:{"state":"working","at":"never"}');
   run(x);
   run(x, { FSD_NOW: String(T0 + 31 * MIN) });
   assert.equal(live(x), false);
@@ -1553,7 +1550,7 @@ test('stuck turn: the session is stopped, the task goes back, Kevin is told; ali
   run(x);
   assert.equal(live(x), true);
   run(x, { FSD_NOW: String(T0 + 31 * MIN) });
-  assert.equal(live(x), false); // hora no futuro não protege
+  assert.equal(live(x), false); // a time in the future does not protect
 });
 test('stuck turn with tools in progress (state root): Bash within its timeout and a recent subagent are alive; garbage is ignored', () => {
   const mk = (tools, at = ISO(T0 - 50 * MIN)) => {
@@ -1574,7 +1571,7 @@ test('stuck turn with tools in progress (state root): Bash within its timeout an
   assert.equal(mk([{ tool: 'Bash', started: T0 - 50 * MIN, timeoutMs: 49 * MIN }]).live, true);
   assert.equal(mk([{ tool: 'Bash', started: T0 - 50 * MIN, timeoutMs: 40 * MIN }]).live, false);
   assert.equal(mk([{ tool: 'Agent', started: T0 - 29 * MIN, timeoutMs: 0 }]).live, true);
-  const dead = mk([{ tool: 'Agent', started: T0 - 31 * MIN, timeoutMs: 0 }, 'lixo', 'null']);
+  const dead = mk([{ tool: 'Agent', started: T0 - 31 * MIN, timeoutMs: 0 }, 'junk', 'null']);
   assert.equal(dead.live, false);
   assert.equal(existsSync(join(dead.root, 'stuart', 'live')), false);
   const st = mk([], ISO(T0 - 50 * MIN));
@@ -1586,14 +1583,14 @@ test('the same task stuck maxUnstick times: author alerted, task held until the 
     issues: { 5: issue(5), 6: issue(6, { labels: [{ name: 'size:M' }] }) },
   });
   x.put('stuck.json', {
-    'entrega-codigo:#5': { n: 2, last: T0, role: 'stuart', card: 5, column: 'dev', head: null, held: false },
+    'code-delivery:#5': { n: 2, last: T0, role: 'stuart', card: 5, column: 'dev', head: null, held: false },
   });
-  x.put('tasks.json', { stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 } });
+  x.put('tasks.json', { stuart: { key: 'code-delivery:#5', kind: 'code-delivery', n: 5, at: T0 } });
   working(x, 'stuart', ISO(T0 - 40 * MIN));
   ok(x.run(['round']));
   assert.equal(alerts(x).length, 1);
-  assert.match(alerts(x)[0], /stuart turno travado .*3 vezes: a tarefa fica retida/);
-  assert.match(x.inbox('kevin')[0], /retida depois de 3 vezes/);
+  assert.match(alerts(x)[0], /stuart stuck turn .*3 times: the task is held/);
+  assert.match(x.inbox('kevin')[0], /held after 3 times/);
   ok(x.run(['round']));
   const on = (a) => x.stub().sessions.filter((s) => s.agent === a).length;
   assert.equal(on('stuart'), 0);
@@ -1612,27 +1609,27 @@ test('the same task stuck maxUnstick times: author alerted, task held until the 
 });
 test('stuck without a session id, or a stop that fails: a failure that is said, and the task stays', () => {
   const u = act({ type: 'unstick', to: 'mel', why: 'w', quietMin: 9 });
-  ok(u.r, /1 falharam/);
-  assert.match(u.end.error, /mel travado sem id/);
+  ok(u.r, /1 failed/);
+  assert.match(u.end.error, /mel stuck with no session id/);
   const f = act(
     { type: 'unstick', to: 'mel', id: 'naotem', why: 'w', quietMin: 9 },
-    { before: (x) => x.put('tasks.json', { mel: { key: 'k', kind: 'revisao', n: 1, at: T0 } }) },
+    { before: (x) => x.put('tasks.json', { mel: { key: 'k', kind: 'review', n: 1, at: T0 } }) },
   );
-  ok(f.r, /1 falharam/);
+  ok(f.r, /1 failed/);
   assert.ok(f.x.get('tasks.json').mel);
   const k = act(
     { type: 'unstick', to: 'kevin', id: 'kk', why: 'w', quietMin: 9 },
     { before: (x) => x.live([{ id: 'kk', name: 'kevin', sessionId: 's' }]) },
   );
-  ok(k.r, /1 feita/);
-  assert.deepEqual(k.x.inbox('kevin'), []); // o Kevin não avisa a si mesmo
+  ok(k.r, /1 done/);
+  assert.deepEqual(k.x.inbox('kevin'), []); // Kevin does not tell himself
 });
 test('a turn that always fails: Kevin at the 3rd, the author at the 10th, with waits between them; the others work meanwhile', () => {
   const x = world({
     board: { 5: COL.devReady, 6: COL.archReady },
     issues: { 5: issue(5), 6: issue(6, { labels: [{ name: 'size:M' }] }) },
     cmds: {
-      'fsd-session': 'case "$*" in "turn stuart"*) echo "preflight recusou"; exit 3;; esac; echo "com turno novo"',
+      'fsd-session': 'case "$*" in "turn stuart"*) echo "preflight refused"; exit 3;; esac; echo "with a new turn"',
     },
   });
   x.put('tasks.json', {});
@@ -1647,11 +1644,11 @@ test('a turn that always fails: Kevin at the 3rd, the author at the 10th, with w
   round(MIN);
   assert.equal(turns(), 2);
   round(30000);
-  assert.equal(turns(), 2); // 2ª falha: espera 1 min
+  assert.equal(turns(), 2); // 2nd failure: waits 1 min
   assert.equal(
     x.calls().some((c) => /turn mel/.test(c)),
     true,
-  ); // a Mel ganhou a vez enquanto o Stuart espera
+  ); // Mel got the slot while Stuart waits
   round(60000);
   assert.equal(turns(), 3);
   assert.match(
@@ -1659,7 +1656,7 @@ test('a turn that always fails: Kevin at the 3rd, the author at the 10th, with w
       .calls()
       .filter((c) => /turn kevin/.test(c))
       .join() + x.inbox('kevin').join(),
-    /turn stuart entrega-codigo:#5 falhou 3 vezes seguidas: preflight recusou/,
+    /turn stuart code-delivery:#5 failed 3 times in a row: preflight refused/,
   );
   const due = () => Object.values(x.get('failures.json')).find((e) => e.role === 'stuart').retryAt;
   for (let i = 0; i < 20 && turns() < 10; i++) {
@@ -1667,7 +1664,7 @@ test('a turn that always fails: Kevin at the 3rd, the author at the 10th, with w
   }
   assert.equal(turns(), 10);
   assert.equal(alerts(x).length, 1);
-  assert.match(alerts(x)[0], /stuart falha repetida .*falhou 10 vezes/);
+  assert.match(alerts(x)[0], /stuart repeated failure .*failed 10 times/);
   const f = Object.values(x.get('failures.json')).find((e) => e.role === 'stuart');
   assert.equal(f.n, 10);
   assert.equal(f.retryAt - f.last, 30 * MIN);
@@ -1679,12 +1676,12 @@ test('when the turn of Kevin is the one that fails, the author is told at the 3r
     ok(x.run(['round'], { FSD_NOW: String(T0 + i * 5 * MIN) }));
   }
   assert.equal(alerts(x).length, 1);
-  assert.match(alerts(x)[0], /kevin falha repetida/);
+  assert.match(alerts(x)[0], /kevin repeated failure/);
 });
 test('a merge the gate refuses goes to Kevin at the 3rd time and never to the author; a success forgets it', () => {
   const x = world({
     decide: [{ type: 'merge', n: 80 }],
-    cmds: { 'fsd-merge': 'echo "#80 não pode entrar: 1/2"; exit 1' },
+    cmds: { 'fsd-merge': 'echo "#80 cannot go in: 1/2"; exit 1' },
   });
   for (let i = 0; i < 14; i++) {
     ok(x.run(['round'], { ...x.fixture(), FSD_NOW: String(T0 + i * 40 * MIN) }));
@@ -1699,7 +1696,7 @@ test('a merge the gate refuses goes to Kevin at the 3rd time and never to the au
 test('ten rounds that fail in a row alert the author once; a good one clears it and the next streak alerts again', () => {
   const x = world({
     decide: 'dump',
-    cmds: { 'fsd-board': 'test -e "$FSD_STATE/ok" && { echo "[]"; exit 0; }; echo fora >&2; exit 4' },
+    cmds: { 'fsd-board': 'test -e "$FSD_STATE/ok" && { echo "[]"; exit 0; }; echo down >&2; exit 4' },
     agents: (c) => {
       c.dispatch.loopSeconds = 0.001;
     },
@@ -1709,7 +1706,7 @@ test('ten rounds that fail in a row alert the author once; a good one clears it 
   assert.deepEqual(alerts(x), []);
   loop(12);
   assert.equal(alerts(x).length, 1);
-  assert.match(alerts(x)[0], /supervisor rodada falhando 10 rodadas seguidas: .*fora/);
+  assert.match(alerts(x)[0], /supervisor round failing 10 rounds in a row: .*down/);
   loop(10);
   assert.equal(alerts(x).length, 1);
   writeFileSync(join(x.st, 'ok'), '');
@@ -1742,10 +1739,10 @@ test('usage: over the limit turns the PAUSE on and alerts once; only the author 
     assert.equal(x.state().paused, true);
     at(x, T0 + MIN);
     assert.equal(alerts(x).length, 1);
-    assert.match(alerts(x)[0], /limite de uso 95% da janela de 5h.*fsd-resume/);
+    assert.match(alerts(x)[0], /usage limit 95% of the 5h window.*fsd-resume/);
     at(x, T0 + 60 * MIN);
     at(x, T0 + 300 * MIN);
-    assert.equal(P(x) && M(x), true, 'a janela virar não retoma o time');
+    assert.equal(P(x) && M(x), true, 'the window turning over does not resume the team');
     assert.equal(x.state().paused, true);
     assert.equal(resume(x, T0 + 301 * MIN).status, 0);
     at(x, T0 + 302 * MIN);
@@ -1753,21 +1750,21 @@ test('usage: over the limit turns the PAUSE on and alerts once; only the author 
     assert.equal(x.state().paused, false);
     use(x, 96, ISO(T0 + 400 * MIN), T0 + 310 * MIN);
     at(x, T0 + 310 * MIN);
-    assert.equal(alerts(x).length, 2); // janela nova, alerta novo
+    assert.equal(alerts(x).length, 2); // new window, new alert
   }
   const m = world({ decide: 'dump' });
-  writeFileSync(join(m.st, 'PAUSE'), 'autor');
+  writeFileSync(join(m.st, 'PAUSE'), 'author');
   use(m, 95, ISO(T0 + 60 * MIN));
   at(m, T0);
   at(m, T0 + 61 * MIN);
   assert.equal(P(m), true);
-  assert.equal(readFileSync(join(m.st, 'PAUSE'), 'utf8'), 'autor');
+  assert.equal(readFileSync(join(m.st, 'PAUSE'), 'utf8'), 'author');
   const n = world({ decide: 'dump' });
   use(n, 95, null);
   at(n, T0);
   assert.equal(P(n), true);
   at(n, T0 + 301 * MIN);
-  assert.equal(P(n), true); // sem hora de volta: continua até o autor
+  assert.equal(P(n), true); // no return time: goes on until the author
 });
 test('team stalled: told once after stallMin, not again for the same board, again when the board changes; never under PAUSE', () => {
   const x = world({ decide: 'dump', board: { 5: COL.dev }, issues: { 5: issue(5) } });
@@ -1777,7 +1774,7 @@ test('team stalled: told once after stallMin, not again for the same board, agai
   assert.deepEqual(x.inbox('kevin'), []);
   at(20);
   assert.equal(x.inbox('kevin').length, 1);
-  assert.match(x.inbox('kevin')[0], /time parado há 20 min com 1 card\(s\) aberto\(s\): #5 em Developing \(stuart\)/);
+  assert.match(x.inbox('kevin')[0], /team stalled for 20 min with 1 open card\(s\): #5 in Developing \(stuart\)/);
   rmSync(join(x.D, 'notices'), { recursive: true });
   at(60);
   assert.deepEqual(x.inbox('kevin'), []);
@@ -1811,7 +1808,7 @@ test('an old card is told once per movement; an old PAUSE alerts the author once
   });
   ok(x.run(['round']));
   ok(x.run(['round']));
-  assert.deepEqual(x.inbox('kevin'), ['parado: #5 em Developing há 241 min, dono: stuart']);
+  assert.deepEqual(x.inbox('kevin'), ['stalled: #5 in Developing for 241 min, owner: stuart']);
   const p = world({ decide: 'dump' });
   writeFileSync(join(p.st, 'PAUSE'), '');
   const old = new Date(T0 - 121 * MIN);
@@ -1819,7 +1816,7 @@ test('an old card is told once per movement; an old PAUSE alerts the author once
   ok(p.run(['round']));
   ok(p.run(['round']));
   assert.equal(alerts(p).length, 1);
-  assert.match(alerts(p)[0], /supervisor PAUSE PAUSE ligado há 121 min/);
+  assert.match(alerts(p)[0], /supervisor PAUSE PAUSE on for 121 min/);
   rmSync(join(p.st, 'PAUSE'));
   ok(p.run(['round']));
   writeFileSync(join(p.st, 'PAUSE'), '');
@@ -1829,19 +1826,19 @@ test('an old card is told once per movement; an old PAUSE alerts the author once
 });
 test('corrupt state files of the watch do not stop the round', () => {
   for (const f of ['failures.json', 'stuck.json', 'vigil.json', 'alerts.json', 'tasks.json', 'card-stalls.json']) {
-    for (const v of ['{meio', 'null', '[]', '"x"', '7']) {
+    for (const v of ['{half', 'null', '[]', '"x"', '7']) {
       const x = world({ decide: 'dump', board: { 5: COL.dev }, issues: { 5: issue(5) } });
       if (f === 'card-stalls.json') {
         writeFileSync(join(x.st, f), v);
       } else {
         x.put(f, v);
       }
-      ok(x.run(['round']), /0 ação/);
+      ok(x.run(['round']), /0 action/);
     }
   }
 });
 
-// ── Migração nativa, etapa 2: mover sozinho ───────────────────────────────────────────────────────────────────────────────────────
+// ── Native migration, stage 2: move on its own ───────────────────────────────────────────────────────────────────────────────────────
 const PR = (number, who, o = {}) => ({
   number,
   title: `pr ${number}`,
@@ -1891,14 +1888,11 @@ test('conflict: the card in review or ready to merge goes back to the author of 
         }),
       },
     });
-    ok(x.run(['round']), /PR #20 em conflito com a develop, volta a stuart/);
+    ok(x.run(['round']), /PR #20 conflicts with develop, back to stuart/);
     assert.equal(col(x, 2), COL.changes);
     assert.deepEqual(turns(x), ['stuart']);
-    assert.match(
-      x.stub().sessions[0].prompts[0],
-      /correcao · #2[\s\S]*PR #20 está em conflito com a develop: fsd-dev sync/,
-    );
-    assert.equal(x.get('tasks.json').stuart.key, 'correcao:#2@h1!conflito');
+    assert.match(x.stub().sessions[0].prompts[0], /fix · #2[\s\S]*PR #20 conflicts with develop: fsd-dev sync/);
+    assert.equal(x.get('tasks.json').stuart.key, 'fix:#2@h1!conflito');
   }
   const d = world({
     decide: 'dump',
@@ -1916,17 +1910,17 @@ test('conflict: the card in review or ready to merge goes back to the author of 
   });
   ok(h.run(['round']));
   assert.equal(col(h, 2), COL.review);
-  assert.equal(card(h, 2).blocked, true); // conflito em PR de gente: espera a pessoa
+  assert.equal(card(h, 2).blocked, true); // conflict on a human's PR: waits for the person
   const f = world({
     decide: 'dump',
     board: { 2: COL.review },
     issues: { 2: issue(2) },
     prs: { 20: PR(20, 'stuart', { body: 'Closes #2', mergeable: 'CONFLICTING' }) },
     cmds: {
-      'fsd-board': `case "$1" in list) echo '[{"column":"${COL.review}","number":2,"type":"Issue"}]';; *) echo "fora do ar" >&2; exit 4;; esac`,
+      'fsd-board': `case "$1" in list) echo '[{"column":"${COL.review}","number":2,"type":"Issue"}]';; *) echo "out of service" >&2; exit 4;; esac`,
     },
   });
-  ok(f.run(['round']), /#2: quadro não atualizado/);
+  ok(f.run(['round']), /#2: board not updated/);
   assert.equal(card(f, 2).column, 'review');
 });
 test('conflict: while GitHub computes (UNKNOWN) the task stays the same; solved, it is gone', () => {
@@ -1967,12 +1961,12 @@ test('PR of a reviewer: the other reviewer and Kevin review it, never the author
     return x;
   };
   const kinds = (x) => Object.fromEntries(Object.entries(x.get('tasks.json') || {}).map(([r, t]) => [r, t.kind]));
-  assert.deepEqual(kinds(mk('mel')), { bob: 'qa', kevin: 'revisao' });
-  assert.deepEqual(kinds(mk('bob')), { mel: 'revisao', kevin: 'revisao' });
-  assert.deepEqual(kinds(mk('kevin')), { mel: 'revisao', bob: 'qa' });
-  assert.deepEqual(kinds(mk('stuart')), { mel: 'revisao', bob: 'qa' });
-  assert.deepEqual(kinds(mk('mel', { reviews: [RV('bob')] })), { kevin: 'revisao' });
-  assert.deepEqual(kinds(mk('mel', { reviews: [RV('bob', 'CHANGES_REQUESTED')] }, COL.changes)), { mel: 'correcao' });
+  assert.deepEqual(kinds(mk('mel')), { bob: 'qa', kevin: 'review' });
+  assert.deepEqual(kinds(mk('bob')), { mel: 'review', kevin: 'review' });
+  assert.deepEqual(kinds(mk('kevin')), { mel: 'review', bob: 'qa' });
+  assert.deepEqual(kinds(mk('stuart')), { mel: 'review', bob: 'qa' });
+  assert.deepEqual(kinds(mk('mel', { reviews: [RV('bob')] })), { kevin: 'review' });
+  assert.deepEqual(kinds(mk('mel', { reviews: [RV('bob', 'CHANGES_REQUESTED')] }, COL.changes)), { mel: 'fix' });
   assert.deepEqual(kinds(mk('fred', { reviews: [RV('bob', 'CHANGES_REQUESTED')] }, COL.changes)), {});
 });
 test('a correction of Mel does not hold the new card of Stuart', () => {
@@ -1988,11 +1982,14 @@ test('a correction of Mel does not hold the new card of Stuart', () => {
   assert.deepEqual(Object.keys(x.get('tasks.json')).sort(), ['mel', 'stuart']);
 });
 test('PR without a card: reviewed by the PR, with one item of acceptance; merged with the gate open; drafts and main are left alone', () => {
-  const x = world({ prs: { 20: PR(20, 'fred', { body: 'sem issue' }) } });
+  const x = world({ prs: { 20: PR(20, 'fred', { body: 'no issue' }) } });
   ok(x.run(['round']));
   const s = x.stub().sessions[0];
   assert.equal(s.agent, 'mel');
-  assert.match(s.prompts[0], /revisao · #20 \(PR sem issue\) pr 20 · head h1[\s\S]*Aceite \(1 itens[\s\S]*--aceite 1/);
+  assert.match(
+    s.prompts[0],
+    /review · #20 \(PR without issue\) pr 20 · head h1[\s\S]*Acceptance \(1 items[\s\S]*--acceptance 1/,
+  );
   assert.equal(json(join(x.st, 'session-state', 'mel.task.json')).acceptance, 1);
   const m = world({
     prs: { 20: PR(20, 'mel', { reviews: [RV('bob'), RV('kevin')], statusCheckRollup: GREEN }) },
@@ -2009,14 +2006,14 @@ test('PR without a card: reviewed by the PR, with one item of acceptance; merged
     type: 'turn',
     to: 'mel',
     how: 'wake',
-    task: { key: 'k', kind: 'revisao', n: 99, pr: 99 },
+    task: { key: 'k', kind: 'review', n: 99, pr: 99 },
     ids: [],
   });
-  ok(gone.r, /1 falharam/);
-  assert.match(gone.end.error, /PR #99 não encontrado/);
+  ok(gone.r, /1 failed/);
+  assert.match(gone.end.error, /PR #99 not found/);
   const rec = world({ decide: 'dump', prs: { 20: PR(20, 'fred') } });
   ok(rec.run(['round']));
-  assert.equal(existsSync(join(rec.st, 'colunas.jsonl')), false); // PR não é card: não conta como coluna
+  assert.equal(existsSync(join(rec.st, 'colunas.jsonl')), false); // a PR is not a card: it does not count as a column
 });
 test('blocked solved and decision asked wake Kevin once; a decision Kevin sent to the author does not', () => {
   const L = (...l) => l.map((name) => ({ name }));
@@ -2047,7 +2044,7 @@ test('blocked solved and decision asked wake Kevin once; a decision Kevin sent t
       .inbox('kevin')
       .map((t) => t.slice(0, 22))
       .sort(),
-    ['#7 pede decisão (label', '#9 pede decisão (label', 'desbloqueado: #5 (#6 f'],
+    ['#7 asks for a decision', '#9 asks for a decision', 'unblocked: #5 (#6 clos'],
   );
   rmSync(join(x.D, 'notices'), { recursive: true });
   at(1);
@@ -2072,17 +2069,17 @@ test('blocked solved and decision asked wake Kevin once; a decision Kevin sent t
   assert.deepEqual(b.inbox('kevin'), []);
   const e = world({
     decide: 'dump',
-    gh: 'case "$*" in "issue list --label blocked"*) echo fora >&2; exit 1;; esac',
+    gh: 'case "$*" in "issue list --label blocked"*) echo down >&2; exit 1;; esac',
     issues: { 5: issue(5, { labels: L('blocked') }) },
   });
-  ok(e.run(['round']), /gatilhos não conferidos: .*fora/);
+  ok(e.run(['round']), /triggers not checked: .*down/);
   assert.ok(e.state());
   const half = world({
     decide: 'dump',
-    gh: 'case "$*" in "issue view 7"*) test -e "$FSD_STATE/ok" || { echo fora >&2; exit 1; };; esac',
+    gh: 'case "$*" in "issue view 7"*) test -e "$FSD_STATE/ok" || { echo down >&2; exit 1; };; esac',
     issues: { 7: issue(7, { labels: L('decision') }) },
   });
-  ok(half.run(['round']), /gatilhos não conferidos/);
+  ok(half.run(['round']), /triggers not checked/);
   writeFileSync(join(half.st, 'ok'), '');
   ok(half.run(['round']));
   assert.equal(half.inbox('kevin').length, 1);
@@ -2099,7 +2096,7 @@ test('a wait with a condition: met or impossible, it ends and the one who waits 
       JSON.stringify({
         agent: 'stuart',
         for: 'mel',
-        what: 'revisão',
+        what: 'review',
         ref: '#20',
         since: ISO(T0),
         until: ISO(T0 + 60 * MIN),
@@ -2111,41 +2108,41 @@ test('a wait with a condition: met or impossible, it ends and the one who waits 
   };
   const C = (on) => ({ pr: 20, on, ...(on === 'new-head' ? { head: 'h0' } : {}) });
   assert.deepEqual(wait(C('new-head'), PR(20, 'mel')).got, [
-    '#20 commit novo h1. Sua espera por mel ("revisão") acabou.',
+    '#20 new commit h1. Your wait for mel ("review") is over.',
   ]);
   assert.deepEqual(wait(C('merged'), PR(20, 'mel', { state: 'MERGED' })).got, [
-    '#20 mesclado. Sua espera por mel ("revisão") acabou.',
+    '#20 merged. Your wait for mel ("review") is over.',
   ]);
   const imp = wait(C('approved'), PR(20, 'mel', { state: 'CLOSED' }));
   assert.equal(imp.on, false);
-  assert.match(imp.got[0], /já está fechado: approved não acontece mais.*não vale mais/);
+  assert.match(imp.got[0], /is already closed: approved can no longer happen.*no longer applies/);
   assert.deepEqual(
     [wait(C('approved'), PR(20, 'mel')).on, wait(C('merged'), PR(20, 'mel'), { dry: true }).on],
     [true, true],
   );
   const miss = wait(C('merged'), null);
   assert.equal(miss.on, true);
-  assert.match(miss.r.stdout, /espera de stuart em #20 não conferida: PR #20 não encontrado/);
-  // sem condição: o PR ou issue que já fechou solta a espera (#162)
+  assert.match(miss.r.stdout, /wait of stuart on #20 not checked: PR #20 not found/);
+  // no condition: the PR or issue that already closed releases the wait (#162)
   const other = { 1: issue(1) };
   assert.match(
     wait(null, PR(20, 'mel', { state: 'MERGED' }), { issues: other }).got[0],
-    /#20 já está fechado.*não vale mais/,
+    /#20 is already closed.*no longer applies/,
   );
   assert.equal(wait(null, PR(20, 'mel'), { issues: other }).on, true);
   assert.equal(wait(null, null, { issues: { ...other, 20: issue(20) } }).on, true);
   assert.equal(wait(null, null, { issues: { ...other, 20: issue(20, { state: 'CLOSED' }) } }).on, false);
-  assert.equal(wait(null, null).on, true); // lista vazia não diz quem fechou
+  assert.equal(wait(null, null).on, true); // an empty list does not say which closed
 });
 
-// ── Migração nativa, etapa 3: avisos, espera e conversa nova ──────────────────────────────────────────────────────────────────────
+// ── Native migration, stage 3: notices, waits and new conversation ──────────────────────────────────────────────────────────────────────
 test('a quiet message opens no turn and goes with the next one; with a loud one it goes along', () => {
   const x = world();
   notice(x, { id: 1, text: 'calma', quiet: true });
   const r = ok(x.run(['round']));
   assert.deepEqual(turns(x), []);
-  assert.equal(x.journal().at(-1).result, '1 esperando kevin (sem pressa: vai no próximo turno)');
-  assert.match(r.stdout, /1 feita/);
+  assert.equal(x.journal().at(-1).result, '1 waiting for kevin (no rush: goes on the next turn)');
+  assert.match(r.stdout, /1 done/);
   notice(x, { id: 2, text: 'acorde' });
   ok(x.run(['round']));
   assert.match(x.stub().sessions[0].prompts[0], /calma[\s\S]*acorde/);
@@ -2153,7 +2150,7 @@ test('a quiet message opens no turn and goes with the next one; with a loud one 
   const t = world({ board: { 5: COL.devReady }, issues: { 5: issue(5) } });
   notice(t, { to: 'stuart', text: 'calma', quiet: true });
   ok(t.run(['round']));
-  assert.match(t.stub().sessions[0].prompts[0], /entrega-codigo · #5[\s\S]*calma/);
+  assert.match(t.stub().sessions[0].prompts[0], /code-delivery · #5[\s\S]*calma/);
 });
 test('fsd-restart: idle → retired with nothing left on the disk; off → the next task opens a new conversation; the request is used once', () => {
   const ask = (x, r) => {
@@ -2166,25 +2163,25 @@ test('fsd-restart: idle → retired with nothing left on the disk; off → the n
   ask(x, 'mel');
   ok(x.run(['round']));
   assert.equal(x.stub().sessions[0].alive, true);
-  assert.ok(there(x, 'mel')); // trabalhando: espera o fim do turno
+  assert.ok(there(x, 'mel')); // working: waits for the end of the turn
   writeFileSync(join(x.st, 'session-state', 'mel.json'), JSON.stringify({ state: 'idle' }));
   ok(x.run(['round']));
   assert.equal(x.stub().sessions[0].alive, false);
   assert.equal(there(x, 'mel'), false);
   assert.equal(x.get('sessions.json').mel.sessionId, undefined);
   const o = world({ board: { 5: COL.devReady }, issues: { 5: issue(5) } });
-  o.put('sessions.json', { stuart: { sessionId: 'velha' } });
+  o.put('sessions.json', { stuart: { sessionId: 'old' } });
   ask(o, 'stuart');
   ok(o.run(['round']));
-  assert.match(o.stub().sessions[0].prompts[0], /Sessão nova/);
+  assert.match(o.stub().sessions[0].prompts[0], /New session/);
   assert.equal(there(o, 'stuart'), false);
 });
-// #342, de ponta a ponta com o código de verdade: acima do limite o papel só salva pelo fsd-handoff, e a conversa fecha sem nada no disco.
+// #342, end to end with the real code: above the limit the role only saves through fsd-handoff, and the conversation closes with nothing on disk.
 test('over the context limit (#342): the guard lets fsd-handoff through, fsd-handoff saves the branch without a PR and asks the restart, the round retires and the next task opens a new conversation', () => {
   for (const role of ['kevin', 'mel', 'stuart', 'bob']) {
     const x = world();
     x.base.FSD_ROLE_HOME_PREFIX = `${x.w}/roles-`;
-    const p = wt(x, { ahead: 1, role }); // um commit sem push, nenhum PR
+    const p = wt(x, { ahead: 1, role }); // one unpushed commit, no PR
     working(x, role, ISO(T0));
     const above = Number(
       spawnSync(process.execPath, [join(x.bin, 'fsd-context.mjs'), role, 'restartAbove'], {
@@ -2193,7 +2190,7 @@ test('over the context limit (#342): the guard lets fsd-handoff through, fsd-han
       }).stdout,
     );
     assert.ok(above > 0, role);
-    // O transcript desta conversa (o mais novo do papel, e o da sessão guardada), acima do limite.
+    // The transcript of this conversation (the role's newest, and the saved session's), above the limit.
     const tr = join(x.home, '.claude', 'projects', 'p', `id-${role}.jsonl`);
     mkdirSync(dirname(tr), { recursive: true });
     writeFileSync(
@@ -2204,7 +2201,7 @@ test('over the context limit (#342): the guard lets fsd-handoff through, fsd-han
       }) + '\n',
     );
     const env = { ...x.base, FSD_AGENT: role };
-    // (a) o guard: fsd-handoff e a passagem passam, Read não.
+    // (a) the guard: fsd-handoff and the handover pass, Read does not.
     const guard = (tool_name, tool_input = {}) => {
       const r = spawnSync(join(x.bin, 'fsd-context-guard'), [], {
         encoding: 'utf8',
@@ -2222,7 +2219,7 @@ test('over the context limit (#342): the guard lets fsd-handoff through, fsd-han
     assert.equal(guard('Bash', { command: 'fsd-handoff' }), undefined, role);
     assert.equal(guard('mcp__ai-memory__memory_handoff_begin', { title: 'x' }), undefined, role);
     assert.equal(guard('Read', { file_path: '/x' }), 'deny', role);
-    // (b) o fsd-handoff de verdade, sem flags: push do branch sem PR e o pedido de conversa nova.
+    // (b) the real fsd-handoff, without flags: push of the branch without a PR and the request for a new conversation.
     const h = spawnSync(join(x.bin, 'fsd-handoff'), [], { encoding: 'utf8', env, cwd: p });
     assert.equal(h.status, 0, `${role}: ${h.stdout}${h.stderr}`);
     const head = spawnSync('git', ['-C', p, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
@@ -2232,17 +2229,17 @@ test('over the context limit (#342): the guard lets fsd-handoff through, fsd-han
     assert.equal(remote.stdout.trim(), head, `${role}: ${h.stdout}`);
     assert.ok(existsSync(join(x.st, 'session-state', `${role}.restart`)), `${role}: ${h.stdout}`);
     assert.deepEqual(json(join(x.st, 'gh.json')).prs, {}, role);
-    // (c) o fim do turno: ocioso, nada só no disco → aposentado; a próxima tarefa abre uma sessão nova.
+    // (c) the end of the turn: idle, nothing only on disk → retired; the next task opens a new session.
     writeFileSync(join(x.st, 'session-state', `${role}.json`), JSON.stringify({ state: 'idle' }));
     ok(x.run(['round']));
-    assert.equal(x.journal().at(-1).result, 'aposentado', role);
+    assert.equal(x.journal().at(-1).result, 'retired', role);
     assert.equal(x.get('sessions.json')[role].sessionId, undefined, role);
     assert.equal(existsSync(join(x.st, 'session-state', `${role}.restart`)), false, role);
-    notice(x, { to: role, text: 'próxima tarefa' });
+    notice(x, { to: role, text: 'next task' });
     ok(x.run(['round']));
     const s = x.stub().sessions.at(-1);
     assert.equal(s.agent, role);
-    assert.match(s.prompts[0], /Sessão nova[\s\S]*próxima tarefa/, role);
+    assert.match(s.prompts[0], /New session[\s\S]*next task/, role);
   }
 });
 test('red CI wakes the author of the PR once per head; green, draft, or of a person, no', () => {
@@ -2259,7 +2256,7 @@ test('red CI wakes the author of the PR once per head; green, draft, or of a per
   ok(x.run(['round']));
   ok(x.run(['round']));
   assert.equal(x.inbox('stuart').length, 1);
-  assert.match(x.inbox('stuart')[0], /CI da regressão vermelho no PR #20 \(h1\)/);
+  assert.match(x.inbox('stuart')[0], /Regression CI red on PR #20 \(h1\)/);
   assert.deepEqual(x.inbox('mel'), []);
   rmSync(join(x.D, 'notices'), { recursive: true });
   const f = join(x.st, 'gh.json'),
@@ -2270,7 +2267,7 @@ test('red CI wakes the author of the PR once per head; green, draft, or of a per
   assert.equal(x.inbox('stuart').length, 1);
 });
 
-// ── Migração nativa, etapa 4: o que o catálogo do tmux ainda cobria ───────────────────────────────────────────────────────────────
+// ── Native migration, stage 4: what the tmux catalog still covered ───────────────────────────────────────────────────────────────
 const hookState = (x, role, o) => {
   mkdirSync(join(x.st, 'session-state'), { recursive: true });
   writeFileSync(join(x.st, 'session-state', `${role}.json`), JSON.stringify(o));
@@ -2285,25 +2282,25 @@ test('overflow: the blown conversation is retired without asking anything in it,
     blown: true,
     error: 'invalid_request',
   });
-  x.put('tasks.json', { stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 } });
+  x.put('tasks.json', { stuart: { key: 'code-delivery:#5', kind: 'code-delivery', n: 5, at: T0 } });
   ok(x.run(['round']));
   assert.equal(x.stub().sessions[0].alive, false);
   assert.equal(x.get('sessions.json').stuart.sessionId, undefined);
   assert.equal(x.get('tasks.json').stuart, undefined);
-  assert.match(x.inbox('kevin')[0], /stuart estourou o contexto/);
+  assert.match(x.inbox('kevin')[0], /stuart blew the context/);
   rmSync(join(x.D, 'notices'), { recursive: true });
   ok(x.run(['round']));
   const s = x.stub().sessions.at(-1);
   assert.equal(s.agent, 'stuart');
   assert.equal(s.copyOf, undefined);
-  assert.match(s.prompts[0], /Sessão nova[\s\S]*entrega-codigo · #5/);
+  assert.match(s.prompts[0], /New session[\s\S]*code-delivery · #5/);
 });
 test('nudge: an idle role with a task and no delivery gets it again after idleMin, up to maxNudges; a wait, a delivery or a stop hold it', () => {
   const mk = (more = () => {}) => {
     const x = world({ board: { 5: COL.dev }, issues: { 5: issue(5) } });
     working(x, 'stuart', ISO(T0));
     hookState(x, 'stuart', { state: 'idle', at: ISO(T0), session_id: 'id-stuart', error: 'overloaded' });
-    x.put('tasks.json', { stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 } });
+    x.put('tasks.json', { stuart: { key: 'code-delivery:#5', kind: 'code-delivery', n: 5, at: T0 } });
     more(x);
     return x;
   };
@@ -2312,7 +2309,7 @@ test('nudge: an idle role with a task and no delivery gets it again after idleMi
   let x = mk();
   ok(at(x, 4));
   assert.equal(n(x), 0);
-  ok(at(x, 5), /stuart parou sem entregar entrega-codigo #5 \(overloaded\): tarefa de novo \(1ª vez\)/);
+  ok(at(x, 5), /stuart stopped without delivering code-delivery #5 \(overloaded\): task again \(time 1\)/);
   assert.equal(n(x), 1);
   const idle = (m) =>
     hookState(x, 'stuart', {
@@ -2323,10 +2320,10 @@ test('nudge: an idle role with a task and no delivery gets it again after idleMi
   idle(6);
   ok(at(x, 8));
   assert.equal(n(x), 1);
-  ok(at(x, 12), /2ª vez/);
+  ok(at(x, 12), /time 2/);
   idle(13);
-  ok(at(x, 20), /3ª vez/);
-  assert.match(x.inbox('kevin').join(), /É a última; depois só em 120 min/);
+  ok(at(x, 20), /time 3/);
+  assert.match(x.inbox('kevin').join(), /This is the last one; after that only in 120 min/);
   idle(21);
   ok(at(x, 60));
   assert.equal(n(x), 3);
@@ -2343,7 +2340,7 @@ test('nudge: an idle role with a task and no delivery gets it again after idleMi
   ok(at(x, 30));
   assert.equal(n(x), 0);
   x = mk((y) => {
-    const d = join(y.st, 'entregas', 'entrega-codigo');
+    const d = join(y.st, 'entregas', 'code-delivery');
     mkdirSync(d, { recursive: true });
     writeFileSync(join(d, '5-a.json'), '{}');
   });
@@ -2391,7 +2388,7 @@ test('cleanup: the supervisor calls it every cleanup.loopSeconds, in a process o
   assert.equal(n(), 2);
   const b = world({ decide: 'dump' });
   rmSync(join(b.bin, 'fsd-cleanup'));
-  ok(b.run(['round']), /limpeza não subiu: ENOENT/);
+  ok(b.run(['round']), /cleanup did not start: ENOENT/);
 });
 
 test('a correction that was sent leaves Changes Requested even if the card stayed there; asked changes and conflicts keep it', () => {

@@ -16,7 +16,7 @@ const json = (f, d) => {
   }
 };
 const { STAGE: COL } = await import('./fsd-stages.mjs');
-// GitHub e quadro falsos, estado próprio; o comando é o de verdade, por processo.
+// Fake GitHub and board, own state; the command is the real one, per process.
 function world({ issues = {}, prs = {}, board = {}, agent = 'stuart', gh } = {}) {
   const st = mkdtempSync(join(tmpdir(), 'cmd-'));
   writeFileSync(join(st, 'gh.json'), JSON.stringify({ issues, prs }));
@@ -128,23 +128,23 @@ test('any: what matters to each role now, and ends', () => {
   };
   const k = any('kevin');
   for (const re of [
-    /revisar #21@h1/,
-    /desbloqueado: #4 \(#5 fechado\)/,
+    /review #21@h1/,
+    /unblocked: #4 \(#5 closed\)/,
     /Backlog \(Kevin\): #1 /,
     /decision: #3 \(/,
-    /termine o turno/,
+    /end the turn/,
   ]) {
     assert.match(k, re);
   }
   assert.doesNotMatch(k, /#39/);
   assert.match(
     any('stuart'),
-    /seus PRs: #20 mudanças pedidas \(fsd-review read 20\)\nReady for Development \(Stuart\): #7/,
+    /your PRs: #20 changes requested \(fsd-review read 20\)\nReady for Development \(Stuart\): #7/,
   );
   assert.match(any('mel'), /Ready for Architecture \(Mel\): #6/);
-  assert.match(any('bob'), /revisar #20@h1 #21@h1|revisar #21@h1/);
+  assert.match(any('bob'), /review #20@h1 #21@h1|review #21@h1/);
   const empty = world({ agent: 'mel' }).run('fsd-wait', ['any']).stdout;
-  assert.match(empty, /^nada agora\n/);
+  assert.match(empty, /^nothing now\n/);
 });
 test('each case alone; wrong use; GitHub and board out of reach', () => {
   const g = REQUIRED_CI.map((name) => ({
@@ -159,18 +159,18 @@ test('each case alone; wrong use; GitHub and board out of reach', () => {
     board: { 7: COL.devReady },
   });
   const w = (...a) => x.run('fsd-wait', a);
-  assert.match(w('ready').stdout, /pronto, o supervisor mescla: #20/);
+  assert.match(w('ready').stdout, /ready, the supervisor merges: #20/);
   assert.match(w('column', 'Ready for Development').stdout, /#7/);
   for (const k of ['blocked', 'decision', 'backlog', 'deadlock', 'todo']) {
-    assert.equal(w(k).stdout, 'nada agora\n', k);
+    assert.equal(w(k).stdout, 'nothing now\n', k);
   }
   assert.match(
     world({ agent: 'stuart', prs: { 20: PR(20, 'stuart') } }).run('fsd-wait', ['mine']).stdout,
-    /#20 aprov 0\/2/,
+    /#20 approvals 0\/2/,
   );
   for (const a of [
     [],
-    ['nada'],
+    ['nothing'],
     ['column'],
     ['pr'],
     ['pr', 'x', 'merged'],
@@ -190,10 +190,10 @@ test('each case alone; wrong use; GitHub and board out of reach', () => {
   assert.equal(x.run('fsd-wait', ['any'], { FSD_AGENT: '' }).status, 2);
   assert.equal(x.run('fsd-wait', ['deadlock', '--waiting-for', 'mel', 'x'], { FSD_AGENT: '' }).status, 2);
   assert.equal(x.run('fsd-wait', ['pr', '20', 'merged'], { FSD_AGENT: '' }).status, 2);
-  const off = world({ agent: 'mel', gh: 'echo fora >&2; exit 1' }).run('fsd-wait', ['todo']);
+  const off = world({ agent: 'mel', gh: 'echo offline >&2; exit 1' }).run('fsd-wait', ['todo']);
   assert.equal(off.status, 4);
-  assert.match(off.stdout, /fora/);
-  const nb = world().run('fsd-wait', ['column', 'devReady'], { FSD_BOARD_FAKE: '', FSD_TOKEN_DIR: '/nada' });
+  assert.match(off.stdout, /offline/);
+  const nb = world().run('fsd-wait', ['column', 'devReady'], { FSD_BOARD_FAKE: '', FSD_TOKEN_DIR: '/nothing' });
   assert.notEqual(nb.status, 0);
   assert.match(nb.stdout, /fsd-wait: /);
 });
@@ -202,38 +202,38 @@ test('pr: met says so; not yet registers a wait with the condition; impossible s
     prs: { 20: PR(20, 'mel'), 21: PR(21, 'stuart'), 22: PR(22, 'mel', { state: 'MERGED' }), 23: PR(23, 'fred') },
   });
   const w = (...a) => x.run('fsd-wait', ['pr', ...a]);
-  assert.equal(w('22', 'merged').stdout, '#22 mesclado\n');
-  assert.match(w('22', 'approved').stdout, /já está mesclado: approved não acontece mais/);
+  assert.equal(w('22', 'merged').stdout, '#22 merged\n');
+  assert.match(w('22', 'approved').stdout, /is already merged: approved can no longer happen/);
   assert.equal(x.lease('stuart'), undefined);
-  assert.match(w('20', 'new-head').stdout, /stuart espera mel em #20 \(new-head\).*termine o turno/);
+  assert.match(w('20', 'new-head').stdout, /stuart waits for mel on #20 \(new-head\).*end the turn/);
   assert.deepEqual(x.lease('stuart').cond, { pr: 20, on: 'new-head', head: 'h1' });
   w('21', 'approved');
   assert.equal(x.lease('stuart').for, 'mel');
   w('23', 'approved');
   assert.equal(x.lease('stuart').for, 'mel');
-  w('20', 'approved', '--waiting-for', 'bob', 'a sua', '--pr', '20');
-  assert.deepEqual([x.lease('stuart').for, x.lease('stuart').what], ['bob', 'a sua']);
+  w('20', 'approved', '--waiting-for', 'bob', 'yours', '--pr', '20');
+  assert.deepEqual([x.lease('stuart').for, x.lease('stuart').what], ['bob', 'yours']);
   const d = world({ prs: { 20: PR(20, 'mel') } });
   assert.match(
     d.run('fsd-wait', ['pr', '20', 'merged'], { FSD_DRY: '1' }).stdout,
-    /\[dry\] espera stuart→mel #20 \(merged\)/,
+    /\[dry\] wait stuart→mel #20 \(merged\)/,
   );
   assert.equal(d.lease('stuart'), undefined);
   assert.equal(w('99', 'merged').status, 1);
 });
 test('--waiting-for registers the wait; a wait that cannot be written is said; the box is shown first, but not in dry', () => {
   const x = world({ agent: 'stuart' });
-  x.run('fsd-inbox', ['append', 'stuart', 'bob', 'linha 1\nlinha 2']);
-  assert.equal(x.run('fsd-wait', ['mine'], { FSD_DRY: '1' }).stdout, 'nada agora\n');
-  const r = x.run('fsd-wait', ['mine', '--waiting-for', 'mel', 'passagem', '--issue', '8']);
+  x.run('fsd-inbox', ['append', 'stuart', 'bob', 'line 1\nline 2']);
+  assert.equal(x.run('fsd-wait', ['mine'], { FSD_DRY: '1' }).stdout, 'nothing now\n');
+  const r = x.run('fsd-wait', ['mine', '--waiting-for', 'mel', 'handoff', '--issue', '8']);
   assert.match(
     r.stdout,
-    /^avisos \(1\): .* bob: linha 1 linha 2\nnada agora\nespera registrada: stuart espera mel em #8 até/,
+    /^notices \(1\): .* bob: line 1 line 2\nnothing now\nwait recorded: stuart waits for mel on #8 until/,
   );
   assert.deepEqual([x.lease('stuart').ref, x.lease('stuart').cond], ['#8', undefined]);
   assert.match(
     x.run('fsd-wait', ['mine', '--waiting-for', 'mel', 'x'], { FSD_DRY: '1' }).stdout,
-    /\[dry\] espera stuart→mel /,
+    /\[dry\] wait stuart→mel /,
   );
   const c = world();
   mkdirSync(join(c.st, 'leases'));

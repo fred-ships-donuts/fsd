@@ -15,7 +15,7 @@ const json = (f, d) => {
   }
 };
 const { STAGE: COL } = await import('./fsd-stages.mjs');
-// GitHub e quadro falsos, estado próprio; o comando é o de verdade, por processo.
+// Fake GitHub and board, own state; the command is the real one, per process.
 function world({ issues = {}, prs = {}, board = {}, agent = 'stuart', gh } = {}) {
   const st = mkdtempSync(join(tmpdir(), 'cmd-'));
   writeFileSync(join(st, 'gh.json'), JSON.stringify({ issues, prs }));
@@ -107,7 +107,7 @@ const issue = (number, o = {}) => ({
   ...o,
 });
 
-// Etapa 3: o que cada papel pode na sessão nativa, com a trava no próprio comando (o deny do perfil só abriu o que a trava segura).
+// Stage 3: what each role may do in the native session, with the lock in the command itself (the profile deny only opened what the lock holds).
 const repo = () => {
   const d = mkdtempSync(join(tmpdir(), 'repo-')),
     g = (...a) => spawnSync('git', ['-C', d, '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { encoding: 'utf8' });
@@ -125,11 +125,11 @@ test('fsd-dev: Kevin and Mel open only a documents branch, without a card; Stuar
     for (const a of [['5'], ['5', '--docs'], ['-', 'spec'], ['-', 'spec', '--fix']]) {
       const r = x.run('fsd-dev', ['start', ...a], R);
       assert.equal(r.status, 1, a.join());
-      assert.match(r.stdout, /só abre branch de documento, sem card/);
+      assert.match(r.stdout, /only opens document branches, with no card/);
     }
-    const ok = x.run('fsd-dev', ['start', '-', 'spec-nova', '--docs'], R);
+    const ok = x.run('fsd-dev', ['start', '-', 'new-spec', '--docs'], R);
     assert.equal(ok.status, 0, ok.stdout + ok.stderr);
-    assert.match(ok.stdout, /branch docs\/spec-nova/);
+    assert.match(ok.stdout, /branch docs\/new-spec/);
     assert.equal(x.run('fsd-dev', ['start', '-', 'faxina', '--chore'], R).status, 0);
     assert.equal(x.col(5), COL.devReady);
   }
@@ -143,7 +143,7 @@ const delivery = (x, o) => {
   writeFileSync(
     f,
     JSON.stringify({
-      kind: 'revisao',
+      kind: 'review',
       card: 20,
       role: 'kevin',
       summary: 'li o diff inteiro',
@@ -151,14 +151,14 @@ const delivery = (x, o) => {
       head: 'a'.repeat(40),
       verdict: 'approve',
       findings: [],
-      acceptance: [{ item: 1, evidence: 'conferido no diff', result: 'ok' }],
-      dod: { 'diff-lido': true, 'aceite-conferido': true, 'ci-conferido': true },
+      acceptance: [{ item: 1, evidence: 'checked in the diff', result: 'ok' }],
+      dod: { 'diff-read': true, 'acceptance-checked': true, 'ci-checked': true },
       ...o,
     }),
   );
   return f;
 };
-const ex = json(join(BIN, '..', 'contracts', 'examples', 'revisao', 'valid.json'));
+const ex = json(join(BIN, '..', 'contracts', 'examples', 'review', 'valid.json'));
 test('fsd-review post: Kevin only on PRs of Mel and Bob, with a delivery in his own name; never the own PR', () => {
   const H = 'a'.repeat(40),
     mk = (agent, who, o = {}) => {
@@ -181,7 +181,7 @@ test('fsd-review post: Kevin only on PRs of Mel and Bob, with a delivery in his 
         ...e,
       }),
     );
-    return x.run('fsd-review', ['post', '20', kind, join(x.st, 'txt'), '--entrega', f]);
+    return x.run('fsd-review', ['post', '20', kind, join(x.st, 'txt'), '--delivery', f]);
   };
   const k = mk('kevin', 'mel');
   const r = post(k, 'kevin');
@@ -189,17 +189,17 @@ test('fsd-review post: Kevin only on PRs of Mel and Bob, with a delivery in his 
   assert.equal(k.gh().prs[20].reviews[0].author.login, 'fsd-kevin');
   const no = post(mk('kevin', 'stuart'), 'kevin');
   assert.equal(no.status, 1);
-  assert.match(no.stdout, /o Kevin revisa só PR de mel e bob \(o #20 é de stuart\)/);
+  assert.match(no.stdout, /Kevin reviews only PRs by mel and bob \(#20 is by stuart\)/);
   const fake = post(mk('kevin', 'mel'), 'mel');
   assert.equal(fake.status, 1);
   assert.match(fake.stdout, /\$\.role/);
   const own = post(mk('mel', 'mel'), 'mel');
   assert.equal(own.status, 1);
-  assert.match(own.stdout, /ninguém revisa o próprio PR/);
+  assert.match(own.stdout, /nobody reviews their own PR/);
   const b = post(mk('bob', 'fred'), 'bob');
   assert.equal(b.status, 0, b.stdout);
   for (const kind of ['approve', 'changes']) {
-    assert.match(post(mk('bob', 'stuart', { body: 'Closes #5' }), 'bob', kind).stdout, /só pelo fsd-qa/);
+    assert.match(post(mk('bob', 'stuart', { body: 'Closes #5' }), 'bob', kind).stdout, /only through fsd-qa/);
   }
   assert.equal(post(mk('bob', 'stuart', { body: 'Closes #5' }), 'bob', 'comment').status, 0);
 });
@@ -207,12 +207,12 @@ test('fsd-issue new by Mel in the session waits for the author, out of the board
   const x = world({ agent: 'mel' });
   const r = x.run(
     'fsd-issue',
-    ['new', 'Defeito novo aqui', '--area', 'process', '--size', 'S', '-'],
+    ['new', 'New defect here', '--area', 'process', '--size', 'S', '-'],
     {},
     '## What\nx\n## Acceptance\n- y',
   );
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.ok(x.gh().issues[100].labels.some((l) => l.name === 'aguardando-autor'));
+  assert.ok(x.gh().issues[100].labels.some((l) => l.name === 'awaiting-author'));
   assert.equal(x.col(100), undefined);
 });
 test('the profile of each role opens what the commands lock, and keeps the rest closed', () => {

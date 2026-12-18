@@ -1,5 +1,5 @@
-// F4.4: o juiz continua -p curto, chamado pelo supervisor no impasse; as fixtures de team/docs/judge-fixtures passam sem claude nem
-// GitHub (FSD_JUDGE_FIXTURE + FSD_JUDGE_META, com FSD_DRY): o veredito de confiança alta comenta e avisa; os outros casos vão ao autor.
+// F4.4: the judge stays a short -p, called by the supervisor on a deadlock; the fixtures in team/docs/judge-fixtures pass with no claude and no
+// GitHub (FSD_JUDGE_FIXTURE + FSD_JUDGE_META, with FSD_DRY): a high-confidence verdict comments and notifies; the other cases go to the author.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -46,7 +46,7 @@ function judge(fixture, { lock, judged, labels = [] } = {}) {
       FSD_JUDGE_FIXTURE: join(FX, fixture),
     },
   });
-  const lines = (r.stdout || '').split('\n').filter((l) => !l.startsWith('[dry] claude ')); // a 1ª linha em dry é o argv do claude
+  const lines = (r.stdout || '').split('\n').filter((l) => !l.startsWith('[dry] claude ')); // in dry the 1st line is the claude argv
   return { ...r, stdout: lines.join('\n'), js };
 }
 const AUTHOR = {
@@ -79,7 +79,7 @@ for (const [f, why] of Object.entries(AUTHOR)) {
   });
 }
 test('a fixture that does not exist → judge error; a lock held → refused; a second deadlock → author', () => {
-  assert.match(judge('nao-existe.json').stdout, /author decision needed \(judge error\)/);
+  assert.match(judge('does-not-exist.json').stdout, /author decision needed \(judge error\)/);
   const l = judge('high.json', { lock: true });
   assert.equal(l.status, 1);
   assert.match(l.stdout, /a judge is running for #91/);
@@ -108,5 +108,5 @@ test('FSD_JUDGE_META only with FSD_DRY', () => {
     },
   });
   assert.equal(r.status, 2);
-  assert.match(r.stdout, /só vale com FSD_DRY/);
+  assert.match(r.stdout, /only works with FSD_DRY/);
 });

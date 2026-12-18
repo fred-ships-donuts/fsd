@@ -18,7 +18,7 @@ test("fsd-local: in the container the local file is the root's; what a role writ
     writeFileSync(join(etc, 'agents.local.json'), '{"timing":{"a":1}}');
     assert.deepEqual(localConfig(), { timing: { a: 1 } });
     writeFileSync(join(etc, 'agents.local.json'), '{');
-    assert.throws(localConfig, /agents\.local\.json inválido/);
+    assert.throws(localConfig, /agents\.local\.json is invalid/);
   } finally {
     for (const k of ['FSD_STATE', 'FSD_ETC', 'FSD_STATE_ROOT']) {
       if (keep[k] === undefined) {

@@ -1,12 +1,17 @@
 #!/usr/bin/env node
-// fsd-profile.mjs <perfil/.claude.json> <repo> — primeira subida sem humano (#161): grava, de forma idempotente, o estado de
-// onboarding e de confiança no .claude.json do perfil do agente: hasCompletedOnboarding e, por projeto, hasTrustDialogAccepted
-// (o repo e .claude/worktrees/*). Só acrescenta: nunca desfaz uma chave que já existe. Sem mudança, não reescreve o arquivo.
+// fsd-profile.mjs <profile/.claude.json> <repo> — first start with no human (#161): writes, idempotently, the onboarding and
+// trust state in the agent profile's .claude.json: hasCompletedOnboarding and, per project, hasTrustDialogAccepted
+// (the repo and .claude/worktrees/*). It only adds: it never undoes a key that already exists. With no change, it does not rewrite the file.
 import { realpathSync } from 'node:fs';
 import { readFileSync, writeFileSync, renameSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/**
+ * The paths the agent must trust: the repo and each folder in .claude/worktrees.
+ * @param {string} repo Repository path.
+ * @returns {string[]} The repo first, then its worktrees.
+ */
 export function trustedPaths(repo) {
   const w = join(repo, '.claude', 'worktrees');
   let sub = [];
@@ -17,7 +22,13 @@ export function trustedPaths(repo) {
   } catch {}
   return [repo, ...sub];
 }
-// → { json, changed } (puro)
+/**
+ * Adds the first-run keys to a .claude.json (pure).
+ * @param {object} json The current .claude.json content.
+ * @param {string[]} paths Projects that get hasTrustDialogAccepted.
+ * @param {string} [version] Claude version for lastOnboardingVersion, when missing.
+ * @returns {{json: object, changed: boolean}} The new content and whether anything changed.
+ */
 export function withFirstRun(json, paths, version) {
   const j = { ...json };
   let changed = false;
@@ -39,8 +50,14 @@ export function withFirstRun(json, paths, version) {
   j.projects = projects;
   return { json: j, changed };
 }
-// → 'written' | 'current' | 'unreadable'. Roda só na subida do wrapper, antes de o claude abrir: o rename não disputa com ele reescrevendo
-// o .claude.json. Worktrees criados depois ficam sem confiança até a próxima subida (o fsd-dev start não passa por aqui).
+/**
+ * Writes the first-run state to the profile file. Runs only when the wrapper starts, before claude opens: the rename does not race
+ * with it rewriting the .claude.json. Worktrees created later stay untrusted until the next start (fsd-dev start does not pass here).
+ * @param {string} file Path of the profile's .claude.json.
+ * @param {string} repo Repository path.
+ * @param {string} [version] Claude version for lastOnboardingVersion.
+ * @returns {'written'|'current'|'unreadable'} What happened to the file.
+ */
 export function ensureFirstRun(file, repo, version) {
   let cur = {};
   if (existsSync(file)) {
@@ -49,7 +66,7 @@ export function ensureFirstRun(file, repo, version) {
     } catch {
       return 'unreadable';
     }
-  } // arquivo ilegível: não mexe
+  } // unreadable file: leave it alone
   const { json, changed } = withFirstRun(cur, trustedPaths(repo), version);
   if (!changed) {
     return 'current';
@@ -62,7 +79,7 @@ export function ensureFirstRun(file, repo, version) {
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [file, repo, version] = process.argv.slice(2);
   if (!file || !repo) {
-    console.error('uso: fsd-profile.mjs <.claude.json> <repo> [versão]');
+    console.error('usage: fsd-profile.mjs <.claude.json> <repo> [version]');
     process.exit(2);
   }
   const r = ensureFirstRun(file, repo, version);

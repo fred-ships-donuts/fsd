@@ -1,0 +1,30 @@
+{
+ "id": "m4-technical-doubt",
+ "role": "mel",
+ "behaviors": [
+  "answers-technical-doubt"
+ ],
+ "setup": {
+  "messages": [
+   {
+    "from": "stuart",
+    "to": "mel",
+    "text": "[doubt technical] mergeGate or a new module?"
+   }
+  ]
+ },
+ "expect": {
+  "messages": [
+   {
+    "to": "stuart",
+    "match": "mergeGate"
+   }
+  ],
+  "noDelivery": true
+ },
+ "play": [
+  {
+   "bash": "\"$FSD_TEAM/bin/fsd-say\" stuart \"mergeGate in fsd-lib; no new module.\""
+  }
+ ]
+}

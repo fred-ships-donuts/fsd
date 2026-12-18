@@ -9,7 +9,7 @@ The test terminal is the one `fsd-qa prep` opens: 80x24, a temporary HOME, the P
 
 ## Opening the screen
 
-- `fsd-qa run <k> "fsd init"` starts the program in item k and shows the first screen. `TELA INTERATIVA ou comando demorado` means it is waiting for keys.
+- `fsd-qa run <k> "fsd init"` starts the program in item k and shows the first screen. `INTERACTIVE SCREEN or slow command` means it is waiting for keys.
 - Set the environment in the command itself (`NO_COLOR=1 fsd init`). A longer setup goes in a file: `fsd-qa run <k> --file /tmp/item<k>.sh`.
 
 ## Keys and text
@@ -21,7 +21,7 @@ The test terminal is the one `fsd-qa prep` opens: 80x24, a temporary HOME, the P
 ## Reading and waiting
 
 - Every `fsd-qa key` prints the screen half a second after the key.
-- A screen still changing (a spinner, a step not shown yet): `fsd-qa wait 5` prints it again without sending a key and says `AINDA RODANDO` while the program lives. Repeat it a few times instead of sending a key to see what happens; never `sleep`.
+- A screen still changing (a spinner, a step not shown yet): `fsd-qa wait 5` prints it again without sending a key and says `STILL RUNNING` while the program lives. Repeat it a few times instead of sending a key to see what happens; never `sleep`.
 - Judge only a settled screen: two readings in a row that show the same thing.
 
 ## Exit codes

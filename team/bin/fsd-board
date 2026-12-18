@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// fsd-board — o quadro do time, assinado pelo bot do agente ($FSD_AGENT).
-//   fsd-board list [coluna] [-t]       uma linha por coluna (Done vira contagem; -t mostra títulos)
-//   fsd-board list --json              todos os itens, na ordem do quadro (posição, de cima para baixo): [{"column","number","type","updatedAt"}] (o fsd-progress usa)
-//   fsd-board move "<coluna>" <n…>     põe os issues/PRs no quadro, se faltarem, e muda a coluna (também aceita: move <n> "<coluna>")
-//   fsd-board rename [--dry]           põe nas colunas do GitHub os nomes de fsd-stages.mjs (com o responsável entre parênteses), no lugar,
-//                                      e cria as colunas que faltam (na ordem de fsd-stages.mjs): mesmas opções, nenhum card muda de
-//                                      coluna (conferido antes e depois). --dry só mostra o plano.
-// Coluna: a chave (devReady), o nome com ou sem o responsável ("Ready for Development (Stuart)") ou um nome antigo; o quadro do GitHub
-// pode estar com os nomes velhos ou novos (stageName() dos dois lados), então o código serve antes e depois do rename.
-// Config em agents.json: "board": { "owner": "<org>", "number": <n>, "repo": "<dono>/<repo>" }
-// e "org_installation_id" em cada agente. Os tokens vêm do fsd-token; o agente nunca os vê.
+// fsd-board — the team board, signed by the agent's bot ($FSD_AGENT).
+//   fsd-board list [column] [-t]       one line per column (Done becomes a count; -t shows titles)
+//   fsd-board list --json              every item, in board order (position, top to bottom): [{"column","number","type","updatedAt"}] (used by fsd-progress)
+//   fsd-board move "<column>" <n…>     puts the issues/PRs on the board, if missing, and changes the column (also accepts: move <n> "<column>")
+//   fsd-board rename [--dry]           gives the GitHub columns the names of fsd-stages.mjs (with the owner in parentheses), in place,
+//                                      and creates the missing columns (in fsd-stages.mjs order): same options, no card changes
+//                                      column (checked before and after). --dry only shows the plan.
+// Column: the key (devReady), the name with or without the owner ("Ready for Development (Stuart)") or an old name; the GitHub board
+// may have the old or the new names (stageName() on both sides), so the code works before and after the rename.
+// Config in agents.json: "board": { "owner": "<org>", "number": <n>, "repo": "<owner>/<repo>" }
+// and "org_installation_id" in each agent. The tokens come from fsd-token; the agent never sees them.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, renameSync, rmdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -23,14 +23,14 @@ const die = (m, c = 1) => {
   console.error(`fsd-board: ${m}`);
   process.exit(c);
 };
-process.on('uncaughtException', (e) => die(String(e.message).split('\n')[0].slice(0, 200), 4)); // também o erro de um await no topo
-// Sessão nova (F2.3, C1): quem lê é o usuário Unix (fsd-token-file), nunca o FSD_AGENT; o supervisor (fsd-dispatch) nem tem um.
+process.on('uncaughtException', (e) => die(String(e.message).split('\n')[0].slice(0, 200), 4)); // also the error of a top-level await
+// New session (F2.3, C1): the reader is the Unix user (fsd-token-file), never FSD_AGENT; the supervisor (fsd-dispatch) does not even have one.
 const SESSION = process.env.FSD_RUNNER === 'session';
 if (!SESSION && (!agent || !cfg.agents[agent])) {
-  die('rode dentro de uma sessão aberta pelo fsd-agent', 2);
+  die('run inside a session opened by fsd-agent', 2);
 }
 const board = cfg.board;
-// FSD_BOARD_FAKE=<arquivo>: o quadro num JSON ({ "<n>": "<coluna>" }) para os ciclos dry (F4.5–F4.8, com o fake-gh). Sem rede nem token.
+// FSD_BOARD_FAKE=<file>: the board in a JSON ({ "<n>": "<column>" }) for the dry cycles (F4.5–F4.8, with fake-gh). No network or token.
 const FAKE = process.env.FSD_BOARD_FAKE;
 const COLS = Object.values(STAGE);
 const fakeLoad = () => {
@@ -40,8 +40,8 @@ const fakeLoad = () => {
     return {};
   }
 };
-// O supervisor e os agentes movem e listam o quadro falso ao mesmo tempo (como no fake-gh): o move lê, muda e grava sob uma trava
-// (um diretório; a de um processo morto vence em 10 s), e a gravação é atômica, para um list nunca ler o arquivo pela metade.
+// The supervisor and the agents move and list the fake board at the same time (as in fake-gh): move reads, changes and writes under a lock
+// (a directory; a dead process's lock expires in 10 s), and the write is atomic, so a list never reads a half-written file.
 const fakeUpdate = (change) => {
   const lock = `${FAKE}.lock`;
   for (let t0 = Date.now(); ;) {
@@ -59,7 +59,7 @@ const fakeUpdate = (change) => {
         }
       } catch {}
       if (Date.now() - t0 > 30000) {
-        die(`a trava ${lock} não saiu em 30 s`, 1);
+        die(`the lock ${lock} was not released in 30 s`, 1);
       }
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
     }
@@ -88,11 +88,11 @@ if (FAKE) {
       nums = a.slice(1);
     }
     if (!col || !nums.length || nums.some((n) => !/^\d+$/.test(n))) {
-      die('uso: fsd-board move "<coluna>" <n…>', 2);
+      die('usage: fsd-board move "<column>" <n…>', 2);
     }
     col = stageName(col);
     if (!COLS.includes(col)) {
-      die(`coluna "${col}" não existe. Colunas: ${COLS.join(', ')}`, 2);
+      die(`column "${col}" does not exist. Columns: ${COLS.join(', ')}`, 2);
     }
     fakeUpdate((now) => {
       for (const n of nums) {
@@ -111,7 +111,7 @@ if (FAKE) {
       } catch {}
     }
     console.log(
-      `${nums.map((n) => '#' + n).join(',')} → ${col}${told && told !== 'ninguém recebeu' ? ' | avisados: ' + told : ''}`,
+      `${nums.map((n) => '#' + n).join(',')} → ${col}${told && told !== 'nobody received' ? ' | notified: ' + told : ''}`,
     );
   } else if (c === 'list') {
     if (r.includes('--json')) {
@@ -130,7 +130,7 @@ if (FAKE) {
       }
     }
   } else {
-    die('fsd-board (fake): só list e move', 2);
+    die('fsd-board (fake): only list and move', 2);
   }
   process.exit(0);
 }
@@ -146,10 +146,10 @@ if (!board?.owner || !board?.number || !board?.repo) {
       } catch {}
     }
   }
-  die('quadro ainda não configurado (falta "board" no agents.json)', 2);
+  die('board not configured yet (no "board" in agents.json)', 2);
 }
 const tok = new Map();
-// Sessão nova (F2.3, C1): o token vem do arquivo do papel (fsd-token-file, pelo usuário Unix); o fsd-token lê as chaves, que o papel não vê.
+// New session (F2.3, C1): the token comes from the role's file (fsd-token-file, by Unix user); fsd-token reads the keys, which the role never sees.
 const token = (scope) => {
   if (!tok.has(scope)) {
     try {
@@ -196,7 +196,7 @@ async function project() {
   );
   const p = d.organization?.projectV2;
   if (!p) {
-    die(`quadro ${board.owner}#${board.number} não encontrado (o App tem Organization → Projects?)`);
+    die(`board ${board.owner}#${board.number} not found (does the App have Organization → Projects?)`);
   }
   return p;
 }
@@ -241,7 +241,7 @@ async function list(column, titles, json) {
   }
   const cols = column ? p.field.options.filter((o) => same(o.name, column)) : p.field.options;
   if (column && !cols.length) {
-    die(`coluna "${column}" não existe. Colunas: ${p.field.options.map((o) => o.name).join(', ')}`, 2);
+    die(`column "${column}" does not exist. Columns: ${p.field.options.map((o) => o.name).join(', ')}`, 2);
   }
   const fmt = (i) =>
     `${i.content?.__typename === 'PullRequest' ? 'PR' : ''}#${i.content?.number ?? '-'}${titles ? ' ' + (i.content?.title ?? '').slice(0, 50) : ''}`;
@@ -271,13 +271,13 @@ async function move(args) {
     nums = args.slice(1);
   }
   if (!col || !nums.length || nums.some((n) => !/^\d+$/.test(n))) {
-    die('uso: fsd-board move "<coluna>" <n…>', 2);
+    die('usage: fsd-board move "<column>" <n…>', 2);
   }
   col = stageName(col);
   const p = await project();
   const opt = p.field.options.find((o) => same(o.name, col));
   if (!opt) {
-    die(`coluna "${col}" não existe. Colunas: ${p.field.options.map((o) => o.name).join(', ')}`, 2);
+    die(`column "${col}" does not exist. Columns: ${p.field.options.map((o) => o.name).join(', ')}`, 2);
   }
   const [owner, name] = board.repo.split('/');
   const done = [];
@@ -289,7 +289,7 @@ async function move(args) {
     );
     const c = d.repository?.issueOrPullRequest;
     if (!c?.id) {
-      die(`#${num} não existe em ${board.repo}`);
+      die(`#${num} does not exist in ${board.repo}`);
     }
     const add = await gql(
       'org',
@@ -312,12 +312,12 @@ async function move(args) {
       }).trim();
     } catch {}
   }
-  console.log(`${done.join(',')} → ${opt.name}${told && told !== 'ninguém recebeu' ? ' | avisados: ' + told : ''}`);
+  console.log(`${done.join(',')} → ${opt.name}${told && told !== 'nobody received' ? ' | notified: ' + told : ''}`);
 }
 
-// Renomeia as opções do Status para os nomes de fsd-stages.mjs e cria as que faltam (logo depois da etapa anterior da tabela). As opções que
-// já existem mantêm o id, então nenhum card sai da coluna; mesmo assim o estado de antes vai para $FSD_STATE/board-rename-<data>.json, e
-// depois se confere opção por opção e card por card. Idempotente.
+// Renames the Status options to the names of fsd-stages.mjs and creates the missing ones (right after the previous stage of the table). The
+// options that already exist keep their id, so no card leaves its column; even so, the state before goes to
+// $FSD_STATE/board-rename-<date>.json, and afterwards each option and each card is checked. Idempotent.
 async function rename(args) {
   const dry = args.includes('--dry') || !!process.env.FSD_DRY;
   const p = await project();
@@ -344,11 +344,11 @@ async function rename(args) {
   }
   for (const n of added) {
     console.log(
-      `${dry ? '[dry] ' : ''}+ ${n} (coluna nova, depois de ${plan[plan.findIndex((o) => o.to === n) - 1]?.to ?? 'nada'})`,
+      `${dry ? '[dry] ' : ''}+ ${n} (new column, after ${plan[plan.findIndex((o) => o.to === n) - 1]?.to ?? 'nothing'})`,
     );
   }
   if (!changes.length && !added.length) {
-    console.log('colunas já com os nomes de fsd-stages.mjs');
+    console.log('columns already have the names of fsd-stages.mjs');
     return;
   }
   if (dry) {
@@ -406,12 +406,12 @@ async function rename(args) {
     now.filter((i) => !i.status).length !== before.filter((i) => !i.status).length
   ) {
     die(
-      `rename: conferência falhou (ids ${kept === keptNow ? 'iguais' : 'MUDARAM'}, nomes ${names === wantNames ? 'ok' : 'diferentes'}, colunas com contagem diferente: ${lost.length}). Estado anterior em ${file}`,
+      `rename: check failed (ids ${kept === keptNow ? 'same' : 'CHANGED'}, names ${names === wantNames ? 'ok' : 'different'}, columns with a different count: ${lost.length}). Previous state in ${file}`,
       4,
     );
   }
   console.log(
-    `${changes.length} coluna(s) renomeada(s), ${added.length} criada(s); ${now.length} cards conferidos, nenhum mudou de coluna (estado anterior em ${file})`,
+    `${changes.length} column(s) renamed, ${added.length} created; ${now.length} cards checked, none changed column (previous state in ${file})`,
   );
 }
 
@@ -427,5 +427,5 @@ if (cmd === 'list') {
 } else if (cmd === 'rename') {
   await rename(rest);
 } else {
-  die('uso: fsd-board list [coluna] [-t] [--json] | fsd-board move "<coluna>" <n…> | fsd-board rename [--dry]', 2);
+  die('usage: fsd-board list [column] [-t] [--json] | fsd-board move "<column>" <n…> | fsd-board rename [--dry]', 2);
 }

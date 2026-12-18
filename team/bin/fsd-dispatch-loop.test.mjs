@@ -1,6 +1,6 @@
-// F3.2 (T3.2.2): reinício do supervisor não duplica sessão nem tarefa (tarefa gravada antes da chamada; diário + reconcile);
-// o lease da tarefa reenvia o que se perdeu; juiz uma vez por ref; o laço roda só da cópia fixada, e um PR mesclado não muda o
-// supervisor sem fixar a cópia nova. Relógio injetável.
+// F3.2 (T3.2.2): a supervisor restart duplicates neither session nor task (task saved before the call; journal + reconcile);
+// the task lease resends what was lost; judge once per ref; the loop runs only from the pinned copy, and a merged PR does not change
+// the supervisor until the new copy is pinned. Injectable clock.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, cpSync } from 'node:fs';
@@ -35,7 +35,7 @@ test('the task is recorded before the call; a call that fails gives it back (R23
   const r1 = await D.round({ gather: g({ cards: [{ n: 5, column: 'devReady' }] }), exec: fail, now: T0 });
   assert.equal(r1.skipped.length, 1);
   assert.equal(D.loadTasks().stuart, undefined);
-  assert.deepEqual(D.reconcile(T0 + MIN), []); // failed tem fim; só intent sem fim é abandoned
+  assert.deepEqual(D.reconcile(T0 + MIN), []); // failed has an end; only an intent with no end is abandoned
   const r2 = await D.round({
     gather: g({ cards: [{ n: 5, column: 'devReady' }] }),
     exec: async (a) => calls.push(a),
@@ -51,7 +51,7 @@ test('a supervisor that dies in the middle of the call (intent without end) does
   mkdirSync(D.dispatchDir(), { recursive: true });
   writeFileSync(
     join(D.dispatchDir(), 'tasks.json'),
-    JSON.stringify({ stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 } }),
+    JSON.stringify({ stuart: { key: 'code-delivery:#5', kind: 'code-delivery', n: 5, at: T0 } }),
   );
   writeFileSync(
     join(D.dispatchDir(), 'journal.jsonl'),
@@ -112,7 +112,7 @@ test('judge once per ref across rounds and restarts', async () => {
       now: T0 + i * MIN,
     });
   }
-  // Validação R28: chamado uma vez; fica em judging até o supervisor ler a resposta (só então entra em judged).
+  // Validation R28: called once; stays in judging until the supervisor reads the answer (only then it goes into judged).
   assert.deepEqual(seen, ['judge']);
   assert.deepEqual(D.loadJudged(), []);
   assert.equal(D.loadJudging()['#7'].state, 'running');
@@ -137,12 +137,12 @@ test('pinned copy: the loop refuses the live checkout; the pinned copy runs and 
   }
   const refused = cli(['loop'], { FSD_DISPATCH_ROUNDS: '1' });
   assert.equal(refused.status, 1);
-  assert.match(refused.stdout, /só roda da cópia fixada/);
+  assert.match(refused.stdout, /only runs from the pinned copy/);
   const dst = D.pinCode('abc1234', teamDir);
   assert.equal(D.runningPinned(join(dst, 'bin', 'fsd-dispatch')), true);
   assert.equal(D.runningPinned(join(BIN, 'fsd-dispatch')), false);
-  writeFileSync(join(teamDir, 'bin', 'fsd-dispatch.mjs'), '// mudou na develop\n'); // um PR mesclado no checkout vivo
-  assert.doesNotMatch(readFileSync(join(dst, 'bin', 'fsd-dispatch.mjs'), 'utf8'), /mudou na develop/);
+  writeFileSync(join(teamDir, 'bin', 'fsd-dispatch.mjs'), '// changed on develop\n'); // a PR merged in the live checkout
+  assert.doesNotMatch(readFileSync(join(dst, 'bin', 'fsd-dispatch.mjs'), 'utf8'), /changed on develop/);
   const fx = join(process.env.FSD_STATE, 'fx.json');
   writeFileSync(
     fx,
@@ -152,9 +152,9 @@ test('pinned copy: the loop refuses the live checkout; the pinned copy runs and 
     ['loop'],
     { FSD_DISPATCH_ROUNDS: '1', FSD_DISPATCH_FIXTURE: fx, FSD_DRY: '1' },
     join(dst, 'bin', 'fsd-dispatch'),
-  ); // dry: nada de merge de verdade
+  ); // dry: no real merge
   assert.equal(ok.status, 0, ok.stdout + ok.stderr);
-  assert.equal(D.readJournal().filter((e) => e.action.type === 'merge').length >= 1, true); // a cópia fixada rodou a rodada
+  assert.equal(D.readJournal().filter((e) => e.action.type === 'merge').length >= 1, true); // the pinned copy ran the round
 });
 
 test('fsd-dispatch round --dry with a fixture prints the actions and executes nothing', () => {
@@ -168,13 +168,13 @@ test('fsd-dispatch round --dry with a fixture prints the actions and executes no
   assert.equal(r.status, 0, r.stderr);
   assert.match(
     r.stdout,
-    /\[dry\] \{"type":"turn","to":"stuart","how":"wake","task":\{"key":"correcao:#9","kind":"correcao","n":9\}/,
+    /\[dry\] \{"type":"turn","to":"stuart","how":"wake","task":\{"key":"fix:#9","kind":"fix","n":9\}/,
   );
-  assert.equal(cli(['nada']).status, 2);
+  assert.equal(cli(['nothing']).status, 2);
 });
 
-// O laço de verdade (cópia fixada, gather e exec reais, fsd-session com o stub-claude) com um gh que falha nas N primeiras chamadas de um
-// comando e depois é o fake-gh. Só o relógio do laço é curto; nada do caminho do erro é simulado.
+// The real loop (pinned copy, real gather and exec, fsd-session with the stub-claude) with a gh that fails on the first N calls of a
+// command and then is the fake-gh. Only the loop clock is short; nothing on the error path is simulated.
 const gitHub = {
   issues: { 5: { number: 5, title: 'Tarefa', body: 'x', state: 'OPEN', labels: [{ name: 'size:S' }], comments: [] } },
   prs: {},
@@ -212,7 +212,7 @@ function world({ failOn, times }) {
   writeFileSync(
     join(w, 'gh'),
     `#!/bin/sh
-case "$*" in "${failOn}"*) n=$(cat ${w}/n 2>/dev/null || echo 0); if [ "$n" -lt ${times} ]; then echo $((n+1)) > ${w}/n; echo "sem rede" >&2; exit 1; fi;; esac
+case "$*" in "${failOn}"*) n=$(cat ${w}/n 2>/dev/null || echo 0); if [ "$n" -lt ${times} ]; then echo $((n+1)) > ${w}/n; echo "no network" >&2; exit 1; fi;; esac
 exec node ${join(TEAM, 'setup', 'fake-gh')} "$@"
 `,
     { mode: 0o755 },
@@ -231,7 +231,7 @@ exec node ${join(TEAM, 'setup', 'fake-gh')} "$@"
     STUB_WORKING: '1',
     FSD_AGENT: '',
     FSD_RUNNER: 'session',
-  }; // como no container: FSD_RUNNER=session e sem FSD_AGENT
+  }; // like in the container: FSD_RUNNER=session and no FSD_AGENT
   return {
     st,
     w,
@@ -259,9 +259,9 @@ test('gh fails when the state is gathered: the loop survives, says so, and the r
   const x = world({ failOn: 'issue list', times: 2 });
   const r = x.loop(4);
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.equal(r.stdout.match(/rodada falhou: .*sem rede/g)?.length, 2, r.stdout); // rodadas 3 e 4 coletam
+  assert.equal(r.stdout.match(/round failed: .*no network/g)?.length, 2, r.stdout); // rounds 3 and 4 gather
   assert.equal(x.sessions().filter((s) => s.agent === 'stuart').length, 1, r.stdout);
-  assert.equal(D.loadTasks().stuart?.n, 5); // e o card do quadro foi trabalhado
+  assert.equal(D.loadTasks().stuart?.n, 5); // and the board card was worked on
 });
 
 test('gh fails when the turn is sent (exec, real die): the task goes back (R23), the loop survives and the next round opens the session once', () => {
@@ -275,8 +275,8 @@ test('gh fails when the turn is sent (exec, real die): the task goes back (R23),
     D.readJournal().map((e) => `${e.phase}:${e.action.type}`),
     ['intent:turn', 'failed:turn'],
   );
-  assert.match(D.readJournal().at(-1).error, /gh falhou: sem rede/);
-  assert.deepEqual(D.reconcile(T0), []); // nada ficou "abandoned"
+  assert.match(D.readJournal().at(-1).error, /gh failed: no network/);
+  assert.deepEqual(D.reconcile(T0), []); // nothing was left "abandoned"
   const two = x.loop(1, { FSD_DISPATCH_FIXTURE: fx });
   assert.equal(two.status, 0, two.stdout + two.stderr);
   assert.equal(D.loadTasks().stuart?.n, 5);
@@ -297,24 +297,24 @@ test('the same in one process: fails in round 1, opens the session in round 2', 
 });
 
 test('the board cannot be read: the round fails and says why, never an empty board', () => {
-  const x = world({ failOn: 'nada', times: 0 });
-  const r = x.loop(1, { FSD_RUNNER: '' }); // fora da sessão nativa, sem FSD_AGENT: o fsd-board recusa
+  const x = world({ failOn: 'nothing', times: 0 });
+  const r = x.loop(1, { FSD_RUNNER: '' }); // outside the native session, no FSD_AGENT: fsd-board refuses
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /rodada falhou: .*fsd-board list falhou: .*rode dentro de uma sessão/);
+  assert.match(r.stdout, /round failed: .*fsd-board list failed: .*run inside a session/);
 });
 
 test('the supervisor reads the board as in the container (FSD_RUNNER=session, no FSD_AGENT) and sends the ready card', () => {
-  const x = world({ failOn: 'nada', times: 0 });
+  const x = world({ failOn: 'nothing', times: 0 });
   const r = x.loop(1);
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.doesNotMatch(r.stdout, /falhou/);
+  assert.doesNotMatch(r.stdout, /failed/);
   assert.equal(x.sessions().filter((s) => s.agent === 'stuart').length, 1);
   assert.equal(D.loadTasks().stuart?.n, 5);
 });
 
 test('a task taken away in the middle of a round (retire, unstick) is not brought back by the turn that follows', async () => {
   fresh();
-  D.saveTasks({ mel: { key: 'revisao:#1', kind: 'revisao', n: 1, at: T0 } });
+  D.saveTasks({ mel: { key: 'review:#1', kind: 'review', n: 1, at: T0 } });
   const exec = async (a) => {
     if (a.type === 'retire') {
       const t = D.loadTasks();
@@ -335,7 +335,7 @@ test('a task taken away in the middle of a round (retire, unstick) is not brough
 });
 test('a task whose lease ended leaves tasks.json even if no turn opens in the round', async () => {
   fresh();
-  D.saveTasks({ stuart: { key: 'entrega-codigo:#5', kind: 'entrega-codigo', n: 5, at: T0 } });
+  D.saveTasks({ stuart: { key: 'code-delivery:#5', kind: 'code-delivery', n: 5, at: T0 } });
   await D.round({ gather: g(), exec: async () => {}, now: T0 + 121 * MIN });
   assert.deepEqual(D.loadTasks(), {});
 });
@@ -377,7 +377,7 @@ test('heldTasks: kept only while the card has the same column and head', () => {
 });
 
 test('nudgeTasks: who is nudged and who is not', () => {
-  const t = { mel: { key: 'k', kind: 'revisao', n: 1, at: T0 } },
+  const t = { mel: { key: 'k', kind: 'review', n: 1, at: T0 } },
     N = { idleMin: 5, maxNudges: 2 },
     go = (g2 = {}, n = {}, cfg = {}, now = T0 + 6 * MIN) =>
       D.nudgeTasks(t, { sessions: { mel: { state: 'idle', idleAt: T0 - MIN } }, nudge: N, ...g2 }, now, cfg, n);
@@ -385,7 +385,7 @@ test('nudgeTasks: who is nudged and who is not', () => {
   assert.deepEqual(go().nudges, { mel: { key: 'k', n: 1 } });
   assert.equal(go({}, { mel: { key: 'k', n: 1 } }).told[0].last, true);
   assert.deepEqual(go({}, { mel: { key: 'k', n: 2 } }).tasks, t);
-  assert.equal(go({}, { mel: { key: 'outra', n: 2 } }).nudges.mel.n, 1);
+  assert.equal(go({}, { mel: { key: 'other', n: 2 } }).nudges.mel.n, 1);
   for (const x of [
     { nudge: undefined },
     { sessions: {} },
@@ -397,7 +397,7 @@ test('nudgeTasks: who is nudged and who is not', () => {
     assert.deepEqual(go(x).told, [], JSON.stringify(x));
   }
   assert.deepEqual(go({}, {}, { delivered: () => true }).told, []);
-  assert.deepEqual(go({ sessions: { mel: { state: 'idle' } } }).told, []); // sem a hora do hook
+  assert.deepEqual(go({ sessions: { mel: { state: 'idle' } } }).told, []); // without the hook time
   assert.deepEqual(
     D.nudgeTasks({ mel: { key: 'k' } }, { sessions: { mel: { state: 'idle', idleAt: T0 - 9 * MIN } }, nudge: N }, T0)
       .told.length,

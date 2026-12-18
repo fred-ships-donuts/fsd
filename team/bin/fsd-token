@@ -4,8 +4,8 @@
 // (arg or $FSD_AGENT). Tokens last 1h; a cached one is reused until 10 min before expiry, and only if it was minted with
 // the same body.
 // Body (F1.6): repositories = [the repo of agents.json "repo"] and permissions = agents.json "tokens" (repo: per agent; org: shared).
-// Sem linha na tabela → recusa (nunca um token com todas as permissões da instalação).
-// Rede: FSD_GITHUB_API troca a URL (testes); a chamada desiste em FSD_TOKEN_TIMEOUT_MS (10 s). O cache vai por um .tmp de nome único.
+// No row in the table → refuse (never a token with every permission of the installation).
+// Network: FSD_GITHUB_API swaps the URL (tests); the call gives up after FSD_TOKEN_TIMEOUT_MS (10 s). The cache goes through a uniquely named .tmp.
 import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -18,7 +18,7 @@ const { agents } = cfg;
 const agent = agents[name];
 const scope = process.argv[3] === 'org' ? 'org' : 'repo';
 if (!agent) {
-  console.error(`fsd-token: agente desconhecido "${name ?? ''}" (use: ${Object.keys(agents).join(', ')})`);
+  console.error(`fsd-token: unknown agent "${name ?? ''}" (use: ${Object.keys(agents).join(', ')})`);
   process.exit(2);
 }
 
@@ -35,7 +35,9 @@ const STATE = process.env.FSD_STATE || join(process.env.HOME, '.config', 'fsd-ag
 const cacheDir = join(STATE, 'cache');
 const instId = scope === 'org' ? agent.org_installation_id : agent.installation_id;
 if (!instId) {
-  console.error(`fsd-token: ${name} sem ${scope === 'org' ? 'org_installation_id' : 'installation_id'} no agents.json`);
+  console.error(
+    `fsd-token: ${name} has no ${scope === 'org' ? 'org_installation_id' : 'installation_id'} in agents.json`,
+  );
   process.exit(2);
 }
 const cacheFile = join(cacheDir, scope === 'org' ? `${name}-org.json` : `${name}.json`);
@@ -54,7 +56,7 @@ try {
   process.exit(Number.isInteger(e.code) ? e.code : 1);
 }
 mkdirSync(cacheDir, { recursive: true, mode: 0o700 });
-const tmp = `${cacheFile}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`; // dois fsd-token juntos não se atropelam
+const tmp = `${cacheFile}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`; // two fsd-token runs at once do not clobber each other
 try {
   writeFileSync(tmp, JSON.stringify({ token: data.token, expires_at: data.expires_at, body: reqBody }), {
     mode: 0o600,
@@ -62,5 +64,5 @@ try {
   renameSync(tmp, cacheFile);
 } catch {
   rmSync(tmp, { force: true });
-} // sem cache, o token ainda serve
+} // without a cache, the token still works
 process.stdout.write(data.token + '\n');

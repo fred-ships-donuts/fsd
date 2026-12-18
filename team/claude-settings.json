@@ -112,7 +112,7 @@
       "Bash(fsd-board *)",
       "Bash(fsd-qa *)",
       "Bash(fsd-review *)",
-      "Bash(fsd-arq *)",
+      "Bash(fsd-arch *)",
       "Bash(fsd-issue *)",
       "Bash(fsd-wait *)",
       "Bash(fsd-notify *)",

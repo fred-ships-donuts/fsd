@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// fsd-notify <agente[,agente…]> "<texto>" [--quiet] — aviso a colegas (zero tokens para quem envia). O oficial fica no GitHub.
-// Da sua máquina também (o autor fala com o time). Da sessão de um papel sai pelo outbox dele (o remetente é o usuário, como no fsd-diga); do supervisor e do autor, pela fila de avisos.
-// O supervisor entrega: a quem trabalha, na próxima ferramenta; a quem está ocioso ou desligado, num turno novo. --quiet: só no próximo turno.
-// Saída: "sent: a,b" e uma linha "<agente> did not receive: <motivo>" por agente sem aviso. 0 · 1 nenhum saiu · 2 uso.
-// FSD_NOTIFY_FROM=supervisor troca o remetente do autor pelo do supervisor. FSD_DRY=1: só diz o que faria.
+// fsd-notify <agent[,agent…]> "<text>" [--quiet] — notice to teammates (zero tokens for the sender). The official record stays on GitHub.
+// From your machine too (the author talks to the team). From a role session it goes through that role's outbox (the sender is the user, as in fsd-say); from the supervisor and the author, through the notice queue.
+// The supervisor delivers: to whoever works, at the next tool; to whoever is idle or off, in a new turn. --quiet: only on the next turn.
+// Output: "sent: a,b" and one line "<agent> did not receive: <reason>" per agent without the notice. 0 · 1 none went out · 2 usage.
+// FSD_NOTIFY_FROM=supervisor replaces the author as sender with the supervisor. FSD_DRY=1: only says what it would do.
 if (!process.env.FSD_AGENT) {
   (await import('./fsd-host.mjs')).relay('fsd-notify');
 }
@@ -14,7 +14,7 @@ const args = process.argv.slice(2),
   quiet = args.includes('--quiet');
 const [to, text, ...extra] = args.filter((x) => x !== '--quiet');
 if (!to || !text || extra.length) {
-  L.die('uso: fsd-notify <agente[,agente…]> "<texto>" [--quiet]', 2);
+  L.die('usage: fsd-notify <agent[,agent…]> "<text>" [--quiet]', 2);
 }
 const names = [
   ...new Set(
@@ -29,10 +29,10 @@ for (const a of names) {
     L.die(`fsd-notify: unknown agent: ${a}`, 2);
   }
 }
-// O supervisor chama comandos com FSD_AGENT=kevin (fsd-merge): o dono Unix é ele, e o outbox do Kevin recusaria o arquivo (A4).
+// The supervisor calls commands with FSD_AGENT=kevin (fsd-merge): it is the Unix owner, and Kevin's outbox would refuse the file (A4).
 const supervisor =
   process.env.FSD_NOTIFY_FROM === 'supervisor' ||
-  (process.env.FSD_SESSION_VIA === 'sudo' && process.env.FSD_NOTIFY_FROM !== 'autor');
+  (process.env.FSD_SESSION_VIA === 'sudo' && process.env.FSD_NOTIFY_FROM !== 'author');
 const role = !supervisor && L.AGENTS.includes(L.ME) ? L.ME : null;
 const sent = [],
   lost = [];
@@ -49,7 +49,7 @@ for (const a of names) {
   try {
     r = role
       ? say({ to: a, text, quiet }, { from: role })
-      : N.add({ to: a, text, quiet, from: supervisor ? 'supervisor' : 'autor' });
+      : N.add({ to: a, text, quiet, from: supervisor ? 'supervisor' : 'author' });
   } catch (e) {
     r = { ok: false, errors: [String(e.message).split('\n')[0]] };
   }

@@ -1,58 +1,59 @@
-# Contratos de entrega (F3.7)
+# Delivery contracts (F3.7)
 
-Cada tarefa do time termina com uma entrega em JSON, validada por `fsd-entrega <arquivo.json> [--aceite N]`. O supervisor só
-avança o card com uma entrega válida gravada em `$FSD_STATE/entregas/<kind>/`. Uma entrega inválida não é gravada. O agente
-recebe a lista de erros e o comando para rodar de novo. A validação não gasta token.
+Every team task ends with a JSON delivery, validated by `fsd-deliver <file.json> [--acceptance N]`. The supervisor only
+moves the card on with a valid delivery saved in `$FSD_STATE/entregas/<kind>/`. An invalid delivery is not saved. The agent
+gets the list of errors and the command to run again. Validation spends no tokens.
 
-## Tipos
+## Kinds
 
-| Contrato | Papel | Tarefa do `decide()` | Rastreia o aceite |
+| Contract | Role | `decide()` task | Tracks the acceptance |
 |---|---|---|---|
-| `triagem` | Kevin | Backlog | não |
-| `arquitetura` | Mel | `arquitetura` (Ready for Architecture) | não; escreve o aceite numerado |
-| `revisao` | Mel | `revisao` (In Review) | sim |
-| `entrega-codigo` | Stuart | `entrega-codigo` e `correcao` | sim |
-| `qa` | Bob | `qa` (In Review) | sim |
-| `veredito` | juiz | impasse | não; é o `JUDGE_SCHEMA` do `fsd-judge.mjs` |
-| `mensagem` | todos | `fsd-diga` | não |
+| `triage` | Kevin | Backlog | no |
+| `architecture` | Mel | `architecture` (Ready for Architecture) | no; writes the numbered acceptance |
+| `review` | Mel | `review` (In Review) | yes |
+| `code-delivery` | Stuart | `code-delivery` and `fix` | yes |
+| `qa` | Bob | `qa` (In Review) | yes |
+| `verdict` | judge | impasse | no; it is the `JUDGE_SCHEMA` of `fsd-judge.mjs` |
+| `message` | everyone | `fsd-say` | no |
 
-## Regras
+## Rules
 
-- **Schema:** cada `<kind>.schema.json` segue um subconjunto do JSON Schema, validado por `bin/fsd-contract.mjs` sem dependência:
+- **Schema:** each `<kind>.schema.json` follows a subset of JSON Schema, validated by `bin/fsd-contract.mjs` with no dependency:
   `type`, `required`, `properties`, `additionalProperties`, `enum`, `const`, `minLength`, `maxLength`, `minimum`, `pattern`,
-  `items`, `minItems` e `uniqueItems`. Um campo desconhecido é erro.
-- **Definition of Done:** `x-dod` lista o que é "pronto" para o tipo. A entrega traz `dod: { <item>: true }` para cada item, e
-  um item faltando ou `false` invalida a entrega.
-- **Rastreabilidade:** com `x-trace`, a entrega cita em `acceptance[].item` cada item numerado do aceite do card, de 1 a N
-  (`--aceite N`), sem faltar nenhum e sem inventar item. Assim aceite → commit → teste → resultado de QA fica ligado.
-- **Campo obrigatório por arquivo:** `x-when-files` (`{ "<campo>": ["<prefixo>", …] }`) torna o campo obrigatório quando a
-  entrega muda um arquivo sob um dos prefixos: os de `files` e, no `fsd-pr open`, os do diff do branch contra a develop. Hoje só o
-  `entrega-codigo` usa: `wizard` (o que mudou no assistente, em que passo) quando o branch muda `src/cli/wizard/` ou `src/cli/ui/`.
-  O `fsd-pr` põe o texto na seção `## Wizard` do PR, e o `fsd-qa prep` mostra essa seção ao Bob.
-- **Exemplos:** `examples/<kind>/` tem um `valid.json` e pelo menos dois `invalid-*.json`, no formato
-  `{ "_why": "<trecho do erro esperado>", "data": {…} }`. O `bin/fsd-contract.test.mjs` confere todos.
+  `items`, `minItems` and `uniqueItems`. An unknown field is an error.
+- **Definition of Done:** `x-dod` lists what "done" means for the kind. The delivery carries `dod: { <item>: true }` for each
+  item, and a missing or `false` item makes the delivery invalid.
+- **Traceability:** with `x-trace`, the delivery cites in `acceptance[].item` each numbered item of the card's acceptance, from 1
+  to N (`--acceptance N`), with none missing and none invented. This links acceptance → commit → test → QA result.
+- **Field required by file:** `x-when-files` (`{ "<field>": ["<prefix>", …] }`) makes the field required when the delivery
+  changes a file under one of the prefixes: those in `files` and, in `fsd-pr open`, those in the branch diff against develop.
+  Today only `code-delivery` uses it: `wizard` (what changed in the wizard, at which step) when the branch changes
+  `src/cli/wizard/` or `src/cli/ui/`. `fsd-pr` puts the text in the PR's `## Wizard` section, and `fsd-qa prep` shows that
+  section to Bob.
+- **Examples:** `examples/<kind>/` has one `valid.json` and at least two `invalid-*.json`, in the format
+  `{ "_why": "<part of the expected error>", "data": {…} }`. `bin/fsd-contract.test.mjs` checks them all.
 
-## Nos comandos do time (T3.7.3 e T3.7.6)
+## In the team commands (T3.7.3 and T3.7.6)
 
-Na sessão nova (`FSD_RUNNER=session`), três comandos exigem `--entrega <arquivo.json>`:
+In the new session (`FSD_RUNNER=session`), three commands require `--delivery <file.json>`:
 
-| Comando | Contrato | O que precisa bater com a entrega |
+| Command | Contract | What must match the delivery |
 |---|---|---|
-| `fsd-pr open` | `entrega-codigo` | card, branch e HEAD. O número do PR o comando preenche ao criar |
-| `fsd-review post <n> approve\|changes` | `revisao` | PR, head da revisão e veredito |
-| `fsd-qa finish` | `qa` | PR, head e veredito (pass/fail) |
+| `fsd-pr open` | `code-delivery` | card, branch and HEAD. The command fills in the PR number when it creates it |
+| `fsd-review post <n> approve\|changes` | `review` | PR, review head and verdict |
+| `fsd-qa finish` | `qa` | PR, head and verdict (pass/fail) |
 
-Sem a entrega, ou com ela inválida, nada é publicado. A entrega válida fica gravada como no `fsd-entrega`.
-`fsd-entrega modelo <kind>` imprime um exemplo que já valida, para usar como ponto de partida.
+Without the delivery, or with an invalid one, nothing is published. The valid delivery is saved as in `fsd-deliver`.
+`fsd-deliver template <kind>` prints an example that already validates, to use as a starting point.
 
-**Tickets** (`fsd-ticket`): `model <kind> [--ref '#N']` imprime a entrada (campos do Baker vazios; as regras em stderr);
-`record <kind> <arquivo> [--ref '#N']` valida a entrada, preenche `kind`, `v`, `id` (`<x-prefix>-<issue>-<seq>`), `by` (o
-dono Unix do processo) e `at`, valida o Ticket e o acrescenta a `$FSD_STATE/tickets/journal.jsonl`; `render <id>` imprime o
-Markdown. Chaves do schema: `x-prefix` (obrigatória), `x-v`, `x-label`, `x-ref: "required"`.
+**Tickets** (`fsd-ticket`): `model <kind> [--ref '#N']` prints the input (Baker fields empty; the rules on stderr);
+`record <kind> <file> [--ref '#N']` validates the input, fills in `kind`, `v`, `id` (`<x-prefix>-<issue>-<seq>`), `by` (the
+Unix owner of the process) and `at`, validates the Ticket and appends it to `$FSD_STATE/tickets/journal.jsonl`; `render <id>`
+prints the Markdown. Schema keys: `x-prefix` (required), `x-v`, `x-label`, `x-ref: "required"`.
 
-`oneOf` com `x-discriminator`: um ramo fechado (`additionalProperties: false`) é a lista completa do que vale, e só ele
-recusa campo desconhecido. Com o ramo aberto, o nó fechado conhece também os campos do ramo. Campo declarado no nó e no ramo
-dá cada erro uma vez.
+`oneOf` with `x-discriminator`: a closed branch (`additionalProperties: false`) is the full list of what is allowed, and only it
+refuses an unknown field. With an open branch, the closed node also knows the branch's fields. A field declared in both the node
+and the branch gives each error once.
 
-O hook `Stop` só deixa terminar o turno de uma tarefa com a entrega válida dela, gravada depois do início da tarefa. Ele bloqueia
-no máximo 3 vezes; depois disso o turno termina e o Kevin é avisado.
+The `Stop` hook only lets a task's turn end with that task's valid delivery, saved after the task started. It blocks at most 3
+times; after that the turn ends and Kevin is told.

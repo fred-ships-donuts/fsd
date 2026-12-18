@@ -1,8 +1,8 @@
-// fsd-judge.mjs — a sessão do juiz (F1.7), sem E/S ao importar. O fsd-judge usa; os testes chamam direto.
-//   judgeArgs({ stateDir })   argv do claude -p: só leitura, sem nenhuma regra de git (git log/show/diff --output escrevem
-//                             arquivo, A7), --settings com deny de segredos, --json-schema com o contrato do judge-prompt.md
-//   runSession(o)             roda a sessão; no prazo manda SIGINT, depois de graceMs SIGTERM e, por fim, SIGKILL
-//   answerOf(stdout)          o objeto da resposta: structured_output (--json-schema), senão result, senão o texto
+// fsd-judge.mjs — the judge session (F1.7), no I/O on import. fsd-judge uses it; the tests call it directly.
+//   judgeArgs({ stateDir })   claude -p argv: read only, no git rule at all (git log/show/diff --output write
+//                             a file, A7), --settings denying secrets, --json-schema with the judge-prompt.md contract
+//   runSession(o)             runs the session; at the deadline sends SIGINT, after graceMs SIGTERM and, last, SIGKILL
+//   answerOf(stdout)          the answer object: structured_output (--json-schema), else result, else the text
 const str = { type: 'string', minLength: 1 };
 const agent = { type: 'string', enum: ['mel', 'kevin', 'stuart', 'bob'] };
 const obj = (properties) => ({
@@ -22,10 +22,15 @@ export const JUDGE_SCHEMA = obj({
   overrides_author: { type: 'boolean' },
   reserved: { type: 'boolean' },
 });
-// Leitura proibida: o estado do time (chaves dos Apps, tokens, caixas), credenciais do gh/ssh/claude e arquivos de segredo.
-// As regras de Read valem também para Grep e Glob.
+/**
+ * The `--settings` of the judge session. Reading is forbidden for the team state (App keys, tokens, boxes), gh/ssh/claude
+ * credentials and secret files (the Read rules also apply to Grep and Glob); editing, the web, subagents, git, curl, wget,
+ * cat, env and printenv are denied too. Hooks are disabled.
+ * @param {string} stateDir Absolute path of the team state, denied for reading with everything under it.
+ * @returns {{ permissions: { deny: string[] }, disableAllHooks: true }} The settings object, deny rules without duplicates.
+ */
 export function judgeSettings(stateDir) {
-  const abs = (p) => `Read(/${p.replace(/\/+$/, '')}/**)`; // "//caminho" = absoluto
+  const abs = (p) => `Read(/${p.replace(/\/+$/, '')}/**)`; // "//path" = absolute
   const deny = [
     abs(stateDir),
     'Read(~/.config/fsd-agents/**)',
@@ -87,7 +92,13 @@ export function judgeArgs({ stateDir }) {
     ...JUDGE_DENY,
   ];
 }
-// O claude -p com --output-format json devolve { result, structured_output, is_error }. Erro do modelo → null.
+/**
+ * Extracts the judge's answer from the output of `claude -p --output-format json`, which returns
+ * `{ result, structured_output, is_error }`.
+ * @param {string | null | undefined} stdout The session's stdout.
+ * @returns {object | string | null} `structured_output` when it is an object (`--json-schema`), else `result` when it is
+ *   text; `null` on a model error (`is_error`) or when neither is usable; the trimmed stdout itself when it is not that JSON.
+ */
 export function answerOf(stdout) {
   const t = String(stdout || '').trim();
   try {
@@ -104,7 +115,7 @@ export function answerOf(stdout) {
   } catch {}
   return t;
 }
-// Prazo: SIGINT primeiro (o claude fecha a sessão), SIGTERM depois de graceMs, SIGKILL depois de mais graceMs.
+// Deadline: SIGINT first (claude closes the session), SIGTERM after graceMs, SIGKILL after another graceMs.
 import { spawn } from 'node:child_process';
 export function runSession({ bin, args, input = '', cwd, env, timeoutMs, graceMs = 10000 }) {
   return new Promise((resolve) => {
