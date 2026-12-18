@@ -1,7 +1,7 @@
 ---
 name: fsd-ui-inspector
 description: '**EXECUTION AGENT** — Delegue a Fase 1 "Inspeção" da skill fsd-ui-approval: inspeciona a UI/UX implementada de UMA tela no browser real (Playwright MCP headless ou `playwright-cli`), percorre os 66 itens do checklist de interface (ou os `grupos`/`itens` pedidos), dá a cada um status com evidência — OK, OK (código), N/A, Falha ou Não verificado — e grava o `itens.json` e as capturas. USE FOR: conferir uma tela implementada contra o checklist de interface; reinspecionar itens depois de uma correção. DO NOT USE FOR: dar o veredito; auditar o trabalho de outro inspetor (é o fsd-ui-auditor); corrigir código; extrair o comportamento do protótipo; QA por persona; submeter ao ProductDock.'
-license: UNLICENSED
+license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
   version: "1.0.0-alpha.1"

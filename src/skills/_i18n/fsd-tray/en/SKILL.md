@@ -8,7 +8,7 @@ description: >
   DO NOT USE FOR: the other stages of the document chain, namely `fsd-rise` (previous stage) and `fsd-step` (next stage); editing the previous document;
   moving task folders by hand.
   Triggers: "tray", "PLAN", "delivery order", "files touched", "plan the delivery".
-license: UNLICENSED
+license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
   version: "1.0.0-alpha.1"

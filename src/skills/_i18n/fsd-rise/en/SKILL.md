@@ -8,7 +8,7 @@ description: >
   DO NOT USE FOR: the other stages of the document chain, namely `fsd-flavor` (previous stage) and `fsd-tray` (next stage); editing the previous document;
   moving task folders by hand.
   Triggers: "rise", "tech review", "is it feasible", "risks", "discarded alternatives".
-license: UNLICENSED
+license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
   version: "1.0.0-alpha.1"
