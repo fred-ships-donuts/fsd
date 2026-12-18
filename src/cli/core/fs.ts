@@ -4,13 +4,14 @@ import {
   mkdirSync,
   readFileSync,
   readlinkSync,
+  realpathSync,
   renameSync,
   rmdirSync,
   rmSync,
   writeFileSync,
   type Stats,
 } from 'node:fs';
-import { basename, dirname, join, resolve, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 // Small filesystem queries and the atomic writes (JSON and text) shared by the whole CLI.
 
@@ -36,7 +37,34 @@ export function pointsTo(link: string, target: string): boolean {
 export const isLinkTo = (link: string, target: string): boolean =>
   exists(link)?.isSymbolicLink() === true && pointsTo(link, target);
 
-export const isInside = (root: string, path: string): boolean => path === root || path.startsWith(root + sep);
+/**
+ * `path` made absolute, with `..` and the symbolic links of its existing part resolved.
+ *
+ * @param path Any path, existing or not.
+ * @returns The real absolute path.
+ */
+function realPath(path: string): string {
+  const absolute = resolve(path);
+  const base = nearestExisting(absolute);
+  try {
+    return join(realpathSync(base), relative(base, absolute));
+  } catch {
+    return absolute;
+  }
+}
+
+/**
+ * True when `path` is `root` or lies under it, after `..` and symbolic links are resolved on both sides.
+ *
+ * @param root The folder that must contain `path`.
+ * @param path The path to check.
+ * @returns Whether `path` stays inside `root`.
+ */
+export function isInside(root: string, path: string): boolean {
+  const r = realPath(root);
+  const p = realPath(path);
+  return p === r || p.startsWith(r + sep);
+}
 
 /** The directories that would have to be created for `path` to exist, outermost first (`path` included). */
 export function missingAncestors(path: string): string[] {
