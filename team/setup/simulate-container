@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# simulate-container — builds a local image with the native team users and runs the K checks (F2.0, T2.0.1).
+# Exits 0 only with no failures. 0 tokens, no network after the build, no secret. Needs Docker. FSD_SIM_TAG changes the image tag.
+set -euo pipefail
+HERE="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"; REPO="$(dirname "$(dirname "$HERE")")"
+tag=${FSD_SIM_TAG:-fsd-sim:local}
+command -v docker >/dev/null || { echo "simulate-container: needs docker"; exit 2; }
+# The same Node, the same base image and the same apt date as the production image.
+args=()
+for v in NODE_VERSION UBUNTU_IMAGE UBUNTU_SNAPSHOT; do
+  val=$(sed -n "s/^ARG $v=//p" "$REPO/team/setup/container/Dockerfile")
+  [ -n "$val" ] || { echo "simulate-container: $v not found in the Dockerfile"; exit 2; }
+  args+=(--build-arg "$v=$val")
+done
+docker build -q "${args[@]}" -f "$REPO/team/setup/container/Dockerfile.sim" -t "$tag" "$REPO" >/dev/null
+docker run --rm "$tag"

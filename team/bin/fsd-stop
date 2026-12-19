@@ -1,0 +1,177 @@
+#!/usr/bin/env node
+// fsd-stop <agent[,agent…]|--all> [--no-handoff] [--force] | --relaunch <agent…|--all> — stops team roles without losing where they were.
+//   Default: the role stops getting turns, gets the closing request (record what is ready, commit, push and
+//   memory_handoff_begin) and the session closes only after it answers "HANDOFF-OK <id>". With no answer within timing.stop.waitSeconds
+//   (FSD_STOP_WAIT overrides it), the session stays open, with no new work, and the command says so.
+//   --force        closes even without the confirmation   --no-handoff  closes right away, only when the author asks for it explicitly
+//   --relaunch      the role gets turns again (its task comes back with the next round)
+// What is left only on disk is listed, never deleted. Runs as the supervisor, from your machine or from the container.
+// Exit: 0 · 1 some role without confirmation · 2 usage · 4 container down or a session that does not stop.
+import { spawnSync } from 'node:child_process';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { rmSync, writeFileSync, mkdirSync } from 'node:fs';
+const USE =
+  'usage: fsd-stop <agent[,agent…]|--all> [--no-handoff] [--force] | fsd-stop --relaunch <agent[,agent…]|--all>';
+const raw = process.argv.slice(2),
+  FLAGS = ['--all', '--no-handoff', '--force', '--relaunch'];
+const bad = raw.find((x) => x.startsWith('-') && !FLAGS.includes(x));
+if (bad) {
+  console.log(`unknown option: ${bad}\n${USE}`);
+  process.exit(2);
+}
+const on = (f) => raw.includes(f),
+  names = raw
+    .filter((x) => !x.startsWith('-'))
+    .flatMap((x) => x.split(','))
+    .map((x) => x.trim())
+    .filter(Boolean);
+if ((!names.length && !on('--all')) || (names.length && on('--all'))) {
+  console.log(USE);
+  process.exit(2);
+}
+(await import('./fsd-host.mjs')).relay('fsd-stop');
+const L = await import('./fsd-lib.mjs');
+const S = await import('./fsd-session.mjs');
+const D = await import('./fsd-dispatch-loop.mjs');
+const M = await import('./fsd-messenger.mjs');
+const T = await import('./fsd-team.mjs');
+const { timing } = await import('./fsd-timing.mjs');
+const BIN = dirname(fileURLToPath(import.meta.url));
+const who = [...new Set(on('--all') ? S.ROLES : names)];
+const unknown = who.find((r) => !S.ROLES.includes(r));
+if (unknown) {
+  L.die(`unknown agent: ${unknown}\n${USE}`, 2);
+}
+const MSG =
+  '[fsd] Closing requested by the author. Do not start anything new. Record on GitHub only what is already ready; save what is on disk with fsd-handoff --commit "<type>: <summary> (#n)" --push (without opening a PR). Do the handoff with memory_handoff_begin, detailed and complete, because the next session does not see this conversation: task and card (goal, acceptance criteria), what was done (files, functions, commits), what is left as ordered steps, branch, worktree, PR and CI, decisions and why, blockers and risks, commands run and their result, pending notices and the first step of the next conversation. At the end, answer in a single line, replacing what is between <> with the handoff id: HANDOFF-OK <id>';
+const CLAUDE = process.env.FSD_CLAUDE || 'claude',
+  wait = Number(timing().stop.waitSeconds) * 1000,
+  poll = Number(timing().stop.pollSeconds) * 1000;
+const stateOf = (r) =>
+  S.status({ agents: S.liveAgents({ claude: CLAUDE }), stored: S.loadStored(), hookState: M.sessionState })[r];
+const ses = (...a) => spawnSync(join(BIN, 'fsd-session'), a, { encoding: 'utf8', env: process.env });
+const line = (r) => (r.stdout || r.stderr || '').trim().split('\n')[0];
+if (on('--relaunch')) {
+  for (const r of who) {
+    const s = D.loadStopped(),
+      was = s[r];
+    delete s[r];
+    D.saveStopped(s);
+    console.log(`${r}: ${was ? 'relaunched; the supervisor gives the next task' : 'was not stopped'}`);
+  }
+  process.exit(0);
+}
+const eod = (r, put) => {
+  const f = M.eodFile(r);
+  if (put) {
+    mkdirSync(dirname(f), { recursive: true });
+    writeFileSync(f, new Date(L.clock()).toISOString() + '\n');
+  } else {
+    rmSync(f, { force: true });
+  }
+};
+const left = (r) => {
+  let l = [];
+  try {
+    l = S.via() ? JSON.parse(S.sx(r, 'unsaved').stdout) : [];
+  } catch {
+    l = [{ branch: '?', unreadable: true }];
+  }
+  return l.length ? `; still only on disk: ${l.map((x) => x.branch).join(', ')}` : '';
+};
+let failed = 0;
+function close(r, how) {
+  const x = ses('stop', r);
+  if (x.status !== 0) {
+    console.log(`${r}: did not stop (${line(x)})`);
+    failed = 4;
+    return;
+  }
+  eod(r, false);
+  const t = D.loadTasks();
+  if (t[r]) {
+    delete t[r];
+    D.saveTasks(t);
+  } // comes back whole when the role is relaunched
+  console.log(`${r}: ${how}${left(r)}`);
+}
+// The text of the last answer of the conversation, and only if it comes after the request (the turn copy carries the history along).
+const said = (r, sid, mark) => {
+  const t = S.transcript(r, sid);
+  const at = t.lastIndexOf(mark);
+  return (
+    /HANDOFF-OK ([A-Za-z0-9][A-Za-z0-9_-]*)/.exec(
+      at < 0 ? '' : T.parseTranscript(t.slice(t.lastIndexOf('\n', at) + 1)).text,
+    )?.[1] || null
+  );
+};
+const pend = new Map();
+for (const r of who) {
+  D.saveStopped({ ...D.loadStopped(), [r]: { at: L.clock() } }); // before anything: the supervisor does not open a new turn in the middle
+  const st = stateOf(r);
+  if (st.state === 'off') {
+    console.log(`${r}: was not running`);
+    continue;
+  }
+  if (on('--no-handoff')) {
+    close(r, 'closed without handoff (explicit request)');
+    continue;
+  }
+  eod(r, true); // the closing turn ends without the card delivery
+  const mark = `fsd-stop:${L.clock()}:${r}`,
+    text = `${MSG}\n(${mark})`;
+  if (st.state === 'working') {
+    L.inboxAppend(r, 'author', text);
+    pend.set(r, { mark, text, turned: false });
+    console.log(`${r}: working; closing requested at the next tool`);
+  } else {
+    const x = ses('turn', r, text);
+    if (x.status !== 0) {
+      console.log(`${r}: could not request the closing (${line(x)})`);
+      failed = 4;
+      eod(r, false);
+      continue;
+    }
+    pend.set(r, { mark, text, turned: true });
+    console.log(`${r}: handoff requested`);
+  }
+}
+for (const end = Date.now() + wait; pend.size && Date.now() < end;) {
+  await new Promise((k) => setTimeout(k, poll));
+  for (const [r, p] of pend) {
+    const st = stateOf(r);
+    if (st.state === 'working') {
+      continue;
+    }
+    if (st.state === 'off') {
+      pend.delete(r);
+      close(r, 'the session ended by itself, without HANDOFF-OK');
+      continue;
+    }
+    const id = said(r, st.sessionId, p.mark);
+    if (id) {
+      pend.delete(r);
+      close(r, `closed (${id})`);
+      continue;
+    }
+    // The turn ended without seeing the request (the inbox is read only after a tool): it goes in a turn of its own, once.
+    if (!p.turned) {
+      p.turned = true;
+      L.inboxDrain(r);
+      const x = ses('turn', r, p.text);
+      console.log(`${r}: ${x.status === 0 ? 'handoff requested' : `could not request the closing (${line(x)})`}`);
+    }
+  }
+}
+for (const r of pend.keys()) {
+  if (on('--force')) {
+    close(r, 'closed WITHOUT handoff confirmation (--force)');
+    continue;
+  }
+  console.log(
+    `${r}: no HANDOFF-OK in ${wait / 1000}s; the session stays open, with no new work (fsd-agent ${r} claude to look, fsd-stop ${r} --force to close, fsd-stop --relaunch ${r} to bring it back)`,
+  );
+  failed ||= 1;
+}
+process.exitCode = failed;

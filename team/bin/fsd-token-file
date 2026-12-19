@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# fsd-token-file [org] — the role's token in the new session (F2.3, T2.3.2; C1): the role is the Unix user (fsd-<role>), never
+# FSD_AGENT or any other variable. Reads the file fsd-broker keeps ($FSD_TOKEN_DIR/<role>/token or token-org, 0440).
+# Output: the token on stdout · 2 user that is not a role user · 4 file missing or unreadable.
+set -euo pipefail
+u=$(id -un); role=${u#fsd-}
+[ "$u" != "$role" ] && [ -n "$role" ] || { echo "fsd-token-file: $u is not a role user (fsd-<role>)" >&2; exit 2; }
+f="${FSD_TOKEN_DIR:-/var/lib/fsd-tokens}/$role/token"; [ "${1:-}" = org ] && f="$f-org"
+[ -r "$f" ] || { echo "fsd-token-file: no $f (is fsd-broker running?)" >&2; exit 4; }
+head -1 "$f"

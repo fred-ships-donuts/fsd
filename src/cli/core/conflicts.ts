@@ -14,9 +14,14 @@ export function conflictPaths(scope: Scope, name: string, destination?: string, 
   // Leftovers of a run that died are cleaned up by the next run, so they are not skills in the way.
   const stale = deadRunPaths(scope, env);
   const found: string[] = [];
-  if (!entry && existsSync(target) && !stale.includes(target)) found.push(target);
-  if (exists(link) && !stale.includes(link) && !isLinkTo(link, target)) found.push(link);
+  if (!entry && existsSync(target) && !stale.includes(target)) {
+    found.push(target);
+  }
+  if (exists(link) && !stale.includes(link) && !isLinkTo(link, target)) {
+    found.push(link);
+  }
   return found;
 }
 
-export const hasConflict = (scope: Scope, name: string, env: Env = realEnv()): boolean => conflictPaths(scope, name, undefined, env).length > 0;
+export const hasConflict = (scope: Scope, name: string, env: Env = realEnv()): boolean =>
+  conflictPaths(scope, name, undefined, env).length > 0;

@@ -1,0 +1,150 @@
+#!/usr/bin/env node
+// fsd-dev start <n> [slug] [--fix|--docs|--chore]   with a task: card → Developing (Stuart); worktree <type>/<n>-<slug> (feature/ by
+//                                       default) from origin/develop, with the issue recorded on the branch (branch.<b>.fsd-issue,
+//                                       read by fsd-pr open); shows the issue and the handoff. One card at a time: refuses (exit 1, board untouched)
+//                                       if the agent already has another one in Developing or Changes Requested; a PR in In Review with no requested change does not count.
+// fsd-dev start - <slug> [--fix|--docs|--chore]     without a task: worktree <type>/<slug>, no issue and no board.
+// fsd-dev sync -C <worktree>             git pull of develop into the branch (plain merge): "ok" or "conflict: <files>"
+// In the native session, Kevin and Mel: only fsd-dev start - <slug> --docs|--chore.
+// Never switch branches in the main folder: each piece of work lives in its own worktree under .claude/worktrees/.
+import * as L from './fsd-lib.mjs';
+import { markSet } from './fsd-mark.mjs';
+import { existsSync, readFileSync, appendFileSync, mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+const a = process.argv.slice(2);
+const [cmd, n] = a;
+const opt = (k) => {
+  const i = a.indexOf(k);
+  return i >= 0 ? a[i + 1] : undefined;
+};
+const slugify = (t) =>
+  t
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 40)
+    .replace(/^-+|-+$/g, '');
+if (cmd === 'start') {
+  const task = n !== '-';
+  if (task && !/^\d+$/.test(n || '')) {
+    L.die(
+      'usage: fsd-dev start <n> [slug] [--fix|--docs|--chore] (with a task) | fsd-dev start - <slug> [--fix|--docs|--chore] (without a task)',
+      2,
+    );
+  }
+  // Kevin and Mel open a branch only for documents: no card (the PR is reviewed by its number), so the supervisor does not send the task to Stuart.
+  if (
+    process.env.FSD_RUNNER === 'session' &&
+    L.AGENTS.includes(L.ME) &&
+    !L.WHO[L.STAGE.dev].includes(L.ME) &&
+    (task || !(a.includes('--docs') || a.includes('--chore')))
+  ) {
+    L.die(`fsd-dev: ${L.ME} only opens document branches, with no card: fsd-dev start - <slug> --docs|--chore`, 1);
+  }
+  const i = task ? L.issue(n) : null;
+  const raw =
+    a[2] && !a[2].startsWith('-')
+      ? a[2]
+      : task
+        ? i.title.replace(new RegExp(`^(F-\\w+:?|(${L.BRANCH_TYPES.join('|')})(\\([^)]*\\))?!?:)\\s*`, 'i'), '')
+        : '';
+  const slug = slugify(raw);
+  if (!slug) {
+    L.die(`missing slug: fsd-dev start ${task ? n : '-'} <slug>`, 2);
+  }
+  // One card at a time: only Developing counts (Changes Requested is a queue). New card with another in Developing → refuse before creating or moving anything;
+  // fix (card with an open PR) with another in Developing → the other goes back to Ready for Development (worktree kept): the fix comes first.
+  const branch0 = `${a.includes('--fix') ? 'fix' : a.includes('--docs') ? 'docs' : a.includes('--chore') ? 'chore' : 'feature'}/${n}-${slug}`;
+  const open = task ? L.openPrs().find((x) => x.headRefName === branch0) : null;
+  let sentBack = '';
+  if (task && L.WHO[L.STAGE.dev].includes(L.ME)) {
+    const rule = L.oneCardRule(L.devCards(), Number(n), !!open);
+    if (rule.refuse) {
+      L.die(
+        `fsd-dev: ${L.ME} already has #${rule.refuse.n} in ${rule.refuse.col}; finish it or move it back to ${L.STAGE.devReady}`,
+        1,
+      );
+    }
+    if (rule.back.length) {
+      sentBack = L.board(L.STAGE.devReady, rule.back);
+    }
+  }
+  const type = a.includes('--fix')
+    ? 'fix'
+    : a.includes('--docs')
+      ? 'docs'
+      : a.includes('--chore')
+        ? 'chore'
+        : 'feature';
+  // New session (F2.2): the worktree lives in the role's home (0700), outside the shared repository; the fetch does not write FETCH_HEAD
+  // (it belongs to the supervisor), the branch starts with no upstream and the marks go to ~/.fsd/marks.json (.git/config belongs to root).
+  const SESSION = process.env.FSD_RUNNER === 'session';
+  const branch = task ? `${type}/${n}-${slug}` : `${type}/${slug}`;
+  const dir = SESSION
+    ? `${process.env.HOME}/wt/${branch.replace('/', '-')}`
+    : `${L.REPO_DIR}/.claude/worktrees/${branch.replace('/', '-')}`;
+  const ex = `${L.REPO_DIR}/.git/info/exclude`;
+  if (!SESSION) {
+    try {
+      if (!readFileSync(ex, 'utf8').includes('.claude/worktrees/')) {
+        appendFileSync(ex, '\n.claude/worktrees/\n');
+      }
+    } catch {}
+  }
+  L.run('git', ['-C', L.REPO_DIR, 'fetch', '-q', ...(SESSION ? ['--no-write-fetch-head'] : []), 'origin', 'develop']);
+  if (!existsSync(dir)) {
+    const have = L.run('git', ['-C', L.REPO_DIR, 'rev-parse', '--verify', '-q', `refs/heads/${branch}`], {
+      allowFail: true,
+    }).ok;
+    if (SESSION) {
+      mkdirSync(dirname(dir), { recursive: true });
+    }
+    L.write('git', [
+      '-C',
+      L.REPO_DIR,
+      'worktree',
+      'add',
+      '-q',
+      ...(have ? [dir, branch] : [...(SESSION ? ['--no-track'] : []), dir, '-b', branch, 'origin/develop']),
+    ]);
+  }
+  // The task is recorded on the branch: fsd-pr open only recognizes it this way (the number in the name does not count).
+  // Worktree owner (end of day, T3.4.2): the supervisor only retires the session when nothing of this role is only on disk.
+  if (L.DRY) {
+    console.log(
+      `[dry] marks of ${branch}: issue=${task ? n : '-'} agent=${L.ME || '-'}${SESSION ? ' (~/.fsd/marks.json)' : ' (git config)'}`,
+    );
+  } else {
+    markSet(branch, { agent: L.ME || null, issue: task ? n : null }, { repo: L.REPO_DIR });
+  }
+  // A card that already has a PR goes to the computed column (pulled); without a PR it is new work: Developing.
+  const b = !task ? '' : open ? L.boardPr(open, { pulled: true }) : L.board(L.STAGE.dev, [Number(n)]);
+  console.log(
+    `worktree ${dir} | branch ${branch}${[sentBack, b]
+      .filter(Boolean)
+      .map((x) => ' | ' + x)
+      .join('')}`,
+  );
+  if (task) {
+    console.log(L.run(L.BIN + '/fsd-issue', ['show', n]));
+  }
+} else if (cmd === 'sync') {
+  const dir = opt('-C');
+  if (!dir) {
+    L.die('usage: fsd-dev sync -C <worktree>', 2);
+  }
+  const r = L.write('git', ['-C', dir, 'pull', '--no-edit', '--no-rebase', 'origin', 'develop'], { allowFail: true });
+  if (r.ok) {
+    L.die('ok', 0);
+  }
+  const files = L.run('git', ['-C', dir, 'diff', '--name-only', '--diff-filter=U']).split('\n').filter(Boolean);
+  L.die(
+    files.length
+      ? `conflict: ${files.join(' ')} (resolve, git add, git commit, fsd-pr open -C ${dir} --reply -)`
+      : `merge failed: ${r.err}`,
+    1,
+  );
+} else {
+  L.die('usage: fsd-dev start <n|-> [slug] [--fix|--docs|--chore] | sync -C <worktree>', 2);
+}

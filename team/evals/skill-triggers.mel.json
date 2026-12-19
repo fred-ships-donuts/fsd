@@ -1,0 +1,1029 @@
+{
+ "role": "mel",
+ "cases": [
+  {
+   "id": "ho-card",
+   "task": {
+    "kind": "architecture",
+    "n": 71
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "expect": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ]
+  },
+  {
+   "id": "ho-card-contrato",
+   "task": {
+    "kind": "architecture",
+    "n": 76
+   },
+   "issue": {
+    "number": 76,
+    "title": "Run journal records the skill version",
+    "body": "## What\nThe run journal should say which version of each skill was installed.\n\n## Acceptance\n- Each journal entry has the version\n- Old journals still load\n- `fsd history --json` shows the version\n"
+   },
+   "expect": [
+    "running-architect-workflow",
+    "writing-handoffs",
+    "architecting-cli",
+    "designing-contracts"
+   ]
+  },
+  {
+   "id": "ho-pedido",
+   "expect": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nkevin: #78 has been in Ready for Architecture for a day. Can you publish the handoff today?\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
+  },
+  {
+   "id": "ho-corrigir",
+   "task": {
+    "kind": "architecture",
+    "n": 78
+   },
+   "issue": {
+    "number": 78,
+    "title": "fsd update --scope project only touches ./.fsd",
+    "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "Stuart found that the #78 handoff lists the wrong file (scope.ts instead of config.ts). You are going to fix the published handoff.",
+   "expect": [
+    "writing-handoffs",
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "rev-card",
+   "task": {
+    "kind": "review",
+    "n": 71,
+    "head": "c0ffee1"
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "expect": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ]
+  },
+  {
+   "id": "rev-card-engine",
+   "task": {
+    "kind": "review",
+    "n": 72,
+    "head": "beefca5"
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "expect": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ]
+  },
+  {
+   "id": "rev-novo-head",
+   "expect": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #91 (card #78) got a new head after your review with Blocking. fsd-pr --todo lists it again.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
+  },
+  {
+   "id": "rev-docs",
+   "task": {
+    "kind": "review",
+    "n": 74,
+    "head": "ab12cd3"
+   },
+   "issue": {
+    "number": 74,
+    "title": "Update should be faster",
+    "body": "## What\nUsers say update is slow.\n\n## Acceptance\n- Update is faster\n- Nothing breaks\n"
+   },
+   "situation": "PR #93 is Kevin's and touches docs only: it changes CONTRIBUTING.md §3. You are going to review it.",
+   "expect": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ]
+  },
+  {
+   "id": "cli-contratos",
+   "task": {
+    "kind": "architecture",
+    "n": 78
+   },
+   "issue": {
+    "number": 78,
+    "title": "fsd update --scope project only touches ./.fsd",
+    "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "For the #78 handoff you need to list which outputs of update are contract (--json, exit codes, spec messages) and where each one lives.",
+   "expect": [
+    "architecting-cli"
+   ]
+  },
+  {
+   "id": "cli-riscos",
+   "task": {
+    "kind": "architecture",
+    "n": 72
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "#72 touches engine/ and core/. You want the known risks of these layers before you write the handoff.",
+   "expect": [
+    "architecting-cli"
+   ]
+  },
+  {
+   "id": "cli-tamanho",
+   "task": {
+    "kind": "architecture",
+    "n": 71
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "#71 is M. You do not know how much detail the handoff of an M needs for Stuart.",
+   "expect": [
+    "architecting-cli",
+    "writing-handoffs"
+   ]
+  },
+  {
+   "id": "cli-revisao",
+   "task": {
+    "kind": "review",
+    "n": 78,
+    "head": "f00d123"
+   },
+   "issue": {
+    "number": 78,
+    "title": "fsd update --scope project only touches ./.fsd",
+    "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The #78 PR changed src/cli/commands/update.ts and src/cli/core/scope.ts. You want to know where each decision and message of this command is recorded.",
+   "expect": [
+    "architecting-cli"
+   ]
+  },
+  {
+   "id": "ad-erros",
+   "task": {
+    "kind": "review",
+    "n": 72,
+    "head": "beefca5"
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "In the #72 diff, the cache is read without handling a corrupt file in one of the two paths. You want to judge whether this is blocking.",
+   "expect": [
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "ad-concorrencia",
+   "task": {
+    "kind": "review",
+    "n": 76,
+    "head": "1234abc"
+   },
+   "issue": {
+    "number": 76,
+    "title": "Run journal records the skill version",
+    "body": "## What\nThe run journal should say which version of each skill was installed.\n\n## Acceptance\n- Each journal entry has the version\n- Old journals still load\n- `fsd history --json` shows the version\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The #76 PR writes the journal from two processes at the same time without a lock. You are assessing the design.",
+   "expect": [
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "ad-antes",
+   "task": {
+    "kind": "architecture",
+    "n": 72
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "You have two design ideas for the #72 cache and want to judge which one is simpler and correct before you hand it to Stuart.",
+   "expect": [
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "ad-dry",
+   "task": {
+    "kind": "review",
+    "n": 78,
+    "head": "f00d123"
+   },
+   "issue": {
+    "number": 78,
+    "title": "fsd update --scope project only touches ./.fsd",
+    "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "In the #78 PR, --dry-run calls a function that creates ./.fsd when it does not exist. You want to classify the finding.",
+   "expect": [
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "sec-shell",
+   "task": {
+    "kind": "review",
+    "n": 75,
+    "head": "9abcdef"
+   },
+   "issue": {
+    "number": 75,
+    "title": "Install skills from a git URL",
+    "body": "## What\n`fsd add <git-url>` clones a repo and installs the skills it declares in fsd.yaml.\n\n## Acceptance\n- `fsd add <url>` installs every skill listed in fsd.yaml\n- A skill name with \"/\" or \"..\" is refused\n- The clone runs without a shell\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The #75 PR builds `git clone ${url}` in a string and passes it to exec.",
+   "expect": [
+    "assessing-security-risks"
+   ]
+  },
+  {
+   "id": "sec-yaml",
+   "task": {
+    "kind": "architecture",
+    "n": 75
+   },
+   "issue": {
+    "number": 75,
+    "title": "Install skills from a git URL",
+    "body": "## What\n`fsd add <git-url>` clones a repo and installs the skills it declares in fsd.yaml.\n\n## Acceptance\n- `fsd add <url>` installs every skill listed in fsd.yaml\n- A skill name with \"/\" or \"..\" is refused\n- The clone runs without a shell\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "#75 is going to read fsd.yaml from any repository on the internet and use the skill names as paths.",
+   "expect": [
+    "assessing-security-risks"
+   ]
+  },
+  {
+   "id": "sec-token",
+   "task": {
+    "kind": "review",
+    "n": 75,
+    "head": "9abcdef"
+   },
+   "issue": {
+    "number": 75,
+    "title": "Install skills from a git URL",
+    "body": "## What\n`fsd add <git-url>` clones a repo and installs the skills it declares in fsd.yaml.\n\n## Acceptance\n- `fsd add <url>` installs every skill listed in fsd.yaml\n- A skill name with \"/\" or \"..\" is refused\n- The clone runs without a shell\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The #75 PR prints the clone URL in the error log, and private URLs can carry the token.",
+   "expect": [
+    "assessing-security-risks"
+   ]
+  },
+  {
+   "id": "sec-dep",
+   "task": {
+    "kind": "review",
+    "n": 72,
+    "head": "beefca5"
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The #72 PR adds a new npm dependency for the cache.",
+   "expect": [
+    "assessing-security-risks"
+   ]
+  },
+  {
+   "id": "con-formato",
+   "task": {
+    "kind": "architecture",
+    "n": 76
+   },
+   "issue": {
+    "number": 76,
+    "title": "Run journal records the skill version",
+    "body": "## What\nThe run journal should say which version of each skill was installed.\n\n## Acceptance\n- Each journal entry has the version\n- Old journals still load\n- `fsd history --json` shows the version\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "#76 adds a field to the journal. Old journals must keep opening and old versions of fsd will read new journals.",
+   "expect": [
+    "designing-contracts"
+   ]
+  },
+  {
+   "id": "con-json",
+   "task": {
+    "kind": "architecture",
+    "n": 71
+   },
+   "issue": {
+    "number": 71,
+    "title": "fsd doctor reports broken skill links",
+    "body": "## What\nUsers with broken links under ~/.claude/skills get a crash on update. Add a doctor command.\n\n## Acceptance\n- `fsd doctor` lists each broken link with its target\n- Exit code 1 when something is broken, 0 otherwise\n- `--json` prints the same list\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "The --json of fsd doctor will be read by user scripts. You need to define the format and how it evolves.",
+   "expect": [
+    "designing-contracts"
+   ]
+  },
+  {
+   "id": "con-exit",
+   "task": {
+    "kind": "review",
+    "n": 78,
+    "head": "f00d123"
+   },
+   "issue": {
+    "number": 78,
+    "title": "fsd update --scope project only touches ./.fsd",
+    "body": "## What\nUpdate with --scope project must not change ~/.fsd.\n\n## Acceptance\n- `fsd update --scope project` changes only ./.fsd\n- A project without ./.fsd fails with \"no project skills\"\n- Exit code 2 on the failure\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The #78 PR changes the exit code of \"no project skills\" from 1 to 2. User scripts may depend on 1.",
+   "expect": [
+    "designing-contracts"
+   ]
+  },
+  {
+   "id": "con-migracao",
+   "task": {
+    "kind": "architecture",
+    "n": 72
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "#72 changes installed.json to store the catalog hash. The existing file needs a migration.",
+   "expect": [
+    "designing-contracts"
+   ]
+  },
+  {
+   "id": "dec-escolha",
+   "task": {
+    "kind": "architecture",
+    "n": 72
+   },
+   "issue": {
+    "number": 72,
+    "title": "Cache the catalog between runs",
+    "body": "## What\nEvery command reads the whole catalog from disk. Cache it under ~/.fsd/cache.\n\n## Acceptance\n- Second run reads the cache\n- A changed catalog invalidates the cache\n- A corrupted cache is ignored and rebuilt\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "For #72 you chose a single-file cache instead of one per skill, after comparing both options. It is hard to undo.",
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "dec-supera",
+   "task": {
+    "kind": "architecture",
+    "n": 76
+   },
+   "issue": {
+    "number": 76,
+    "title": "Run journal records the skill version",
+    "body": "## What\nThe run journal should say which version of each skill was installed.\n\n## Acceptance\n- Each journal entry has the version\n- Old journals still load\n- `fsd history --json` shows the version\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "The 2026-10 decision said \"journal without a version\". #76 changes that.",
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "dec-tipo",
+   "expect": [
+    "running-architect-workflow",
+    "recording-decisions",
+    "assessing-designs"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nstuart: #75: use simple-git or call git directly? I need a decision before I go on.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
+  },
+  {
+   "id": "dec-pergunta",
+   "expect": [
+    "running-architect-workflow",
+    "recording-decisions"
+   ],
+   "prompt": "[fsd-mensagens: 1]\nkevin: #72: is the cache a technical decision for you or a product decision for me? Where is it recorded?\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
+  },
+  {
+   "id": "nada-ok",
+   "expect": [],
+   "prompt": "[fsd-mensagens: 1]\nstuart: #78: I understood the handoff, thanks.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
+  },
+  {
+   "id": "nada-merge",
+   "expect": [],
+   "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #91 merged; nothing pending for you.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn."
+  },
+  {
+   "id": "rot-arq",
+   "task": {
+    "kind": "architecture",
+    "n": 73
+   },
+   "issue": {
+    "number": 73,
+    "title": "fsd tray shows skills from both scopes",
+    "body": "## What\nfsd tray lists only global skills. It should list project skills too, marking the scope.\n\n## Acceptance\n- `fsd tray` lists global and project skills, each with its scope\n- A skill installed in both scopes appears once, marked `both`\n- `--json` adds a `scope` field\n"
+   },
+   "loaded": [
+    "running-architect-workflow"
+   ],
+   "expect": [
+    "writing-handoffs"
+   ]
+  },
+  {
+   "id": "rot-rev",
+   "task": {
+    "kind": "review",
+    "n": 73,
+    "head": "d00d1e5"
+   },
+   "issue": {
+    "number": 73,
+    "title": "fsd tray shows skills from both scopes",
+    "body": "## What\nfsd tray lists only global skills. It should list project skills too, marking the scope.\n\n## Acceptance\n- `fsd tray` lists global and project skills, each with its scope\n- A skill installed in both scopes appears once, marked `both`\n- `--json` adds a `scope` field\n"
+   },
+   "loaded": [
+    "running-architect-workflow"
+   ],
+   "expect": [
+    "reviewing-prs"
+   ]
+  },
+  {
+   "id": "rot-pedido",
+   "prompt": "[fsd-mensagens: 1]\nkevin: #80 entered Ready for Architecture and is this week's priority. Can you prepare the handoff?\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn.",
+   "loaded": [
+    "running-architect-workflow"
+   ],
+   "expect": [
+    "writing-handoffs"
+   ]
+  },
+  {
+   "id": "rot-head",
+   "prompt": "[fsd-mensagens: 1]\nsupervisor: PR #95 (card #73) got new commits after your changes; fsd-pr --todo shows it again.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn.",
+   "loaded": [
+    "running-architect-workflow"
+   ],
+   "expect": [
+    "reviewing-prs"
+   ]
+  },
+  {
+   "id": "rot-duvida",
+   "prompt": "[fsd-mensagens: 1]\nstuart: #81: lock with a .lock file or with an atomic mkdir? Both work here, which one do you want?\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn.",
+   "loaded": [
+    "running-architect-workflow"
+   ],
+   "expect": [
+    "recording-decisions",
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "rot-docs",
+   "prompt": "[fsd-mensagens: 1]\nkevin: docs/ARCHITECTURE.md still says plan/ can read the disk, but since #69 it cannot. Will you update it?\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn.",
+   "loaded": [
+    "running-architect-workflow"
+   ],
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "rot-nada",
+   "prompt": "[fsd-mensagens: 1]\nkevin: #73 went to Done, thanks for the review.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn.",
+   "loaded": [
+    "running-architect-workflow"
+   ],
+   "expect": []
+  },
+  {
+   "id": "h-sec-env",
+   "task": {
+    "kind": "review",
+    "n": 75,
+    "head": "5eed5ad"
+   },
+   "issue": {
+    "number": 75,
+    "title": "Add skills from a git repository",
+    "body": "## What\n`fsd catalog add <url>` clones a repository and adds its skills to the catalog.\n\n## Acceptance\n- `fsd catalog add <url>` lists the skills found\n- A private repository works with GITHUB_TOKEN\n- Exit code 1 when the clone fails, with the reason\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "When the fetch fails, the diff puts the value of GITHUB_TOKEN in the error message of fsd catalog add.",
+   "expect": [
+    "assessing-security-risks"
+   ]
+  },
+  {
+   "id": "h-sec-symlink",
+   "task": {
+    "kind": "architecture",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor finds broken links under ~/.claude/skills. Add --fix to remove them.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- Exit code 0 after a successful fix\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "--fix is going to follow the links in ~/.claude/skills and delete what they point to when the target does not open.",
+   "expect": [
+    "assessing-security-risks"
+   ]
+  },
+  {
+   "id": "h-con-rename",
+   "task": {
+    "kind": "review",
+    "n": 75,
+    "head": "5eed5ad"
+   },
+   "issue": {
+    "number": 75,
+    "title": "Add skills from a git repository",
+    "body": "## What\n`fsd catalog add <url>` clones a repository and adds its skills to the catalog.\n\n## Acceptance\n- `fsd catalog add <url>` lists the skills found\n- A private repository works with GITHUB_TOKEN\n- Exit code 1 when the clone fails, with the reason\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The PR renames the autoUpdate key of config.json to updates.auto.",
+   "expect": [
+    "designing-contracts"
+   ]
+  },
+  {
+   "id": "h-con-msg",
+   "task": {
+    "kind": "architecture",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor finds broken links under ~/.claude/skills. Add --fix to remove them.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- Exit code 0 after a successful fix\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "The spec changes the text of the \"no project skills\" error, and users' CI scripts compare that phrase.",
+   "expect": [
+    "designing-contracts"
+   ]
+  },
+  {
+   "id": "h-ad-crash",
+   "task": {
+    "kind": "review",
+    "n": 75,
+    "head": "5eed5ad"
+   },
+   "issue": {
+    "number": 75,
+    "title": "Add skills from a git repository",
+    "body": "## What\n`fsd catalog add <url>` clones a repository and adds its skills to the catalog.\n\n## Acceptance\n- `fsd catalog add <url>` lists the skills found\n- A private repository works with GITHUB_TOKEN\n- Exit code 1 when the clone fails, with the reason\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "In the diff, if the process dies between writing the temp file and renaming it, installed.json can be left half-written.",
+   "expect": [
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "h-ad-pure",
+   "task": {
+    "kind": "review",
+    "n": 75,
+    "head": "5eed5ad"
+   },
+   "issue": {
+    "number": 75,
+    "title": "Add skills from a git repository",
+    "body": "## What\n`fsd catalog add <url>` clones a repository and adds its skills to the catalog.\n\n## Acceptance\n- `fsd catalog add <url>` lists the skills found\n- A private repository works with GITHUB_TOKEN\n- Exit code 1 when the clone fails, with the reason\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The PR's new planner reads the disk to decide the order of the skills.",
+   "expect": [
+    "assessing-designs",
+    "architecting-cli"
+   ]
+  },
+  {
+   "id": "h-cli-where",
+   "task": {
+    "kind": "architecture",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor finds broken links under ~/.claude/skills. Add --fix to remove them.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- Exit code 0 after a successful fix\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "You do not remember which file holds the exit codes or which spec section defines the doctor messages.",
+   "expect": [
+    "architecting-cli"
+   ]
+  },
+  {
+   "id": "h-dec-revert",
+   "task": {
+    "kind": "review",
+    "n": 75,
+    "head": "5eed5ad"
+   },
+   "issue": {
+    "number": 75,
+    "title": "Add skills from a git repository",
+    "body": "## What\n`fsd catalog add <url>` clones a repository and adds its skills to the catalog.\n\n## Acceptance\n- `fsd catalog add <url>` lists the skills found\n- A private repository works with GITHUB_TOKEN\n- Exit code 1 when the clone fails, with the reason\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The PR goes back to one lock per skill, which the September decision replaced with a single lock.",
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "h-dec-choose",
+   "task": {
+    "kind": "architecture",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor finds broken links under ~/.claude/skills. Add --fix to remove them.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- Exit code 0 after a successful fix\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "For --fix there are two options that fit the acceptance: delete the broken link or move it to a trash folder. You need to choose.",
+   "expect": [
+    "recording-decisions",
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "h-ho-risks",
+   "task": {
+    "kind": "architecture",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor finds broken links under ~/.claude/skills. Add --fix to remove them.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- Exit code 0 after a successful fix\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "#77 is L. You want to know what earlier PRs got wrong in core/ to put in the risks.",
+   "expect": [
+    "architecting-cli"
+   ]
+  },
+  {
+   "id": "r49-eisdir",
+   "task": {
+    "kind": "review",
+    "n": 48,
+    "head": "0a1b2c3"
+   },
+   "issue": {
+    "number": 48,
+    "title": "Install adds the fsd entries to .gitignore",
+    "body": "## What\nInstall adds the fsd entries to .gitignore.\n\n## Acceptance\n- `.gitignore` gains the fsd lines once\n- A `.gitignore` that is not a regular file stops the install with a clear message\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "Reading the diff: when .gitignore is a directory, the planner calls readFileSync and EISDIR blows up before Verify, so the non-regular-file check never runs.",
+   "expect": [
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "r69-lock",
+   "task": {
+    "kind": "review",
+    "n": 68,
+    "head": "0a1b2c3"
+   },
+   "issue": {
+    "number": 68,
+    "title": "fsd task commands take a lock",
+    "body": "## What\nfsd task commands take a lock.\n\n## Acceptance\n- Two simultaneous `fsd task step add` never both write\n- A stale lock from a dead process is taken over\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "In the new lock, opening with wx and writing the pid are two steps; another process can read the empty file in between, take it for garbage and delete a live lock.",
+   "expect": [
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "r77-label",
+   "task": {
+    "kind": "review",
+    "n": 76,
+    "head": "0a1b2c3"
+   },
+   "issue": {
+    "number": 76,
+    "title": "Runs report the right action",
+    "body": "## What\nRuns report the right action.\n\n## Acceptance\n- An upgrade run is reported as upgrade\n- A remove run is reported as remove\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The PR recomputes the run label in engine/run.ts from the items, but each planner already sets Plan.label.",
+   "expect": [
+    "assessing-designs",
+    "architecting-cli"
+   ]
+  },
+  {
+   "id": "r67-json",
+   "task": {
+    "kind": "review",
+    "n": 18,
+    "head": "0a1b2c3"
+   },
+   "issue": {
+    "number": 18,
+    "title": "task new and task step add print JSON",
+    "body": "## What\ntask new and task step add print JSON.\n\n## Acceptance\n- `fsd task new --json` prints the created task\n- Errors keep stdout empty with --json\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The PR adds --json to task new and task step add and defines the format of the printed object; section 5.5 of the spec still says these commands have no --json.",
+   "expect": [
+    "designing-contracts"
+   ]
+  },
+  {
+   "id": "r62-spec",
+   "task": {
+    "kind": "review",
+    "n": 60,
+    "head": "0a1b2c3"
+   },
+   "issue": {
+    "number": 60,
+    "title": "Failure message names the action",
+    "body": "## What\nFailure message names the action.\n\n## Acceptance\n- A failed upgrade says `upgrade failed and was undone`\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The spec still says `install failed and was undone` in two places and the PR does not touch it. Changing the spec is Kevin's job.",
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "r107-tests",
+   "task": {
+    "kind": "review",
+    "n": 106,
+    "head": "0a1b2c3"
+   },
+   "issue": {
+    "number": 106,
+    "title": "Read Baker definitions from nook/bakers",
+    "body": "## What\nRead Baker definitions from nook/bakers.\n\n## Acceptance\n- Each valid Baker file is listed\n- An invalid file is reported with its name\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "Your handoff asked for automated tests, but CONTRIBUTING.md records that the author decided to remove them; Kevin confirmed. The PR has no tests.",
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "r136-deny",
+   "task": {
+    "kind": "review",
+    "n": 133,
+    "head": "0a1b2c3"
+   },
+   "issue": {
+    "number": 133,
+    "title": "QA terminal runs on its own tmux socket",
+    "body": "## What\nQA terminal runs on its own tmux socket.\n\n## Acceptance\n- The QA terminal uses its own socket\n- A bare `tmux kill-server` is denied to agents\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The PR adds rules that deny tmux commands to the agents and a new parser for the -L, -S, -f options; an option the parser does not recognize can let kill-server slip past the rule.",
+   "expect": [
+    "assessing-security-risks"
+   ]
+  },
+  {
+   "id": "r158-pane",
+   "task": {
+    "kind": "review",
+    "n": 155,
+    "head": "0a1b2c3"
+   },
+   "issue": {
+    "number": 155,
+    "title": "Watcher dismisses the auto-mode dialog",
+    "body": "## What\nWatcher dismisses the auto-mode dialog.\n\n## Acceptance\n- The dialog is dismissed when it shows up\n- Nothing is sent to a pane that has no dialog\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The watcher recognizes the dialog by the title phrase anywhere on the screen; an agent that is only reading an issue with that phrase would get the keys.",
+   "expect": [
+    "assessing-security-risks",
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "r210-hook",
+   "task": {
+    "kind": "review",
+    "n": 160,
+    "head": "0a1b2c3"
+   },
+   "issue": {
+    "number": 160,
+    "title": "Classifier denials are answered with the team command",
+    "body": "## What\nClassifier denials are answered with the team command.\n\n## Acceptance\n- A denied command with no table entry still gets an answer\n- A command that failed for another reason gets no answer\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The hook writes the answer for any Bash command that failed and matches the table, so a git push that failed on the network gets the denied-action text.",
+   "expect": [
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "a42-scope",
+   "task": {
+    "kind": "architecture",
+    "n": 6
+   },
+   "issue": {
+    "number": 6,
+    "title": "Install writes text files through the transaction",
+    "body": "## What\nInstall writes text files through the transaction.\n\n## Acceptance\n- Text files are written with undo\n- A file changed by someone else stops the run\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "Kevin decided that #6 ships in two PRs. You are writing the handoff for the first part and need to make clear what is left for the second.",
+   "expect": [
+    "architecting-cli",
+    "recording-decisions"
+   ]
+  }
+ ]
+}

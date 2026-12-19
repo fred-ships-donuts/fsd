@@ -12,9 +12,23 @@ const COLOURS = ['#f57ba8', '#92c7ed', '#fc5e5b', '#fca8a6', '#fcb702'];
 // it takes from its top left corner; a pixel is half a cell wide and a third of a cell tall. Each is the same turned half way round, so
 // its two ends are alike (one pixel each, the middle is the thick part).
 const SHAPES: readonly (readonly (readonly [number, number])[])[] = [
-  [[0, 1], [1, 0], [1, 1], [2, 0]], // slash
-  [[0, 0], [1, 0], [1, 1], [2, 1]], // backslash
-  [[0, 1], [1, 1], [2, 1]], // lying flat
+  [
+    [0, 1],
+    [1, 0],
+    [1, 1],
+    [2, 0],
+  ], // slash
+  [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [2, 1],
+  ], // backslash
+  [
+    [0, 1],
+    [1, 1],
+    [2, 1],
+  ], // lying flat
 ];
 
 // Every flake has a motion of its own: how fast it falls (and a speed that swells and eases), whether it drifts steadily to one side
@@ -82,24 +96,43 @@ export function makeFlakes(width: number, height: number): Flake[] {
 const triangle = (t: number) => (2 / Math.PI) * Math.asin(Math.sin(t));
 
 /** The flakes at `tick`, as a map keyed by row * width + column to the colour and the pixel mask (2 across, 3 down) of the flake in that cell. */
-export function snowCells(flakes: readonly Flake[], tick: number, width: number, height: number): Map<number, { mask: number; colour: string }> {
+export function snowCells(
+  flakes: readonly Flake[],
+  tick: number,
+  width: number,
+  height: number,
+): Map<number, { mask: number; colour: string }> {
   const cells = new Map<number, { mask: number; colour: string }>();
   const across = width * 2;
   for (const flake of flakes) {
     const fall = flake.speed * tick + flake.speed * flake.breath * 6 * Math.sin(flake.phase + flake.breathRate * tick);
     const top = Math.floor((flake.y0 + fall) % period(height)) - 3;
-    const wave = flake.zigzag ? triangle(flake.phase + flake.swayRate * tick) : Math.sin(flake.phase + flake.swayRate * tick);
-    const left = (((Math.round(flake.x + flake.drift * tick + flake.sway * wave)) % across) + across) % across; // wraps round the sides
-    const pose = flake.tumble > 0 ? POSES[((Math.floor(tick / flake.tumble) * flake.turn + flake.shape) % POSES.length + POSES.length) % POSES.length]! : flake.shape;
+    const wave = flake.zigzag
+      ? triangle(flake.phase + flake.swayRate * tick)
+      : Math.sin(flake.phase + flake.swayRate * tick);
+    const left = ((Math.round(flake.x + flake.drift * tick + flake.sway * wave) % across) + across) % across; // wraps round the sides
+    const pose =
+      flake.tumble > 0
+        ? POSES[
+            (((Math.floor(tick / flake.tumble) * flake.turn + flake.shape) % POSES.length) + POSES.length) %
+              POSES.length
+          ]!
+        : flake.shape;
     const own = new Map<number, number>();
     for (const [dx, dy] of SHAPES[pose]!) {
       const x = left + dx;
       const y = top + dy;
-      if (x < 0 || x >= across || y < 0 || y >= height * 3) continue;
+      if (x < 0 || x >= across || y < 0 || y >= height * 3) {
+        continue;
+      }
       const key = Math.floor(y / 3) * width + Math.floor(x / 2);
       own.set(key, (own.get(key) ?? 0) | (1 << ((y % 3) * 2 + (x % 2))));
     }
-    for (const [key, mask] of own) if (!cells.has(key)) cells.set(key, { mask, colour: flake.colour });
+    for (const [key, mask] of own) {
+      if (!cells.has(key)) {
+        cells.set(key, { mask, colour: flake.colour });
+      }
+    }
   }
   return cells;
 }
@@ -110,16 +143,28 @@ const MASKS = new Map<string, number>(Array.from({ length: 64 }, (_, mask): [str
 /** The cell with a flake over it, or null when that would take a third colour (a cell is a block and its background, nothing more). */
 export function withFlake(cell: Cell, mask: number, colour: string): Cell | null {
   const known = MASKS.get(cell.char);
-  if (known === undefined) return null;
+  if (known === undefined) {
+    return null;
+  }
   const pixels = Array.from({ length: 6 }, (_, i): string | null => {
-    if (mask & (1 << i)) return colour;
-    return known & (1 << i) ? cell.fg ?? null : cell.bg ?? null;
+    if (mask & (1 << i)) {
+      return colour;
+    }
+    return known & (1 << i) ? (cell.fg ?? null) : (cell.bg ?? null);
   });
   const kinds = [...new Set(pixels)];
-  if (kinds.length > 2) return null;
+  if (kinds.length > 2) {
+    return null;
+  }
   const only = kinds[0];
-  if (kinds.length === 1) return only == null ? { char: ' ' } : { char: '█', fg: only };
+  if (kinds.length === 1) {
+    return only == null ? { char: ' ' } : { char: '█', fg: only };
+  }
   const fg = (kinds[0] ?? kinds[1])!;
   const bg = kinds.find((k) => k !== fg);
-  return { char: sextant(pixels.reduce((m, p, i) => (p === fg ? m | (1 << i) : m), 0)), fg, ...(bg == null ? {} : { bg }) };
+  return {
+    char: sextant(pixels.reduce((m, p, i) => (p === fg ? m | (1 << i) : m), 0)),
+    fg,
+    ...(bg == null ? {} : { bg }),
+  };
 }

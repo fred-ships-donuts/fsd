@@ -1,0 +1,119 @@
+#!/usr/bin/env node
+// fsd-merge <n> [--check]   merges PR #n into develop following the team rules (2 current approvals from other people,
+//                           no change requested, not draft, base develop, no conflict, green regression CI). Merge commit
+//                           (--merge), without deleting the branch, locked on the checked commit. Then moves the issues to Done and notifies the PR author.
+// fsd-merge --ready [--check] [--now]  merges the agents' PRs that are ready and idle for 10 min (what fsd-pr --ready shows); an author PR only by number
+// Exit: 0 ok · 1 rule · 3 still calculating · 4 GitHub refused/network.
+// Tests: FSD_MERGE_FIXTURE=<PR JSON file> (only with FSD_DRY=1) uses the PR from the file instead of gh.
+import { readFileSync } from 'node:fs';
+import * as L from './fsd-lib.mjs';
+import { followDevelop } from './fsd-follow.mjs';
+const [n, mode] = process.argv.slice(2);
+const FIXTURE = process.env.FSD_MERGE_FIXTURE;
+if (FIXTURE && !L.DRY) {
+  L.die('fsd-merge: FSD_MERGE_FIXTURE only works with FSD_DRY=1', 2);
+}
+const getPr = (num) => (FIXTURE ? JSON.parse(readFileSync(FIXTURE, 'utf8')) : L.pr(num));
+// Record (T3.5.1): every merge attempt, merged or refused, with the reason, in $FSD_STATE/merges.jsonl. --check does not record.
+import { appendFileSync, mkdirSync } from 'node:fs';
+function one(num, check) {
+  const r = oneRaw(num, check);
+  if (!check) {
+    try {
+      mkdirSync(L.stateDir(), { recursive: true });
+      appendFileSync(
+        `${L.stateDir()}/merges.jsonl`,
+        JSON.stringify({
+          t: new Date().toISOString(),
+          n: Number(num),
+          code: r[0],
+          msg: r[1],
+          by: process.env.FSD_AGENT || null,
+        }) + '\n',
+      );
+    } catch {}
+  }
+  return r;
+}
+function oneRaw(num, check) {
+  let p;
+  for (let t = 0; t < 6; t++) {
+    p = getPr(num);
+    if (FIXTURE || p.state !== 'OPEN' || p.mergeable !== 'UNKNOWN') {
+      break;
+    }
+    L.run('sleep', ['2']);
+  }
+  const g = L.mergeGate(p);
+  if (g.fail.length) {
+    return [1, `#${num} cannot get in: ${g.fail.join('; ')}`];
+  }
+  if (g.calculating) {
+    return [3, `#${num} merge still calculating; try again`];
+  }
+  if (check) {
+    return [0, `#${num} ready to merge (${g.approvers.join(',')})`];
+  }
+  if (FIXTURE) {
+    return [0, `[dry] #${num} would be merged into develop (${g.approvers.join(',')})`];
+  }
+  const r = L.write(L.GH, ['pr', 'merge', String(num), '--merge', '--match-head-commit', p.headRefOid], {
+    allowFail: true,
+  });
+  if (!r.ok) {
+    if (L.pr(num).state === 'MERGED') {
+      return [0, `#${num} already merged`];
+    }
+    return [4, `#${num} merge refused: ${r.err.slice(0, 200)}`];
+  }
+  const cl = L.closes(p.body);
+  // The main checkout follows develop right after the merge (#173); when fetch/ff is not possible, fsd-cleanup retries on the next round.
+  let fol = '';
+  if (!process.env.FSD_DRY) {
+    L.run('git', ['-C', L.REPO_DIR, 'fetch', '-q', 'origin', 'develop'], { allowFail: true });
+    const f = followDevelop(L.REPO_DIR);
+    fol = f.moved ? f.msg : '';
+  }
+  return [
+    0,
+    [
+      `#${num} merged into develop`,
+      L.boardPr(p, { state: 'MERGED' }),
+      fol,
+      L.noticeSummary(L.notify([L.agentOf(p.author?.login)], `PR #${num} merged into develop.`)),
+    ]
+      .filter(Boolean)
+      .join(' | '),
+  ];
+}
+if (n === '--ready') {
+  const chk = process.argv.includes('--check');
+  const all = L.openPrs();
+  const ps = all.filter((p) => L.readyIdle(p));
+  const human = all.filter((p) => L.ready(p) && !L.AGENTS.includes(L.agentOf(p.author?.login))).length;
+  if (!ps.length) {
+    L.die(`nothing ready and idle${human ? ` (+${human} from the author: fsd-merge <n>)` : ''}`, 0);
+  }
+  let worst = 0;
+  for (const p of ps) {
+    const [c, m] = one(p.number, chk);
+    console.log(m);
+    worst = Math.max(worst, c);
+    if (c === 4) {
+      console.log('stopped: merge refused');
+      break;
+    }
+  }
+  if (human) {
+    console.log(`(+${human} from the author: by number only)`);
+  }
+  process.exit(worst);
+}
+if (mode && !['--check', '--now'].includes(mode)) {
+  L.die('usage: fsd-merge <n> [--check] | fsd-merge --ready [--check]', 2);
+}
+if (!/^\d+$/.test(n || '')) {
+  L.die('usage: fsd-merge <n> [--check] | fsd-merge --ready', 2);
+}
+const [code, msg] = one(n, mode === '--check');
+L.die(msg, code);

@@ -1,0 +1,1002 @@
+{
+ "_comment": "F3.6: each trigger of triggers.json replayed in decide() (decide.state → decide.expect, checked in dispatch-fixtures.test.mjs) or with the divergence explained (category: substituido | end-of-day | lease | permanece; where = the part of the plan that handles it).",
+ "replay": [
+  {
+   "trigger": "W.start",
+   "decide": {
+    "state": {
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "off"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": [
+      {
+       "n": 5,
+       "column": "devReady"
+      }
+     ]
+    },
+    "expect": [
+     {
+      "type": "turn",
+      "to": "stuart",
+      "how": "wake",
+      "task": {
+       "kind": "code-delivery",
+       "n": 5
+      },
+      "ids": []
+     }
+    ]
+   },
+   "note": "The watcher started every missing session; decide() turns the role on only when there is work for it (a session that is off is the normal state, D1)."
+  },
+  {
+   "trigger": "W.overflow",
+   "divergence": {
+    "category": "end-of-day",
+    "where": "T3.4.2",
+    "reason": "Blown context becomes the end of day (D12): handoff, commit, push and a new session on the next task. There is no pane to read."
+   }
+  },
+  {
+   "trigger": "W.dialog",
+   "divergence": {
+    "category": "substituido",
+    "where": "F4.1, #161",
+    "reason": "A --bg session has no interface dialog; the profile comes out trusted (fsd-profile) and --bg shows no onboarding."
+   }
+  },
+  {
+   "trigger": "W.permission",
+   "divergence": {
+    "category": "substituido",
+    "where": "D6, T3.4.4",
+    "reason": "In bypassPermissions there is no permission box; a command denied by the deny/guard becomes a notice to Kevin and a record (T3.4.4)."
+   }
+  },
+  {
+   "trigger": "W.usageLimit",
+   "decide": {
+    "state": {
+     "paused": true,
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "off"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": [
+      {
+       "n": 5,
+       "column": "devReady"
+      }
+     ]
+    },
+    "expect": []
+   },
+   "note": "The usage limit now comes in through StopFailure rate_limit (reactive PAUSE, F1.4); with PAUSE decide() opens no turn."
+  },
+  {
+   "trigger": "W.alertOnce",
+   "divergence": {
+    "category": "permanece",
+    "where": "fsd-alert",
+    "reason": "Deduplication of the alert to the author stays in fsd-alert, called by the supervisor."
+   }
+  },
+  {
+   "trigger": "W.contextCap",
+   "divergence": {
+    "category": "end-of-day",
+    "where": "T3.4.2",
+    "reason": "The context cap stays in the guard (fsd-context-guard); above it the agent ends the day instead of being restarted by the watcher."
+   }
+  },
+  {
+   "trigger": "W.stuck",
+   "divergence": {
+    "category": "lease",
+    "where": "T3.2.2",
+    "reason": "A stuck session becomes an expired lease: the F3.2 loop stops the session and reopens the task, without reading the pane."
+   }
+  },
+  {
+   "trigger": "W.working",
+   "decide": {
+    "state": {
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "working",
+       "id": "s"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": [
+      {
+       "n": 5,
+       "column": "devReady"
+      }
+     ],
+     "messages": [
+      {
+       "id": "m1",
+       "from": "mel",
+       "to": "stuart",
+       "text": "x"
+      }
+     ]
+    },
+    "expect": [
+     {
+      "type": "inbox",
+      "to": "stuart",
+      "ids": [
+       "m1"
+      ]
+     }
+    ]
+   },
+   "note": "Working: nothing new; a message goes to the box and arrives at the next tool (F3.3)."
+  },
+  {
+   "trigger": "W.staleConfig",
+   "divergence": {
+    "category": "end-of-day",
+    "where": "F4.1",
+    "reason": "A change to the role config forces the end of day (study §4, piece 3); the next task opens a new session with the new config."
+   }
+  },
+  {
+   "trigger": "W.askAuthor",
+   "divergence": {
+    "category": "substituido",
+    "where": "T3.4.4, D8",
+    "reason": "A request to the author becomes a referral: technical questions to Mel, flow questions to Kevin, author decisions to 'Deadlock: author decision needed'."
+   }
+  },
+  {
+   "trigger": "W.monitor",
+   "divergence": {
+    "category": "substituido",
+    "where": "D1, D6",
+    "reason": "Nobody sleeps on a Monitor (denied); the supervisor wakes the role with the task."
+   }
+  },
+  {
+   "trigger": "W.idle",
+   "decide": {
+    "state": {
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "idle",
+       "id": "s1"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": [
+      {
+       "n": 5,
+       "column": "devReady"
+      }
+     ]
+    },
+    "expect": [
+     {
+      "type": "turn",
+      "to": "stuart",
+      "how": "resume",
+      "task": {
+       "kind": "code-delivery",
+       "n": 5
+      },
+      "ids": [],
+      "id": "s1"
+     }
+    ]
+   },
+   "note": "Idle with work: a new turn in the same conversation with the task, instead of the 'you are stalled' nudge."
+  },
+  {
+   "trigger": "W.idleHeavy",
+   "divergence": {
+    "category": "end-of-day",
+    "where": "T3.4.2",
+    "reason": "Idle with high context: ends the day; the next task opens a new session."
+   }
+  },
+  {
+   "trigger": "W.justAnswered",
+   "decide": {
+    "state": {
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "idle",
+       "id": "m"
+      },
+      "stuart": {
+       "state": "off"
+      },
+      "bob": {
+       "state": "off"
+      }
+     }
+    },
+    "expect": []
+   },
+   "note": "Idle with no work and no message: nothing (shutting down on idleness belongs to the native supervisor)."
+  },
+  {
+   "trigger": "W.pause",
+   "decide": {
+    "state": {
+     "paused": true,
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "off"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": [
+      {
+       "n": 5,
+       "column": "devReady"
+      },
+      {
+       "n": 8,
+       "column": "mergeReady",
+       "pr": 80
+      }
+     ],
+     "messages": [
+      {
+       "id": "m1",
+       "from": "mel",
+       "to": "stuart",
+       "text": "x",
+       "urgent": true
+      }
+     ]
+    },
+    "expect": [
+     {
+      "type": "hold",
+      "to": "stuart",
+      "ids": [
+       "m1"
+      ],
+      "why": "PAUSE or budget"
+     }
+    ]
+   },
+   "note": "PAUSE: no new turn and no merge; the message waits."
+  },
+  {
+   "trigger": "W.cooldown",
+   "decide": {
+    "state": {
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "idle",
+       "id": "s",
+       "task": {
+        "key": "code-delivery:#5"
+       }
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": [
+      {
+       "n": 5,
+       "column": "devReady"
+      }
+     ]
+    },
+    "expect": []
+   },
+   "note": "The watcher cooldown becomes idempotence: the same task (same key) is not sent again."
+  },
+  {
+   "trigger": "L.usageStop",
+   "decide": {
+    "state": {
+     "budgetOk": false,
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "off"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": [
+      {
+       "n": 5,
+       "column": "devReady"
+      },
+      {
+       "n": 8,
+       "column": "mergeReady",
+       "pr": 80
+      }
+     ]
+    },
+    "expect": [
+     {
+      "type": "merge",
+      "n": 80
+     }
+    ]
+   },
+   "note": "Usage at the limit: fsd-usage creates the PAUSE; with the budget blown decide() opens no turn, but the merge (0 tokens) goes out."
+  },
+  {
+   "trigger": "L.usageBack",
+   "decide": {
+    "state": {
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "off"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": [
+      {
+       "n": 5,
+       "column": "devReady"
+      }
+     ]
+    },
+    "expect": [
+     {
+      "type": "turn",
+      "to": "stuart",
+      "how": "wake",
+      "task": {
+       "kind": "code-delivery",
+       "n": 5
+      },
+      "ids": []
+     }
+    ]
+   },
+   "note": "The window reset: the PAUSE goes away (fsd-usage) and decide() opens turns again."
+  },
+  {
+   "trigger": "L.usageReactive",
+   "decide": {
+    "state": {
+     "paused": true,
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "off"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": [
+      {
+       "n": 6,
+       "column": "archReady"
+      }
+     ]
+    },
+    "expect": []
+   },
+   "note": "StopFailure rate_limit creates the reactive PAUSE; nothing goes out until it drops."
+  },
+  {
+   "trigger": "L.cleanupDown",
+   "divergence": {
+    "category": "permanece",
+    "where": "F3.2",
+    "reason": "Cleanup stays a loop of its own; the supervisor loop checks that it is up, as the watcher did."
+   }
+  },
+  {
+   "trigger": "L.revive",
+   "divergence": {
+    "category": "permanece",
+    "where": "F3.2",
+    "reason": "The supervisor has the same pid file with identity (fsd-pid.mjs) and is restarted by supervisord/systemd."
+   }
+  },
+  {
+   "trigger": "L.progressStall",
+   "divergence": {
+    "category": "permanece",
+    "where": "fsd-progress",
+    "reason": "The fsd-progress findings stay in the loop, with a notice to Kevin."
+   }
+  },
+  {
+   "trigger": "L.progressPause",
+   "divergence": {
+    "category": "permanece",
+    "where": "fsd-progress",
+    "reason": "The notice of a PAUSE that has been on for a long time stays in fsd-progress, called by the supervisor loop."
+   }
+  },
+  {
+   "trigger": "L.progressNotice",
+   "divergence": {
+    "category": "permanece",
+    "where": "fsd-progress",
+    "reason": "Same: a notice left in the box."
+   }
+  },
+  {
+   "trigger": "C.done",
+   "decide": {
+    "state": {
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "off"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": [
+      {
+       "n": 6,
+       "column": "done"
+      }
+     ]
+    },
+    "expect": []
+   },
+   "note": "Card in Done: no task and no merge; decide() does nothing."
+  },
+  {
+   "trigger": "C.closed",
+   "decide": {
+    "state": {
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "off"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": []
+    },
+    "expect": []
+   },
+   "note": "Closed without merge, or draft: the card stays where it is and does not enter decide()."
+  },
+  {
+   "trigger": "C.changes",
+   "decide": {
+    "state": {
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "off"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": [
+      {
+       "n": 9,
+       "column": "changes"
+      }
+     ]
+    },
+    "expect": [
+     {
+      "type": "turn",
+      "to": "stuart",
+      "how": "wake",
+      "task": {
+       "kind": "fix",
+       "n": 9
+      },
+      "ids": []
+     }
+    ]
+   },
+   "note": "Changes Requested: the fix first, for Stuart."
+  },
+  {
+   "trigger": "C.pulled",
+   "decide": {
+    "state": {
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "idle",
+       "id": "s"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": [
+      {
+       "n": 9,
+       "column": "dev"
+      },
+      {
+       "n": 5,
+       "column": "devReady"
+      }
+     ]
+    },
+    "expect": [{"type": "turn", "to": "stuart", "how": "resume", "id": "s", "task": {"kind": "code-delivery", "n": 9}, "ids": []}]
+   },
+   "note": "Developing: Stuart is on it and does not take another (one card at a time); the card in progress goes on (validation R4)."
+  },
+  {
+   "trigger": "C.conflict",
+   "decide": {
+    "state": {
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "off"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": [
+      {
+       "n": 9,
+       "column": "changes"
+      }
+     ]
+    },
+    "expect": [
+     {
+      "type": "turn",
+      "to": "stuart",
+      "how": "wake",
+      "task": {
+       "kind": "fix",
+       "n": 9
+      },
+      "ids": []
+     }
+    ]
+   },
+   "note": "A conflict falls into Changes Requested (cardColumn) and becomes a fix."
+  },
+  {
+   "trigger": "C.newPush",
+   "decide": {
+    "state": {
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "off"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "maxConcurrent": 2,
+     "cards": [
+      {
+       "n": 7,
+       "column": "review",
+       "head": "h2"
+      }
+     ]
+    },
+    "expect": [
+     {
+      "type": "turn",
+      "to": "mel",
+      "how": "wake",
+      "task": {
+       "kind": "review",
+       "n": 7
+      },
+      "ids": []
+     },
+     {
+      "type": "turn",
+      "to": "bob",
+      "how": "wake",
+      "task": {
+       "kind": "qa",
+       "n": 7
+      },
+      "ids": []
+     }
+    ]
+   },
+   "note": "New push: the head changes, the task key changes and both review again."
+  },
+  {
+   "trigger": "C.reReview",
+   "decide": {
+    "state": {
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "off"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": [
+      {
+       "n": 7,
+       "column": "review",
+       "head": "h2",
+       "reviewedBy": [
+        "mel"
+       ]
+      }
+     ]
+    },
+    "expect": [
+     {
+      "type": "turn",
+      "to": "bob",
+      "how": "wake",
+      "task": {
+       "kind": "qa",
+       "n": 7
+      },
+      "ids": []
+     }
+    ]
+   },
+   "note": "New review request: In Review; whoever already reviewed this head is not called again."
+  },
+  {
+   "trigger": "C.mergeReady",
+   "decide": {
+    "state": {
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "off"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": [
+      {
+       "n": 8,
+       "column": "mergeReady",
+       "pr": 80
+      }
+     ]
+    },
+    "expect": [
+     {
+      "type": "merge",
+      "n": 80
+     }
+    ]
+   },
+   "note": "Ready to Merge: the supervisor merges (D2); before, Kevin did."
+  },
+  {
+   "trigger": "C.ciNotGreen",
+   "decide": {
+    "state": {
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "off"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": [
+      {
+       "n": 7,
+       "column": "review",
+       "head": "h1",
+       "reviewedBy": [
+        "mel",
+        "bob"
+       ]
+      }
+     ]
+    },
+    "expect": []
+   },
+   "note": "CI not green: stays in In Review; with both reviews given, nobody is called (it waits for CI)."
+  },
+  {
+   "trigger": "C.thirdParty",
+   "decide": {
+    "state": {
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "off"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": [
+      {
+       "n": 7,
+       "column": "review",
+       "head": "h1"
+      }
+     ]
+    },
+    "expect": [
+     {
+      "type": "turn",
+      "to": "mel",
+      "how": "wake",
+      "task": {
+       "kind": "review",
+       "n": 7
+      },
+      "ids": []
+     }
+    ]
+   },
+   "note": "A third-party approval does not count: the card stays in In Review and the team reviews."
+  },
+  {
+   "trigger": "N.queueOwner",
+   "decide": {
+    "state": {
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "off"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "maxConcurrent": 3,
+     "cards": [
+      {
+       "n": 6,
+       "column": "archReady"
+      },
+      {
+       "n": 5,
+       "column": "devReady"
+      },
+      {
+       "n": 7,
+       "column": "review",
+       "head": "h",
+       "reviewedBy": [
+        "mel"
+       ]
+      }
+     ]
+    },
+    "expect": [
+     {
+      "type": "turn",
+      "to": "bob",
+      "how": "wake",
+      "task": {
+       "kind": "qa",
+       "n": 7
+      },
+      "ids": []
+     },
+     {
+      "type": "turn",
+      "to": "stuart",
+      "how": "wake",
+      "task": {
+       "kind": "code-delivery",
+       "n": 5
+      },
+      "ids": []
+     },
+     {
+      "type": "turn",
+      "to": "mel",
+      "how": "wake",
+      "task": {
+       "kind": "architecture",
+       "n": 6
+      },
+      "ids": []
+     }
+    ]
+   },
+   "note": "The notice to the queue owner becomes the task itself, in priority order."
+  },
+  {
+   "trigger": "N.noQueue",
+   "decide": {
+    "state": {
+     "sessions": {
+      "kevin": {
+       "state": "off"
+      },
+      "mel": {
+       "state": "off"
+      },
+      "stuart": {
+       "state": "off"
+      },
+      "bob": {
+       "state": "off"
+      }
+     },
+     "cards": [
+      {
+       "n": 1,
+       "column": "backlog"
+      },
+      {
+       "n": 2,
+       "column": "arch"
+      },
+      {
+       "n": 3,
+       "column": "dev"
+      }
+     ]
+    },
+    "expect": [{"type": "turn", "to": "stuart", "how": "wake", "task": {"kind": "code-delivery", "n": 3}, "ids": []}]
+   },
+   "note": "Backlog is not a queue; Architecting and Developing continue the task (validation R4), finish before starting: with maxConcurrent 1, the Developing one first."
+  },
+  {
+   "trigger": "N.redirectKevin",
+   "divergence": {
+    "category": "substituido",
+    "where": "T3.4.4",
+    "reason": "Becomes the referral of questions, through fsd-say to Kevin."
+   }
+  },
+  {
+   "trigger": "N.alertAuthor",
+   "divergence": {
+    "category": "permanece",
+    "where": "fsd-alert",
+    "reason": "The alert to the author stays in fsd-alert, only for what is the author's (D8)."
+   }
+  }
+ ]
+}

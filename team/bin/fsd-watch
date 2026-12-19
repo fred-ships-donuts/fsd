@@ -1,0 +1,77 @@
+#!/usr/bin/env node
+// fsd-watch [--fix] [--loop [seconds]] — the team's state, spending no tokens, from your machine or the container. The supervisor
+// (fsd-dispatch) is the one watching: stuck turn, repeated failure, idle card, account usage and cleanup. Here you see what it sees.
+//   --fix     with the supervisor loop not running, runs one round of it (fsd-dispatch round); with the loop running, says it is on it
+//   --loop    repeats the table (default timing.turn.watchSeconds)
+// Exit: 0 · 2 usage · 4 container down.
+import { spawnSync } from 'node:child_process';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const args = process.argv.slice(2),
+  li = args.indexOf('--loop');
+if (args.some((x, i) => !['--fix', '--loop'].includes(x) && !(li >= 0 && i === li + 1 && Number(x) > 0))) {
+  console.log('usage: fsd-watch [--fix] [--loop [seconds]]');
+  process.exit(2);
+}
+(await import('./fsd-host.mjs')).relay('fsd-watch');
+const T = await import('./fsd-team.mjs');
+const { clock } = await import('./fsd-lib.mjs');
+const { timing, timingLocalError } = await import('./fsd-timing.mjs');
+const BIN = dirname(fileURLToPath(import.meta.url)),
+  FIX = args.includes('--fix');
+const min = (t, now) =>
+  Number.isFinite(Date.parse(t ?? '')) ? `${Math.max(0, Math.round((now - Date.parse(t)) / 60000))} min` : '-';
+function show() {
+  const now = clock(),
+    s = T.snapshot({ now });
+  const rows = Object.entries(s.roles).map(([r, x]) => [
+    T.cap(r),
+    T.STATE_PT[x.state],
+    min(x.hook?.at, now),
+    x.hook?.ctx ? `${Math.round(x.hook.ctx / 1000)}k` : '-',
+    x.task ? `${x.task.kind} #${x.task.n}` : '-',
+    [
+      x.stopped ? 'stopped by the author' : '',
+      x.cooling ? `failing: retries in ${Math.max(1, Math.ceil((x.cooling - now) / 60000))} min` : '',
+      x.stuckTimes ? `stuck ${x.stuckTimes}x` : '',
+      x.inbox ? `${x.inbox} in inbox` : '',
+    ]
+      .filter(Boolean)
+      .join('; ') || '-',
+  ]);
+  console.log(T.box(['Agent', 'State', 'Last signal', 'Context', 'Task', 'Note'], rows));
+  console.log(
+    [
+      s.loop ? `supervisor: running (pid ${s.loop})` : 'supervisor: STOPPED',
+      s.paused ? `PAUSE on${s.usagePause ? ' (account usage)' : ''}` : '',
+      s.notices ? `${s.notices} notice(s) queued` : '',
+      s.failures ? `${s.failures} open failure(s)` : '',
+      s.held.length ? `held: ${s.held.join(', ')}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  );
+  if (s.error) {
+    console.log(`sessions not read: ${s.error}`);
+  }
+  if (timingLocalError()) {
+    console.log(`agents.local.json (timing) ignored: ${timingLocalError()}`);
+  }
+  return s;
+}
+const loop = li >= 0 ? Number(args[li + 1]) || Number(timing().turn.watchSeconds) : 0,
+  rounds = Number(process.env.FSD_WATCH_ROUNDS) || Infinity; // tests: a fixed number
+for (let i = 0; i < (loop ? rounds : 1); i++) {
+  const s = show();
+  if (FIX) {
+    if (s.loop) {
+      console.log('the supervisor is on it: nothing to do');
+    } else {
+      const r = spawnSync(join(BIN, 'fsd-dispatch'), ['round'], { encoding: 'utf8', env: process.env });
+      console.log((r.stdout || r.stderr || '').trim());
+    }
+  }
+  if (loop && i + 1 < rounds) {
+    await new Promise((r) => setTimeout(r, loop * 1000));
+  }
+}

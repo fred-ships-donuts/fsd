@@ -11,7 +11,6 @@ export interface ActionResult {
   name: string;
   action: Action;
   version: string;
-  lang: string;
   destination: string;
   note?: string;
   // Set when the skill was skipped because a skill of the same name that is not ours is in the way.
@@ -29,10 +28,10 @@ interface ItemBase {
   entrySnapshot: string;
 }
 
+/** Copy a skill from the catalog (`sourceDir`) to its destination, link it and register it. */
 export interface InstallItem extends ItemBase {
   kind: 'install';
-  variantDir: string;
-  lang: string;
+  sourceDir: string;
   version: string;
   destination: string;
   link: boolean;
@@ -52,6 +51,8 @@ export interface LinkItem extends ItemBase {
 
 export type PlanItem = InstallItem | RemoveItem | LinkItem;
 
+export type PlanLabel = 'install' | 'upgrade' | 'remove' | 'enable';
+
 export interface Plan {
   scope: Scope;
   env: Env;
@@ -60,8 +61,12 @@ export interface Plan {
   results: ActionResult[];
   // Problems found while planning (unknown skill, invalid version...); no work is planned for them.
   errors: string[];
+  // Names the action in the failure message: `<label> failed and was undone (...)`.
+  label: PlanLabel;
   ensureBase: boolean;
   config?: Config;
+  // Text files the run writes in Apply, with the text each held when planned (the project `.gitignore`).
+  textFiles?: Array<{ path: string; content: string; expected: string | null }>;
 }
 
 export interface PlanExtras {
@@ -70,7 +75,16 @@ export interface PlanExtras {
 }
 
 export function emptyPlan(scope: Scope, env: Env, extras: PlanExtras = {}): Plan {
-  return { scope, env, items: [], results: [], errors: [], ensureBase: extras.ensureBase ?? false, ...(extras.config ? { config: extras.config } : {}) };
+  return {
+    scope,
+    env,
+    items: [],
+    results: [],
+    errors: [],
+    label: 'install',
+    ensureBase: extras.ensureBase ?? false,
+    ...(extras.config ? { config: extras.config } : {}),
+  };
 }
 
 /** Adds an item that needs work, and its result. */
@@ -81,5 +95,11 @@ export function addItem(plan: Plan, item: PlanItem): void {
 
 export const snapshotOf = (entry: Entry | undefined): string => (entry ? JSON.stringify(entry) : '');
 
-/** One line per result, as the CLI and the wizard print it. */
-export const formatResult = (r: ActionResult): string => `${r.action}${r.note ? ` (${r.note})` : ''} ${r.name} ${r.version} [${r.lang}] ${r.destination}`;
+/**
+ * One line per result, as the CLI and the wizard print it.
+ *
+ * @param r The result of one skill.
+ * @returns `<action>[ (<note>)] <name> <version> <destination>`.
+ */
+export const formatResult = (r: ActionResult): string =>
+  `${r.action}${r.note ? ` (${r.note})` : ''} ${r.name} ${r.version} ${r.destination}`;

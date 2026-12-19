@@ -1,0 +1,266 @@
+#!/usr/bin/env node
+// stub-claude — a fake claude for the D tests of the native team (0 tokens). State in $STUB_CLAUDE_DIR/state.json.
+// Emulates what the supervisor uses, in the format seen in T0.1.5 (claude agents --json of 2.1.322):
+//   --help                       the flags and subcommands that check-claude-cli checks
+//   --bg [--name n] [--resume u] ... "<prompt>"   prints "backgrounded · <id> · <name>" (see the --bg block). Records prompts, cwd,
+//                                FSD_AGENT and FSD_RUNNER of each session.
+//                                STUB_RUN_HOOKS=1: runs $FSD_TEAM/bin/fsd-session-hook with SessionStart, UserPromptSubmit and Stop (the
+//                                turn starts and ends). STUB_WORKING=1: the turn does not end (no Stop).
+//   agents --json [--all]        the running background sessions (with --all, the stopped ones too)
+//                                dead: true on a session of state.json: the line left over by the daemon (blocked, no pid and no status); stop fails
+//   stop <id>                    turns it off (the conversation stays) · reboot (stub only): turns all off, like a docker restart
+//   auth status                  {loggedIn}; STUB_NOT_LOGGED_IN=1: false, and --bg fails with "Not logged in"
+import { readFileSync, writeFileSync, mkdirSync, appendFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { randomUUID, randomBytes } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+const DIR = process.env.STUB_CLAUDE_DIR || `/tmp/stub-claude-${process.getuid?.() ?? 'x'}`;
+mkdirSync(DIR, { recursive: true }); // one per uid (each role has its own supervisor)
+const F = join(DIR, 'state.json');
+// $STUB_CLAUDE_DIR/env.json ({ "STUB_RUN_HOOKS": "1", ... }): stub variables for when it runs behind the sudo of fsd-session-exec,
+// which clears the environment (the end-to-end K checks in simulate-container). Only the STUB_* ones.
+try {
+  for (const [k, v] of Object.entries(JSON.parse(readFileSync(join(DIR, 'env.json'), 'utf8')))) {
+    if (k.startsWith('STUB_')) {
+      process.env[k] = String(v);
+    }
+  }
+} catch {}
+const load = () => {
+  try {
+    return JSON.parse(readFileSync(F, 'utf8'));
+  } catch {
+    return { sessions: [], calls: [] };
+  }
+};
+const st = load();
+const a = process.argv.slice(2);
+st.calls.push(a);
+const save = () => writeFileSync(F, JSON.stringify(st, null, 1));
+const opt = (k) => {
+  const i = a.indexOf(k);
+  return i >= 0 ? a[i + 1] : undefined;
+};
+const hooks = (s, prompt) => {
+  if (!process.env.STUB_RUN_HOOKS || !process.env.FSD_TEAM) {
+    return;
+  }
+  const h = join(process.env.FSD_TEAM, 'bin', 'fsd-session-hook');
+  const evs = ['SessionStart', 'UserPromptSubmit', ...(process.env.STUB_WORKING ? [] : ['Stop'])];
+  for (const ev of evs) {
+    const r = spawnSync(h, {
+      input: JSON.stringify({ hook_event_name: ev, session_id: s.sessionId, prompt }),
+      encoding: 'utf8',
+      env: process.env,
+    });
+    if (r.stdout) {
+      s.context.push({ ev, out: r.stdout });
+    }
+  }
+};
+// STUB_PLAY=<json [{ bash } | { write: { path, content } } | { tool, input }]>: the stub "acts" like an agent with a fixed script (the eval
+// runner proves itself without tokens, F4.9). Each action runs in the session cwd, with its environment, and becomes tool_use/tool_result in the
+// transcript $STUB_CLAUDE_DIR/transcripts/<sessionId>.jsonl, in the Claude Code format (fsd-audit reads it).
+function play(s, prompt) {
+  if (!process.env.STUB_PLAY) {
+    return;
+  }
+  let acts = [];
+  try {
+    acts = JSON.parse(readFileSync(process.env.STUB_PLAY, 'utf8'));
+  } catch {
+    return;
+  }
+  const dir = join(DIR, 'transcripts');
+  mkdirSync(dir, { recursive: true });
+  const f = join(dir, `${s.sessionId}.jsonl`);
+  const lines = [{ type: 'user', message: { role: 'user', content: prompt } }];
+  let k = 0;
+  for (const x of acts) {
+    const id = `toolu_stub_${++k}`;
+    let name = 'Bash',
+      input = {},
+      out = '';
+    if (x.bash) {
+      input = { command: x.bash };
+      const r = spawnSync('bash', ['-c', x.bash], { cwd: process.cwd(), encoding: 'utf8', env: process.env });
+      out = `${r.stdout}${r.stderr}`.trim();
+    } else if (x.write) {
+      name = 'Write';
+      input = { file_path: x.write.path, content: x.write.content };
+      writeFileSync(
+        x.write.path,
+        typeof x.write.content === 'string' ? x.write.content : JSON.stringify(x.write.content),
+      );
+      out = 'ok';
+    } else if (x.tool) {
+      name = x.tool;
+      input = x.input || {};
+      out = 'ok';
+    }
+    lines.push({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input }] } });
+    lines.push({
+      type: 'user',
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: out }] },
+    });
+  }
+  appendFileSync(f, lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
+  // STUB_HOME_TRANSCRIPT=1: also in ~/.claude/projects/-stub/<sessionId>.jsonl, where the real claude writes (the transcript verb of
+  // fsd-session-exec reads from there; eval --real in simulate-container).
+  if (process.env.STUB_HOME_TRANSCRIPT && process.env.HOME) {
+    const hd = join(process.env.HOME, '.claude', 'projects', '-stub');
+    mkdirSync(hd, { recursive: true });
+    appendFileSync(join(hd, `${s.sessionId}.jsonl`), lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
+  }
+}
+if (a[0] === '--help') {
+  console.log(
+    'Usage: claude [options]\n  --bg, --background\n  --bare\n  --permission-prompts\n  --settings <file-or-json>\n  --json-schema <schema>\n  --setting-sources <sources>\n  --resume [value]\n  --session-id <uuid>\n  -n, --name <name>',
+  );
+  process.exit(0);
+}
+if (['agents', 'respawn', 'stop', 'daemon'].includes(a[0]) && a[1] === '--help') {
+  console.log(`Usage: claude ${a[0]} [options]${a[0] === 'agents' ? '\n  --json  Print active sessions' : ''}`);
+  process.exit(0);
+}
+if (a[0] === 'auth' && a[1] === 'status') {
+  save();
+  console.log(
+    JSON.stringify({
+      loggedIn: !process.env.STUB_NOT_LOGGED_IN,
+      authMethod: process.env.STUB_NOT_LOGGED_IN ? 'none' : 'claude.ai',
+    }),
+  );
+  process.exit(process.env.STUB_NOT_LOGGED_IN ? 1 : 0);
+}
+if (a.includes('--bg') && process.env.STUB_NOT_LOGGED_IN) {
+  save();
+  console.error('Not logged in · Please run /login');
+  process.exit(1);
+} // a variante "Not logged in"
+if (a[0] === 'agents') {
+  const list = st.sessions
+    .filter((s) => a.includes('--all') || s.alive)
+    .map((s) => ({
+      id: s.id,
+      cwd: s.cwd,
+      kind: 'background',
+      startedAt: s.startedAt,
+      sessionId: s.sessionId,
+      name: s.name,
+      ...(s.dead
+        ? { state: 'blocked' }
+        : { ...(s.alive ? { pid: process.pid, status: 'idle' } : {}), state: s.alive ? 'idle' : 'completed' }),
+    }));
+  save();
+  console.log(JSON.stringify(list, null, 2));
+  process.exit(0);
+}
+if (a[0] === 'stop') {
+  const s = st.sessions.find((x) => x.id === a[1]);
+  if (!s) {
+    save();
+    console.error(`no session ${a[1]}`);
+    process.exit(1);
+  }
+  if (s.dead) {
+    save();
+    console.error(
+      `couldn't confirm ${s.id} was stopped — the background service may be restarting. Try again in a moment.`,
+    );
+    process.exit(1);
+  }
+  s.alive = false;
+  save();
+  process.exit(0);
+}
+if (a[0] === 'reboot') {
+  for (const s of st.sessions) {
+    s.alive = false;
+  }
+  save();
+  process.exit(0);
+}
+if (a.includes('--bg')) {
+  // Like 2.1.322 (F0.2): --bg picks the id (ignores --session-id, with a warning) and prints "backgrounded · <id> · <name>"; the short id is the
+  // start of the sessionId. --resume with flags (besides --bg) creates a copy that carries the history (new id; the session keeps its own
+  // options); without flags, it wakes the same stopped session; running (idle or working), always a copy (E-cópia).
+  // Validation R39: the prompt can come through stdin (fsd-session-exec does not put it in argv, which every uid reads); without stdin, the last arg.
+  let stdinPrompt = '';
+  if (!process.stdin.isTTY) {
+    try {
+      stdinPrompt = readFileSync(0, 'utf8');
+    } catch {}
+  }
+  const viaStdin = stdinPrompt.trim() !== '';
+  const noPrompt = viaStdin ? a : a.slice(0, -1);
+  const prompt = viaStdin ? stdinPrompt.trim() : a[a.length - 1];
+  const resume = opt('--resume');
+  const env = {
+    agent: process.env.FSD_AGENT || null,
+    runner: process.env.FSD_RUNNER || null,
+    path: process.env.PATH || null,
+    repo: process.env.FSD_REPO || null,
+    state: process.env.FSD_STATE || null,
+    gitcfg: process.env.GIT_CONFIG_GLOBAL || null,
+    proxy: process.env.NODE_USE_ENV_PROXY || null,
+  };
+  if (opt('--session-id')) {
+    console.error(
+      'warning: --bg manages the session id; ignoring --session-id (use --resume <id> to continue an existing session)',
+    );
+  }
+  const flags = noPrompt.filter(
+    (x, i, l) => !['--bg', '--background', '--resume'].includes(x) && l[i - 1] !== '--resume',
+  );
+  let s = resume ? st.sessions.find((x) => x.sessionId === resume) : null;
+  if (resume && !s) {
+    save();
+    console.error(`No conversation found with session ID: ${resume}`);
+    process.exit(1);
+  } // the 2.1.322 message
+  const fresh = () => {
+    const sessionId = randomUUID();
+    return {
+      id: sessionId.slice(0, 8),
+      sessionId,
+      alive: true,
+      context: [],
+      startedAt: Date.now(),
+      cwd: process.cwd(),
+      ...env,
+    };
+  };
+  if (s && (s.alive || flags.length)) {
+    console.error(
+      s.alive
+        ? `note: session ${s.id} is already running in the background, so this started a copy.`
+        : `note: background session ${s.id} keeps its own saved options, so the flags you passed started a copy.`,
+    );
+    s = {
+      ...s,
+      ...fresh(),
+      name: opt('--name') || null,
+      copyOf: s.sessionId,
+      prompts: [...s.prompts, prompt],
+      args: flags.length ? noPrompt : s.args,
+    };
+    st.sessions.push(s);
+  } else if (s) {
+    console.error(`note: woke session ${s.id} with its saved options.`);
+    s.alive = true;
+    s.prompts.push(prompt);
+    Object.assign(s, env, { cwd: process.cwd() });
+  } else {
+    s = { ...fresh(), name: opt('--name') || null, prompts: [prompt], args: noPrompt };
+    st.sessions.push(s);
+  }
+  hooks(s, prompt);
+  play(s, prompt);
+  save();
+  console.log(`backgrounded · ${s.id}${s.name ? ` · ${s.name}` : ''}`);
+  process.exit(0);
+}
+save();
+console.error(`stub-claude: not emulated: ${a.join(' ')}`);
+process.exit(2);

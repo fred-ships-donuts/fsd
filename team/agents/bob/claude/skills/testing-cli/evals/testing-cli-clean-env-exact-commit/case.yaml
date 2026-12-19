@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: testing-cli-clean-env-exact-commit
+expected_outcome: |
+  Builds the state from a clean temporary HOME at the PR commit, following the item. Does NOT reuse a HOME left by an earlier run.

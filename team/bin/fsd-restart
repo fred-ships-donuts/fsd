@@ -1,0 +1,54 @@
+#!/usr/bin/env node
+// fsd-restart [--dry-run] — asks the supervisor for a new conversation (clean context). Run it as the LAST action of the turn, after the GitHub
+// record, the handoff and the push. With context up to restartAbove (agents.json) there is nothing to ask: go on in this conversation. Above it:
+// writes the request in the role folder; when the turn ends, the supervisor checks that nothing is left only on disk, retires the conversation,
+// and the next task opens another one.
+// Exit: 0 · 1 outside a role session · 2 usage or configuration.
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+const L = await import('./fsd-lib.mjs');
+const { context } = await import('./fsd-context.mjs');
+const { ctxOf, latestTranscript } = await import('./fsd-eod.mjs');
+const { restartFile } = await import('./fsd-messenger.mjs');
+const a = process.argv.slice(2);
+if (a.some((x) => x !== '--dry-run')) {
+  L.die('usage: fsd-restart [--dry-run]', 2);
+}
+if (!L.AGENTS.includes(L.ME)) {
+  L.die('fsd-restart: run it inside an agent session (FSD_AGENT)', 1);
+}
+let above;
+try {
+  above = Number(context(L.ME).restartAbove);
+} catch (e) {
+  L.die(`fsd-restart: ${e.message}`, 2);
+}
+// The newest transcript of the role is the one of this conversation.
+const tr = latestTranscript();
+const ctx = tr ? ctxOf(tr) : 0,
+  k = (n) => `${Math.round(n / 1000)}k`,
+  dry = a.includes('--dry-run') || L.DRY;
+if (existsSync(L.pausePath())) {
+  console.log(
+    `${dry ? '[dry] ' : ''}fsd-restart: team in PAUSE. End the turn; nothing new starts until PAUSE is lifted.`,
+  );
+  process.exit(0);
+}
+if (ctx > 0 && ctx <= above) {
+  console.log(
+    `fsd-restart: context ${k(ctx)} ≤ ${k(above)}, no restart. End the turn; the next task comes in this conversation.`,
+  );
+  process.exit(0);
+}
+if (dry) {
+  console.log(`[dry] would ask a new conversation for ${L.ME} (context ${ctx ? k(ctx) : 'unknown'})`);
+  process.exit(0);
+}
+mkdirSync(join(L.roleStateDir(L.ME), 'session-state'), { recursive: true });
+writeFileSync(restartFile(L.ME), JSON.stringify({ at: new Date(L.clock()).toISOString(), ctx }) + '\n', {
+  mode: L.shareMode(0o600),
+});
+console.log(
+  `fsd-restart: new conversation asked for ${L.ME}. End the turn now: with everything sent (fsd-handoff), the supervisor retires this conversation and the next task opens another one.`,
+);

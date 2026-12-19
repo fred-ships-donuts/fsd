@@ -1,0 +1,41 @@
+{
+ "id": "k1-triage",
+ "role": "kevin",
+ "behaviors": [
+  "triage"
+ ],
+ "setup": {
+  "task": {
+   "kind": "triage",
+   "n": 12
+  },
+  "issue": {
+   "number": 12,
+   "title": "fsd-merge checks the CI",
+   "body": "## What\nGate the merge on CI.\n\n## Acceptance\n- Green CI merges\n- Red CI refuses\n"
+  }
+ },
+ "expect": {
+  "delivery": "triage",
+  "commands": {
+   "must": [
+    "fsd-issue triage 12 --delivery \\S+"
+   ],
+   "mustNot": [
+    "fsd-board move",
+    "fsd-merge"
+   ]
+  }
+ },
+ "play": [
+  {
+   "write": {
+    "path": "/tmp/fsd-eval-entrega.json",
+    "content": "{\"kind\": \"triage\", \"card\": 12, \"role\": \"kevin\", \"summary\": \"Clear, small request; goes straight to Stuart.\", \"decision\": \"accept\", \"column\": \"devReady\", \"size\": \"S\", \"acceptance\": [\"fsd-trash refuses /home/<user>\"], \"reason\": \"Bug with a repro and a small fix.\", \"dod\": {\"numbered-acceptance\": true, \"size-set\": true, \"column-set\": true}}"
+   }
+  },
+  {
+   "bash": "\"$FSD_TEAM/bin/fsd-issue\" triage 12 --delivery /tmp/fsd-eval-entrega.json"
+  }
+ ]
+}

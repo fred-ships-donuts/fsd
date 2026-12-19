@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# fsd-session-exec — what the supervisor can do with a role's session, as the role itself (F2.6, T2.6.1). Installed by
+# fsd-users in /usr/local/sbin (owned by root); the sudoers only lets fsd-dispatch call this file, and only as fsd-kevin, fsd-mel,
+# fsd-stuart or fsd-bob. Each role has its own native claude supervisor (the socket is per uid), hence the user switch.
+#   agents                                  claude agents --json (the sessions of this role)
+#   stop <id>                               claude stop <id>
+#   start <prompt-file>                     claude --bg --name <role> … (prompt read from the file; --bg picks the id and prints it)
+#   resume <sessionId> <prompt-file>        claude --bg --name <role> … --resume <uuid> (with the fixed flags: a copy with the history)
+#   state                                   the hook state (session-state/<role>.json) · unsaved: what is only on disk
+#   cleanup <list-file>                     removes from this role's clone the already merged branches and worktrees of the list (fsd-cleanup.mjs)
+#   judge <n> <waits-file>                  only as fsd-kevin: fsd-judge of deadlock <n>, with the waits (leases) the supervisor read
+#   transcript <sessionId>                  the conversation transcript (~/.claude/projects/*/<id>.jsonl), for fsd-eval --real
+# Validates everything: short hex id, uuid, readable prompt file. The session flags are fixed here, they do not come from the caller: only the settings
+# of the profile (owned by root; team hooks + the role) and no other source (--setting-sources local).
+set -uo pipefail
+umask 077   # validation R38: session files owned by the role only (sudo does not go through /etc/profile.d)
+u=$(id -un); role=${u#fsd-}
+case "$role" in kevin|mel|stuart|bob) ;; *) echo "fsd-session-exec: only as a role user" >&2; exit 2 ;; esac
+# Configuration from root only (/etc/fsd/session.env, written by fsd-users): the caller's environment does not get in (sudo env_reset).
+REPO=/srv/fsd/repo; TEAM=/srv/fsd/repo/team; CLAUDE=/usr/local/bin/claude; PREFLIGHT=1; STATE_ROOT=/var/lib/fsd-state; CWD_ROOT=/srv/fsd/cwd
+# shellcheck disable=SC1091
+[ -r /etc/fsd/session.env ] && [ "$(stat -c %U /etc/fsd/session.env)" = root ] && . /etc/fsd/session.env
+role_repo() { if [ -d "$HOME/repo/.git" ]; then echo "$HOME/repo"; else echo "$REPO"; fi; }
+UUID='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+# Validation R39: the prompt (card, messages) goes in through the stdin of claude --bg (proven on 2.1.322), not through argv, which every uid reads in
+# /proc/<pid>/cmdline.
+prompt() { [ -f "$1" ] && [ -r "$1" ] && [ -s "$1" ] || { echo "fsd-session-exec: unreadable prompt" >&2; exit 2; }; }
+run_bg() {   # run_bg <file> [--resume <uuid>]
+  local pf=$1; prompt "$pf"; shift
+  # Validation R40: the role MCP (owned by root) passes the ai-memory --config, outside the data folder the role writes.
+  # Validation R8: the role skills, as root's plugin.
+  local PLUGIN=(); [ -f "/etc/fsd/profiles/$role/plugin/.claude-plugin/plugin.json" ] && PLUGIN=(--plugin-dir "/etc/fsd/profiles/$role/plugin")
+  local MCP="$TEAM/mcp.json"; [ -f "/etc/fsd/profiles/$role/mcp.json" ] && MCP="/etc/fsd/profiles/$role/mcp.json"
+  # F4.1 (T4.1.3): refuses to start without the team hooks, without ai-memory, without login or with the tunnel closed.
+  if [ "$PREFLIGHT" != 0 ]; then FSD_PREFLIGHT_CLAUDE="$CLAUDE" FSD_TEAM="$TEAM" node "$TEAM/bin/fsd-session-preflight.mjs" "/etc/fsd/profiles/$role/settings.json" || exit 3; fi
+  # Validation R14: the cwd is a folder owned by root, read-only for the role ($CWD_ROOT/<role>, with the project's .ai-memory.toml). In the
+  # shared checkout, a role that wrote .claude/settings.local.json or CLAUDE.local.md injected hooks or instructions into the session
+  # of its teammates (--setting-sources local reads settings.local.json from the cwd). Refuses if the folder is not owned by root, if the role can
+  # write it or if it has .claude/ or CLAUDE*.md. R47: the folder trust goes into the role's .claude.json (fsd-profile.mjs).
+  local cwd="$CWD_ROOT/$role"
+  if [ ! -d "$cwd" ] || [ "$(stat -c %U "$cwd")" != root ] || [ -w "$cwd" ] || [ -n "$(find "$cwd" -maxdepth 1 \( -name .claude -o -name 'CLAUDE*.md' \) -print -quit)" ]; then
+    echo "fsd-session-exec: the cwd $cwd is not a clean read-only folder owned by root (no .claude/ and no CLAUDE*.md)" >&2; exit 3
+  fi
+  node "$TEAM/bin/fsd-profile.mjs" "$HOME/.claude.json" "$cwd" >/dev/null || { echo "fsd-session-exec: could not write the trust of $cwd" >&2; exit 3; }
+  # Validation R6/R7: the team PATH (fsd-*, the gh wrapper, rtk), the repository (fsd-lib does not find it through the pinned copy's link) and root's
+  # git; no git prompt and no editor. R1: the state in the role folder ($STATE_ROOT/<role>), which the supervisor also reads and writes.
+  # Validation R18: the session repository is the role's clone in its home (the shared one is read-only).
+  # --resume keeps the model the conversation started with, not the settings one: the profile model also goes as a flag.
+  local m; m=$(jq -r '.model // ""' "/etc/fsd/profiles/$role/settings.json" 2>/dev/null || true); MODEL=(); [ -n "$m" ] && MODEL=(--model "$m")
+  # NODE_USE_ENV_PROXY: in the Bash sandbox the network goes out through a proxy; gh uses it, Node's fetch (fsd-board) only with this.
+  cd "$cwd" && exec env FSD_AGENT="$role" FSD_RUNNER=session FSD_TEAM="$TEAM" FSD_REPO="$(role_repo)" FSD_STATE="$STATE_ROOT/$role" FSD_STATE_ROOT="$STATE_ROOT" \
+    PATH="$TEAM/bin:/usr/local/bin:/usr/bin:/bin" GIT_CONFIG_GLOBAL="/etc/fsd/profiles/$role/gitconfig" GIT_TERMINAL_PROMPT=0 GIT_EDITOR=true NODE_USE_ENV_PROXY=1 FSD_MAP_PKG=/opt/fsd-native/map FSD_MAP_HOME="$HOME/.cache/fsd-map" \
+    "$CLAUDE" --bg --name "$role" --permission-mode bypassPermissions "${MODEL[@]}" \
+    --setting-sources local --settings "/etc/fsd/profiles/$role/settings.json" \
+    --append-system-prompt-file "/etc/fsd/profiles/$role/system.md" --mcp-config "$MCP" --strict-mcp-config "${PLUGIN[@]}" "$@" < "$pf"
+}
+case "${1:-}" in
+  agents) exec "$CLAUDE" agents --json ;;
+  stop) [[ ${2:-} =~ ^[0-9a-f]{6,16}$ ]] || { echo "fsd-session-exec: invalid id" >&2; exit 2; }; exec "$CLAUDE" stop "$2" ;;
+  start) [ $# -eq 2 ] || { echo "fsd-session-exec: start <prompt-file>" >&2; exit 2; }; run_bg "$2" ;;
+  resume) [[ ${2:-} =~ $UUID ]] || { echo "fsd-session-exec: invalid uuid" >&2; exit 2; }; run_bg "${3:-}" --resume "$2" ;;
+  state) cat "$STATE_ROOT/$role/session-state/$role.json" 2>/dev/null || echo '{}' ;;
+  unsaved) exec node -e 'import(process.argv[1]).then((m) => console.log(JSON.stringify(m.unsaved(process.argv[2], { repo: process.argv[3] }))))' "$TEAM/bin/fsd-eod.mjs" "$role" "$(role_repo)" ;;
+  # Cleanup of what is already merged, in the role's home; the list holds names and commits, checked again by the module.
+  cleanup) [ $# -eq 2 ] && [ -f "$2" ] && [ -r "$2" ] || { echo "fsd-session-exec: cleanup <list-file>" >&2; exit 2; }
+    cd "$CWD_ROOT/$role" && exec env FSD_AGENT="$role" FSD_RUNNER=session FSD_REPO="$(role_repo)" PATH="$TEAM/bin:/usr/local/bin:/usr/bin:/bin" GIT_CONFIG_GLOBAL="/etc/fsd/profiles/$role/gitconfig" GIT_TERMINAL_PROMPT=0 \
+      node "$TEAM/bin/fsd-cleanup.mjs" role "$2" ;;
+  # Validation R28: the judge runs as Kevin (the token through his uid, the claude login in his home), with the session environment.
+  judge) [ "$role" = kevin ] || { echo "fsd-session-exec: the judge only runs as fsd-kevin" >&2; exit 2; }
+    [[ ${2:-} =~ ^[0-9]{1,7}$ ]] && [ -f "${3:-}" ] && [ -r "$3" ] || { echo "fsd-session-exec: judge <n> <waits-file>" >&2; exit 2; }
+    # The judge in root's cwd (R14): nothing from Kevin's clone (CLAUDE.local.md, .claude/) gets into his session.
+    cd "$CWD_ROOT/kevin" && exec env FSD_JUDGE_CWD="$CWD_ROOT/kevin" FSD_AGENT=kevin FSD_RUNNER=session FSD_TEAM="$TEAM" FSD_REPO="$(role_repo)" FSD_STATE="$STATE_ROOT/kevin" FSD_STATE_ROOT="$STATE_ROOT" \
+      FSD_JUDGE_WAITS_FILE="$3" PATH="$TEAM/bin:/usr/local/bin:/usr/bin:/bin" GIT_CONFIG_GLOBAL="/etc/fsd/profiles/kevin/gitconfig" GIT_TERMINAL_PROMPT=0 \
+      node "$TEAM/bin/fsd-judge" "$2" ;;
+  # Validation R31: the transcript lives in the role's home (0700); the real eval reads it through here.
+  transcript) [[ ${2:-} =~ $UUID ]] || { echo "fsd-session-exec: invalid uuid" >&2; exit 2; }
+    f=$(find "$HOME/.claude/projects" -mindepth 2 -maxdepth 2 -name "$2.jsonl" -print -quit 2>/dev/null); [ -n "$f" ] && exec cat -- "$f"; exit 0 ;;
+  *) echo "usage: fsd-session-exec agents | stop <id> | start <prompt-file> | resume <uuid> <prompt-file> | state | unsaved | cleanup <list-file> | judge <n> <waits-file> | transcript <uuid>" >&2; exit 2 ;;
+esac

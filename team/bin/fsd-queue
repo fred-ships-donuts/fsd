@@ -1,0 +1,63 @@
+#!/usr/bin/env node
+// fsd-queue [agent] — the agent's queue now, in up to ~6 lines (used when the session restarts).
+import * as L from './fsd-lib.mjs';
+import { spawnSync } from 'node:child_process';
+import { parseBoardList, kevinQueue } from './fsd-backlog.mjs';
+const a = (process.argv[2] || L.ME).replace(/^fsd-/, '');
+const login = `fsd-${a}`;
+const out = [];
+const col = (c) => {
+  const r = spawnSync(L.BIN + '/fsd-board', ['list', c], { encoding: 'utf8' });
+  const m = r.status === 0 && r.stdout.match(/\((\d+)\):\s*(.*)/);
+  return m && Number(m[1]) ? `${c}: ${m[2].trim()}` : '';
+};
+const todo = L.REVIEWERS.includes(a) ? L.todo(login) : [];
+if (todo.length) {
+  out.push(`review: ${todo.map((p) => '#' + p.number).join(' ')}`);
+}
+const mine = L.openPrs().filter((p) => L.norm(p.author?.login) === login);
+const prLines = [];
+for (const p of mine) {
+  const s = L.reviewState(p);
+  prLines.push({
+    conflict: p.mergeable === 'CONFLICTING' && !s.changes.length && !L.ready(p),
+    line: `my PR #${p.number}: ${s.changes.length ? 'changes requested (fsd-review read ' + p.number + ')' : L.ready(p) ? 'ready (the supervisor merges)' : p.mergeable === 'CONFLICTING' ? 'conflict with develop (fsd-dev sync -C <worktree>)' : `approvals ${s.approvers.length}/2`}`,
+  });
+}
+// The developer: Changes Requested first, then the conflicting PR, the rest of the PRs and, last, Ready for Development.
+if (a === 'stuart') {
+  out.push(
+    col(L.STAGE.changes),
+    ...prLines.filter((x) => x.conflict).map((x) => x.line),
+    ...prLines.filter((x) => !x.conflict).map((x) => x.line),
+  );
+} else {
+  out.push(...prLines.map((x) => x.line));
+}
+// Kevin: the Backlog is the essential work; the merge comes after each item (#159). Order: decision, Backlog, unblocked, ready PRs.
+if (a === 'kevin') {
+  const r = spawnSync(L.BIN + '/fsd-board', ['list', L.STAGE.backlog, '-t'], { encoding: 'utf8' });
+  const ghNums = (label) =>
+    L.ghJson(['issue', 'list', '--label', label, '--state', 'open', '--json', 'number', '--limit', '100']).map(
+      (x) => x.number,
+    );
+  out.push(
+    ...kevinQueue({
+      decisions: ghNums('decision'),
+      backlog: r.status === 0 ? parseBoardList(r.stdout) : [],
+      blocked: ghNums('blocked'),
+      unblocked: L.unblocked().map((x) => x.line),
+      ready: L.openPrs()
+        .filter((p) => L.readyIdle(p))
+        .filter((p) => !mine.includes(p))
+        .map((p) => p.number),
+    }),
+  );
+}
+if (a === 'mel') {
+  out.push(col(L.STAGE.archReady));
+}
+if (a === 'stuart') {
+  out.push(col(L.STAGE.devReady));
+}
+console.log(out.filter(Boolean).join('\n') || 'nothing in the queue');

@@ -1,0 +1,200 @@
+{
+ "_comment": "Catalog of the known triggers (F1.9). Each one has at least one case in watch/loops/columns/notices.json; the test team/bin/dispatch-fixtures.test.mjs checks it, and also checks that every state and every action of fsd-watch classify() is here.",
+ "triggers": [
+  { "id": "W.start", "area": "watch", "trigger": "no session", "action": "start", "code": "team/bin/fsd-watch classify()", "native": {
+    "code": "fsd-dispatch.mjs",
+    "how": "decide: off and with work gets a turn (wake)",
+    "test": "a notice of the supervisor wakes Kevin who is off"
+   } },
+  { "id": "W.overflow", "area": "watch", "trigger": "blown", "action": "restart", "code": "team/bin/fsd-watch classify()", "native": {
+    "code": "fsd-messenger.mjs",
+    "how": "StopFailure marks blown; the supervisor retires the conversation and the task comes back in a new one",
+    "test": "overflow: the blown conversation is retired"
+   } },
+  { "id": "W.dialog", "area": "watch", "trigger": "interface dialog", "action": "dismiss", "code": "team/bin/fsd-watch classify() + fsd-dialogs.mjs uiDialog()", "native": {
+    "code": "fsd-profile.mjs",
+    "how": "no pane: trust and onboarding saved before the session; if it hangs, stuck turn",
+    "test": "stuck turn: the session is stopped"
+   } },
+  { "id": "W.permission", "area": "watch", "trigger": "permission", "action": "alert", "code": "team/bin/fsd-watch classify() + fsd-alert", "native": {
+    "code": "fsd-native-guard.mjs",
+    "how": "bypass: there is no question; what is forbidden is denied with a reason and Kevin is told; if it hangs, stuck turn",
+    "test": "stuck turn: the session is stopped"
+   } },
+  { "id": "W.usageLimit", "area": "watch", "trigger": "usage limit", "action": "alert", "code": "team/bin/fsd-watch classify() + fsd-alert.mjs resetTime()", "native": {
+    "code": "fsd-usage.mjs",
+    "how": "statusline and StopFailure → PAUSE and alert",
+    "test": "usage: over the limit turns the PAUSE on"
+   } },
+  { "id": "W.alertOnce", "area": "watch", "trigger": "same alert still on screen", "action": "nothing (already told)", "code": "fsd-alert.mjs shouldAlert()", "native": {
+    "code": "fsd-dispatch",
+    "how": "alerts.json: once per key",
+    "test": "usage: over the limit turns the PAUSE on"
+   } },
+  { "id": "W.contextCap", "area": "watch", "trigger": "context above the cap", "action": "restart", "code": "team/bin/fsd-watch classify() + fsd-context.mjs contextAction()", "native": {
+    "code": "fsd-context-guard",
+    "how": "the guard only lets it close; idle above endOfDayAt ends the day",
+    "test": "guard above restartAbove"
+   } },
+  { "id": "W.stuck", "area": "watch", "trigger": "stuck", "action": "restart", "code": "team/bin/fsd-watch classify()", "native": {
+    "code": "fsd-vigil.mjs",
+    "how": "turnStuck → unstick",
+    "test": "stuck turn: the session is stopped"
+   } },
+  { "id": "W.working", "area": "watch", "trigger": "working", "action": "nothing", "code": "team/bin/fsd-watch classify()", "native": {
+    "code": "fsd-vigil.mjs",
+    "how": "Bash within its own timeout and a recent tool are alive",
+    "test": "stuck turn with tools in progress"
+   } },
+  { "id": "W.staleConfig", "area": "watch", "trigger": "old configuration", "action": "reload", "code": "team/bin/fsd-watch classify()", "native": {
+    "code": "fsd-session.mjs",
+    "how": "each turn passes the current flags and profile from root: nothing gets stale",
+    "test": "turn on an idle session"
+   } },
+  { "id": "W.askAuthor", "area": "watch", "trigger": "asked the author", "action": "redirect (fsd-notify kevin + nudge)", "code": "team/bin/fsd-watch classify()", "native": {
+    "code": "fsd-stop-guard",
+    "how": "blocks once and tells Kevin",
+    "test": "fsd-stop-guard"
+   } },
+  { "id": "W.monitor", "area": "watch", "trigger": "waiting (Monitor)", "action": "nothing", "code": "team/bin/fsd-watch classify()", "native": {
+    "code": "fsd-lease.mjs",
+    "how": "the wait is a lease; whoever waits is not nudged",
+    "test": "nudge: an idle role with a task"
+   } },
+  { "id": "W.idle", "area": "watch", "trigger": "idle without Monitor", "action": "nudge", "code": "team/bin/fsd-watch classify()", "native": {
+    "code": "fsd-dispatch-loop.mjs",
+    "how": "idle with a task and no delivery gets the task again",
+    "test": "nudge: an idle role with a task"
+   } },
+  { "id": "W.idleHeavy", "area": "watch", "trigger": "idle without Monitor and context above restartAbove", "action": "restart", "code": "team/bin/fsd-watch classify()", "native": {
+    "code": "fsd-dispatch.mjs",
+    "how": "end of day",
+    "test": "endofday"
+   } },
+  { "id": "W.justAnswered", "area": "watch", "trigger": "just answered", "action": "nothing", "code": "team/bin/fsd-watch classify()", "native": {
+    "code": "fsd-dispatch-loop.mjs",
+    "how": "before idleMin, nothing",
+    "test": "nudge: an idle role with a task"
+   } },
+  { "id": "W.pause", "area": "watch", "trigger": "PAUSE on", "action": "nothing (the alert still applies)", "code": "team/bin/fsd-watch act()", "native": {
+    "code": "fsd-dispatch.mjs",
+    "how": "PAUSE: no new turn; a stuck one is still stopped",
+    "test": "stuck turn: the session is stopped"
+   } },
+  { "id": "W.cooldown", "area": "watch", "trigger": "same action within cooldownMin", "action": "wait", "code": "team/bin/fsd-watch round()", "native": {
+    "code": "fsd-failures.mjs",
+    "how": "waits between attempts",
+    "test": "a turn that always fails"
+   } },
+  { "id": "L.usageStop", "area": "loops", "trigger": "account usage ≥ stopPct", "action": "PAUSE + PAUSE.usage + comment on #147", "code": "team/bin/fsd-usage.mjs apply()", "native": {
+    "code": "fsd-usage.mjs",
+    "how": "apply on every round",
+    "test": "usage: over the limit turns the PAUSE on"
+   } },
+  { "id": "L.usageBack", "area": "loops", "trigger": "window reset and usage below stopPct", "action": "removes the PAUSE it created (the manual one stays)", "code": "team/bin/fsd-usage.mjs apply()", "native": {
+    "code": "fsd-usage.mjs",
+    "how": "apply on every round",
+    "test": "usage: over the limit turns the PAUSE on"
+   } },
+  { "id": "L.usageReactive", "area": "loops", "trigger": "StopFailure rate_limit", "action": "reactive PAUSE for usage.reactiveHoldMin", "code": "team/bin/fsd-usage.mjs stopFailure()", "native": {
+    "code": "fsd-usage.mjs",
+    "how": "PAUSE.request of the role",
+    "test": "gather (R12): PAUSE.request of a role"
+   } },
+  { "id": "L.cleanupDown", "area": "loops", "trigger": "cleanup loop dead and no PAUSE", "action": "starts fsd-cleanup --loop", "code": "team/bin/fsd-watch cleanupCheck()", "native": {
+    "code": "fsd-dispatch",
+    "how": "the supervisor calls the cleanup on schedule",
+    "test": "cleanup: the supervisor calls it"
+   } },
+  { "id": "L.revive", "area": "loops", "trigger": "watcher dead (old beat and dead pid)", "action": "an agent starts the watcher", "code": "team/bin/fsd-revive.mjs", "native": {
+    "code": "container/Dockerfile",
+    "how": "supervisord restarts fsd-dispatch",
+    "test": "every service of the container"
+   } },
+  { "id": "L.progressStall", "area": "loops", "trigger": "open card stalled for stallMin", "action": "fsd-notify kevin (from \"vigia\")", "code": "team/bin/fsd-progress.mjs findStalls()", "native": {
+    "code": "fsd-vigil.mjs",
+    "how": "teamStall and cardStalls",
+    "test": "team stalled: told once"
+   } },
+  { "id": "L.progressPause", "area": "loops", "trigger": "PAUSE on for pauseMin", "action": "fsd-notify kevin; the file stays", "code": "team/bin/fsd-progress.mjs findPause()", "native": {
+    "code": "fsd-dispatch",
+    "how": "alert to the author: with PAUSE Kevin has no turn",
+    "test": "an old card is told once per movement"
+   } },
+  { "id": "L.progressNotice", "area": "loops", "trigger": "notice left in the box for inboxMin", "action": "fsd-notify kevin", "code": "team/bin/fsd-progress.mjs findOldNotices()", "native": {
+    "code": "fsd-notices.mjs",
+    "how": "rescue: the box of whoever is not working goes back to the queue",
+    "test": "a message left in the box"
+   } },
+  { "id": "C.done", "area": "columns", "trigger": "PR merged", "action": "Done", "code": "team/bin/fsd-column.mjs cardColumn()", "native": {
+    "code": "fsd-merge",
+    "how": "supervisor merge",
+    "test": "exec merge"
+   } },
+  { "id": "C.closed", "area": "columns", "trigger": "PR closed without merge, or draft", "action": "stays where it is", "code": "team/bin/fsd-column.mjs cardColumn()", "native": {
+    "code": "fsd-triggers.mjs",
+    "how": "draft and closed are not work",
+    "test": "PR without a card"
+   } },
+  { "id": "C.changes", "area": "columns", "trigger": "changes requested on the head", "action": "Changes Requested", "code": "team/bin/fsd-column.mjs cardColumn()", "native": {
+    "code": "fsd-dispatch.mjs",
+    "how": "tasksOf: fix to the author",
+    "test": "PR of a reviewer"
+   } },
+  { "id": "C.pulled", "area": "columns", "trigger": "changes requested or conflict, already pulled by the dev", "action": "Developing", "code": "team/bin/fsd-column.mjs cardColumn()", "native": {
+    "code": "fsd-dev",
+    "how": "fsd-dev start of the card with a PR",
+    "test": "fsd-dev: Kevin and Mel"
+   } },
+  { "id": "C.conflict", "area": "columns", "trigger": "conflict with develop", "action": "Changes Requested (Developing if pulled)", "code": "team/bin/fsd-column.mjs cardColumn()", "native": {
+    "code": "fsd-dispatch",
+    "how": "goes back to the PR author",
+    "test": "conflict: the card in review"
+   } },
+  { "id": "C.newPush", "area": "columns", "trigger": "new push after the review", "action": "In Review", "code": "team/bin/fsd-column.mjs cardColumn()", "native": {
+    "code": "fsd-dispatch.mjs",
+    "how": "new head: review again",
+    "test": "gather: cards with column"
+   } },
+  { "id": "C.reReview", "area": "columns", "trigger": "new review requested after the change", "action": "In Review", "code": "team/bin/fsd-column.mjs cardColumn()", "native": {
+    "code": "fsd-dispatch",
+    "how": "asked again on the same head becomes a task again",
+    "test": "a review asked again on the same head"
+   } },
+  { "id": "C.mergeReady", "area": "columns", "trigger": "2 team approvals on the head, no conflict and green CI", "action": "Ready to Merge", "code": "team/bin/fsd-column.mjs cardColumn()", "native": {
+    "code": "fsd-dispatch",
+    "how": "green CI after the approvals",
+    "test": "gather: CI green after the two approvals"
+   } },
+  { "id": "C.ciNotGreen", "area": "columns", "trigger": "regression CI red, pending or without checks", "action": "In Review", "code": "team/bin/fsd-column.mjs cardColumn()", "native": {
+    "code": "fsd-dispatch",
+    "how": "red wakes the PR author",
+    "test": "red CI wakes the author"
+   } },
+  { "id": "C.thirdParty", "area": "columns", "trigger": "approval from someone who is not a team App", "action": "does not count (In Review)", "code": "team/bin/fsd-column.mjs cardColumn() + fsd-lib.mjs isTeamBot()", "native": {
+    "code": "fsd-lib.mjs",
+    "how": "isTeamBot",
+    "test": "C.thirdParty"
+   } },
+  { "id": "N.queueOwner", "area": "notices", "trigger": "card reaches a queue", "action": "tells the queue owner (OWNERS)", "code": "team/bin/fsd-stages.mjs ownersOf()", "native": {
+    "code": "fsd-dispatch.mjs",
+    "how": "the task is the notice",
+    "test": "decide"
+   } },
+  { "id": "N.noQueue", "area": "notices", "trigger": "card reaches a column that is not a queue", "action": "no queue notice", "code": "team/bin/fsd-stages.mjs ownersOf()", "native": {
+    "code": "fsd-stages.mjs",
+    "how": "ownersOf",
+    "test": "N.noQueue"
+   } },
+  { "id": "N.redirectKevin", "area": "notices", "trigger": "agent asked the author", "action": "fsd-notify kevin \"<agent> asked the author: …\"", "code": "team/bin/fsd-watch act() redirect", "native": {
+    "code": "fsd-stop-guard",
+    "how": "tells Kevin",
+    "test": "fsd-stop-guard"
+   } },
+  { "id": "N.alertAuthor", "area": "notices", "trigger": "permission or usage limit on screen", "action": "fsd-alert: toast, notify-send, ALERT, Kevin comment on #147", "code": "team/bin/fsd-alert", "native": {
+    "code": "fsd-dispatch",
+    "how": "alertAuthor",
+    "test": "ten rounds that fail in a row"
+   } }
+ ]
+}

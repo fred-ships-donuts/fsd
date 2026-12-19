@@ -1,0 +1,202 @@
+#!/usr/bin/env bash
+# simulate-envs [--keep] — simulates fsd installs in different layouts and checks where they break.
+# Clones this repository (the current branch) into several paths and HOMEs: a default container, a container with another
+# name and path (no FSD_REPO), the hub layout and a path with spaces; each one with the ~/.local/bin links
+# and an agent state that came from another machine. Checks the repo root through the scripts (directly and through the link),
+# agents.json, fsd-dev start (with and without a task), fsd-pr open (commit rule and automatic npm ci), the author commands
+# (fsd-watch, fsd-stats, fsd-agent, fsd-stop, with a fake docker), the CLI (build and task) and the files quoted by the skills.
+# Spends no token and does not touch the real state: claude and gh are fake, the App token comes from a seeded cache (no
+# keys, no api.github.com) and each environment has its own HOME, FSD_STATE and TMPDIR. Runs on any
+# machine, with empty HOME and FSD_STATE. Refuses (exit 2) with an uncommitted change: it clones the committed branch.
+# It does not simulate another user, another UID or a real container: for that, run it on a host with Docker.
+set -uo pipefail
+HERE="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+SRC="$(dirname "$(dirname "$HERE")")"; REV="$(git -C "$SRC" rev-parse HEAD)"; KEEP=0; [ "${1:-}" = --keep ] && KEEP=1
+# REV is the commit, not the branch: the QA worktree (fsd-run-exec prep) is a checkout of the sha, without a branch, and a checkout of
+# "" failed and skipped the rest of the chain (#293).
+# The clone only sees what is committed: a local change (except in this script, which runs from here) would be silently ignored.
+dirty="$(git -C "$SRC" status --porcelain | grep -v " team/setup/simulate-envs$")"
+if [ -n "$dirty" ]; then echo "simulate-envs: uncommitted changes in $SRC:" >&2; echo "$dirty" >&2; echo "commit first; simulate-envs tests the committed branch" >&2; exit 2; fi
+BASE="$(mktemp -d "${TMPDIR:-/tmp}/fsd-sim.XXXX")"; RES="$BASE/results"; : > "$RES"
+# On exit, even when aborting midway, deletes $BASE.
+# Hermetic: no FSD_* from the caller's session (FSD_DRY, FSD_STATE…) gets into the simulated environments.
+for v in $(compgen -e | grep '^FSD_'); do unset "$v"; done
+trap '[ "$KEEP" = 1 ] || { rm -rf "$BASE"; [ ! -e "$BASE" ] || { echo "simulate-envs: $BASE was left behind (#212)" >&2; exit 1; }; }' EXIT
+ok()  { echo "  PASS $*"; echo P >> "$RES"; }
+bad() { echo "  FAIL $*"; echo F >> "$RES"; }
+chk() { local d="$1"; shift; local o; if o=$("$@" 2>&1); then ok "$d"; else bad "$d :: $(tail -3 <<<"$o" | tr '\n' ' ' | cut -c1-300)"; fi; }
+mkdir -p "$BASE/stub" "$BASE/trap"; for b in claude gh; do printf '#!/bin/sh\necho "$0 $*" >> "%s/trap.hits"; exit 99\n' "$BASE" > "$BASE/trap/$b"; chmod +x "$BASE/trap/$b"; done
+# Network: no node process of the simulation talks to api.github.com or to Anthropic: the connection fails right away. The npm registry stays open (the scenarios' npm ci).
+printf 'const n=require("net"),c=n.Socket.prototype.connect;n.Socket.prototype.connect=function(...a){const h=a[0]&&a[0].host;if(/(^|\\.)(github\\.com|anthropic\\.com)$/.test(h||""))throw new Error("simulate-envs: network blocked: "+h);return c.apply(this,a)}\n' > "$BASE/nonet.cjs"; export NODE_OPTIONS="${NODE_OPTIONS:-} --require $BASE/nonet.cjs"
+printf '#!/usr/bin/env bash\necho "STUB claude $* | DISABLE_1M=${CLAUDE_CODE_DISABLE_1M_CONTEXT:-<unset>} | WINDOW=${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-}"\n' > "$BASE/stub/claude"; chmod +x "$BASE/stub/claude"
+# Simulated real gh (FSD_REAL_GH): the task issue exists and is open, without depending on the GitHub state (#81 is already closed).
+printf '#!/usr/bin/env bash\nif [ "$1 $2" = "issue view" ]; then echo "{\\"number\\":$3,\\"title\\":\\"sim\\",\\"body\\":\\"\\",\\"state\\":\\"OPEN\\",\\"labels\\":[],\\"comments\\":[]}"; else echo "simulated gh: $*" >&2; exit 1; fi\n' > "$BASE/stub/gh-real"; chmod +x "$BASE/stub/gh-real"
+
+# Fake docker for the author commands: records the arguments and returns one line.
+printf '#!/bin/sh\necho "docker $*" >> "$SIM_DOCKER"\ncase "$*" in *" true") exit 0;; esac\necho simulated\n' > "$BASE/stub/docker"; chmod +x "$BASE/stub/docker"
+
+mkenv() { # name repo home FSD_REPO(set|unset) links(container|host) node_modules(link|none)
+  local n="$1" repo="$2" home="$3" setrepo="$4" links="$5" nm="$6"
+  echo "== $n | repo=$repo | HOME=$home | FSD_REPO=$setrepo | links=$links | node_modules=$nm"
+  mkdir -p "$(dirname "$repo")" "$home/.local/bin"
+  git clone -q --no-hardlinks "$SRC" "$repo" && git -C "$repo" checkout -q "$REV"
+  git -C "$repo" config user.email sim@sim; git -C "$repo" config user.name sim
+  git -C "$repo" fetch -q origin "+refs/heads/develop:refs/remotes/origin/develop"
+  [ "$nm" = link ] && ln -s "$SRC/node_modules" "$repo/node_modules"
+  local st="$home/.config/fsd-agents"; mkdir -p "$st/agents/mel/claude" "$st/agents/kevin/claude" "$st/ai-memory-tokens" "$st/cache"
+  # App token without a key and without network: fsd-token returns the cache while more than 10 min are left before it expires and only if it was
+  # issued with the same body (F1.6): the seed carries the body from fsd-mint.mjs's own requestBody.
+  node --input-type=module -e 'import fs from "node:fs"; const [a,d,m]=process.argv.slice(1); const { requestBody } = await import(m); const cfg=JSON.parse(fs.readFileSync(a)); const x=new Date(Date.now()+864e5).toISOString(); for (const n of Object.keys(cfg.agents)) for (const [f,sc] of [[n,"repo"],[n+"-org","org"]]) { let body; try { body=requestBody(cfg,n,sc); } catch { continue; } fs.writeFileSync(d+"/"+f+".json",JSON.stringify({token:"sim",expires_at:x,body}),{mode:0o600}); }' "$repo/team/agents.json" "$st/cache" "$repo/team/bin/fsd-mint.mjs"
+  echo dummy > "$st/claude-oauth-token"; echo dummy > "$st/ai-memory-tokens/mel"
+  if [ "$links" = container ]; then
+    for b in fsd-sync-pair fsd-map; do ln -s "$repo/team/bin/$b" "$home/.local/bin/$b"; done
+  else for b in fsd-agent fsd-watch fsd-stats fsd-notify fsd-memory-backup fsd-sync-pair fsd-trash fsd-stop fsd-map; do ln -s "$repo/team/bin/$b" "$home/.local/bin/$b"; done; fi
+  local T="$repo/team/bin" L="$home/.local/bin"
+  mkdir -p "$home/tmp"
+  # Trash inside the simulated HOME: /tmp/fsd-trash is shared, and if another user created it mkdir fails and dirties the output (#293).
+  run() { ( export HOME="$home" FSD_STATE="$st" TMPDIR="$home/tmp" FSD_TRASH_DIR="$home/tmp/fsd-trash" FSD_REAL_GH="$BASE/stub/gh-real" PATH="$BASE/stub:$home/.local/bin:$BASE/trap:$PATH"; unset FSD_REPO FSD_DRY; [ "$setrepo" = set ] && export FSD_REPO="$repo"; cd "$home" && "$@" ); }
+  # 1. repo root and configuration
+  for s in "$T/fsd-trash" "$L/fsd-trash"; do [ -e "$s" ] || continue
+    o=$(run env FSD_DRY=1 "$s" "$repo" 2>&1); [ "$o" = "refused: $repo" ] && ok "fsd-trash protects the repo (${s#$BASE/})" || bad "fsd-trash ${s#$BASE/}: $o"; done
+  chk "fsd-lib REPO_DIR = repo" run bash -c '[ "$(node --input-type=module -e "import(process.argv[1]).then(m=>console.log(m.REPO_DIR))" "$0")" = "$1" ]' "$T/fsd-lib.mjs" "$repo"
+  chk "fsd-token: seeded cache works without keys and without network (mel)" run bash -c '[ ! -e "$FSD_STATE/keys" ] && [ "$("$0" mel)" = sim ] && [ "$("$0" mel org)" = sim ]' "$T/fsd-token"
+  chk "fsd-context reads agents.json" run node "$T/fsd-context.mjs" mel limit restartAbove
+  printf '%s' '{"claude_common":{"context":{"restartAbove":100000}},"agents":{"bob":{"context":{"restartAbove":90000}}}}' > "$st/agents.local.json"
+  chk "fsd-context: agents.local.json on top (common and per agent)" run bash -c '[ "$(node "$0" mel restartAbove)" = 100000 ] && [ "$(node "$0" bob restartAbove)" = 90000 ]' "$T/fsd-context.mjs"
+  printf '%s' '{"claude_common":{"context":{"bands":{"normal":{"urgentAt":3}}}}}' > "$st/agents.local.json"
+  chk "fsd-context: a local nested object changes only the given field" run bash -c '[ "$(node "$0" mel bands.normal.urgentAt bands.normal.mediumAt bands.heavy.urgentAt | tr "\n" " ")" = "3 4 3 " ]' "$T/fsd-context.mjs"
+  printf '%s' '{"timing":{"readyGraceMin":3,"turn":{"idleMin":42}}}' > "$st/agents.local.json"
+  chk "fsd-timing: agents.local.json on top, field by field" run bash -c '[ "$(node "$0" readyGraceMin turn.idleMin | tr "\n" " ")" = "3 42 " ] && [ "$(node "$0" turn.silentMin)" = "$(FSD_STATE=/nonexistent node "$0" turn.silentMin)" ]' "$T/fsd-timing.mjs"
+  # A broken agents.local.json does not bring down whoever reads the timing: the table comes out, with the warning.
+  printf '{x' > "$st/agents.local.json"
+  chk "fsd-watch: invalid agents.local.json → warns and shows the table" run env FSD_CLAUDE="$SRC/team/setup/stub-claude" STUB_CLAUDE_DIR="$home/tmp/stub" bash -c 'o=$("$0" 2>&1) && grep -q "Mel " <<<"$o" && grep -q "agents.local.json (timing) ignored" <<<"$o"' "$T/fsd-watch"
+  rm -f "$st/agents.local.json"
+  chk "fsd-redirects --check: table up to date" run "$T/fsd-redirects" --check
+  chk "fsd-redirects --test: hook fixtures" run "$T/fsd-redirects" --test
+  chk "fsd-sync-pair: templates found through the link" run bash -c 'H=$(dirname "$(readlink -f "$0")"); test -f "$(dirname "$H")/setup/syncthing/agent.stignore"' "$L/fsd-sync-pair"
+  # 2. work without a task: fsd-dev start - (for real, local only) and fsd-pr open (dry)
+  chk "fsd-dev start - sim-x creates worktree chore/sim-x" run env FSD_AGENT=stuart "$T/fsd-dev" start - sim-x --chore
+  local W="$repo/.claude/worktrees/chore-sim-x"
+  chk "worktree without a task mark" bash -c '! git -C "$0" config --get branch.chore/sim-x.fsd-issue' "$repo"
+  git -C "$W" commit -q --allow-empty -m "chore: sim commit"
+  chk "fsd-pr open without a task: commitlint ok, would push" run bash -c 'FSD_DRY=1 FSD_AGENT=stuart FSD_STATE="$2" "$0" open "chore: sim" --docs -C "$1" 2>&1 | tee /dev/stderr | grep -q "\[dry\] git -C .* push"' "$T/fsd-pr" "$W" "$st"
+  # conflict with develop (#154): local origin, the branch and develop change the same line; nothing may be pushed
+  local CF="$BASE/cf-$n" gc="git -c user.email=sim@sim -c user.name=sim"; mkdir -p "$CF"
+  git init -q -b develop "$CF/seed" && echo base > "$CF/seed/f" && git -C "$CF/seed" add f && $gc -C "$CF/seed" commit -qm "chore: seed"
+  git clone -q --bare "$CF/seed" "$CF/origin.git" && git clone -q "$CF/origin.git" "$CF/w" && git clone -q "$CF/origin.git" "$CF/other"
+  git -C "$CF/w" checkout -qb chore/sim-conflict && echo mine > "$CF/w/f" && $gc -C "$CF/w" commit -qam "chore: sim mine"
+  echo theirs > "$CF/other/f" && $gc -C "$CF/other" commit -qam "chore: sim theirs" && git -C "$CF/other" push -q origin develop
+  chk "fsd-pr open with a conflict: exit 1, lists the file, sync hint, nothing pushed" run bash -c 'o=$(FSD_DRY=1 FSD_AGENT=stuart FSD_STATE="$2" "$0" open "chore: sim" --docs -C "$1" 2>&1); rc=$?; [ "$rc" = 1 ] && grep -qx "  f" <<<"$o" && grep -q "fsd-dev sync -C" <<<"$o" && ! grep -q "\[dry\] git .* push" <<<"$o"' "$T/fsd-pr" "$CF/w" "$st"
+  git -C "$W" commit -q --allow-empty -m "wip"
+  chk "fsd-pr open refuses 'wip'" run bash -c 'FSD_DRY=1 FSD_AGENT=stuart "$0" open "chore: sim" --docs -C "$1" 2>&1 | grep -q "commit outside the rule"' "$T/fsd-pr" "$W"
+  # 3. work with a task (mark written as fsd-dev start <n> does)
+  git -C "$repo" worktree add -q -b feature/81-sim "$repo/.claude/worktrees/t81" origin/develop && git -C "$repo" config branch.feature/81-sim.fsd-issue 81
+  git -C "$repo/.claude/worktrees/t81" commit -q --allow-empty -m "feat: sim (#81)"
+  chk "with task #81: 'feat: sim (#81)' passes" run bash -c 'FSD_DRY=1 FSD_REAL_GH="$3" FSD_AGENT=stuart FSD_STATE="$2" "$0" open "feat: sim" --docs -C "$1" 2>&1 | grep -q "\[dry\] git -C .* push"' "$T/fsd-pr" "$repo/.claude/worktrees/t81" "$st" "$BASE/stub/gh-real"
+  git -C "$repo/.claude/worktrees/t81" commit -q --allow-empty -m "feat: no number"
+  chk "with task #81: a commit without (#81) is refused" run bash -c 'FSD_DRY=1 FSD_REAL_GH="$3" FSD_AGENT=stuart FSD_STATE="$2" "$0" open "feat: sim" --docs -C "$1" 2>&1 | grep -q "fsd-task-ref"' "$T/fsd-pr" "$repo/.claude/worktrees/t81" "$st" "$BASE/stub/gh-real"
+  # 4. author commands: from the machine, through (fake) docker, with the whole arguments
+  host() { ( export HOME="$home" TMPDIR="$home/tmp" SIM_DOCKER="$home/tmp/docker.calls" FSD_HOST_MARK=/nonexistent PATH="$BASE/stub:$home/.local/bin:$BASE/trap:$PATH"; unset FSD_STATE FSD_REPO FSD_DRY; cd "$home" && "$@" ); }
+  local c
+  for c in "fsd-watch" "fsd-stats painel" "fsd-stop mel --force" "fsd-cleanup --dry" "fsd-progress --dry"; do
+    # shellcheck disable=SC2086
+    set -- $c; o=$(host "$T/$1" "${@:2}" 2>&1); [ "$o" = simulated ] && ok "$c: runs in the container as the supervisor" || bad "$c: $(tail -1 <<<"$o")"; done
+  o=$(host "$T/fsd-notify" mel 'text with $(id) and space' 2>&1); grep -qF 'fsd-notify mel text with $(id) and space' "$home/tmp/docker.calls" && ok "fsd-notify: the text arrives whole, without a shell" || bad "fsd-notify: $o"
+  o=$(host "$T/fsd-agent" mel claude hi 2>&1); grep -q 'fsd-notify mel hi' "$home/tmp/docker.calls" && grep -q 'FSD_NOTIFY_FROM=author' "$home/tmp/docker.calls" && ok "fsd-agent mel claude hi: goes as the author" || bad "fsd-agent: $o"
+  for c in kevin mel stuart bob; do [ -s "$repo/team/agents/$c/claude/CLAUDE.md" ] || bad "the prompt of $c is missing"; done; [ -s "$repo/team/common/team.md" ] && ok "prompt: CLAUDE.md of the 4 roles and team.md in the clone" || bad "team/common/team.md is missing"
+  # 5. CLI
+  if [ "$nm" = link ]; then
+    chk "npm run build" run npm --prefix "$repo" run -s build
+    chk "fsd -v" run node "$repo/dist/cli/fsd.js" -v
+    mkdir -p "$home/proj/nook"
+    chk "fsd task: new/step/done/archive/list" run bash -c 'cd "$1/proj" && f(){ node "$0/dist/cli/fsd.js" "$@"; } && f task new "Sim task" && f task step add sim-task step && f task step done sim-task 1 && f task done sim-task && f task archive sim-task && f task list --all | grep -q "sim-task  archived"' "$repo" "$home"
+  fi
+  # 6. skills: arquivos citados existem
+  local miss=0; for sk in "$repo"/src/skills/*/SKILL.md; do d=$(dirname "$sk"); while read -r p; do [ -n "$p" ] && [ ! -e "$d/$p" ] && { bad "skill ${d#$repo/} quotes $p"; miss=1; }; done < <(grep -oE '(scripts|references|templates)/[A-Za-z0-9_./-]+[A-Za-z0-9_]' "$sk" | sort -u); done; [ $miss = 0 ] && ok "skills: arquivos citados existem"
+  # 7. fsd-map through the shortcut: map outside the repo, HOME without engine traces
+  if [ -n "$MAPENG" ]; then
+    local eng="$BASE/eng-$n"; cp -a "$MAPENG" "$eng"   # own copy: the fsd-map patch rewrites engine files
+    chk "fsd-map through the shortcut: grep finds code, repo untouched, HOME clean" bash -c 'cd "$1" && o=$(HOME="$2" FSD_MAP_HOME="$2/.local/share/fsd/map" FSD_MAP_PKG="$3" "$2/.local/bin/fsd-map" grep openPrs) && grep -q "fsd-lib.mjs" <<<"$o" && [ -z "$(git status --porcelain | grep -v " node_modules$")" ] && [ ! -e "$2/.trail" ] && [ ! -e "$2/.graft" ] && ls "$2/.local/share/fsd/map/maps" | grep -q .' _ "$repo" "$home" "$eng"
+  fi
+}
+npmci() { # scenarios of fsd-pr's automatic npm ci in a clone without node_modules
+  local repo="$BASE/n/repo" home="$BASE/n/home"; echo "== automatic npm ci | repo=$repo"
+  local st="$BASE/n/state"; mkdir -p "$home" "$st" "$home/tmp"; git clone -q --no-hardlinks "$SRC" "$repo" && git -C "$repo" checkout -q "$REV" && git -C "$repo" config user.email s@s && git -C "$repo" config user.name s
+  git -C "$repo" fetch -q origin "+refs/heads/develop:refs/remotes/origin/develop"; git -C "$repo" switch -q -c chore/npm-sim; git -C "$repo" commit -q --allow-empty -m "chore: npm sim"
+  pr() { ( export HOME="$home" TMPDIR="$home/tmp" PATH="$BASE/stub:$BASE/trap:$PATH" FSD_REAL_GH="$BASE/stub/gh-real" npm_config_cache="$BASE/npm-cache" npm_config_prefer_offline=true FSD_DRY=1 FSD_AGENT=stuart FSD_STATE="$st" FSD_REPO="$repo"; timeout 900 "$repo/team/bin/fsd-pr" open "chore: npm" --docs -C "$repo" 2>&1 ); }
+  # a) npm missing: clear failure, no loop, lock released
+  local nodeonly="$BASE/nodeonly"; mkdir -p "$nodeonly"; ln -s "$(command -v node)" "$nodeonly/node"; ln -s "$(command -v git)" "$nodeonly/git"
+  o=$( export PATH="$nodeonly:/usr/bin:/bin"; ( export HOME="$home" TMPDIR="$home/tmp" PATH="$BASE/stub:$BASE/trap:$PATH" FSD_REAL_GH="$BASE/stub/gh-real" npm_config_cache="$BASE/npm-cache" npm_config_prefer_offline=true FSD_DRY=1 FSD_AGENT=stuart FSD_STATE="$st" FSD_REPO="$repo"; PATH="$nodeonly:/bin"; timeout 60 "$repo/team/bin/fsd-pr" open x --docs -C "$repo" 2>&1 ) ); rc=$?
+  { grep -q "npm ci failed" <<<"$o" && [ ! -e "$repo/.git/fsd-npm-ci.lock" ]; } && ok "without npm: clear error and lock released" || bad "without npm (rc=$rc): $(tail -2 <<<"$o" | tr '\n' ' ')"
+  # b) an old lock (> 10 min) is removed and npm ci runs; c) then, with commitlint present: no new npm ci
+  mkdir "$repo/.git/fsd-npm-ci.lock"; touch -d '20 minutes ago' "$repo/.git/fsd-npm-ci.lock"
+  o=$(pr); grep -q "running npm ci" <<<"$o" && grep -q "\[dry\] git -C .* push" <<<"$o" && [ -x "$repo/node_modules/.bin/commitlint" ] && ok "old lock removed, npm ci once, goes on" || bad "npm ci: $(tail -3 <<<"$o" | tr '\n' ' ')"
+  o=$(pr); ! grep -q "running npm ci" <<<"$o" && ok "second time: does not run npm ci again" || bad "ran npm ci again"
+  # d) a recent lock of another process: waits and goes on when it is released
+  rm -rf "$repo/node_modules"; mkdir "$repo/.git/fsd-npm-ci.lock"; ( sleep 8; rmdir "$repo/.git/fsd-npm-ci.lock" ) &
+  s=$(date +%s); o=$(pr); e=$(( $(date +%s) - s )); [ "$e" -ge 8 ] && grep -q "\[dry\] git -C .* push" <<<"$o" && ok "lock of another process: waited ${e}s and went on" || bad "lock wait (${e}s): $(tail -2 <<<"$o" | tr '\n' ' ')"
+  # e) package.json without commitlint (old develop): clear error
+  # a package.json without commitlint (like an old develop's), with the matching lock: npm ci passes and commitlint does not come
+  echo '{"name":"sim","version":"0.0.0","private":true}' > "$repo/package.json"
+  echo '{"name":"sim","version":"0.0.0","lockfileVersion":3,"requires":true,"packages":{"":{"name":"sim","version":"0.0.0"}}}' > "$repo/package-lock.json"; rm -rf "$repo/node_modules"
+  o=$(pr); grep -q "commitlint did not come" <<<"$o" && ok "develop without commitlint: clear error, no loop" || bad "no commitlint in package.json: $(tail -2 <<<"$o" | tr '\n' ' ')"
+}
+# fsd-map engine for the scenarios: a copy of the package installed here (without the patch), dependencies through links.
+MAPENG=""
+mapengine() {
+  local real; real=$(FSD_MAP_HOME="" "$SRC/team/bin/fsd-map" status 2>/dev/null | sed -n '1s/.* em //p')
+  local pkg="$real/node_modules/@trailhq/trail-code"
+  [ -n "$real" ] && [ -d "$pkg" ] || { echo "== fsd-map: engine not installed here (run fsd-map status): scenarios skipped"; return; }
+  MAPENG="$BASE/engine"; mkdir -p "$MAPENG/node_modules/@trailhq"
+  for d in "$real"/node_modules/* "$real"/node_modules/.bin; do [ "$(basename "$d")" = @trailhq ] || ln -s "$d" "$MAPENG/node_modules/"; done
+  cp -r "$pkg" "$MAPENG/node_modules/@trailhq/"; sed -i '/fsd-patch/d' "$MAPENG"/node_modules/@trailhq/trail-code/dist/{claude/hooks,claude/pre-bash,context/savings,ask/ask}.js
+  cp -r "$MAPENG/node_modules/@trailhq/trail-code" "$BASE/engine-pristine"
+}
+mapsim() { # fsd-map: patch, output without the engine mark, worktree, different version, changed code
+  [ -n "$MAPENG" ] || return 0
+  local repo="$BASE/m/repo" home="$BASE/m/home" E P="$MAPENG/node_modules/@trailhq/trail-code"; echo "== fsd-map | repo=$repo"
+  mkdir -p "$home"; git clone -q --no-hardlinks "$SRC" "$repo" && git -C "$repo" checkout -q "$REV"
+  sed -i "/fsd-patch/d" "$P"/dist/{claude/hooks,claude/pre-bash,context/savings,ask/ask}.js   # the shortcuts above already patched
+  E=(env HOME="$home" FSD_MAP_HOME="$home/map" FSD_MAP_PKG="$MAPENG")
+  m() { ( cd "$repo" && "${E[@]}" "$repo/team/bin/fsd-map" "$@" ); }
+  marks() { cat "$P"/dist/{claude/hooks,claude/pre-bash,context/savings,ask/ask}.js | grep -c fsd-patch; }
+  m status >/dev/null 2>&1 && bad "status without patch should exit 1" || ok "status without patch exits 1"
+  local o; o=$(m ask "how does fsd-pr open a pull request" --source 2>&1); local rc=$?
+  { [ $rc = 0 ] && [ "$(marks)" = 4 ] && grep -q "^fsd-map ask" <<<"$o"; } && ok "ask: applies the patch (4 points) and answers" || bad "ask (rc=$rc, marks=$(marks)): $(head -2 <<<"$o" | tr '\n' ' ')"
+  o=$(for c in "ask openPrs --full" "grep openPrs" "skeleton team/bin/fsd-lib.mjs" "callers openPrs --depth all" map build; do m $c 2>&1; done)
+  [ -n "$o" ] && ! grep -qiE 'trail|graft|tokens saved|learning' <<<"$o" && ok "output of all the commands without the engine mark" || bad "mark in the output: $(grep -iE 'trail|graft|tokens saved|learning' <<<"$o" | head -2 | tr '\n' ' ')"
+  [ "$(marks)" = 4 ] && ok "second run: the patch does not duplicate" || bad "duplicated patch ($(marks))"
+  { [ -z "$(git -C "$repo" status --porcelain)" ] && [ ! -e "$home/.trail" ] && [ ! -e "$home/.graft" ]; } && ok "repo untouched and HOME without engine traces" || bad "traces: $(git -C "$repo" status --porcelain | head -2) $(ls -a "$home")"
+  git -C "$repo" worktree add -q "$repo/.claude/worktrees/sim" -b chore/map-sim
+  ( cd "$repo/.claude/worktrees/sim" && "${E[@]}" "$repo/team/bin/fsd-map" grep openPrs >/dev/null ) && [ "$(ls "$home/map/maps" | wc -l)" = 2 ] && ok "worktree: its own map" || bad "worktree: $(ls "$home/map/maps")"
+  m note x >/dev/null 2>&1; [ $? = 2 ] && ok "command outside the map refused (exits 2)" || bad "command outside the map was not refused"
+  # a version different from the pinned one: reinstalls the pinned one (simulated npm) and patches
+  sed -i 's/"version": *"[^"]*"/"version": "99.0.0"/' "$P/package.json"
+  printf '#!/bin/sh\nrm -rf "%s"; cp -r "%s" "%s"\n' "$P" "$BASE/engine-pristine" "$P" > "$BASE/fake-npm"; chmod +x "$BASE/fake-npm"
+  o=$(cd "$repo" && "${E[@]}" FSD_MAP_NPM="$BASE/fake-npm" "$repo/team/bin/fsd-map" grep openPrs 2>&1); rc=$?
+  { [ $rc = 0 ] && [ "$(marks)" = 4 ] && grep -q '"version": "'"$(sed -n 's/^ARG MAP_VERSION=//p' "$SRC/team/setup/container/Dockerfile")"'"' "$P/package.json"; } && ok "different version: reinstalls the pinned one and patches" || bad "reinstall (rc=$rc): $(tail -1 <<<"$o")"
+  # the engine code changed: fails without writing anything
+  sed -i '/fsd-patch/d' "$P"/dist/{claude/hooks,claude/pre-bash,context/savings,ask/ask}.js; sed -i 's/function renderAsk(r) {/function renderAsk(r, o) {/' "$P/dist/ask/ask.js"
+  o=$(m grep openPrs 2>&1); rc=$?
+  { [ $rc = 1 ] && [ "$(marks)" = 0 ] && grep -q "does not take the patch" <<<"$o"; } && ok "code changed: clear failure, nothing written" || bad "code changed (rc=$rc, marks=$(marks)): $(tail -1 <<<"$o")"
+}
+mapengine
+# Each scenario runs in parallel, isolated (its own HOME, FSD_STATE, TMPDIR and copy of the fsd-map engine),
+# and the output of each one is grouped: it comes out whole, in a fixed order, when all of them finish.
+mkdir -p "$BASE/out"
+scn() { local f="$1"; shift; "$@" > "$BASE/out/$f" 2>&1 & }
+scn 1 mkenv container-fsd  "$BASE/c1/media/fsd/Projects/projetos/fred-ships-donuts" "$BASE/c1/home/fsd" set   container link
+scn 2 mkenv container-other "$BASE/c2/srv/code/fsd"                                   "$BASE/c2/home/dev" unset container link
+scn 3 mkenv host-hub        "$BASE/h/media/fredericojacobi/Projects/projetos/fred-ships-donuts" "$BASE/h/home/fredericojacobi" unset host link
+scn 4 mkenv with-spaces     "$BASE/s/My Projects/fred ships donuts"                   "$BASE/s/home/user x" unset host link
+scn 5 npmci
+scn 6 mapsim
+wait
+cat "$BASE"/out/[1-6]
+# Nothing got past the fakes: a real claude or gh would have landed in these, which come after them in the PATH.
+[ -s "$BASE/trap.hits" ] && bad "a real claude/gh was called: $(head -3 "$BASE/trap.hits" | tr '\n' ' ')" || ok "no real claude or gh was called (only the fakes)"
+# #212: no process of this simulation may stay up after the scenarios.
+left=$(pgrep -fa "node $BASE/" 2>/dev/null)
+[ -n "$left" ] && bad "simulation processes were still up at the end: $(head -2 <<<"$left" | tr '\n' ' ')" || ok "no simulation process was left (#212)"
+p=$(grep -c P "$RES"); f=$(grep -c F "$RES"); echo "== total: $p PASS, $f FAIL$([ "$KEEP" = 1 ] && echo "  (mantido em $BASE)")"
+[ "$f" = 0 ]

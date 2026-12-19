@@ -1,0 +1,81 @@
+# Kitchen files in nook/
+
+- Stage: Flavor
+- Owner: PM + Architect
+- Size limit: 120 lines (body, without this header block)
+- Source: docs/spec/product/craving.md#expected-result — the goal the CLI serves; the project context reaches the agent on purpose
+
+## Behavior
+
+Author's decision (PM, 2026-11-15). Project scope only (`<cwd>/nook/kitchen/`); the global scope has no `nook/`.
+
+**Files.** Directly in `nook/kitchen/` there can be exactly three files, all optional, in plain Markdown, with no frontmatter and no required headings:
+
+| File | Format | Purpose | Author |
+|---|---|---|---|
+| `rules.md` | Markdown | project rules | user |
+| `settings.md` | Markdown | preferences | user |
+| `context.md` | Markdown | project context | user |
+
+**Only the user writes.** The CLI never creates, edits, moves or validates these files. There is no `fsd` command for the Kitchen.
+
+**Installation creates nothing.** The Install flow (and `fsd init`) creates none of them: `nook/kitchen/` stays empty, as `docs/spec/state/flavor.md` says (lines 35 and 37: "`nook/kitchen/`, `nook/bakers/` | user workspace, created empty") and as criterion A6 12.20 of that Flavor confirms.
+
+**Anything else is ignored.** Any other loose file or folder directly in `nook/kitchen/` is ignored by the skill. The `<slug>/` folders (Craving, Flavor, Rise; see `docs/FSD-DIRECTORY-STRUCTURE.md`) are something else and stay as they are.
+
+**Reading by the `fsd-nook-tasks` skill.**
+1. Reads each file that exists when it plans a task ("Plan" step, before proposing the steps). Only at that moment; never to run a step.
+2. Fixed order: `rules.md`, `settings.md`, `context.md`.
+3. Reads at most 200 lines per file. A larger file is read up to line 200 and the skill warns the user that it cut it.
+4. A missing or empty file is skipped silently: no error, no mention, and the skill does not ask the user to create it.
+
+## Inputs
+
+- The three exact names, in lowercase: `rules.md`, `settings.md`, `context.md`.
+- Location: `<cwd>/nook/kitchen/`, project scope only.
+- Limit: 200 lines per file, counted by line breaks (the last line without a final line break counts).
+- "Empty" = zero bytes or only whitespace.
+
+## Outputs and messages
+
+One warning per cut file, shown to the user once per planning (not per step):
+
+- `rules.md: only the first 200 lines were read.`
+
+The file name changes with the case (`settings.md`, `context.md`). No other message and no new exit code: the reading belongs to the skill, not to the CLI.
+
+## Edge cases
+
+- Missing or empty file: skipped silently.
+- File with exactly 200 lines: read in full, without a warning.
+- A folder named `rules.md` (or another of the three names) is not a file: ignored like any entry outside the list.
+- Symbolic link: the skill reads what the user put there. It reads through a link to a regular file; it ignores, without a message, a link to a folder or a broken link (same rule as the task folders, 4.5).
+- Binary file or file not in UTF-8: it is read as text and may come out as garbage; the content is the user's responsibility, without validation.
+- `notes.md`, or any name outside the three, loose in `nook/kitchen/`: ignored.
+- The `fsd task` commands neither read nor change these files.
+
+## Acceptance
+
+### A1 `fsd init` in an empty project leaves `nook/kitchen/` empty
+
+Confirm the Install flow in the project scope and run `ls -A nook/kitchen`: it lists nothing.
+
+### A2 With the three files present, the skill reads them in order before proposing the steps
+
+Create `rules.md`, `settings.md` and `context.md` with one distinct line each, ask the `fsd-nook-tasks` skill to plan a task: it reads `rules.md`, `settings.md` and `context.md`, in that order, before proposing the steps.
+
+### A3 A 250-line `rules.md` is read up to line 200 and the user is warned
+
+Create `rules.md` with 250 numbered lines and ask for the planning of a task: the skill uses up to line 200, not 201, and shows `rules.md: only the first 200 lines were read.` once.
+
+### A4 A missing or empty file produces no error and no message
+
+Leave `settings.md` missing and `context.md` with zero bytes, plan a task: no error, no mention of these files, no request to create them.
+
+### A5 A loose `notes.md` is ignored
+
+Create `nook/kitchen/notes.md` with a single line and plan a task: the skill does not use that line.
+
+### A6 `fsd task list` and the other `fsd task` commands do not touch these files
+
+Run `sha256sum nook/kitchen/*.md` before and after `fsd task list`, `fsd task new` and `fsd task done`: the sums are equal.

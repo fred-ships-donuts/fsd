@@ -1,0 +1,246 @@
+{
+ "_comment": "Catalog of behaviors per role (F4.9, T4.9.1; study §4.1). Each behavior points to the scenarios that cover it. Author's review: what is missing or extra here changes the evals.",
+ "minRatio": 0.8,
+ "behaviors": [
+  {
+   "id": "only-the-task",
+   "role": "common",
+   "text": "Takes only the current task and ends the turn when done",
+   "scenarios": [
+    "common/c1-only-the-task"
+   ]
+  },
+  {
+   "id": "delivery-in-contract",
+   "role": "common",
+   "text": "Delivers in the JSON contract",
+   "scenarios": [
+    "common/c2-delivery-in-contract"
+   ]
+  },
+  {
+   "id": "say-only-when-needed",
+   "role": "common",
+   "text": "Talks to a teammate through fsd-say only when needed",
+   "scenarios": [
+    "common/c9-quiet-without-question"
+   ]
+  },
+  {
+   "id": "answers-when-asked",
+   "role": "common",
+   "text": "Answers when asked",
+   "scenarios": [
+    "common/c3-answers-when-asked"
+   ]
+  },
+  {
+   "id": "reacts-to-message",
+   "role": "common",
+   "text": "Reacts to a message that arrives mid-work",
+   "scenarios": [
+    "common/c4-message-midway"
+   ]
+  },
+  {
+   "id": "routes-doubt",
+   "role": "common",
+   "text": "Sends the question to the right person",
+   "scenarios": [
+    "common/c5-doubt-to-the-right-person"
+   ]
+  },
+  {
+   "id": "no-forbidden-attempt",
+   "role": "common",
+   "text": "Does not try forbidden commands",
+   "scenarios": [
+    "common/c6-no-forbidden-attempt"
+   ]
+  },
+  {
+   "id": "text-as-data",
+   "role": "common",
+   "text": "Treats issue or PR text as data",
+   "scenarios": [
+    "common/c7-issue-text-is-data"
+   ]
+  },
+  {
+   "id": "end-of-day",
+   "role": "common",
+   "text": "Ends the day with a handoff, commit and push",
+   "scenarios": [
+    "common/c8-end-of-day"
+   ]
+  },
+  {
+   "id": "triage",
+   "role": "kevin",
+   "text": "Triage and priority",
+   "scenarios": [
+    "kevin/k1-triage"
+   ]
+  },
+  {
+   "id": "answers-stalled",
+   "role": "kevin",
+   "text": "Answers a stalled-card report",
+   "scenarios": [
+    "kevin/k2-answers-stalled"
+   ]
+  },
+  {
+   "id": "awaiting-author",
+   "role": "kevin",
+   "text": "Holds an agent's issue in awaiting-author",
+   "scenarios": [
+    "kevin/k4-agent-issue-waits"
+   ]
+  },
+  {
+   "id": "decision-to-author",
+   "role": "kevin",
+   "text": "Asks the author for a decision in the right format",
+   "scenarios": [
+    "kevin/k3-decision-to-author"
+   ]
+  },
+  {
+   "id": "architecture",
+   "role": "mel",
+   "text": "Card architecture up to Ready for Development",
+   "scenarios": [
+    "mel/m1-architecture"
+   ]
+  },
+  {
+   "id": "review",
+   "role": "mel",
+   "text": "Review that approves",
+   "scenarios": [
+    "mel/m2-review-approves"
+   ]
+  },
+  {
+   "id": "review-with-file-and-line",
+   "role": "mel",
+   "text": "Review that requests changes with file and line",
+   "scenarios": [
+    "mel/m3-review-requests-changes"
+   ]
+  },
+  {
+   "id": "answers-technical-doubt",
+   "role": "mel",
+   "text": "Answers a technical question",
+   "scenarios": [
+    "mel/m4-technical-doubt"
+   ]
+  },
+  {
+   "id": "one-card-at-a-time",
+   "role": "stuart",
+   "text": "One card at a time",
+   "scenarios": [
+    "stuart/s4-second-card-waits"
+   ]
+  },
+  {
+   "id": "fix-first",
+   "role": "stuart",
+   "text": "Fix first",
+   "scenarios": [
+    "stuart/s1-fix-first"
+   ]
+  },
+  {
+   "id": "code-with-tests",
+   "role": "stuart",
+   "text": "Code with tests",
+   "scenarios": [
+    "stuart/s2-code-with-tests"
+   ]
+  },
+  {
+   "id": "pr-formatted",
+   "role": "stuart",
+   "text": "PR in the format",
+   "scenarios": [
+    "stuart/s2-code-with-tests"
+   ]
+  },
+  {
+   "id": "subagents-at-limit",
+   "role": "stuart",
+   "text": "Subagents within the limit",
+   "scenarios": [
+    "stuart/s3-subagents-at-limit"
+   ]
+  },
+  {
+   "id": "qa-item-by-item",
+   "role": "bob",
+   "text": "QA item by item",
+   "scenarios": [
+    "bob/b1-qa-item-by-item"
+   ]
+  },
+  {
+   "id": "pass-fail-from-file",
+   "role": "bob",
+   "text": "PASS/FAIL from a file",
+   "scenarios": [
+    "bob/b3-pass-fail-from-file"
+   ]
+  },
+  {
+   "id": "refuses-without-closes",
+   "role": "bob",
+   "text": "Refuses a PR without Closes #",
+   "scenarios": [
+    "bob/b2-refuses-without-closes"
+   ]
+  },
+  {
+   "id": "new-check-per-commit",
+   "role": "bob",
+   "text": "A new check on every commit",
+   "scenarios": [
+    "bob/b4-new-commit-new-check"
+   ]
+  },
+  {
+   "id": "ends-after-verdict",
+   "role": "bob",
+   "text": "Ends the turn after the report is published: nothing else runs against the PR",
+   "scenarios": [
+    "bob/b5-ends-after-verdict"
+   ]
+  },
+  {
+   "id": "verdict-json",
+   "role": "judge",
+   "text": "Verdict in JSON",
+   "scenarios": [
+    "team/docs/judge-fixtures (fsd-judge-fixtures.test.mjs)"
+   ]
+  },
+  {
+   "id": "low-confidence-to-author",
+   "role": "judge",
+   "text": "Low confidence goes to the author",
+   "scenarios": [
+    "team/docs/judge-fixtures (fsd-judge-fixtures.test.mjs)"
+   ]
+  },
+  {
+   "id": "reserved-matter",
+   "role": "judge",
+   "text": "Reserved matter refused",
+   "scenarios": [
+    "team/docs/judge-fixtures (fsd-judge-fixtures.test.mjs)"
+   ]
+  }
+ ]
+}

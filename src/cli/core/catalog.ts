@@ -2,20 +2,16 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { packageRoot } from './package.js';
 
-// The skills shipped in the package: src/skills/_i18n/<name>/<lang>/SKILL.md.
+// The skills shipped in the package: src/skills/<name>/SKILL.md.
 
-export const skillsSource = join(packageRoot, 'src', 'skills', '_i18n');
+/** Where the catalog is read from: `src/skills/` of the installed package, never the cwd. */
+export const skillsSource = join(packageRoot, 'src', 'skills');
 
-export interface SkillVariant {
-  lang: string;
-  dir: string;
-  name: string | undefined;
-  version: string | undefined;
-}
-
+/** A skill of the catalog: its folder name, the folder, and the `metadata.version` of its frontmatter. */
 export interface Skill {
   name: string;
-  variants: SkillVariant[];
+  dir: string;
+  version: string | undefined;
 }
 
 export function readFrontmatter(skillMd: string): { name: string | undefined; version: string | undefined } {
@@ -26,27 +22,23 @@ export function readFrontmatter(skillMd: string): { name: string | undefined; ve
   return { name, version };
 }
 
-function readVariant(dir: string, lang: string): SkillVariant | undefined {
-  const file = join(dir, 'SKILL.md');
-  if (!existsSync(file)) return undefined;
-  return { lang, dir, ...readFrontmatter(readFileSync(file, 'utf8')) };
-}
-
+/**
+ * The skills of the package: every folder of `src/skills/` that holds a `SKILL.md`, by name.
+ *
+ * @returns The skills, sorted by name; empty when the folder is missing.
+ */
 export function listSkills(): Skill[] {
-  if (!existsSync(skillsSource)) return [];
+  if (!existsSync(skillsSource)) {
+    return [];
+  }
 
   return readdirSync(skillsSource, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
+    .filter((entry) => entry.isDirectory() && existsSync(join(skillsSource, entry.name, 'SKILL.md')))
     .map((entry) => {
-      const root = join(skillsSource, entry.name);
-      const variants = readdirSync(root, { withFileTypes: true })
-        .filter((child) => child.isDirectory())
-        .map((child) => readVariant(join(root, child.name), child.name))
-        .filter((variant): variant is SkillVariant => variant !== undefined)
-        .sort((a, b) => a.lang.localeCompare(b.lang));
-      return { name: entry.name, variants };
+      const dir = join(skillsSource, entry.name);
+      const { version } = readFrontmatter(readFileSync(join(dir, 'SKILL.md'), 'utf8'));
+      return { name: entry.name, dir, version };
     })
-    .filter((skill) => skill.variants.length > 0)
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -54,10 +46,13 @@ export function findSkill(name: string): Skill | undefined {
   return listSkills().find((skill) => skill.name === name);
 }
 
-/** The catalog version of a skill: the one of its first variant. */
-export const skillVersion = (skill: Skill): string | undefined => skill.variants[0]?.version;
-
-export const skillLangs = (skill: Skill): string[] => skill.variants.map((variant) => variant.lang);
+/**
+ * The catalog version of a skill.
+ *
+ * @param skill A skill of the catalog.
+ * @returns Its `metadata.version`, or undefined when the frontmatter has none.
+ */
+export const skillVersion = (skill: Skill): string | undefined => skill.version;
 
 // evals/ and README.md are authoring material, not part of an installed skill.
 export const copyFilter = (source: string): boolean => {

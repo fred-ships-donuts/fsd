@@ -1,0 +1,33 @@
+#!/usr/bin/env node
+// check-claude-account [file]: checks the logged-in Claude account (~/.claude.json → oauthAccount) against FSD_CLAUDE_ACCOUNT (#218).
+// Reads only the e-mail and the organization; never prints a token. Exit 0: right account, or no FSD_CLAUDE_ACCOUNT (only shows the account);
+// 1: another account (says what to do); 2: no login.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+const file = process.argv[2] || join(process.env.HOME || '', '.claude.json');
+let acc;
+try {
+  acc = JSON.parse(readFileSync(file, 'utf8')).oauthAccount;
+} catch {
+  acc = null;
+}
+const email = String(acc?.emailAddress || '').trim(),
+  org = String(acc?.organizationName || '').trim();
+if (!email) {
+  console.log(`no Claude account in ${file}: run /login`);
+  process.exit(2);
+}
+const who = `${email}${org ? ` (${org})` : ''}`;
+const want = String(process.env.FSD_CLAUDE_ACCOUNT || '').trim();
+if (!want) {
+  console.log(`logged-in account: ${who}. Set FSD_CLAUDE_ACCOUNT in team.env to check it.`);
+  process.exit(0);
+}
+if (email.toLowerCase() === want.toLowerCase()) {
+  console.log(`right account: ${who}`);
+  process.exit(0);
+}
+console.log(
+  `wrong account: ${who}, expected ${want}. In Claude: /logout, then /login with ${want}, and run fsd-setup again.`,
+);
+process.exit(1);

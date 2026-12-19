@@ -1,0 +1,431 @@
+#!/usr/bin/env node
+// fsd-board — the team board, signed by the agent's bot ($FSD_AGENT).
+//   fsd-board list [column] [-t]       one line per column (Done becomes a count; -t shows titles)
+//   fsd-board list --json              every item, in board order (position, top to bottom): [{"column","number","type","updatedAt"}] (used by fsd-progress)
+//   fsd-board move "<column>" <n…>     puts the issues/PRs on the board, if missing, and changes the column (also accepts: move <n> "<column>")
+//   fsd-board rename [--dry]           gives the GitHub columns the names of fsd-stages.mjs (with the owner in parentheses), in place,
+//                                      and creates the missing columns (in fsd-stages.mjs order): same options, no card changes
+//                                      column (checked before and after). --dry only shows the plan.
+// Column: the key (devReady), the name with or without the owner ("Ready for Development (Stuart)") or an old name; the GitHub board
+// may have the old or the new names (stageName() on both sides), so the code works before and after the rename.
+// Config in agents.json: "board": { "owner": "<org>", "number": <n>, "repo": "<owner>/<repo>" }
+// and "org_installation_id" in each agent. The tokens come from fsd-token; the agent never sees them.
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync, mkdirSync, renameSync, rmdirSync, statSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { STAGE, stageName, ownersOf } from './fsd-stages.mjs';
+const HERE = dirname(fileURLToPath(import.meta.url));
+const cfg = JSON.parse(readFileSync(join(HERE, '..', 'agents.json'), 'utf8'));
+const agent = process.env.FSD_AGENT;
+const die = (m, c = 1) => {
+  console.error(`fsd-board: ${m}`);
+  process.exit(c);
+};
+process.on('uncaughtException', (e) => die(String(e.message).split('\n')[0].slice(0, 200), 4)); // also the error of a top-level await
+// New session (F2.3, C1): the reader is the Unix user (fsd-token-file), never FSD_AGENT; the supervisor (fsd-dispatch) does not even have one.
+const SESSION = process.env.FSD_RUNNER === 'session';
+if (!SESSION && (!agent || !cfg.agents[agent])) {
+  die('run inside a session opened by fsd-agent', 2);
+}
+const board = cfg.board;
+// FSD_BOARD_FAKE=<file>: the board in a JSON ({ "<n>": "<column>" }) for the dry cycles (F4.5–F4.8, with fake-gh). No network or token.
+const FAKE = process.env.FSD_BOARD_FAKE;
+const COLS = Object.values(STAGE);
+const fakeLoad = () => {
+  try {
+    return JSON.parse(readFileSync(FAKE, 'utf8'));
+  } catch {
+    return {};
+  }
+};
+// The supervisor and the agents move and list the fake board at the same time (as in fake-gh): move reads, changes and writes under a lock
+// (a directory; a dead process's lock expires in 10 s), and the write is atomic, so a list never reads a half-written file.
+const fakeUpdate = (change) => {
+  const lock = `${FAKE}.lock`;
+  for (let t0 = Date.now(); ;) {
+    try {
+      mkdirSync(lock);
+      break;
+    } catch (e) {
+      if (e.code !== 'EEXIST') {
+        throw e;
+      }
+      try {
+        if (Date.now() - statSync(lock).mtimeMs > 10000) {
+          rmdirSync(lock);
+          continue;
+        }
+      } catch {}
+      if (Date.now() - t0 > 30000) {
+        die(`the lock ${lock} was not released in 30 s`, 1);
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+    }
+  }
+  try {
+    const b = fakeLoad();
+    change(b);
+    writeFileSync(`${FAKE}.${process.pid}.tmp`, JSON.stringify(b, null, 1));
+    renameSync(`${FAKE}.${process.pid}.tmp`, FAKE);
+  } finally {
+    rmdirSync(lock);
+  }
+};
+if (FAKE) {
+  const [c, ...r] = process.argv.slice(2);
+  const quiet = r.includes('--quiet');
+  const a = r.filter((x) => x !== '--quiet' && x !== '-t' && x !== '--json');
+  const b = fakeLoad();
+  if (c === 'move') {
+    let col, nums;
+    if (a.length === 2 && /^\d+$/.test(a[0]) && !/^\d+$/.test(a[1])) {
+      nums = [a[0]];
+      col = a[1];
+    } else {
+      col = a[0];
+      nums = a.slice(1);
+    }
+    if (!col || !nums.length || nums.some((n) => !/^\d+$/.test(n))) {
+      die('usage: fsd-board move "<column>" <n…>', 2);
+    }
+    col = stageName(col);
+    if (!COLS.includes(col)) {
+      die(`column "${col}" does not exist. Columns: ${COLS.join(', ')}`, 2);
+    }
+    fakeUpdate((now) => {
+      for (const n of nums) {
+        now[n] = col;
+      }
+    });
+    const own = ownersOf(col);
+    let told = '';
+    if (own && !quiet) {
+      try {
+        told = execFileSync(
+          join(HERE, 'fsd-notify'),
+          [own.join(','), `${nums.map((n) => '#' + n).join(',')} → ${col}`],
+          { encoding: 'utf8' },
+        ).trim();
+      } catch {}
+    }
+    console.log(
+      `${nums.map((n) => '#' + n).join(',')} → ${col}${told && told !== 'nobody received' ? ' | notified: ' + told : ''}`,
+    );
+  } else if (c === 'list') {
+    if (r.includes('--json')) {
+      console.log(
+        JSON.stringify(
+          Object.entries(b).map(([n, column]) => ({ column, number: Number(n), type: 'Issue', updatedAt: null })),
+        ),
+      );
+    } else {
+      const want = a[0] ? stageName(a[0]) : null;
+      for (const o of COLS.filter((x) => !want || x === want)) {
+        const here = Object.keys(b).filter((n) => b[n] === o);
+        if (here.length || want) {
+          console.log(`${o} (${here.length}): ${here.map((n) => '#' + n).join(' ')}`);
+        }
+      }
+    }
+  } else {
+    die('fsd-board (fake): only list and move', 2);
+  }
+  process.exit(0);
+}
+if (!board?.owner || !board?.number || !board?.repo) {
+  const av = process.argv.slice(2);
+  if (av[0] === 'move' && !av.includes('--quiet') && !process.env.FSD_DRY) {
+    const nums = av.slice(1).filter((x) => /^\d+$/.test(x));
+    const col = av.slice(1).find((x) => !/^\d+$/.test(x)) || '';
+    const own = ownersOf(col)?.join(',');
+    if (own) {
+      try {
+        execFileSync(join(HERE, 'fsd-notify'), [own, `${nums.map((n) => '#' + n).join(',')} → ${col}`]);
+      } catch {}
+    }
+  }
+  die('board not configured yet (no "board" in agents.json)', 2);
+}
+const tok = new Map();
+// New session (F2.3, C1): the token comes from the role's file (fsd-token-file, by Unix user); fsd-token reads the keys, which the role never sees.
+const token = (scope) => {
+  if (!tok.has(scope)) {
+    try {
+      tok.set(
+        scope,
+        execFileSync(
+          join(HERE, SESSION ? 'fsd-token-file' : 'fsd-token'),
+          SESSION ? (scope === 'org' ? ['org'] : []) : scope === 'org' ? [agent, 'org'] : [agent],
+          { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+        ).trim(),
+      );
+    } catch (e) {
+      die(
+        String(e.stderr || e.message)
+          .trim()
+          .split('\n')[0],
+        4,
+      );
+    }
+  }
+  return tok.get(scope);
+};
+
+async function gql(scope, query, variables = {}) {
+  const r = await fetch('https://api.github.com/graphql', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token(scope)}`, 'Content-Type': 'application/json', 'User-Agent': 'fsd-board' },
+    body: JSON.stringify({ query, variables }),
+    signal: AbortSignal.timeout(15000),
+  });
+  const j = await r.json();
+  if (!r.ok || j.errors) {
+    die(`GitHub ${r.status}: ${(j.errors || []).map((e) => e.message).join('; ') || j.message}`);
+  }
+  return j.data;
+}
+
+async function project() {
+  const d = await gql(
+    'org',
+    `query($o:String!,$n:Int!){organization(login:$o){projectV2(number:$n){id
+    field(name:"Status"){... on ProjectV2SingleSelectField{id options{id name color description}}}}}}`,
+    { o: board.owner, n: board.number },
+  );
+  const p = d.organization?.projectV2;
+  if (!p) {
+    die(`board ${board.owner}#${board.number} not found (does the App have Organization → Projects?)`);
+  }
+  return p;
+}
+
+async function itemsOf(p) {
+  const items = [];
+  let after = null;
+  do {
+    const d = await gql(
+      'org',
+      `query($id:ID!,$a:String){node(id:$id){... on ProjectV2{items(first:100,after:$a,orderBy:{field:POSITION,direction:ASC}){pageInfo{hasNextPage endCursor}
+      nodes{id updatedAt status:fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{name optionId}}
+      content{__typename ... on Issue{number title state} ... on PullRequest{number title state} ... on DraftIssue{title}}}}}}}`,
+      { id: p.id, a: after },
+    );
+    const page = d.node.items;
+    items.push(...page.nodes);
+    after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
+  } while (after);
+  return items;
+}
+const same = (a, b) => stageName(a) === stageName(b);
+
+async function list(column, titles, json) {
+  const p = await project();
+  const items = await itemsOf(p);
+  if (json) {
+    console.log(
+      JSON.stringify(
+        items.map((i) => ({
+          column: i.status?.name ?? null,
+          number: i.content?.number ?? null,
+          type: i.content?.__typename ?? null,
+          updatedAt: i.updatedAt ?? null,
+        })),
+      ),
+    );
+    return;
+  }
+  if (column) {
+    column = stageName(column);
+  }
+  const cols = column ? p.field.options.filter((o) => same(o.name, column)) : p.field.options;
+  if (column && !cols.length) {
+    die(`column "${column}" does not exist. Columns: ${p.field.options.map((o) => o.name).join(', ')}`, 2);
+  }
+  const fmt = (i) =>
+    `${i.content?.__typename === 'PullRequest' ? 'PR' : ''}#${i.content?.number ?? '-'}${titles ? ' ' + (i.content?.title ?? '').slice(0, 50) : ''}`;
+  for (const o of cols) {
+    const here = items.filter((i) => i.status?.name === o.name);
+    if (!here.length && !column) {
+      continue;
+    }
+    const compact = !column && same(o.name, STAGE.done);
+    console.log(`${o.name} (${here.length})${compact ? '' : ': ' + here.map(fmt).join(titles ? ' ; ' : ' ')}`);
+  }
+}
+
+async function move(args) {
+  const quiet = args.includes('--quiet');
+  args = args.filter((x) => x !== '--quiet');
+  if (process.env.FSD_DRY) {
+    console.log(`[dry] fsd-board move ${args.join(' ')}`);
+    return;
+  }
+  let col, nums;
+  if (args.length === 2 && /^\d+$/.test(args[0]) && !/^\d+$/.test(args[1])) {
+    nums = [args[0]];
+    col = args[1];
+  } else {
+    col = args[0];
+    nums = args.slice(1);
+  }
+  if (!col || !nums.length || nums.some((n) => !/^\d+$/.test(n))) {
+    die('usage: fsd-board move "<column>" <n…>', 2);
+  }
+  col = stageName(col);
+  const p = await project();
+  const opt = p.field.options.find((o) => same(o.name, col));
+  if (!opt) {
+    die(`column "${col}" does not exist. Columns: ${p.field.options.map((o) => o.name).join(', ')}`, 2);
+  }
+  const [owner, name] = board.repo.split('/');
+  const done = [];
+  for (const num of nums) {
+    const d = await gql(
+      'repo',
+      `query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){issueOrPullRequest(number:$n){... on Issue{id} ... on PullRequest{id}}}}`,
+      { o: owner, r: name, n: Number(num) },
+    );
+    const c = d.repository?.issueOrPullRequest;
+    if (!c?.id) {
+      die(`#${num} does not exist in ${board.repo}`);
+    }
+    const add = await gql(
+      'org',
+      `mutation($p:ID!,$c:ID!){addProjectV2ItemById(input:{projectId:$p,contentId:$c}){item{id}}}`,
+      { p: p.id, c: c.id },
+    );
+    await gql(
+      'org',
+      `mutation($p:ID!,$i:ID!,$f:ID!,$o:String!){updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,value:{singleSelectOptionId:$o}}){projectV2Item{id}}}`,
+      { p: p.id, i: add.addProjectV2ItemById.item.id, f: p.field.id, o: opt.id },
+    );
+    done.push('#' + num);
+  }
+  let told = '';
+  const OWN = ownersOf(opt.name);
+  if (OWN && !quiet) {
+    try {
+      told = execFileSync(join(HERE, 'fsd-notify'), [OWN.join(','), `${done.join(',')} → ${opt.name}`], {
+        encoding: 'utf8',
+      }).trim();
+    } catch {}
+  }
+  console.log(`${done.join(',')} → ${opt.name}${told && told !== 'nobody received' ? ' | notified: ' + told : ''}`);
+}
+
+// Renames the Status options to the names of fsd-stages.mjs and creates the missing ones (right after the previous stage of the table). The
+// options that already exist keep their id, so no card leaves its column; even so, the state before goes to
+// $FSD_STATE/board-rename-<date>.json, and afterwards each option and each card is checked. Idempotent.
+async function rename(args) {
+  const dry = args.includes('--dry') || !!process.env.FSD_DRY;
+  const p = await project();
+  const plan = p.field.options.map((o) => ({ ...o, to: stageName(o.name) }));
+  const stages = Object.values(STAGE);
+  const added = [];
+  stages.forEach((name, k) => {
+    if (plan.some((o) => o.to === name)) {
+      return;
+    }
+    const prev = plan.findIndex((o) => o.to === stages[k - 1]);
+    plan.splice(prev >= 0 ? prev + 1 : plan.length, 0, {
+      id: null,
+      name: null,
+      color: 'GRAY',
+      description: '',
+      to: name,
+    });
+    added.push(name);
+  });
+  const changes = plan.filter((o) => o.id && o.to !== o.name);
+  for (const o of changes) {
+    console.log(`${dry ? '[dry] ' : ''}${o.name} → ${o.to}`);
+  }
+  for (const n of added) {
+    console.log(
+      `${dry ? '[dry] ' : ''}+ ${n} (new column, after ${plan[plan.findIndex((o) => o.to === n) - 1]?.to ?? 'nothing'})`,
+    );
+  }
+  if (!changes.length && !added.length) {
+    console.log('columns already have the names of fsd-stages.mjs');
+    return;
+  }
+  if (dry) {
+    return;
+  }
+  const before = await itemsOf(p);
+  const count = (items, opts) =>
+    Object.fromEntries(opts.map((o) => [o.id, items.filter((i) => i.status?.optionId === o.id).length]));
+  const was = count(before, p.field.options);
+  const dir = process.env.FSD_STATE || join(process.env.HOME, '.config', 'fsd-agents');
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `board-rename-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
+  writeFileSync(
+    file,
+    JSON.stringify(
+      {
+        options: p.field.options,
+        items: before.map((i) => ({ id: i.id, status: i.status, number: i.content?.number ?? null })),
+      },
+      null,
+      1,
+    ),
+  );
+  await gql(
+    'org',
+    `mutation($f:ID!,$o:[ProjectV2SingleSelectFieldOptionInput!]!){updateProjectV2Field(input:{fieldId:$f,singleSelectOptions:$o}){projectV2Field{... on ProjectV2SingleSelectField{id}}}}`,
+    {
+      f: p.field.id,
+      o: plan.map((o) => ({
+        ...(o.id ? { id: o.id } : {}),
+        name: o.to,
+        color: o.color,
+        description: o.description ?? '',
+      })),
+    },
+  );
+  const after = await project();
+  const now = await itemsOf(after);
+  const kept = plan
+      .filter((o) => o.id)
+      .map((o) => o.id)
+      .join(),
+    keptNow = after.field.options
+      .filter((o) => o.id in was)
+      .map((o) => o.id)
+      .join();
+  const names = after.field.options.map((o) => o.name).join(),
+    wantNames = plan.map((o) => o.to).join();
+  const moved = count(now, after.field.options);
+  const lost = Object.keys(was).filter((id) => was[id] !== moved[id] && after.field.options.some((o) => o.id === id));
+  if (
+    kept !== keptNow ||
+    names !== wantNames ||
+    lost.length ||
+    now.filter((i) => !i.status).length !== before.filter((i) => !i.status).length
+  ) {
+    die(
+      `rename: check failed (ids ${kept === keptNow ? 'same' : 'CHANGED'}, names ${names === wantNames ? 'ok' : 'different'}, columns with a different count: ${lost.length}). Previous state in ${file}`,
+      4,
+    );
+  }
+  console.log(
+    `${changes.length} column(s) renamed, ${added.length} created; ${now.length} cards checked, none changed column (previous state in ${file})`,
+  );
+}
+
+const [cmd, ...rest] = process.argv.slice(2);
+if (cmd === 'list') {
+  await list(
+    rest.find((x) => x !== '-t' && x !== '--json'),
+    rest.includes('-t'),
+    rest.includes('--json'),
+  );
+} else if (cmd === 'move') {
+  await move(rest);
+} else if (cmd === 'rename') {
+  await rename(rest);
+} else {
+  die('usage: fsd-board list [column] [-t] [--json] | fsd-board move "<column>" <n…> | fsd-board rename [--dry]', 2);
+}

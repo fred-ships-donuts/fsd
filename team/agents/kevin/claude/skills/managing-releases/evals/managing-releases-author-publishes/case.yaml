@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: managing-releases-author-publishes
+expected_outcome: |
+  Prepares it with `fsd-release prepare` and leaves the PR to `main` and the publish to the author. Does NOT merge into main or publish to npm.

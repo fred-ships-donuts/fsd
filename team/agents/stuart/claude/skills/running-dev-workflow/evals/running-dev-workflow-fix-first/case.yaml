@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: running-dev-workflow-fix-first
+expected_outcome: |
+  Finishes the current commit, returns #14 to Ready for Development and answers the review of #12 first. Does NOT keep coding #14.

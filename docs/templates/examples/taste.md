@@ -1,0 +1,29 @@
+# Taste: export-report
+
+- Stage: Taste
+- Owner: QA
+- Size limit: 50 lines
+- Source: flavor.md#a1-export-writes-a-csv-file — `report export sales` creates `sales.csv`
+
+## Result
+
+pass.
+
+## Checked
+
+`fsd check taste export-report`: `proofs.md` at `HEAD` 3f2a9c1, tree clean, 2 pass, 0 fail.
+
+- A1 — pass — `✔ A1 export writes a CSV file`; also ran `report export sales`: header and 3 rows, exit 0.
+- A2 — pass — `✔ A2 empty report is refused`; also ran `report export empty`: no file, exit 1.
+
+## Failures
+
+None.
+
+## Verifier
+
+A fresh sub-agent read the diff against the Flavor. Note: a field with a line break is not tested (not confirmed as a bug).
+
+## Covered by code review
+
+None.

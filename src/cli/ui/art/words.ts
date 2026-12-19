@@ -26,7 +26,16 @@ const GLYPHS: Record<string, readonly string[]> = {
   P: ['########..', '#########.', '###...####', '###...####', '#########.', '########..', '###.......', '###.......'],
   R: ['########..', '#########.', '###...####', '###...####', '#########.', '########..', '###..####.', '###...####'],
   S: ['.#########', '##########', '###.......', '.#######..', '..#######.', '.......###', '##########', '#########.'],
-  T: ['###########', '###########', '....###....', '....###....', '....###....', '....###....', '....###....', '....###....'],
+  T: [
+    '###########',
+    '###########',
+    '....###....',
+    '....###....',
+    '....###....',
+    '....###....',
+    '....###....',
+    '....###....',
+  ],
   U: ['###....###', '###....###', '###....###', '###....###', '###....###', '###....###', '.########.', '..######..'],
 };
 
@@ -51,7 +60,9 @@ function pixelMap(word: string): Pixel[][] {
   let x0 = 0;
   for (const ch of word.toUpperCase()) {
     const glyph = GLYPHS[ch];
-    if (!glyph) continue;
+    if (!glyph) {
+      continue;
+    }
     glyph.forEach((line, y) => [...line].forEach((c, x) => (body[y]![x0 + x] = c === '#')));
     span.push([x0, x0 + glyph[0]!.length - 1]);
     x0 += advance(ch);
@@ -63,7 +74,9 @@ function pixelMap(word: string): Pixel[][] {
     return row.slice(from, x).some(Boolean) && row.slice(x + 1, to + 1).some(Boolean);
   };
   const [shadowX, shadowY] = SHADOW;
-  return body.map((row, y) => row.map((on, x): Pixel => (on ? 1 : body[y - shadowY]?.[x - shadowX] && !enclosed(x, y) ? 2 : 0)));
+  return body.map((row, y) =>
+    row.map((on, x): Pixel => (on ? 1 : body[y - shadowY]?.[x - shadowX] && !enclosed(x, y) ? 2 : 0)),
+  );
 }
 
 // A cell from its six pixels (in reading order). At most two colours can be drawn (the block's and its background), so with three
@@ -92,7 +105,11 @@ export function wordArt(word: string): Picture {
   return Array.from({ length: WORD_ROWS }, (_, row) =>
     Array.from({ length: wordCols(word) }, (_, x) => {
       const pixels: Pixel[] = [];
-      for (let dy = 0; dy < PIXELS_DOWN; dy++) for (let dx = 0; dx < PIXELS_ACROSS; dx++) pixels.push(map[row * PIXELS_DOWN + dy]![x * PIXELS_ACROSS + dx]!);
+      for (let dy = 0; dy < PIXELS_DOWN; dy++) {
+        for (let dx = 0; dx < PIXELS_ACROSS; dx++) {
+          pixels.push(map[row * PIXELS_DOWN + dy]![x * PIXELS_ACROSS + dx]!);
+        }
+      }
       return cellOf(pixels);
     }),
   );

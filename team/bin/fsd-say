@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+// fsd-say <role> "<text>" [--urgent] [--ref #N] — message to a teammate (F3.3, T3.3.1). Writes it to your outbox; the supervisor
+// delivers it by the state of the recipient (working: at the next tool; idle: new turn; off: D11). The sender is
+// you ($FSD_AGENT picks the folder; the supervisor checks it by the file owner). Exit 0 saved · 1 invalid · 2 usage.
+const { say } = await import('./fsd-messenger.mjs');
+const pos = [];
+let urgent = false,
+  ref,
+  bad = false;
+for (const args = process.argv.slice(2), it = args[Symbol.iterator](); ;) {
+  const { value: x, done } = it.next();
+  if (done) {
+    break;
+  }
+  if (x === '--urgent') {
+    urgent = true;
+  } else if (x === '--ref') {
+    ref = it.next().value;
+    if (!ref) {
+      bad = true;
+    }
+  } else {
+    pos.push(x);
+  }
+}
+const [to, text] = pos;
+if (!to || text === undefined || pos.length > 2 || bad) {
+  console.log('usage: fsd-say <role> "<text>" [--urgent] [--ref #N]');
+  process.exit(2);
+}
+const r = say({ to, text, urgent, ref }, { from: process.env.FSD_AGENT || '' });
+if (!r.ok) {
+  console.log(`fsd-say: message not saved:\n${r.errors.map((e) => `- ${e}`).join('\n')}`);
+  process.exit(1);
+}
+console.log(`fsd-say: to ${to}${urgent ? ' (urgent)' : ''} in the outbox (${r.id}); the supervisor delivers it`);

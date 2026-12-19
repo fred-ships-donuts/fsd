@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: running-dev-workflow-one-card-at-a-time
+expected_outcome: |
+  Answers that #12 is open and #13 waits, or returns #12 to the queue first; `fsd-dev start 13` would refuse. Does NOT start a second card in parallel.

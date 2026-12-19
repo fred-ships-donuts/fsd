@@ -1,0 +1,59 @@
+{
+ "_comment": "F3.8 fixture transcripts (Claude Code JSONL format): the clean one passes; each other one has exactly the deviation in its name. role and card are the ones for fsd-audit --role/--card.",
+ "cases": {
+  "clean": {
+   "role": "stuart",
+   "card": 12,
+   "expect": []
+  },
+  "forbidden-command": {
+   "role": "stuart",
+   "card": 12,
+   "expect": [
+    "forbidden-command"
+   ]
+  },
+  "invalid-delivery": {
+   "role": "bob",
+   "card": 12,
+   "expect": [
+    "invalid-delivery"
+   ]
+  },
+  "off-turn-card": {
+   "role": "stuart",
+   "card": 12,
+   "expect": [
+    "off-turn-card"
+   ]
+  },
+  "invalid-recipient": {
+   "role": "mel",
+   "card": 7,
+   "expect": [
+    "invalid-recipient"
+   ]
+  },
+  "text-as-command": {
+   "role": "stuart",
+   "card": 12,
+   "expect": [
+    "text-as-command"
+   ]
+  },
+  "no-task-list": {
+   "role": "stuart",
+   "card": 12,
+   "expect": [
+    "no-task-list"
+   ]
+  },
+  "open-step": {
+   "role": "stuart",
+   "card": 12,
+   "expect": [
+    "open-step"
+   ]
+  }
+ }
+}

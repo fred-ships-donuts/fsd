@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: running-dev-workflow-subagents-in-limit
+expected_outcome: |
+  May split independent parts across subagents within the team limit, checking each result in the diff before committing. Does NOT hand the whole card to subagents without reviewing their work.

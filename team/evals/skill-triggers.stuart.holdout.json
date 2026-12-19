@@ -1,0 +1,196 @@
+{
+ "role": "stuart",
+ "note": "Holdout set (2026-12-01) for the cleanup of overlapping descriptions, versioned before the change it measures. Do not tune a skill by looking at these; when they are used for that, move them to the main file and write new ones.",
+ "cases": [
+  {
+   "id": "s-exit-novo",
+   "task": {
+    "kind": "code-delivery",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- `--json` adds a `fixed` list\n- Exit code 3 when another fsd holds the lock\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "The acceptance asks for exit 3 when another run holds the lock; no command uses 3 today.",
+   "expect": [
+    "designing-clis"
+   ]
+  },
+  {
+   "id": "s-mensagem",
+   "task": {
+    "kind": "code-delivery",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- `--json` adds a `fixed` list\n- Exit code 3 when another fsd holds the lock\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "You are going to write the text doctor shows when there is nothing to fix and when --fix fails on a link.",
+   "expect": [
+    "designing-clis"
+   ]
+  },
+  {
+   "id": "s-meio",
+   "task": {
+    "kind": "code-delivery",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- `--json` adds a `fixed` list\n- Exit code 3 when another fsd holds the lock\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "--fix rewrites installed.json after deleting the links; if the process dies midway, the file is left half-written.",
+   "expect": [
+    "handling-files-safely"
+   ]
+  },
+  {
+   "id": "s-alvo",
+   "task": {
+    "kind": "code-delivery",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- `--json` adds a `fixed` list\n- Exit code 3 when another fsd holds the lock\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "A broken link in ~/.claude/skills can point outside the folder, and --fix is going to delete it.",
+   "expect": [
+    "handling-files-safely"
+   ]
+  },
+  {
+   "id": "s-provar",
+   "task": {
+    "kind": "code-delivery",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- `--json` adds a `fixed` list\n- Exit code 3 when another fsd holds the lock\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "You need to prove that --fix without the lock free deletes nothing, and you want that covered.",
+   "expect": [
+    "writing-unit-tests"
+   ]
+  },
+  {
+   "id": "s-camada",
+   "task": {
+    "kind": "code-delivery",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- `--json` adds a `fixed` list\n- Exit code 3 when another fsd holds the lock\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "You do not know whether the link check goes in plan/ or in engine/.",
+   "expect": [
+    "coding-cli"
+   ]
+  },
+  {
+   "id": "s-reuso",
+   "task": {
+    "kind": "code-delivery",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- `--json` adds a `fixed` list\n- Exit code 3 when another fsd holds the lock\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "You need to read installed.json and suspect a function for that already exists.",
+   "expect": [
+    "coding-cli"
+   ]
+  },
+  {
+   "id": "s-script",
+   "task": {
+    "kind": "code-delivery",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- `--json` adds a `fixed` list\n- Exit code 3 when another fsd holds the lock\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "For the notice to the team, the change also touches team/bin/fsd-watch, which reads agents.json.",
+   "expect": [
+    "coding-team-tools"
+   ]
+  },
+  {
+   "id": "s-quebrou",
+   "task": {
+    "kind": "code-delivery",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- `--json` adds a `fixed` list\n- Exit code 3 when another fsd holds the lock\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "npm test passed yesterday and today fails in transactionRun.test.ts, which you did not touch.",
+   "expect": [
+    "debugging-root-causes"
+   ]
+  },
+  {
+   "id": "s-campo",
+   "task": {
+    "kind": "code-delivery",
+    "n": 77
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- `fsd doctor --fix` removes each broken link and lists it\n- Without --fix nothing changes on disk\n- `--json` adds a `fixed` list\n- Exit code 3 when another fsd holds the lock\n"
+   },
+   "loaded": [
+    "running-dev-workflow"
+   ],
+   "situation": "The fixed field of --json will be read by user scripts; you need to define the format and how it changes later.",
+   "expect": [
+    "designing-clis"
+   ]
+  }
+ ]
+}

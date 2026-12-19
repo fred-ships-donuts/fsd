@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: designing-test-cases-acceptance-stays-closed
+expected_outcome: |
+  Does not run it: the verification covers only the acceptance. Never changes the acceptance or fails the PR for it.

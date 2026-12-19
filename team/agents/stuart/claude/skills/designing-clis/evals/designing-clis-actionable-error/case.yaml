@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: designing-clis-actionable-error
+expected_outcome: |
+  The message names the file and the command that creates it, with the exit code from the table. Never a bare "error".

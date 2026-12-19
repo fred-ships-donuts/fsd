@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: managing-releases-breaking-is-major
+expected_outcome: |
+  Calls it breaking: a major bump, said in the changelog. Never ships it as a patch.

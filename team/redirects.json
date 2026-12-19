@@ -1,0 +1,196 @@
+{
+  "_comment": "Single source of 'denied action → team command'. Read by the fsd-redirect-hook hook, by fsd-stop-guard (authorAsks, stopAsks) and by the generated block in common/redirects.md (fsd-redirects --write; --check fails if the block is stale). Each entry: id; label (the table column); match (program, words = consecutive subcommands, each a regex (checkout|switch), argRegex = regex over the arguments, main = only in the main folder, skipIfAny = arguments that leave the command alone); do (default, or per agent: text = team command, { say } = only the notice); n (pr|issue = where the <n> comes from); why. No match = documentation-only entry (fsd-stop-guard handles it). Markers: <worktree> <n> <title>. stopAsks: patterns (regex, case-insensitive) that the Stop hook fsd-stop-guard applies to the end of the agent's last message, besides authorAsks; the last line ending in ? also counts. authorAsksSkip: agents the guard does not watch for asks to the author (Kevin decides for the author).",
+  "redirects": [
+    {
+      "id": "git-push",
+      "label": "`git push`",
+      "match": {
+        "program": "git",
+        "words": [
+          "push"
+        ],
+        "skipIfAny": [
+          "^--force(-with-lease)?(=.*)?$",
+          "^-f$",
+          "^--delete$",
+          "^-d$",
+          "^--mirror$",
+          "^\\+"
+        ]
+      },
+      "do": {
+        "default": "fsd-pr open \"<title>\" -C <worktree> to ship, or fsd-handoff --push -C <worktree> to only save the branch"
+      },
+      "why": "git push is blocked for agents; to ship, fsd-pr open pushes the branch, opens or updates the PR, moves the card and notifies the reviewers; to only save the branch (no PR, e.g. over the context limit), fsd-handoff --push pushes it"
+    },
+    {
+      "id": "gh-pr-review",
+      "label": "`gh pr review`",
+      "match": {
+        "program": "gh",
+        "words": [
+          "pr",
+          "review"
+        ]
+      },
+      "do": {
+        "default": "fsd-review post <n> approve|changes|comment",
+        "bob": "fsd-qa finish",
+        "stuart": {
+          "say": "A review is not your role: end the turn; the supervisor wakes you with the changes asked."
+        }
+      },
+      "n": "pr",
+      "why": "a PR review is posted through the team command, not through gh"
+    },
+    {
+      "id": "gh-api-reviews",
+      "label": "`gh api …/pulls/<n>/reviews`",
+      "match": {
+        "program": "gh",
+        "words": [
+          "api"
+        ],
+        "argRegex": "pulls/(\\d+)/reviews"
+      },
+      "do": {
+        "default": "fsd-review post <n> approve|changes|comment",
+        "bob": "fsd-qa finish",
+        "stuart": {
+          "say": "A review is not your role: end the turn; the supervisor wakes you with the changes asked."
+        }
+      },
+      "n": "pr",
+      "why": "a PR review is posted through the team command, not through gh api"
+    },
+    {
+      "id": "gh-pr-merge",
+      "label": "`gh pr merge`",
+      "match": {
+        "program": "gh",
+        "words": [
+          "pr",
+          "merge"
+        ]
+      },
+      "do": {
+        "default": {
+          "say": "The supervisor merges by itself, with the 4 CI jobs green, 2 approvals on the last commit and no conflict. End the turn."
+        }
+      },
+      "n": "pr",
+      "why": "a merge goes through the supervisor, which checks the approvals first"
+    },
+    {
+      "id": "gh-api-merge",
+      "label": "`gh api …/pulls/<n>/merge`",
+      "match": {
+        "program": "gh",
+        "words": [
+          "api"
+        ],
+        "argRegex": "pulls/(\\d+)/merge"
+      },
+      "do": {
+        "default": {
+          "say": "The supervisor merges by itself, with the 4 CI jobs green, 2 approvals on the last commit and no conflict. End the turn."
+        }
+      },
+      "n": "pr",
+      "why": "a merge goes through the supervisor, which checks the approvals first"
+    },
+    {
+      "id": "git-checkout-main-folder",
+      "label": "`git checkout <ref>` in the main folder",
+      "match": {
+        "program": "git",
+        "words": [
+          "checkout"
+        ],
+        "main": true,
+        "skipIfAny": [
+          "^--$",
+          "^-$"
+        ]
+      },
+      "do": {
+        "default": "fsd-dev start <n>"
+      },
+      "n": "issue",
+      "why": "the main folder never changes branch; each piece of work lives in its own worktree"
+    },
+    {
+      "id": "git-switch",
+      "label": "`git switch <ref>`",
+      "match": {
+        "program": "git",
+        "words": [
+          "switch"
+        ],
+        "skipIfAny": [
+          "^--$",
+          "^-$"
+        ]
+      },
+      "do": {
+        "default": "fsd-dev start <n>"
+      },
+      "n": "issue",
+      "why": "agents never switch branch in place (git switch is denied everywhere); each piece of work lives in its own worktree"
+    },
+    {
+      "id": "gh-issue-create",
+      "label": "`gh issue create`",
+      "match": {
+        "program": "gh",
+        "words": [
+          "issue",
+          "create"
+        ]
+      },
+      "do": {
+        "default": "fsd-issue new"
+      },
+      "why": "issues are created through fsd-issue, which sets the labels, the type and the board"
+    },
+    {
+      "id": "bash-read-refused",
+      "label": "Bash read-only search refused (`grep -r`, `rg`, `cat $(…)`, `fsd-map grep`)",
+      "do": {
+        "default": "the full literal path, with no cd before it, or the Read tool (Grep and Glob do not exist in the native session)"
+      },
+      "why": "Claude Code's path check on file-reading Bash commands can refuse a search that touches a path named by a Read deny rule (e.g. another agent's folder under ~/.config/fsd-agents); the team's guard did not refuse it, and the deny rules stay as they are"
+    },
+    {
+      "id": "message-author",
+      "label": "asking the author for an action",
+      "do": {
+        "default": "fsd-ask flow \"<what you need>\" (Kevin: fsd-issue decide)"
+      },
+      "why": "agents never ask the author for an action; the stop guard sends such a request to Kevin"
+    }
+  ],
+  "authorAsks": [
+    "\\blibere\\b",
+    "\\bautorize\\b",
+    "\\bpermita\\b",
+    "\\brode\\s+`?!",
+    "^\\s*[`$>]*\\s*!\\s*(git|gh|fsd)\\b",
+    "\\bplease\\s+(allow|authorize|run|approve)\\b",
+    "\\byou\\s+(need|have)\\s+to\\s+(allow|authorize|run)\\b",
+    "\\brun\\b.{0,60}\\byourself\\b",
+    "\\bpreciso\\s+que\\s+(voc[eê]|o\\s+autor)\\s+(libere|autorize|rode)\\b"
+  ],
+  "stopAsks": [
+    "\\b(continuo|segue|estou|fico)\\s+parad[oa]\\b",
+    "\\bna\\s+sua\\s+decis[aã]o\\b",
+    "\\besperando\\s+(voc[eê]|o\\s+autor|sua|seu)\\b",
+    "\\bcomo\\s+(quer|prefere|devo)\\b",
+    "\\bpreciso\\s+de\\s+(uma\\s+)?(regra|permiss|libera|autoriza)",
+    "\\bwaiting\\s+for\\s+(you|the\\s+author)\\b",
+    "\\b(can|could)\\s+you\\s+(run|allow|approve|authorize)\\b"
+  ],
+  "authorAsksSkip": [
+    "kevin"
+  ]
+}

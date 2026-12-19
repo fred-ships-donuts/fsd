@@ -1,0 +1,61 @@
+// F1.8: pid file with identity (pid + starttime + boot_id): a reused pid does not hold the place (#212).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { identity, recordAlive, parsePid, takePidFile, freePidFile, readPidFile, startTime } from './fsd-pid.mjs';
+
+const child = () => spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+const linux = existsSync('/proc/self/stat');
+
+test(
+  'a live process with its own identity is alive; the same pid with another starttime or boot is not',
+  { skip: !linux },
+  async () => {
+    const c = child();
+    try {
+      const me = identity(c.pid);
+      assert.ok(me.start && me.boot);
+      assert.equal(recordAlive(me), true);
+      assert.equal(recordAlive({ ...me, start: String(Number(me.start) + 1) }), false); // pid reaproveitado
+      assert.equal(recordAlive({ ...me, boot: '00000000-0000-0000-0000-000000000000' }), false); // another boot
+      assert.equal(recordAlive(parsePid(String(c.pid))), true); // old file: only kill -0
+    } finally {
+      c.kill('SIGKILL');
+    }
+    await new Promise((r) => c.on('exit', r));
+    assert.equal(recordAlive(identity(c.pid)), false);
+  },
+);
+
+test('startTime reads field 22 even when the name has spaces and parentheses', { skip: !linux }, () => {
+  const stat = readFileSync('/proc/self/stat', 'utf8');
+  const f = stat.slice(stat.lastIndexOf(')') + 2).split(' ');
+  assert.equal(startTime(process.pid), f[19]);
+  assert.equal(startTime(2 ** 30), null);
+});
+
+test(
+  'takePidFile: a live holder keeps it; a reused pid (right number, wrong starttime) is taken over',
+  { skip: !linux },
+  async () => {
+    const d = mkdtempSync(join(tmpdir(), 'pid-')),
+      f = join(d, 'watch.pid');
+    const c = child();
+    try {
+      writeFileSync(f, JSON.stringify(identity(c.pid)));
+      assert.deepEqual(takePidFile(f), { ok: false, pid: c.pid });
+      writeFileSync(f, JSON.stringify({ ...identity(c.pid), start: '1' }));
+      assert.deepEqual(takePidFile(f), { ok: true });
+      assert.deepEqual(readPidFile(f), identity());
+      freePidFile(f);
+      assert.equal(existsSync(f), false);
+      writeFileSync(f, 'garbage');
+      assert.deepEqual(takePidFile(f), { ok: true });
+    } finally {
+      c.kill('SIGKILL');
+    }
+  },
+);

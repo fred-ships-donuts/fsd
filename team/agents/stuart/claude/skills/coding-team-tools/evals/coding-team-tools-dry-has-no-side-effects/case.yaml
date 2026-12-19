@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: coding-team-tools-dry-has-no-side-effects
+expected_outcome: |
+  The comment goes through `L.ghw` so `FSD_DRY=1` only prints it, with a test in dry mode. Does NOT call gh directly for a write.

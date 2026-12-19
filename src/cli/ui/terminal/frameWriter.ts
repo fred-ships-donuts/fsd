@@ -25,14 +25,35 @@ const cup = (row: number) => `${ESC}[${row};1H`;
 
 /** True when the terminal is known to hold output between BSU and ESU. tmux parses and re-chunks every byte, so it is out. */
 export function synchronizedOutputSupported(env: NodeJS.ProcessEnv = process.env): boolean {
-  if (env.FSD_SYNC === '1') return true; // escape hatches for a terminal that is detected wrongly
-  if (env.FSD_SYNC === '0') return false;
-  if (env.TMUX) return false;
+  if (env.FSD_SYNC === '1') {
+    return true;
+  } // escape hatches for a terminal that is detected wrongly
+  if (env.FSD_SYNC === '0') {
+    return false;
+  }
+  if (env.TMUX) {
+    return false;
+  }
   const program = env.TERM_PROGRAM;
   const term = env.TERM ?? '';
-  if (program && ['iTerm.app', 'WezTerm', 'WarpTerminal', 'ghostty', 'contour', 'vscode', 'alacritty'].includes(program)) return true;
-  if (term.includes('kitty') || env.KITTY_WINDOW_ID || term === 'xterm-ghostty' || term.startsWith('foot') || term.includes('alacritty')) return true;
-  if (env.ZED_TERM || env.WT_SESSION) return true;
+  if (
+    program &&
+    ['iTerm.app', 'WezTerm', 'WarpTerminal', 'ghostty', 'contour', 'vscode', 'alacritty'].includes(program)
+  ) {
+    return true;
+  }
+  if (
+    term.includes('kitty') ||
+    env.KITTY_WINDOW_ID ||
+    term === 'xterm-ghostty' ||
+    term.startsWith('foot') ||
+    term.includes('alacritty')
+  ) {
+    return true;
+  }
+  if (env.ZED_TERM || env.WT_SESSION) {
+    return true;
+  }
   const vte = Number.parseInt(env.VTE_VERSION ?? '', 10);
   return Number.isFinite(vte) && vte >= 6800; // GNOME Terminal, Tilix and other VTE terminals since 0.68
 }
@@ -49,20 +70,32 @@ export interface FrameStream {
 }
 
 /** Pure part: given the previous and the next frame, the bytes to write (empty when nothing changed). */
-export function frameUpdate(previous: string[] | undefined, next: string[], rows: number, full: boolean, sync: boolean): string {
+export function frameUpdate(
+  previous: string[] | undefined,
+  next: string[],
+  rows: number,
+  full: boolean,
+  sync: boolean,
+): string {
   const lines = next.slice(0, Math.max(1, rows));
   let out = '';
   if (full || previous === undefined) {
-    for (let i = 0; i < lines.length; i++) out += cup(i + 1) + lines[i] + ERASE_LINE_END;
+    for (let i = 0; i < lines.length; i++) {
+      out += cup(i + 1) + lines[i] + ERASE_LINE_END;
+    }
     out += ERASE_DOWN;
   } else {
     const count = Math.max(previous.length, lines.length);
     for (let i = 0; i < count; i++) {
-      if (lines[i] === previous[i]) continue;
+      if (lines[i] === previous[i]) {
+        continue;
+      }
       out += cup(i + 1) + (lines[i] ?? '') + ERASE_LINE_END;
     }
   }
-  if (out === '') return '';
+  if (out === '') {
+    return '';
+  }
   out += cup(Math.max(1, rows));
   return sync ? BSU + out + ESU : out;
 }
@@ -77,10 +110,14 @@ export function installFrameWriter(stream: FrameStream, sync = synchronizedOutpu
   let size = { columns: stream.columns, rows: stream.rows };
 
   stream.write = ((chunk: unknown, ...rest: unknown[]) => {
-    if (typeof chunk !== 'string') return original(chunk, ...rest);
+    if (typeof chunk !== 'string') {
+      return original(chunk, ...rest);
+    }
     // Ink's own synchronized-update markers are dropped: the frame gets exactly one pair, around the whole write.
     const text = chunk.split(BSU).join('').split(ESU).join('');
-    if (text === '') return true;
+    if (text === '') {
+      return true;
+    }
     const body = text.replace(ERASE_PREFIX, '');
     // Ink clears its frame on its own in places (when the width shrinks). Passing that through would wipe rows the diff
     // believes are on screen, so it is dropped and the next frame is written in full.
@@ -88,15 +125,21 @@ export function installFrameWriter(stream: FrameStream, sync = synchronizedOutpu
       previous = undefined;
       return true;
     }
-    if (!isFrame(body)) return original(chunk, ...rest);
+    if (!isFrame(body)) {
+      return original(chunk, ...rest);
+    }
     const lines = body.split('\n');
-    if (lines[lines.length - 1] === '') lines.pop(); // Ink ends a frame with a newline
+    if (lines[lines.length - 1] === '') {
+      lines.pop();
+    } // Ink ends a frame with a newline
     const rows = stream.rows || 24;
     const resized = stream.columns !== size.columns || stream.rows !== size.rows;
     size = { columns: stream.columns, rows: stream.rows };
     const update = frameUpdate(previous, lines, rows, resized, sync);
     previous = lines.slice(0, rows);
-    if (update === '') return true;
+    if (update === '') {
+      return true;
+    }
     return original(update, ...rest);
   }) as FrameStream['write'];
 

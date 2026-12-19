@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: coding-team-tools-session-only
+expected_outcome: |
+  Keeps the behavior of the native session, tests the command as a process with the fakes and never calls a real claude or GitHub.

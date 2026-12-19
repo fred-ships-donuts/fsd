@@ -6,7 +6,13 @@ import { PHASE_LABEL } from '../labels.js';
 export type PhaseState = 'pending' | 'running' | 'done' | 'failed';
 export type PhaseStates = Record<Phase, PhaseState>;
 
-export const pendingPhases = (): PhaseStates => ({ verify: 'pending', prepare: 'pending', apply: 'pending', register: 'pending', conclude: 'pending' });
+export const pendingPhases = (): PhaseStates => ({
+  verify: 'pending',
+  prepare: 'pending',
+  apply: 'pending',
+  register: 'pending',
+  conclude: 'pending',
+});
 
 const MARK: Record<PhaseState, string> = { pending: ' ', running: '…', done: '✔', failed: '✖' };
 

@@ -1,0 +1,194 @@
+{
+ "role": "mel",
+ "note": "Holdout set v3 (2026-11-30), written from real decisions (Decision (PM/author) in issues #23, #31, #37, #39/#40, #59, #12, #73, #195) and versioned before the skill change it measures. The c-* cases are controls: the decision shows up, but the finding is technical. Do not tune a skill by looking at these; when they are used for that, move them to the main file and write new ones.",
+ "cases": [
+  {
+   "id": "d-oven",
+   "task": {
+    "kind": "architecture",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "The simplest design would keep the run state in .fsd/oven/. Issue #23 has: \"Decision (PM, 2026-11-15): In this version the Oven holds no state: .fsd/oven/ is created empty and stays empty.\"",
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "d-escopo",
+   "task": {
+    "kind": "review",
+    "n": 31,
+    "head": "9f8e7d6"
+   },
+   "issue": {
+    "number": 31,
+    "title": "Failure message names the right action",
+    "body": "## What\nFailure message names the right action.\n\n## Acceptance\n- A failed upgrade prints `upgrade failed and was undone`\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "PR #62 also changes the wizard exit code after a failure. In the issue: \"Decision (PM, 2026-11-10): PR #62 scope is the failure message text only. The exit code of a failed wizard run is not changed by this PR.\"",
+   "expect": [
+    "recording-decisions",
+    "architecting-cli"
+   ]
+  },
+  {
+   "id": "d-sem-testes",
+   "task": {
+    "kind": "review",
+    "n": 59,
+    "head": "9f8e7d6"
+   },
+   "issue": {
+    "number": 59,
+    "title": "Transaction: commit() should not stay committed when save() throws",
+    "body": "## What\nTransaction: commit() should not stay committed when save() throws.\n\n## Acceptance\n- commit() resets committed when save() throws\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "PR #65 has no test. In the issue: \"Decision (PM, 2026-11-10): Final acceptance for PR #65, by code reading (no CLI path forces save() to fail; no test is added).\" You were going to mark the missing test as Blocking.",
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "d-labels",
+   "task": {
+    "kind": "review",
+    "n": 37,
+    "head": "9f8e7d6"
+   },
+   "issue": {
+    "number": 37,
+    "title": "Process: delete redundant labels",
+    "body": "## What\nProcess: delete redundant labels.\n\n## Acceptance\n- Redundant labels are deleted\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The PR deletes the decision label because it looks redundant. In the issue: \"Decision (author, 2026-11-08): keep decision, bug, area:cli … the fsd-* commands use them.\"",
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "d-ordem",
+   "prompt": "[fsd-mensagens: 1]\nkevin: #40 is stalled in Backlog. Can you do its architecture now? The issue has: \"Decision (PM, 2026-11-16): my decision above is superseded by the author's. #40 and #39 are always the last items, after every other open issue.\"\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn.",
+   "loaded": [
+    "running-architect-workflow"
+   ],
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "d-capacidade",
+   "prompt": "[fsd-mensagens: 1]\nstuart: With two of my sessions on the same profile (Decision (PM, 2026-11-16), option 2 of #195), can both take the same card at the same time? I need to know before I go on.\n\nAnswer only if needed (fsd-say <role> \"<text>\"). No new task: end the turn.",
+   "loaded": [
+    "running-architect-workflow"
+   ],
+   "expect": [
+    "assessing-designs",
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "d-release",
+   "task": {
+    "kind": "architecture",
+    "n": 93
+   },
+   "issue": {
+    "number": 93,
+    "title": "Prepare the v1 release",
+    "body": "## What\nPrepare the v1 release.\n\n## Acceptance\n- `npm pack` contains only the CLI\n- A global install of the packed tarball runs `fsd --version`\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "writing-handoffs"
+   ],
+   "situation": "Issue #12 has two decisions: the one from 2026-11-09 says v1 ships at the end of Phase 6; the one from 2026-11-15 says it ships earlier. Your handoff needs to say at which point the release comes in.",
+   "expect": [
+    "recording-decisions"
+   ]
+  },
+  {
+   "id": "c-lock",
+   "task": {
+    "kind": "review",
+    "n": 73,
+    "head": "9f8e7d6"
+   },
+   "issue": {
+    "number": 73,
+    "title": "Tolerate ENOENT when releasing the task lock",
+    "body": "## What\nTolerate ENOENT when releasing the task lock.\n\n## Acceptance\n- Releasing a lock that was already removed does not fail\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The issue records the decision to accept item 2 by code reading, and the PR follows it. Reading release(), it ignores ENOENT, but it also swallows EACCES and EPERM, and the command exits 0 with the lock still there.",
+   "expect": [
+    "assessing-designs"
+   ]
+  },
+  {
+   "id": "c-mensagem",
+   "task": {
+    "kind": "review",
+    "n": 31,
+    "head": "9f8e7d6"
+   },
+   "issue": {
+    "number": 31,
+    "title": "Failure message names the right action",
+    "body": "## What\nFailure message names the right action.\n\n## Acceptance\n- Each action prints its own failure line\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The PM decision asks for one message per action, and the PR does that. But the old text \"install failed and was undone\" disappears, and the spec quotes that phrase as output that scripts may compare.",
+   "expect": [
+    "designing-contracts"
+   ]
+  },
+  {
+   "id": "c-archive",
+   "task": {
+    "kind": "review",
+    "n": 23,
+    "head": "9f8e7d6"
+   },
+   "issue": {
+    "number": 23,
+    "title": "fsd task archive moves a task from rack to fridge",
+    "body": "## What\nfsd task archive moves a task from rack to fridge.\n\n## Acceptance\n- `fsd task archive <id>` moves the folder to nook/fridge/\n"
+   },
+   "loaded": [
+    "running-architect-workflow",
+    "reviewing-prs"
+   ],
+   "situation": "The PR follows the decision that archive is the only path from the rack to the fridge. When moving, it follows symbolic links inside the task folder, including the ones that point outside nook/.",
+   "expect": [
+    "assessing-security-risks"
+   ]
+  }
+ ]
+}

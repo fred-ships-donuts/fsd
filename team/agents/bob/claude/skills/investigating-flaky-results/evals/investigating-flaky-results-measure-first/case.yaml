@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: investigating-flaky-results-measure-first
+expected_outcome: |
+  Repeats it from scratch enough times to measure the rate and records it in the report. Does NOT pick the passing run.

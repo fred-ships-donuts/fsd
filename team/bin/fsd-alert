@@ -1,0 +1,106 @@
+#!/usr/bin/env node
+// fsd-alert <agent> <state> "<text>" — alerts the author through the channels, in order: Windows toast (powershell.exe, WSL), notify-send
+// (the first that delivers wins), the line in $FSD_STATE/ALERT (always) and a comment by Kevin on the fixed issue agents.json → alert.issue
+// (only if no desktop delivered). Always exits 0; stdout, one line: "fsd-alert: <channels>" or "fsd-alert: no channel delivered". FSD_DRY=1:
+// no toast, no notify-send, shows the comment it would send; the ALERT file is written anyway (use a temporary FSD_STATE).
+import { spawnSync } from 'node:child_process';
+import { appendFileSync, mkdirSync, chmodSync, readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { sanitize, deliver } from './fsd-alert.mjs';
+
+const BIN = dirname(fileURLToPath(import.meta.url));
+const DRY = process.env.FSD_DRY === '1';
+const STATE = process.env.FSD_STATE || join(process.env.HOME || '', '.config', 'fsd-agents');
+const [agent, state, text] = process.argv.slice(2);
+if (!agent || !state) {
+  console.log('usage: fsd-alert <agent> <state> "<text>"');
+  process.exit(0);
+}
+const has = (cmd) => spawnSync('sh', ['-c', 'command -v "$0"', cmd], { encoding: 'utf8' }).status === 0;
+const AUMID = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe';
+// Fixed script: the alert text only comes in through the environment (FSD_ALERT_TITLE/TEXT in WSLENV), never on the PowerShell command line.
+const TOAST = `$ErrorActionPreference='Stop'
+[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
+[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
+$x = New-Object Windows.Data.Xml.Dom.XmlDocument
+$x.LoadXml('<toast><visual><binding template="ToastGeneric"><text/><text/></binding></visual></toast>')
+$t = $x.GetElementsByTagName('text'); $t.Item(0).InnerText = $env:FSD_ALERT_TITLE; $t.Item(1).InnerText = $env:FSD_ALERT_TEXT
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('${AUMID}').Show([Windows.UI.Notifications.ToastNotification]::new($x))`;
+
+const channels = {
+  desktop: [
+    {
+      name: 'toast',
+      send: (m) => {
+        if (DRY || !has('powershell.exe')) {
+          return false;
+        }
+        const wslenv = ['FSD_ALERT_TITLE/u', 'FSD_ALERT_TEXT/u', process.env.WSLENV].filter(Boolean).join(':');
+        const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', TOAST], {
+          timeout: 5000,
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            WSLENV: wslenv,
+            FSD_ALERT_TITLE: `fsd: ${m.agent}`,
+            FSD_ALERT_TEXT: `${m.state}: ${m.text}`,
+          },
+        });
+        return r.status === 0;
+      },
+    },
+    {
+      name: 'notify-send',
+      send: (m) =>
+        !DRY &&
+        has('notify-send') &&
+        spawnSync('notify-send', ['-u', 'critical', `fsd: ${m.agent}`, `${m.state}: ${m.text}`], { timeout: 5000 })
+          .status === 0,
+    },
+  ],
+  file: (m) => {
+    mkdirSync(STATE, { recursive: true });
+    const f = join(STATE, 'ALERT');
+    appendFileSync(f, `${new Date().toISOString()}\t${m.agent}\t${m.state}\t${m.text}\n`, { mode: 0o600 });
+    try {
+      chmodSync(f, 0o600);
+    } catch {}
+    return true;
+  },
+  github: (m) => {
+    let issue;
+    try {
+      issue = JSON.parse(readFileSync(join(BIN, '..', 'agents.json'), 'utf8')).alert?.issue;
+    } catch {}
+    if (!issue) {
+      console.error('no fixed issue (alert.issue)');
+      return false;
+    }
+    // Only the agent name, the state and the already sanitized text (the limit time): never the pane text.
+    const body = `**fsd alert** ${m.agent}: ${m.state} — ${m.text}`;
+    if (DRY) {
+      console.error(`[dry] gh issue comment ${issue} (as kevin): ${body}`);
+      return true;
+    }
+    const r = spawnSync(
+      process.env.FSD_GH || join(BIN, 'gh'),
+      ['issue', 'comment', String(issue), '--body-file', '-'],
+      { input: body, timeout: 10000, encoding: 'utf8', env: { ...process.env, FSD_AGENT: 'kevin' } },
+    );
+    if (r.status !== 0) {
+      // gh's own reason comes before the spawn error: a gh that exits without reading its input gives EPIPE, and the EPIPE hid the cause.
+      console.error(`github: ${sanitize(r.stderr?.trim() || r.error?.message || `exit ${r.status}`, 160)}`);
+    }
+    return r.status === 0;
+  },
+};
+const done = deliver({
+  agent,
+  state,
+  text: sanitize(text, 200),
+  channels,
+  log: (m) => console.error(`fsd-alert: ${m}`),
+});
+console.log(done.length ? `fsd-alert: ${done.join(',')}` : 'fsd-alert: no channel delivered');
+process.exit(0);

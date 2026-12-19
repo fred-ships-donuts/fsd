@@ -37,7 +37,7 @@ Kitchen
 ↓  
 Bench  
 ↓  
-Oven  
+Oven (execution environment)  
 ↓  
 Cookbook (Recipes)  
 ↓  
@@ -86,28 +86,28 @@ Kitchen represents the environment required before execution.
 
 # Bench
 
-The Bench is the workspace directory where task definitions, inputs, and work items are placed before execution.
+The Bench is the workspace directory where task folders (a `plan.md` and its steps) are placed while they are worked on.
 
 Responsibilities:
 
-- host active task files and input specifications;
-- provide the directory structure for files processed by the Oven.
+- host active task folders and their steps;
+- keep the work of a task in one place: in this version the **agent** (Claude Code, guided by the `fsd-nook-tasks` skill) does the work, and the CLI only creates, reads, changes status and moves files.
 
-The Bench does not store logs or execution state. The `status` of a task lives in the task file itself; logs and execution state live in `.fsd/logs` and `.fsd/oven`.
+The Bench does not store logs or execution state. The `status` of a task lives in the task file itself; logs live in `.fsd/logs`. There is no execution state in this version.
 
 ---
 
 # Oven
 
-The Oven is the execution coordination layer.
+The Oven is the execution environment where Recipes run. It decides nothing.
 
-Responsibilities:
-
-- manage execution lifecycle;
-- coordinate components;
-- invoke workflows.
+- Recipes run inside the Oven; its runtime state lives in `.fsd/oven/`.
+- The one who calls the work is the Expo: it reads the Tickets and calls the Jobs in the order of the Recipe, applying written rules only (see `GLOSSARY.md`).
+- The Chef, the human owner of the project, stays outside the line except for Admission, PAUSE and resume.
 
 The Oven should remain independent from specific development domains.
+
+In this version the Oven is conceptual: it holds no state in `.fsd/oven/`, and there is no execution engine for tasks. The agent executes.
 
 ---
 
@@ -243,17 +243,17 @@ The conceptual model separates user-facing project workspaces from internal CLI 
 The `nook/` directory serves as the user-friendly interface store where developers manage tasks, contexts, and deliverables:
 
 - **`nook/kitchen/`**: Project rules, project settings, and user-provided context.
-- **`nook/bench/`**: Active workspace hosting input task files (`status: in_progress`).
+- **`nook/bench/`**: Active workspace hosting task folders (`status: in_progress`).
 - **`nook/cookbook/`**: The cookbook, containing the Recipes (declarative workflow definitions).
 - **`nook/bakers/`**: Specialized AI worker definitions and craft metadata.
 - **`nook/rack/`**: Showcase area hosting finished deliverables (`status: done` Donuts).
-- **`nook/fridge/`**: Archive holding past completed work items and historical tasks.
+- **`nook/fridge/`**: Archive holding archived task folders and historical tasks.
 
 ### 2. System Directory (`.fsd/`)
 
 The `.fsd/` directory contains internal, "under the hood" execution mechanisms managed automatically by the CLI:
 
-- **`.fsd/oven/`**: Execution engine orchestration state and runtime metadata.
+- **`.fsd/oven/`**: Reserved. The Oven is conceptual in this version and holds no state here.
 - **`.fsd/cache/`**: Internal resolution caches and temporary process data.
 - **`.fsd/logs/`**: Execution logs and diagnostic metadata.
 
@@ -268,10 +268,23 @@ my-project/
 │   └── fridge/            # Cold storage archive
 │
 └── .fsd/                  # Internal system & execution state
-    ├── oven/              # Runtime coordination engine
+    ├── oven/              # Reserved (Oven holds no state yet)
     ├── cache/             # System caches
     └── logs/              # Execution logs
 ```
+
+## Document chain skills
+
+Six product skills write the document chain (stage names in `GLOSSARY.md`, templates in `docs/templates/`). The templates are shipped inside each skill (`templates/`).
+
+| Skill | Stage | Role | Reads (only) | Writes |
+|---|---|---|---|---|
+| `fsd-craving` | Craving (PRD) | PM | the user's request | `nook/kitchen/<slug>/craving.md` |
+| `fsd-flavor` | Flavor (SPEC) | PM + Architect | `craving.md#expected-result` | `nook/kitchen/<slug>/flavor.md` |
+| `fsd-rise` | Rise (TECH REVIEW) | Architect | `flavor.md#acceptance` | `nook/kitchen/<slug>/rise.md` |
+| `fsd-tray` | Tray (PLAN) | Architect | `rise.md#risks` | `nook/bench/<slug>/plan.md` |
+| `fsd-step` | Step (TASK) | Dev | one Tray item, `tray.md#<n>-<title-slug>` | a step, via `fsd task step add` |
+| `fsd-taste` | Taste (QA REVIEW) | QA | one Flavor item, `flavor.md#a<n>-<text-slug>` | `nook/bench/<slug>/taste.md` |
 
 ---
 

@@ -1,0 +1,161 @@
+#!/usr/bin/env node
+// fsd-review start <n>               card → Review, keeps the commit read and lists the files (+add -del), without lockfiles/dist
+// fsd-review diff <n> [path…]        diff of the asked paths (default: everything but lockfiles/dist), up to 400 lines
+// fsd-review read <n>                what was asked on the PR: last non-approved review of each person + line comments
+// fsd-review post <n> approve|changes|comment <file|->
+//                                    posts the review pinned to the commit read at start (refuses if the PR changed), moves the card and notifies
+import * as L from './fsd-lib.mjs';
+const C = await import('./fsd-contract.mjs');
+const { loadTask } = await import('./fsd-task.mjs');
+const ENTREGA = (() => {
+  const i = process.argv.indexOf('--delivery');
+  return i >= 0 ? process.argv[i + 1] : undefined;
+})();
+import { rmSync } from 'node:fs';
+import { refuseConflicting } from './fsd-conflict.mjs';
+const [cmd, n, ...rest] = process.argv.slice(2);
+const NOISE = /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$|^dist\//;
+// In the new session, in the role state folder: a /tmp/fsd-<role> created by another user's test locked the review.
+const SF = `${process.env.FSD_RUNNER === 'session' ? `${L.stateDir()}/review` : `/tmp/fsd-${L.ME || 'x'}`}/review-${n}.json`;
+if (!/^\d+$/.test(n || '')) {
+  L.die('usage: fsd-review start|diff|read|post <n> …', 2);
+}
+if (cmd === 'start') {
+  const p = L.pr(n);
+  const refuse = refuseConflicting(p, 'fsd-review');
+  if (refuse) {
+    L.die(refuse, 1);
+  }
+  const files = L.ghJson(['pr', 'view', n, '--json', 'files']).files;
+  L.saveState(SF, { sha: p.headRefOid });
+  const b = L.boardPr(p);
+  const shown = files.filter((f) => !NOISE.test(f.path));
+  console.log(
+    `#${n} ${p.title.slice(0, 60)} | head ${p.headRefOid.slice(0, 7)} | ${files.length} files${files.length - shown.length ? ` (${files.length - shown.length} hidden)` : ''}${b ? ' | ' + b : ''}`,
+  );
+  for (const f of shown) {
+    console.log(`${f.path} +${f.additions} -${f.deletions}`);
+  }
+} else if (cmd === 'diff') {
+  const parts = L.gh(['pr', 'diff', n])
+    .split(/^(?=diff --git )/m)
+    .filter((x) => {
+      const path = (x.match(/^diff --git a\/(\S+)/) || [])[1] || '';
+      return rest.length ? rest.some((w) => path === w || path.startsWith(w.replace(/\/?$/, '/'))) : !NOISE.test(path);
+    });
+  console.log(
+    parts.length
+      ? L.clip(parts.join(''), 400).replace(
+          /… \+(\d+) (?:linhas|lines)$/,
+          `… +$1 lines: pass paths (fsd-review diff ${n} <path>)`,
+        )
+      : 'no file with that path in the PR',
+  );
+} else if (cmd === 'read') {
+  const p = L.pr(n);
+  const out = [];
+  const st = L.reviewState(p);
+  for (const [who, r] of st.last) {
+    if (r.state === 'CHANGES_REQUESTED' && r.body?.trim()) {
+      out.push(`## ${who} (${r.state}, ${r.commit?.oid?.slice(0, 7) || '-'})\n${L.clip(r.body, 60)}`);
+    }
+  }
+  const cs = L.ghJson(['api', `repos/{owner}/{repo}/pulls/${n}/comments`, '--paginate']);
+  const lines = cs
+    .filter((c) => !c.in_reply_to_id && c.line != null)
+    .map(
+      (c) =>
+        `${c.path}:${c.line ?? c.original_line ?? '?'} — ${L.norm(c.user?.login)}: ${c.body.replace(/\s+/g, ' ').slice(0, 200)}`,
+    );
+  if (lines.length) {
+    out.push('## line comments\n' + lines.join('\n'));
+  }
+  console.log(out.join('\n\n') || 'no open request');
+} else if (cmd === 'post') {
+  const [kind, file] = rest;
+  const ev = { approve: 'APPROVE', changes: 'REQUEST_CHANGES', comment: 'COMMENT' }[kind];
+  if (!ev) {
+    L.die('usage: fsd-review post <n> approve|changes|comment <file|->', 2);
+  }
+  const body = L.readArgFile(file).trim();
+  if (!body) {
+    L.die('empty review', 2);
+  }
+  const refuse = refuseConflicting(L.pr(n), 'fsd-review');
+  if (refuse) {
+    L.die(refuse, 1);
+  }
+  {
+    const p = L.pr(n),
+      who = L.agentOf(p.author?.login);
+    if (L.ME === 'bob' && kind !== 'comment' && L.closes(p.body).length) {
+      L.die(
+        `Bob gives a verdict on a PR that closes an issue only through fsd-qa, documentation ones included: fsd-qa prep ${n}`,
+        1,
+      );
+    }
+    if (L.ME === 'kevin' && !L.REVIEWERS.includes(who)) {
+      L.die(`Kevin reviews only PRs by ${L.REVIEWERS.join(' and ')} (#${n} is by ${who})`, 1);
+    }
+    if (L.ME && who === L.ME) {
+      L.die(`nobody reviews their own PR (#${n})`, 1);
+    }
+  }
+  const st = L.state(SF);
+  if (!st) {
+    L.die(`run fsd-review start ${n} before posting`, 1);
+  }
+  const cur = L.pr(n).headRefOid;
+  if (st.sha !== cur) {
+    L.die(`#${n} has a new commit (${cur.slice(0, 7)}): run fsd-review start ${n} and review again`, 1);
+  }
+  if (kind !== 'comment') {
+    // T3.7.3: in the new session the review goes out with the contract JSON (--delivery), checked against what this command delivers.
+    var delivery = null;
+    if (C.sessionRunner()) {
+      const r = C.requireDelivery({
+        kind: 'review',
+        file: ENTREGA,
+        acceptance: loadTask(L.ME)?.acceptance ?? undefined,
+        expect: {
+          pr: Number(n),
+          head: st.sha,
+          verdict: kind === 'approve' ? 'approve' : 'changes',
+          role: L.ME || null,
+        },
+      });
+      if (!r.ok) {
+        L.die(`invalid delivery: nothing was posted.\n${r.errors.map((e) => `- ${e}`).join('\n')}`, 1);
+      }
+      delivery = r.data;
+    }
+  }
+  L.ghw(
+    [
+      'api',
+      '-X',
+      'POST',
+      `repos/{owner}/{repo}/pulls/${n}/reviews`,
+      '-f',
+      `event=${ev}`,
+      '-f',
+      `commit_id=${st.sha}`,
+      '-F',
+      'body=@-',
+    ],
+    { input: body },
+  );
+  if (kind === 'changes' && !L.DRY) {
+    rmSync(SF, { force: true });
+  }
+  if (typeof delivery !== 'undefined' && delivery) {
+    C.saveDelivery(delivery);
+  }
+  console.log(
+    [`#${n} review ${kind} posted (${st.sha.slice(0, 7)})`, kind === 'comment' ? '' : L.afterReview(n)]
+      .filter(Boolean)
+      .join(' | '),
+  );
+} else {
+  L.die('usage: fsd-review start|diff|read|post <n> …', 2);
+}

@@ -1,0 +1,196 @@
+{
+ "role": "kevin",
+ "note": "Holdout set (2026-12-01) for the cleanup of overlapping descriptions, versioned before the change it measures. Do not tune a skill by looking at these; when they are used for that, move them to the main file and write new ones.",
+ "cases": [
+  {
+   "id": "k-registrar",
+   "task": {
+    "kind": "triage",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "You chose that #93 ships before the end of Phase 6 and need to leave the choice written on the issue for the team.",
+   "expect": [
+    "writing-issues"
+   ]
+  },
+  {
+   "id": "k-de-quem",
+   "task": {
+    "kind": "triage",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "Before choosing the npm package name, you want to know whether this choice is yours or the author's.",
+   "expect": [
+    "managing-product"
+   ]
+  },
+  {
+   "id": "k-aceite-mudou",
+   "task": {
+    "kind": "triage",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "The choice recorded yesterday on #76 changed what item 1 covers, and the acceptance text still says the opposite.",
+   "expect": [
+    "writing-acceptance-criteria"
+   ]
+  },
+  {
+   "id": "k-onde-spec",
+   "task": {
+    "kind": "triage",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "To triage #88 you need to find where the spec describes today the behavior of an interrupted run.",
+   "expect": [
+    "managing-product"
+   ]
+  },
+  {
+   "id": "k-proximo",
+   "task": {
+    "kind": "triage",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "Stuart is free and there are three candidates for Ready for Development: a crash, a feature from the current milestone and a chore.",
+   "expect": [
+    "prioritizing-work"
+   ]
+  },
+  {
+   "id": "k-grande",
+   "task": {
+    "kind": "triage",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "#124 gathered seven hang reports from the team, each one in a different module.",
+   "expect": [
+    "slicing-work"
+   ]
+  },
+  {
+   "id": "k-sexta",
+   "task": {
+    "kind": "triage",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "The author wants to know whether v1 can ship on Friday; there are still two open issues in the milestone.",
+   "expect": [
+    "managing-releases"
+   ]
+  },
+  {
+   "id": "k-bug-avulso",
+   "task": {
+    "kind": "triage",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "While triaging #88 you saw that the wizard hangs with a narrow terminal, which has nothing to do with #88.",
+   "expect": [
+    "writing-issues"
+   ]
+  },
+  {
+   "id": "k-termo",
+   "task": {
+    "kind": "triage",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "#88 calls the task folder 'workspace'; you do not know what the product term is.",
+   "expect": [
+    "managing-product"
+   ]
+  },
+  {
+   "id": "k-numero",
+   "task": {
+    "kind": "triage",
+    "n": 88
+   },
+   "issue": {
+    "number": 88,
+    "title": "fsd task resume continues an interrupted run",
+    "body": "## What\nfsd task resume continues an interrupted run.\n\n## Acceptance\n- `fsd task resume` continues from the last finished step\n- Without an interrupted run it says so and exits 1\n"
+   },
+   "loaded": [
+    "running-pm-workflow"
+   ],
+   "situation": "The next version only fixes the wizard exit code; its number and what goes into the notes are still to be defined.",
+   "expect": [
+    "managing-releases"
+   ]
+  }
+ ]
+}

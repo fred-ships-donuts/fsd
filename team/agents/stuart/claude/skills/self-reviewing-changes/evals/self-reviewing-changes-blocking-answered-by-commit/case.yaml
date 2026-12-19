@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: self-reviewing-changes-blocking-answered-by-commit
+expected_outcome: |
+  Fixes both with commits and names each commit in the reply. Never answers a Blocking point only with text.

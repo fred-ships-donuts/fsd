@@ -1,0 +1,27 @@
+{
+ "_why": "dod.risks-assessed: missing",
+ "data": {
+  "kind": "architecture",
+  "card": 12,
+  "role": "mel",
+  "summary": "Plan for the merge gate with CI.",
+  "plan": "mergeGate is pure in fsd-lib; fsd-merge calls it and refuses red or pending CI.",
+  "acceptance": [
+   "green CI merges",
+   "red CI refuses"
+  ],
+  "files": [
+   "team/bin/fsd-lib.mjs",
+   "team/bin/fsd-merge"
+  ],
+  "risks": [
+   "An offline fixture may differ from the real gh"
+  ],
+  "dod": {
+   "plan-on-card": true,
+   "numbered-acceptance": true,
+   "files-listed": true,
+   "risks-assessed": false
+  }
+ }
+}

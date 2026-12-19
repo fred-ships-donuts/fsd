@@ -52,7 +52,9 @@ export const DONUT_MAP_22X9: readonly string[] = [
 // One cell from its six pixels (2 across, 3 down, in reading order).
 function cellOf(pixels: string[]): Cell {
   const kinds = [...new Set(pixels)];
-  if (kinds.length === 1) return kinds[0] === '.' ? { char: ' ' } : { char: '█', fg: PALETTE[kinds[0]!]! };
+  if (kinds.length === 1) {
+    return kinds[0] === '.' ? { char: ' ' } : { char: '█', fg: PALETTE[kinds[0]!]! };
+  }
   // The block is drawn in the colour that is not the background; with two colours the other one is the cell's background.
   const fg = kinds[0] === '.' ? kinds[1]! : kinds[0]!;
   const bg = kinds.find((k) => k !== fg)!;
@@ -62,7 +64,9 @@ function cellOf(pixels: string[]): Cell {
 
 function draw(): Picture {
   return Array.from({ length: DONUT_ROWS }, (_, cy) =>
-    Array.from({ length: DONUT_COLS }, (_, cx) => cellOf([0, 1, 2].flatMap((dy) => [0, 1].map((dx) => DONUT_MAP_22X9[cy * 3 + dy]![cx * 2 + dx]!)))),
+    Array.from({ length: DONUT_COLS }, (_, cx) =>
+      cellOf([0, 1, 2].flatMap((dy) => [0, 1].map((dx) => DONUT_MAP_22X9[cy * 3 + dy]![cx * 2 + dx]!))),
+    ),
   );
 }
 

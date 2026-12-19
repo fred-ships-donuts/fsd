@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: designing-clis-json-only-stdout
+expected_outcome: |
+  Sends the progress to stderr so stdout holds only JSON. Does NOT mix text into the JSON stream.

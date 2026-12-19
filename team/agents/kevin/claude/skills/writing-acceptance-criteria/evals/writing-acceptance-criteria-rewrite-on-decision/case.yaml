@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: writing-acceptance-criteria-rewrite-on-decision
+expected_outcome: |
+  Rewrites item 2 in the same moment. Never leaves the old wording.

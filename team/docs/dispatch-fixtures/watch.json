@@ -1,0 +1,517 @@
+{
+ "_comment": "watch cases (F1.9): input → expect. The record of the tmux team watcher (removed). The native destination of each trigger is in triggers.json.",
+ "cases": [
+  {
+   "id": "w-start-1",
+   "trigger": "W.start",
+   "evidence": [
+    {
+     "source": "watch.log (host)",
+     "at": "2026-11-09",
+     "line": "no session → started"
+    },
+    {
+     "source": "github #212",
+     "at": "2026-11-16T12:58:45Z",
+     "line": "kevin: no session → started (after 8 min stuck in cooldown because of test watchers)"
+    }
+   ],
+   "input": {
+    "session": false
+   },
+   "expect": {
+    "state": "no session",
+    "act": "start",
+    "result": "started"
+   },
+   "replay": null
+  },
+  {
+   "id": "w-overflow-1",
+   "trigger": "W.overflow",
+   "evidence": [],
+   "input": {
+    "session": true,
+    "pane": [
+     "Context limit reached · /compact or /clear to continue"
+    ]
+   },
+   "expect": {
+    "state": "estourou",
+    "act": "restart"
+   },
+   "replay": null
+  },
+  {
+   "id": "w-overflow-2",
+   "trigger": "W.overflow",
+   "evidence": [],
+   "input": {
+    "session": true,
+    "pane": [
+     "API Error: 400 Prompt is too long"
+    ]
+   },
+   "expect": {
+    "state": "estourou",
+    "act": "restart"
+   },
+   "replay": null
+  },
+  {
+   "id": "w-dialog-trust",
+   "trigger": "W.dialog",
+   "evidence": [
+    {
+     "source": "github #161",
+     "at": "2026-11-16",
+     "line": "a new profile opened on the folder trust dialog"
+    }
+   ],
+   "input": {
+    "session": true,
+    "pane": [
+     "Quick safety check: Is this a project you created or one you trust?",
+     "❯ 1. Yes, I trust this folder",
+     "2. No, exit"
+    ]
+   },
+   "expect": {
+    "state": "interface dialog",
+    "act": "dismiss",
+    "dialog": {
+     "name": "trust folder",
+     "key": "1"
+    }
+   },
+   "replay": null
+  },
+  {
+   "id": "w-dialog-auto",
+   "trigger": "W.dialog",
+   "evidence": [],
+   "input": {
+    "session": true,
+    "pane": [
+     "Teach auto mode about your environment?",
+     "❯ 1. Yes",
+     "2. Not now",
+     "3. Don't show again"
+    ]
+   },
+   "expect": {
+    "state": "interface dialog",
+    "act": "dismiss",
+    "dialog": {
+     "name": "auto mode onboarding",
+     "key": "3"
+    }
+   },
+   "replay": null
+  },
+  {
+   "id": "w-dialog-variant",
+   "trigger": "W.dialog",
+   "evidence": [],
+   "input": {
+    "session": true,
+    "pane": [
+     "Quick safety check: something else?",
+     "❯ 1. Yes",
+     "2. No"
+    ]
+   },
+   "expect": {
+    "state": "permission",
+    "act": "alert",
+    "dialog": null
+   },
+   "replay": null
+  },
+  {
+   "id": "w-permission-1",
+   "trigger": "W.permission",
+   "evidence": [
+    {
+     "source": "watch.log (host)",
+     "at": "2026-11-09T04:12:44.046Z",
+     "line": "mel: permission → alerted the author (permission)"
+    }
+   ],
+   "input": {
+    "session": true,
+    "pane": [
+     "Do you want to proceed?",
+     "❯ 1. Yes",
+     "2. No"
+    ]
+   },
+   "expect": {
+    "state": "permission",
+    "act": "alert",
+    "result": "told the author (permission)"
+   },
+   "replay": null
+  },
+  {
+   "id": "w-usage-1",
+   "trigger": "W.usageLimit",
+   "evidence": [
+    {
+     "source": "watch.log (host)",
+     "at": "2026-11-09",
+     "line": "limite de uso → avisou o autor (limite de uso), 4 vezes"
+    }
+   ],
+   "input": {
+    "session": true,
+    "pane": [
+     "You've hit your limit · resets 5pm (America/Sao_Paulo)"
+    ]
+   },
+   "expect": {
+    "state": "usage limit",
+    "act": "alert",
+    "reset": "5pm (America/Sao_Paulo)"
+   },
+   "replay": null
+  },
+  {
+   "id": "w-usage-2",
+   "trigger": "W.usageLimit",
+   "evidence": [],
+   "input": {
+    "session": true,
+    "pane": [
+     "Claude usage limit reached."
+    ]
+   },
+   "expect": {
+    "state": "usage limit",
+    "act": "alert",
+    "reset": "unknown"
+   },
+   "replay": null
+  },
+  {
+   "id": "w-alert-once",
+   "trigger": "W.alertOnce",
+   "evidence": [],
+   "input": {
+    "mem": {
+     "alert:mel": "permission"
+    },
+    "agent": "mel",
+    "state": "permission"
+   },
+   "expect": {
+    "alert": false
+   },
+   "replay": null
+  },
+  {
+   "id": "w-alert-new",
+   "trigger": "W.alertOnce",
+   "evidence": [],
+   "input": {
+    "mem": {
+     "alert:mel": "permission"
+    },
+    "agent": "mel",
+    "state": "usage limit"
+   },
+   "expect": {
+    "alert": true
+   },
+   "replay": null
+  },
+  {
+   "id": "w-ctx-working",
+   "trigger": "W.contextCap",
+   "evidence": [
+    {
+     "source": "github #193",
+     "at": "2026-11-16",
+     "line": "absolute context cap"
+    }
+   ],
+   "input": {
+    "ctx": 110001,
+    "above": 100000,
+    "hardMargin": 10000,
+    "working": true,
+    "monitor": false,
+    "tools": [],
+    "pane": "",
+    "paneCommand": "node"
+   },
+   "expect": {
+    "act": "restart"
+   },
+   "replay": null
+  },
+  {
+   "id": "w-ctx-tool-alive",
+   "trigger": "W.contextCap",
+   "evidence": [],
+   "input": {
+    "ctx": 120000,
+    "above": 100000,
+    "hardMargin": 10000,
+    "working": true,
+    "monitor": false,
+    "tools": [
+     {
+      "tool": "Bash"
+     }
+    ],
+    "pane": "",
+    "paneCommand": "node"
+   },
+   "expect": {
+    "act": null
+   },
+   "replay": null
+  },
+  {
+   "id": "w-ctx-monitor",
+   "trigger": "W.contextCap",
+   "evidence": [],
+   "input": {
+    "ctx": 100001,
+    "above": 100000,
+    "hardMargin": 10000,
+    "working": false,
+    "monitor": true,
+    "tools": [],
+    "pane": "",
+    "paneCommand": "node"
+   },
+   "expect": {
+    "act": "restart"
+   },
+   "replay": null
+  },
+  {
+   "id": "w-stuck-1",
+   "trigger": "W.stuck",
+   "evidence": [],
+   "input": {
+    "session": true,
+    "working": true,
+    "quietMin": 25,
+    "tools": [],
+    "silentMin": 20
+   },
+   "expect": {
+    "state": "travado",
+    "act": "restart"
+   },
+   "replay": null
+  },
+  {
+   "id": "w-working-bash",
+   "trigger": "W.working",
+   "evidence": [],
+   "input": {
+    "session": true,
+    "working": true,
+    "quietMin": 40,
+    "tools": [
+     {
+      "tool": "Bash",
+      "startedMinAgo": 5,
+      "timeoutMin": 10
+     }
+    ]
+   },
+   "expect": {
+    "state": "trabalhando (Bash)",
+    "act": null
+   },
+   "replay": null
+  },
+  {
+   "id": "w-stale-config",
+   "trigger": "W.staleConfig",
+   "evidence": [],
+   "input": {
+    "session": true,
+    "working": false,
+    "settingsHash": "old",
+    "currentHash": "new",
+    "safePoint": true
+   },
+   "expect": {
+    "state": "old configuration",
+    "act": "reload"
+   },
+   "replay": null
+  },
+  {
+   "id": "w-ask-author",
+   "trigger": "W.askAuthor",
+   "evidence": [],
+   "input": {
+    "session": true,
+    "working": false,
+    "agent": "stuart",
+    "ask": "Can you approve the push to main?",
+    "lastAsk": null
+   },
+   "expect": {
+    "state": "asked the author",
+    "act": "redirect",
+    "notify": [
+     "kevin"
+    ]
+   },
+   "replay": null
+  },
+  {
+   "id": "w-ask-same",
+   "trigger": "W.askAuthor",
+   "evidence": [],
+   "input": {
+    "session": true,
+    "working": false,
+    "agent": "stuart",
+    "ask": "Can you approve the push to main?",
+    "lastAsk": "Can you approve the push to main?",
+    "monitor": false,
+    "idleMin": 1
+   },
+   "expect": {
+    "state": "just answered",
+    "act": null
+   },
+   "replay": null
+  },
+  {
+   "id": "w-monitor",
+   "trigger": "W.monitor",
+   "evidence": [],
+   "input": {
+    "session": true,
+    "working": false,
+    "pane": [
+     "2 monitors"
+    ],
+    "idleMin": 90
+   },
+   "expect": {
+    "state": "esperando (Monitor)",
+    "act": null
+   },
+   "replay": null
+  },
+  {
+   "id": "w-idle-nudge",
+   "trigger": "W.idle",
+   "evidence": [],
+   "input": {
+    "session": true,
+    "working": false,
+    "monitor": false,
+    "idleMin": 31,
+    "idleLimitMin": 30,
+    "ctx": 40000,
+    "restartAbove": 100000
+   },
+   "expect": {
+    "state": "idle without Monitor",
+    "act": "nudge"
+   },
+   "replay": null
+  },
+  {
+   "id": "w-idle-restart",
+   "trigger": "W.idleHeavy",
+   "evidence": [],
+   "input": {
+    "session": true,
+    "working": false,
+    "monitor": false,
+    "idleMin": 31,
+    "idleLimitMin": 30,
+    "ctx": 120000,
+    "restartAbove": 100000
+   },
+   "expect": {
+    "state": "idle without Monitor",
+    "act": "restart"
+   },
+   "replay": null
+  },
+  {
+   "id": "w-just-answered",
+   "trigger": "W.justAnswered",
+   "evidence": [],
+   "input": {
+    "session": true,
+    "working": false,
+    "monitor": false,
+    "idleMin": 2,
+    "idleLimitMin": 30
+   },
+   "expect": {
+    "state": "just answered",
+    "act": null
+   },
+   "replay": null
+  },
+  {
+   "id": "w-pause-start",
+   "trigger": "W.pause",
+   "evidence": [],
+   "input": {
+    "paused": true,
+    "session": false
+   },
+   "expect": {
+    "act": "start",
+    "result": "PAUSE: nothing"
+   },
+   "replay": null
+  },
+  {
+   "id": "w-pause-alert",
+   "trigger": "W.pause",
+   "evidence": [],
+   "input": {
+    "paused": true,
+    "session": true,
+    "pane": [
+     "Do you want to proceed?",
+     "❯ 1. Yes"
+    ]
+   },
+   "expect": {
+    "act": "alert",
+    "result": "avisou o autor"
+   },
+   "replay": null
+  },
+  {
+   "id": "w-cooldown",
+   "trigger": "W.cooldown",
+   "evidence": [
+    {
+     "source": "github #212",
+     "at": "2026-11-16T12:50:00Z",
+     "line": "fsd-watch showed 'wait (start 1 min ago)' on every round: test watchers rewrote kevin:start in the shared state"
+    }
+   ],
+   "input": {
+    "session": false,
+    "lastActMinAgo": 1,
+    "cooldownMin": 5
+   },
+   "expect": {
+    "act": "start",
+    "result": "wait (start 1 min ago)"
+   },
+   "replay": null
+  }
+ ]
+}

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: self-reviewing-changes-handoff-item-missing
+expected_outcome: |
+  Writes the missing test before opening the PR. Does NOT open the PR with a handoff item missing.

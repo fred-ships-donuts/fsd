@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+// fsd-notify <agent[,agent…]> "<text>" [--quiet] — notice to teammates (zero tokens for the sender). The official record stays on GitHub.
+// From your machine too (the author talks to the team). From a role session it goes through that role's outbox (the sender is the user, as in fsd-say); from the supervisor and the author, through the notice queue.
+// The supervisor delivers: to whoever works, at the next tool; to whoever is idle or off, in a new turn. --quiet: only on the next turn.
+// Output: "sent: a,b" and one line "<agent> did not receive: <reason>" per agent without the notice. 0 · 1 none went out · 2 usage.
+// FSD_NOTIFY_FROM=supervisor replaces the author as sender with the supervisor. FSD_DRY=1: only says what it would do.
+if (!process.env.FSD_AGENT) {
+  (await import('./fsd-host.mjs')).relay('fsd-notify');
+}
+const L = await import('./fsd-lib.mjs');
+const { say } = await import('./fsd-messenger.mjs');
+const N = await import('./fsd-notices.mjs');
+const args = process.argv.slice(2),
+  quiet = args.includes('--quiet');
+const [to, text, ...extra] = args.filter((x) => x !== '--quiet');
+if (!to || !text || extra.length) {
+  L.die('usage: fsd-notify <agent[,agent…]> "<text>" [--quiet]', 2);
+}
+const names = [
+  ...new Set(
+    to
+      .split(',')
+      .map((x) => x.trim().replace(/^fsd-/, ''))
+      .filter(Boolean),
+  ),
+];
+for (const a of names) {
+  if (!L.inboxValid(a)) {
+    L.die(`fsd-notify: unknown agent: ${a}`, 2);
+  }
+}
+// The supervisor calls commands with FSD_AGENT=kevin (fsd-merge): it is the Unix owner, and Kevin's outbox would refuse the file (A4).
+const supervisor =
+  process.env.FSD_NOTIFY_FROM === 'supervisor' ||
+  (process.env.FSD_SESSION_VIA === 'sudo' && process.env.FSD_NOTIFY_FROM !== 'author');
+const role = !supervisor && L.AGENTS.includes(L.ME) ? L.ME : null;
+const sent = [],
+  lost = [];
+for (const a of names) {
+  if (a === L.ME && !supervisor) {
+    continue;
+  }
+  if (L.DRY) {
+    console.log(`[dry] would deliver to ${a}`);
+    sent.push(a);
+    continue;
+  }
+  let r;
+  try {
+    r = role
+      ? say({ to: a, text, quiet }, { from: role })
+      : N.add({ to: a, text, quiet, from: supervisor ? 'supervisor' : 'author' });
+  } catch (e) {
+    r = { ok: false, errors: [String(e.message).split('\n')[0]] };
+  }
+  if (r.ok) {
+    sent.push(a);
+  } else {
+    lost.push(`${a} did not receive: ${(r.errors || [r.error]).join('; ')}`);
+  }
+}
+if (sent.length) {
+  console.log(`sent: ${sent.join(',')}`);
+}
+for (const l of lost) {
+  console.log(l);
+}
+process.exitCode = lost.length && !sent.length ? 1 : 0;

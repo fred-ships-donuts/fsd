@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# fsd-repo <repo> — the team repository across uids (F2.2, T2.2.1; A6; validation R18). Run as root after fsd-users; idempotent.
+# Validation R18: each role works in its own clone, in its home (0700): /home/fsd-<role>/repo, created with --shared from
+# <repo> (the objects come from it, without a copy) and with origin on GitHub. <repo> becomes only the object store: owned by fsd-dispatch, the
+# fsd group only reads (no role changes another's index, HEAD, refs or worktree, or plants a hook or alias), with no gc that deletes an object a
+# clone depends on (gc.auto 0, gc.pruneExpire never). .git/config, hooks/ and info/ stay owned by root.
+#   The roles fetch and push from their own clone, with their token (the helper of the profile's GIT_CONFIG_GLOBAL).
+set -euo pipefail
+[ "$(id -u)" = 0 ] || { echo "fsd-repo: run as root"; exit 2; }
+R=${1:?uso: fsd-repo <repo>}; G=$R/.git
+[ -d "$G" ] || { echo "fsd-repo: $R is not a clone (no .git)"; exit 2; }
+# Before any git in <repo>: in a container recreated with the same volumes, <repo> already belongs to fsd-dispatch, and root's git refuses it.
+# Each role's clone reads the store through file:// (its .git is opened as a repository): .git is safe too.
+for d in "$R" "$G"; do grep -qxF "$d" <(git config --system --get-all safe.directory 2>/dev/null) || git config --system --add safe.directory "$d"; done
+git -C "$R" config core.sharedRepository group
+git -C "$R" config --unset-all extensions.worktreeConfig 2>/dev/null || true
+git -C "$R" config gc.auto 0; git -C "$R" config gc.pruneExpire never
+chown -R fsd-dispatch:fsd "$R"; chmod -R u+rwX,g+rX,g-w,o-rwx "$R"; find "$R" -type d -exec chmod g+s {} +
+chmod 2750 "$G"
+chown root:root "$G/config"; chmod 0644 "$G/config"
+for d in hooks info; do mkdir -p "$G/$d"; chown -R root:root "$G/$d"; chmod 0755 "$G/$d"; find "$G/$d" -type f -exec chmod 0644 {} +; done
+rm -f "$G/config.worktree"
+# Each role's clone (R18): --shared (alternates to the objects of <repo>), origin on GitHub (the same as <repo>'s), core.hooksPath
+# empty through the profile gitconfig. Already exists: left alone (the role's work is in it).
+url=$(git -C "$R" remote get-url origin)
+for r in kevin mel stuart bob; do
+  id "fsd-$r" >/dev/null 2>&1 || continue
+  c=/home/fsd-$r/repo
+  rg() { runuser -u "fsd-$r" -- env HOME="/home/fsd-$r" git "$@"; }
+  if [ ! -d "$c/.git" ]; then
+    { rg clone -q --reference "$R" --no-checkout "file://$R" "$c" && rg -C "$c" remote set-url origin "$url" && rg -C "$c" checkout -q -B develop origin/develop; } \
+      || { echo "fsd-repo: o clone de fsd-$r falhou"; exit 1; }
+  fi
+done
+echo "fsd-repo: $R ready (read-only for the roles; one clone per role in its home)"

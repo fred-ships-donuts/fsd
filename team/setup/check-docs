@@ -1,0 +1,242 @@
+#!/usr/bin/env node
+// check-docs [--base <ref>] [file...]   checks the code documentation (CONTRIBUTING.md, "Code documentation").
+// The rule applies to all the code, but it is enforced little by little, only on what a task touched: the exported function, method, class,
+// interface or constant that has a touched line. A touched line is one that git blame assigns to a commit
+// of the branch itself (since the base, default origin/develop or develop, and after the rule came to exist) or that is not
+// committed yet; lines that came through a merge and format-only commits (.git-blame-ignore-revs) do not count.
+// With files on the command line, checks only those (this is what Stuart's verification hook runs after each edit).
+//   1. ESLint (eslint.config.mjs): every export with JSDoc, description, @param for each parameter, @returns, @throws.
+//   2. In the .mjs/.js/.cjs files that are not tests: tsc (checkJs, no strict) checks the JSDoc types on the touched lines.
+// The executables without an extension are left out: they are the entry point, and their usage header is already the documentation.
+// Exits 0 with no problems, 1 with any, 2 on wrong usage.
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, dirname, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const CODE = /\.(m|c)?(j|t)sx?$/;
+const JS = /\.(m|c)?js$/;
+const TEST = /\.test\.(m|c)?(j|t)sx?$/;
+const SKIP = /(^|\/)(dist|node_modules)\/|\.d\.ts$/;
+const IGNORE_REVS = join(ROOT, '.git-blame-ignore-revs');
+
+const args = process.argv.slice(2);
+let base = null;
+const given = [];
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--base' && args[i + 1]) {
+    base = args[++i];
+  } else if (args[i].startsWith('-')) {
+    console.log('usage: check-docs [--base <ref>] [file...]');
+    process.exit(2);
+  } else {
+    given.push(relative(ROOT, resolve(args[i])));
+  }
+}
+if (!existsSync(join(ROOT, 'eslint.config.mjs'))) {
+  console.log('check-docs: no eslint.config.mjs, the rule does not exist here yet; nothing to check');
+  process.exit(0);
+}
+
+const git = (...a) => spawnSync('git', ['-C', ROOT, ...a], { encoding: 'utf8', maxBuffer: 256 << 20 });
+const lines = (r) => (r.status === 0 ? r.stdout.split('\n').filter(Boolean) : []);
+const ZERO = /^0{40}$/;
+
+/**
+ * The commits that are the branch's own work: on its first-parent line since the base and since the rule exists,
+ * without merges and without the formatting-only commits of .git-blame-ignore-revs.
+ *
+ * @returns {Set<string>} The full hashes.
+ */
+function ownCommits() {
+  const ref = base || ['origin/develop', 'develop'].find((r) => git('rev-parse', '--verify', '-q', r).status === 0);
+  if (!ref) {
+    console.log('check-docs: no origin/develop and no develop; pass --base <ref>');
+    process.exit(2);
+  }
+  const mb = git('merge-base', ref, 'HEAD');
+  if (mb.status !== 0) {
+    console.log(`check-docs: ${ref} has no common base with HEAD`);
+    process.exit(2);
+  }
+  let from = mb.stdout.trim();
+  const start = lines(git('log', '--diff-filter=A', '--format=%H', '--', 'eslint.config.mjs')).at(-1);
+  if (start && git('merge-base', '--is-ancestor', from, start).status === 0) {
+    const parent = git('rev-parse', '--verify', '-q', `${start}^`);
+    from = parent.status === 0 ? parent.stdout.trim() : from;
+  }
+  const ignored = new Set(existsSync(IGNORE_REVS) ? readFileSync(IGNORE_REVS, 'utf8').match(/^[0-9a-f]{40}$/gm) : []);
+  return new Set(
+    lines(git('rev-list', '--no-merges', '--first-parent', `${from}..HEAD`)).filter((c) => !ignored.has(c)),
+  );
+}
+
+/**
+ * The lines of a file that the branch touched, by the git blame of its current content (uncommitted changes included).
+ *
+ * @param {string} file Path relative to the root.
+ * @param {Set<string>} own The branch's own commits.
+ * @returns {Set<number>} Line numbers, from 1; every line when the file is not in git yet.
+ */
+function touchedLines(file, own) {
+  const blame = git(
+    'blame',
+    '--porcelain',
+    ...(existsSync(IGNORE_REVS) ? ['--ignore-revs-file', IGNORE_REVS] : []),
+    '--',
+    file,
+  );
+  if (blame.status !== 0) {
+    const n = readFileSync(join(ROOT, file), 'utf8').split('\n').length;
+    return new Set(Array.from({ length: n }, (_, i) => i + 1));
+  }
+  const out = new Set();
+  for (const l of blame.stdout.split('\n')) {
+    const m = /^([0-9a-f]{40}) \d+ (\d+)/.exec(l);
+    if (m && (own.has(m[1]) || ZERO.test(m[1]))) {
+      out.add(Number(m[2]));
+    }
+  }
+  return out;
+}
+
+const own = ownCommits();
+const candidates = given.length
+  ? given
+  : [
+      ...new Set([
+        ...[...own].flatMap((c) =>
+          lines(git('diff-tree', '--no-commit-id', '--name-only', '-r', '--diff-filter=ACMR', c)),
+        ),
+        ...lines(git('diff', '--name-only', '--diff-filter=ACMR', 'HEAD')),
+        ...lines(git('ls-files', '--others', '--exclude-standard')),
+      ]),
+    ];
+const touched = new Map();
+for (const f of candidates.filter((x) => CODE.test(x) && !SKIP.test(x) && existsSync(join(ROOT, x)))) {
+  const t = touchedLines(f, own);
+  if (t.size) {
+    touched.set(f, t);
+  }
+}
+if (!touched.size) {
+  console.log('check-docs: no touched JS/TS section to check');
+  process.exit(0);
+}
+const files = [...touched.keys()];
+const hit = (f, from, to) => {
+  for (let l = from; l <= to; l++) {
+    if (touched.get(f)?.has(l)) {
+      return true;
+    }
+  }
+  return false;
+};
+
+// What can have documentation: the section of each one goes from the first comment before it to its last line.
+const DOCUMENTABLE = [
+  'FunctionDeclaration',
+  'FunctionExpression',
+  'ArrowFunctionExpression',
+  'ClassDeclaration',
+  'MethodDefinition',
+  'TSInterfaceDeclaration',
+  'TSTypeAliasDeclaration',
+  'TSEnumDeclaration',
+  'VariableDeclaration',
+];
+const spans = new Map();
+const spanPlugin = {
+  rules: {
+    spans: {
+      create(context) {
+        const list = [];
+        spans.set(relative(ROOT, context.filename), list);
+        const record = (node) => {
+          const outer = /^Export/.test(node.parent?.type || '') ? node.parent : node;
+          const first = context.sourceCode.getCommentsBefore(outer)[0];
+          list.push({ from: (first || outer).loc.start.line, to: node.loc.end.line });
+        };
+        return Object.fromEntries(DOCUMENTABLE.map((t) => [t, record]));
+      },
+    },
+  },
+};
+// A message belongs to the smallest section that contains its line; it counts if that section has a touched line.
+const owner = (f, line) =>
+  (spans.get(f) || []).filter((s) => s.from <= line && line <= s.to).sort((a, b) => a.to - a.from - (b.to - b.from))[0];
+
+let bad = 0;
+const { ESLint } = await import('eslint');
+const eslint = new ESLint({
+  cwd: ROOT,
+  overrideConfig: { plugins: { touched: spanPlugin }, rules: { 'touched/spans': 'error' } },
+  warnIgnored: false,
+});
+const results = await eslint.lintFiles(files.map((f) => join(ROOT, f)));
+for (const r of results) {
+  const f = relative(ROOT, r.filePath);
+  const kept = r.messages.filter((m) => {
+    if (m.fatal || !m.ruleId) {
+      return true; // parse error: the whole file was not checked
+    }
+    const s = owner(f, m.line);
+    return s ? hit(f, s.from, s.to) : touched.get(f)?.has(m.line);
+  });
+  for (const m of kept) {
+    bad++;
+    console.log(`${f}:${m.line}:${m.column}: ${m.message} (${m.ruleId || 'parse'})`);
+  }
+}
+
+const js = files.filter((f) => JS.test(f) && !TEST.test(f));
+if (js.length) {
+  const tsc = spawnSync(
+    join(ROOT, 'node_modules', '.bin', 'tsc'),
+    [
+      '--ignoreConfig',
+      '--noEmit',
+      '--allowJs',
+      '--checkJs',
+      // No strict: checks the types the JSDoc declares, without requiring a type on every internal helper.
+      '--strict',
+      'false',
+      '--module',
+      'nodenext',
+      '--target',
+      'es2023',
+      '--types',
+      'node',
+      '--skipLibCheck',
+      '--pretty',
+      'false',
+      ...js,
+    ],
+    { cwd: ROOT, encoding: 'utf8' },
+  );
+  // Each error starts with "file(line,column): error TS…"; the indented lines that follow continue it.
+  let keep = false;
+  for (const l of (tsc.stdout || '').split('\n')) {
+    const m = /^(.+?)\((\d+),\d+\): error /.exec(l);
+    if (m) {
+      const f = relative(ROOT, resolve(ROOT, m[1]));
+      keep = touched.get(f)?.has(Number(m[2])) || false;
+      if (keep) {
+        bad++;
+      }
+    } else if (!/^\s/.test(l)) {
+      keep = false;
+    }
+    if (keep) {
+      console.log(l);
+    }
+  }
+  if (tsc.error) {
+    bad++;
+    console.log(`check-docs: tsc did not run (${tsc.error.message})`);
+  }
+}
+
+console.log(`check-docs: ${files.length} file(s) checked, ${bad ? `${bad} problem(s)` : 'documentation up to date'}`);
+process.exit(bad ? 1 : 0);

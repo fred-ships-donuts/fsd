@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: coding-cli-disk-through-transaction
+expected_outcome: |
+  Writes through `Transaction` and `Ops` so undo works, with a test. Does NOT write the file directly with fs outside the journal.

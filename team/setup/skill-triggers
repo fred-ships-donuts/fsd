@@ -1,0 +1,468 @@
+#!/usr/bin/env node
+// skill-triggers <role> [--cases <file>] [--only <id,…>] [--repeat N] [--jobs N] [--model M] [--effort E] [--dry] [--json] [--propose]
+// Measures whether the description of each skill of the role makes the model open the right skill. Each case is a task card (or a situation in the middle
+// of it) with the accepted skills; a short claude call shows all the role's skills at once and the case counts by the first action:
+// the skill opened or, if it acted without a skill, the tool (tool:Bash); a read first (read:Bash) stays out of the count. Starts like the container session: the role skills in an
+// fsd-<role> plugin, the role CLAUDE.md and team.md in the system prompt, no other configuration (--setting-sources local in an empty
+// folder), no MCP and with the default tools: with only Skill, the model gives up for lack of Bash. The call stops at the first action, before
+// running it, and without a permission rule claude -p denies Bash and edits anyway. The model and the
+// effort are the role's in team/agents.json: measuring with another model measures something else. --model and --effort change them on purpose.
+// Manual, spends quota: never in CI (author, 2026-11-30). --dry shows the prompts without calling the model (0 tokens). --propose asks the model
+// for a new description only for the skills that missed, and only prints it: a person changes SKILL.md. Exits 0 when every call
+// answered (hits and misses are in the report), 1 when some call failed and 2 on wrong usage or invalid cases.
+import { spawn } from 'node:child_process';
+import { readFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, cpSync, rmSync } from 'node:fs';
+import { join, dirname, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { realpathSync } from 'node:fs';
+import { turnPrompt } from '../bin/fsd-task.mjs';
+
+export const TEAM = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const USAGE =
+  'usage: skill-triggers <role> [--cases <file>] [--only <id,…>] [--repeat N] [--jobs N] [--model M] [--effort E] [--dry] [--json] [--propose]';
+
+export function roleSkills(role, team = TEAM) {
+  const d = join(team, 'agents', role, 'claude', 'skills');
+  if (!existsSync(d)) {
+    throw new Error(`role without skills: ${role}`);
+  }
+  return readdirSync(d)
+    .filter((s) => existsSync(join(d, s, 'SKILL.md')))
+    .sort();
+}
+export function descriptionOf(file) {
+  const fm = /^---\n([\s\S]*?)\n---/.exec(readFileSync(file, 'utf8'));
+  return /^description:\s*(.+)$/m.exec(fm?.[1] || '')?.[1].trim() || '';
+}
+// A case: unique id, the card (task + issue) or the ready prompt, the optional situation, the skills already open and the accepted ones (expect).
+// expect [] means that no skill should open.
+export function checkCases(doc, skills) {
+  const errs = [];
+  if (!Array.isArray(doc?.cases) || !doc.cases.length) {
+    return ['no cases'];
+  }
+  const seen = new Set();
+  for (const c of doc.cases) {
+    const id = c?.id || '?';
+    if (!c?.id || seen.has(c.id)) {
+      errs.push(`${id}: id missing or repeated`);
+    }
+    seen.add(c?.id);
+    if (!c?.prompt && !(c?.task?.kind && c?.issue?.number)) {
+      errs.push(`${id}: needs a prompt or a task and an issue`);
+    }
+    if (!Array.isArray(c?.expect)) {
+      errs.push(`${id}: expect must be a list`);
+    }
+    const list = (x) => (Array.isArray(x) ? x : []);
+    for (const s of [...list(c?.expect), ...list(c?.loaded)]) {
+      if (!skills.includes(s)) {
+        errs.push(`${id}: unknown skill ${s}`);
+      }
+    }
+  }
+  return errs;
+}
+// skillText(name) gives the text of a skill already open: in the real session it is already in the conversation, and the name alone would make the model open it again.
+// With open skills and a situation, the case is in the middle of the task: without saying that start already ran, the model starts over from step 1 and the first action becomes
+// the start (E39).
+export function promptOf(c, skillText = () => '') {
+  const parts = [
+    c.prompt || turnPrompt({ action: { type: 'turn', task: c.task, ids: [] }, issue: c.issue, notes: c.notes || [] }),
+  ];
+  if (c.loaded?.length) {
+    parts.push(
+      [
+        `[fsd-context] Skills already open in this conversation: ${c.loaded.join(', ')}. Their text follows; no need to open them again.` +
+          (c.situation
+            ? ' The earlier steps of the task (the card start and the reads) were already done in this conversation: continue from the situation below.'
+            : ''),
+        ...c.loaded.map((s) => `<skill name="${s}">\n${skillText(s).trim()}\n</skill>`),
+      ].join('\n'),
+    );
+  }
+  if (c.situation) {
+    parts.push(`[fsd-situation] ${c.situation}`);
+  }
+  return parts.join('\n\n');
+}
+// A read decides nothing: the workflow skills say to read the decisions, the spec and the diff before acting, so reading first is neither
+// a miss nor a hit and stays out of the count (E40). Only what changes nothing counts as a read: Read, Grep, Glob, and a Bash whose parts
+// (split by ;, &&, || and |) are all read commands, without redirecting to a file.
+const READ_TOOLS = new Set(['Read', 'Grep', 'Glob']);
+const READ_CMD =
+  /^(fsd-issue show|fsd-review (diff|read)|fsd-pr( --todo| \d+)?$|fsd-pr --todo|fsd-board list|fsd-queue|fsd-deliver template|fsd-map|gh (issue|pr) (view|diff|list)|git (log|diff|show|status|blame)|cat|head|tail|sed -n|grep|rg|ls|wc)(\s|$)/;
+export function isRead(name, input = {}) {
+  if (READ_TOOLS.has(name)) {
+    return true;
+  }
+  if (name !== 'Bash') {
+    return false;
+  }
+  const cmd = String(input.command || '')
+    .replace(/\s*2>&1/g, '')
+    .replace(/\s*2?>\s*\/dev\/null/g, '');
+  if (!cmd.trim() || /[<>`]|\$\(/.test(cmd)) {
+    return false;
+  }
+  return cmd
+    .split(/;|&&|\|\||\||\n/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .every((x) => READ_CMD.test(x));
+}
+// The first action in a claude stream-json output: the skill opened, without the plugin prefix, read:<name> when it only read, or
+// tool:<name> when it acted without a skill; null if the conversation ended without an action; { error } if it ended in an error (quota used up, API failure), which is not "none";
+// undefined if it cannot be told yet.
+export function skillOf(lines) {
+  for (const l of lines) {
+    let m;
+    try {
+      m = JSON.parse(l);
+    } catch {
+      continue;
+    }
+    if (m.type === 'assistant') {
+      for (const b of m.message?.content || []) {
+        if (b.type === 'tool_use') {
+          if (b.name === 'Skill') {
+            return String(b.input?.skill || b.input?.command || '').replace(/^[^:]*:/, '') || null;
+          }
+          return `${isRead(b.name, b.input) ? 'read' : 'tool'}:${b.name}`;
+        }
+      }
+    }
+    if (m.type === 'result') {
+      return m.is_error
+        ? { error: `the call ended in an error: ${String(m.result || m.subtype || 'no detail').slice(0, 300)}` }
+        : null;
+    }
+  }
+  return undefined;
+}
+export function score(results) {
+  const per = {},
+    conf = {};
+  let ok = 0,
+    reads = 0;
+  for (const r of results) {
+    r.read = !r.error && String(r.got || '').startsWith('read:');
+    if (r.read) {
+      r.ok = undefined;
+      reads++;
+      continue;
+    }
+    const hit = r.expect.length ? r.expect.includes(r.got) : !r.got || r.got.startsWith('tool:');
+    r.ok = hit && !r.error;
+    ok += r.ok ? 1 : 0;
+    for (const s of r.expect) {
+      per[s] ??= { expected: 0, hit: 0 };
+      per[s].expected++;
+      per[s].hit += r.got === s ? 1 : 0;
+    }
+    if (!r.ok) {
+      const k = `${r.expect.join('|') || '(none)'} → ${r.error ? 'error' : r.got || '(none)'}`;
+      conf[k] = (conf[k] || 0) + 1;
+    }
+  }
+  return { total: results.length - reads, ok, reads, perSkill: per, misses: conf };
+}
+// The role session in a temporary folder: the plugin with the skills, the system prompt and an empty cwd.
+export function stage(role, team = TEAM) {
+  const d = mkdtempSync(join(tmpdir(), `skill-triggers-${role}-`));
+  const pl = join(d, 'plugin');
+  mkdirSync(join(pl, '.claude-plugin'), { recursive: true });
+  writeFileSync(
+    join(pl, '.claude-plugin', 'plugin.json'),
+    JSON.stringify({
+      name: `fsd-${role}`,
+      version: '1.0.0',
+      description: `Skills of the ${role} role in the native team`,
+    }) + '\n',
+  );
+  // <skill>-workspace/ (skill-creator results, outside git) does not go into the plugin.
+  cpSync(join(team, 'agents', role, 'claude', 'skills'), join(pl, 'skills'), {
+    recursive: true,
+    dereference: true,
+    filter: (src) => !/-workspace$/.test(src),
+  });
+  writeFileSync(
+    join(d, 'system.md'),
+    readFileSync(join(team, 'agents', role, 'claude', 'CLAUDE.md'), 'utf8') +
+      '\n' +
+      readFileSync(join(team, 'common', 'team.md'), 'utf8'),
+  );
+  mkdirSync(join(d, 'cwd'));
+  return { dir: d, plugin: pl, system: join(d, 'system.md'), cwd: join(d, 'cwd') };
+}
+// The model and the effort the role works with (team/agents.json → agents.<role>.claude).
+export function roleModel(role, team = TEAM) {
+  const c = JSON.parse(readFileSync(join(team, 'agents.json'), 'utf8')).agents?.[role]?.claude || {};
+  return { model: c.model || '', effort: c.effort || '' };
+}
+export function claudeArgs(st, { model, effort } = {}) {
+  return [
+    '-p',
+    '--output-format',
+    'stream-json',
+    '--verbose',
+    '--setting-sources',
+    'local',
+    '--strict-mcp-config',
+    '--no-session-persistence',
+    '--tools',
+    'default',
+    '--plugin-dir',
+    st.plugin,
+    '--append-system-prompt-file',
+    st.system,
+    ...(model ? ['--model', model] : []),
+    ...(effort ? ['--effort', effort] : []),
+  ];
+}
+const CLAUDE = () => process.env.FSD_TRIGGERS_CLAUDE || 'claude';
+function cleanEnv() {
+  const env = { ...process.env };
+  delete env.CLAUDECODE;
+  delete env.CLAUDE_CODE_ENTRYPOINT;
+  return env;
+}
+// The command of the first action, when it was Bash: shows what the role did without a skill (fsd-qa clean, fsd-qa run…), not only that it acted.
+export function commandOf(lines) {
+  for (const l of lines) {
+    let m;
+    try {
+      m = JSON.parse(l);
+    } catch {
+      continue;
+    }
+    for (const b of m.type === 'assistant' ? m.message?.content || [] : []) {
+      if (b.type === 'tool_use') {
+        return b.name === 'Bash' ? String(b.input?.command || '').slice(0, 300) : undefined;
+      }
+    }
+  }
+  return undefined;
+}
+// What the role said when it ended with no action at all: shows why it stopped.
+export function saidOf(lines) {
+  const out = [];
+  for (const l of lines) {
+    let m;
+    try {
+      m = JSON.parse(l);
+    } catch {
+      continue;
+    }
+    for (const b of m.type === 'assistant' ? m.message?.content || [] : []) {
+      if (b.type === 'text' && b.text?.trim()) {
+        out.push(b.text.trim());
+      }
+    }
+  }
+  return out.join('\n').slice(0, 500);
+}
+const answer = (got, lines = []) => {
+  if (got?.error) {
+    return { got: null, error: got.error };
+  }
+  if (got === null) {
+    const said = saidOf(lines);
+    return said ? { got, said } : { got };
+  }
+  const cmd = commandOf(lines);
+  return cmd === undefined ? { got } : { got, cmd };
+};
+// One call: stops at the first skill opened (kills the process) or at the end of the conversation.
+export function ask(st, prompt, { cfg = {}, timeoutMs = 180000 } = {}) {
+  return new Promise((done) => {
+    const ch = spawn(CLAUDE(), claudeArgs(st, cfg), { cwd: st.cwd, env: cleanEnv(), stdio: ['pipe', 'pipe', 'pipe'] });
+    const lines = [];
+    let buf = '',
+      err = '',
+      settled = false;
+    const finish = (r) => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(t);
+        ch.kill('SIGTERM');
+        done(r);
+      }
+    };
+    const t = setTimeout(() => finish({ got: null, error: 'timed out' }), timeoutMs);
+    ch.stdout.on('data', (d) => {
+      buf += d;
+      const parts = buf.split('\n');
+      buf = parts.pop();
+      lines.push(...parts);
+      const got = skillOf(parts);
+      if (got !== undefined) {
+        finish(answer(got, lines));
+      }
+    });
+    ch.stderr.on('data', (d) => (err += d));
+    ch.on('error', (e) => finish({ got: null, error: e.message }));
+    ch.on('close', (code) => {
+      const got = skillOf([...lines, buf]);
+      finish(
+        got === undefined
+          ? { got: null, error: `claude exited with ${code}: ${err.trim().slice(0, 300)}` }
+          : answer(got, [...lines, buf]),
+      );
+    });
+    ch.stdin.end(prompt);
+  });
+}
+async function pool(items, jobs, fn) {
+  const out = new Array(items.length);
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(jobs, items.length) }, async () => {
+      while (i < items.length) {
+        const k = i++;
+        out[k] = await fn(items[k]);
+      }
+    }),
+  );
+  return out;
+}
+// The request for a new description for a skill that missed: the descriptions of the whole role, the cases it missed and the ones it hit.
+export function proposePrompt(skill, descs, results) {
+  const mine = results.filter((r) => r.expect.includes(skill) || r.got === skill);
+  const show = (r) =>
+    `- [${r.ok ? 'hit' : 'missed'}] expected: ${r.expect.join(' or ') || 'none'}; opened: ${r.got || 'none'}\n  ${r.prompt.replace(/\n/g, '\n  ')}`;
+  return [
+    `The skills below belong to a team agent. The model chooses which one to open by the description only. The skill "${skill}" missed in the marked cases.`,
+    '',
+    'Current descriptions:',
+    ...Object.entries(descs).map(([n, d]) => `- ${n}: ${d}`),
+    '',
+    'Casos:',
+    ...mine.map(show),
+    '',
+    `Write a new description only for "${skill}": in English, in the third person, up to 1024 characters, saying what the skill covers and`,
+    'ending with "Use when ..." in a concrete situation. It must hit the missed cases without taking cases from the other skills.',
+    'Answer only the JSON {"skill": "...", "description": "..."}.',
+  ].join('\n');
+}
+function propose(st, prompt, { model, effort } = {}) {
+  return new Promise((done) => {
+    const a = [
+      '-p',
+      '--output-format',
+      'json',
+      '--setting-sources',
+      'local',
+      '--strict-mcp-config',
+      '--no-session-persistence',
+    ];
+    const ch = spawn(
+      CLAUDE(),
+      [...a, '--tools', '', ...(model ? ['--model', model] : []), ...(effort ? ['--effort', effort] : [])],
+      {
+        cwd: st.cwd,
+        env: cleanEnv(),
+        stdio: ['pipe', 'pipe', 'pipe'],
+      },
+    );
+    let out = '';
+    ch.stdout.on('data', (d) => (out += d));
+    ch.on('error', (e) => done({ error: e.message }));
+    ch.on('close', () => {
+      try {
+        const txt = JSON.parse(out).result || '';
+        done(JSON.parse(/\{[\s\S]*\}/.exec(txt)?.[0] || 'null') || { error: 'no JSON in the answer' });
+      } catch (e) {
+        done({ error: e.message });
+      }
+    });
+    ch.stdin.end(prompt);
+  });
+}
+function opt(a, name, def) {
+  const i = a.indexOf(name);
+  return i >= 0 ? a[i + 1] : def;
+}
+export async function main(a, { log = console.log, team = TEAM } = {}) {
+  const role = a[0];
+  if (!role || role.startsWith('-')) {
+    log(USAGE);
+    return 2;
+  }
+  const skills = roleSkills(role, team);
+  const file = opt(a, '--cases', join(team, 'evals', `skill-triggers.${role}.json`));
+  const doc = JSON.parse(readFileSync(file, 'utf8'));
+  const errs = checkCases(doc, skills);
+  if (errs.length) {
+    log(`skill-triggers: ${file} invalid:\n${errs.map((e) => `- ${e}`).join('\n')}`);
+    return 2;
+  }
+  const only = opt(a, '--only', '')?.split(',').filter(Boolean) || [];
+  const repeat = Math.max(1, Number(opt(a, '--repeat', 1)) || 1);
+  const cases = doc.cases.filter((c) => !only.length || only.includes(c.id));
+  const runs = cases.flatMap((c) =>
+    Array.from({ length: repeat }, () => ({
+      id: c.id,
+      expect: c.expect,
+      prompt: promptOf(c, (s) => readFileSync(join(team, 'agents', role, 'claude', 'skills', s, 'SKILL.md'), 'utf8')),
+    })),
+  );
+  const def = roleModel(role, team);
+  const cfg = { model: opt(a, '--model', def.model), effort: opt(a, '--effort', def.effort) };
+  const st = stage(role, team);
+  try {
+    if (a.includes('--dry')) {
+      log(`${CLAUDE()} ${claudeArgs(st, cfg).join(' ')}  (cwd ${st.cwd}; the prompt goes through stdin)\n`);
+      for (const r of runs) {
+        log(`== ${r.id} · expects: ${r.expect.join(' or ') || 'none'}\n${r.prompt}\n`);
+      }
+      log(`${runs.length} call(s) when run without --dry.`);
+      return 0;
+    }
+    const jobs = Math.max(1, Number(opt(a, '--jobs', 4)) || 4);
+    const res = await pool(runs, jobs, async (r) => ({ ...r, ...(await ask(st, r.prompt, { cfg })) }));
+    const sc = score(res);
+    const descs = Object.fromEntries(skills.map((s) => [s, descriptionOf(join(st.plugin, 'skills', s, 'SKILL.md'))]));
+    const failed = skills.filter((s) => res.some((r) => r.ok === false && (r.expect.includes(s) || r.got === s)));
+    const proposals = a.includes('--propose')
+      ? await pool(failed, jobs, (s) => propose(st, proposePrompt(s, descs, res), cfg))
+      : [];
+    if (a.includes('--json')) {
+      log(JSON.stringify({ role, ...cfg, ...sc, results: res.map(({ prompt, ...r }) => r), proposals }, null, 1));
+    } else {
+      for (const r of res) {
+        log(
+          `${r.read ? 'read' : r.ok ? 'ok  ' : 'MISS'} ${r.id}: expected ${r.expect.join(' or ') || 'none'}, opened ${r.error ? `(error: ${r.error})` : r.got || 'none'}`,
+        );
+      }
+      log(
+        `\n${role} (${cfg.model || 'default model'}, effort ${cfg.effort || 'default'}): ${sc.ok}/${sc.total} right${sc.reads ? ` (+${sc.reads} read first, out of the count)` : ''}.`,
+      );
+      for (const [s, v] of Object.entries(sc.perSkill)) {
+        log(`  ${s}: ${v.hit}/${v.expected}`);
+      }
+      if (Object.keys(sc.misses).length) {
+        log('Misses (expected → opened):');
+        for (const [k, n] of Object.entries(sc.misses)) {
+          log(`  ${k}: ${n}`);
+        }
+      }
+      for (const p of proposals) {
+        log(p.error ? `\nproposal: error (${p.error})` : `\nproposal for ${p.skill}:\n  ${p.description}`);
+      }
+    }
+    return res.some((r) => r.error) ? 1 : 0;
+  } finally {
+    rmSync(st.dir, { recursive: true, force: true });
+  }
+}
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2)).then(
+    (c) => process.exit(c),
+    (e) => {
+      console.error(`skill-triggers: ${e.message}`);
+      process.exit(2);
+    },
+  );
+}

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: prioritizing-work-unblock-first
+expected_outcome: |
+  Decides #20 first (or gives Stuart an independent card) before refining new features. Does NOT leave him waiting.

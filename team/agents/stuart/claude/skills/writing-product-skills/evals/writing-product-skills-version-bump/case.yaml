@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: writing-product-skills-version-bump
+expected_outcome: |
+  Bumps the frontmatter `version` and updates the evals that the change affects. Never changes behavior without the version.

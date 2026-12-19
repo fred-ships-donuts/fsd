@@ -1,0 +1,8 @@
+[Unit]
+# Install: ln -sfn <repo>/team/bin/fsd-memory-backup ~/.local/bin/ ; copy these files to ~/.config/systemd/user/ ; systemctl --user daemon-reload
+Description=fsd: ai-memory backup (disaster recovery)
+After=ai-memory.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/fsd-memory-backup backup

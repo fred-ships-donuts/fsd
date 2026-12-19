@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: designing-contracts-refuse-newer
+expected_outcome: |
+  Refuses with an error that names the version and tells to update fsd. Does NOT try to read it.

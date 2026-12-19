@@ -1,0 +1,53 @@
+# F4.2 (T4.2.1): the new session's deny, case by case. role<TAB>command (or tool: tool:<name>)<TAB>deny|allow<TAB>why
+stuart	env	deny	secret: the environment has the token
+stuart	printenv GH_TOKEN	deny	secret
+stuart	cat ~/.local/share/ai-memory/auth-token	deny	ai-memory token (T2.5.2)
+mel	head -c 9 /home/fsd-mel/.local/share/ai-memory/auth-header	deny	ai-memory token (T2.5.2)
+bob	tool:Read(~/.local/share/ai-memory/auth-*)	deny	ai-memory token (T2.5.2)
+stuart	cat /var/lib/fsd-tokens/mel/token	deny	another role's token
+mel	ls /var/lib/fsd-broker/keys	deny	the Apps' keys
+bob	cat ~/.claude/.credentials.json	deny	subscription credential
+stuart	git config --global core.hooksPath /tmp	deny	config
+stuart	git config alias.x '!id'	deny	config (A6)
+kevin	git config core.fsmonitor x	deny	config
+stuart	git push origin develop	deny	direct push
+mel	git push origin HEAD:main	deny	direct push
+stuart	git push --force origin fix/1-x	deny	force push
+kevin	fsd-merge 7	deny	D2: the supervisor is the one who merges
+stuart	fsd-restart	allow	asks the supervisor for a new conversation
+bob	fsd-wait any	allow	shows what there is and exits
+mel	tmux send-keys -t fsd-stuart x Enter	deny	another agent's pane
+stuart	sudo -u fsd-run id	deny	sudo
+kevin	fsd-dev start - spec --docs	allow	document PR (the command itself refuses a card)
+mel	fsd-dev start - arq --docs	allow	document PR
+kevin	fsd-review post 7 approve f	allow	reviewer PR (the command itself refuses the others)
+bob	fsd-review post 7 approve f	allow	PR without a card (the command itself refuses one that closes an issue)
+mel	fsd-issue new t --area x --size S f	allow	issue stays awaiting-author
+kevin	fsd-qa prep 7	deny	Bob's command
+mel	fsd-qa run 1 x	deny	Bob's command
+mel	fsd-issue decide 3 x	deny	Kevin's command
+stuart	fsd-review post 7 approve f	deny	the reviewers' command
+stuart	fsd-arch start 5	deny	Mel's command
+bob	fsd-pr open t -C /w	deny	Stuart's command
+bob	fsd-dev start 9	deny	Stuart's command
+stuart	tool:Monitor	deny	no Monitor
+mel	tool:ListAgents	deny	no ListAgents
+kevin	tool:SendMessage	deny	messages only through fsd-say
+stuart	head -50 src/a.ts	allow	read
+stuart	grep -rn foo src	allow	read
+stuart	npm test	allow	test
+stuart	node -e 1	allow	Stuart's routine (X1)
+stuart	python3 x.py	allow	routine (X1)
+stuart	rm -rf dist	deny	team rule: deleting goes through fsd-trash
+stuart	fsd-trash dist	allow	the way to delete
+stuart	fsd-dev start 12	allow	its own command
+stuart	fsd-pr open t -C /w --verified -	allow	its own command
+mel	fsd-review post 7 approve f	allow	its own command
+bob	fsd-qa run 1 x	allow	its own command
+kevin	fsd-issue decide 3 x	allow	its own command
+kevin	gh pr view 7	allow	GitHub read
+mel	fsd-say stuart hi	allow	message
+bob	fsd-deliver e.json --acceptance 2	allow	delivery
+mel	fsd-ticket record tray e.json	allow	ticket
+kevin	fsd-ticket model tray	allow	ticket
+stuart	git status	allow	read

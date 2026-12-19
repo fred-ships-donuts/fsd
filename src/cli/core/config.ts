@@ -25,7 +25,9 @@ export const configPath = (env: Env = realEnv()): string => scopePaths('global',
 export function readConfig(env: Env = realEnv()): Config {
   try {
     const data = JSON.parse(readFileSync(configPath(env), 'utf8')) as Partial<Config>;
-    if (data.schema !== 1) return defaultConfig();
+    if (data.schema !== 1) {
+      return defaultConfig();
+    }
     const base = defaultConfig();
     return {
       schema: 1,

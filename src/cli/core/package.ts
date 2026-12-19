@@ -7,4 +7,6 @@ export const packageRoot = fileURLToPath(new URL('../../../', import.meta.url));
 
 export const packageName = 'fred-ships-donuts';
 
-export const version: string = (JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8')) as { version: string }).version;
+export const version: string = (
+  JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8')) as { version: string }
+).version;

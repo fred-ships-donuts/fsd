@@ -1,0 +1,1100 @@
+#!/usr/bin/env node
+// fsd-dispatch round [--dry] | loop | pin | status — the session supervisor and messenger of the native team (F3.2, T3.2.2). 0 tokens.
+//   round   one round: gathers the state (sessions, board, PRs, inboxes, leases, PAUSE, quota), runs decide() and executes
+//           (--dry: only prints the actions). FSD_DISPATCH_FIXTURE=<state json> replaces the gathering (tests).
+//   loop    rounds every dispatch.loopSeconds, with a pid file (only one). Runs only from the pinned copy (fsd-dispatch pin), never
+//           from the live checkout: a merged PR does not change the supervisor until the new copy is pinned. FSD_DISPATCH_LIVE=1 allows it (tests).
+//   pin     copies the code of the current commit to $FSD_STATE/dispatch/code/<sha>/team and marks it as the copy in use
+// Actions: turn → saved card + fsd-session turn; pull → card from Backlog to Ready; inbox/hold → the recipient's inbox; merge → fsd-merge (as Kevin, until the E2 broker);
+// judge → fsd-judge (as Kevin). Exit: 0 ok · 1 refused · 2 usage.
+import { readFileSync, existsSync } from 'node:fs';
+import { spawnSync, spawn } from 'node:child_process';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const BIN = dirname(fileURLToPath(import.meta.url)),
+  TEAM = join(BIN, '..');
+if (process.argv[2] === 'status') {
+  (await import('./fsd-host.mjs')).relay('fsd-dispatch');
+}
+const D = await import('./fsd-dispatch-loop.mjs');
+const F = await import('./fsd-failures.mjs');
+const L = await import('./fsd-lib.mjs');
+const Msg = await import('./fsd-messenger.mjs');
+const { CONTRACT_OF } = await import('./fsd-task.mjs');
+// Validation R44: a task with a valid delivery (saved in the role folder after the start) neither expires nor comes back.
+const cfg = {
+  ...(L.CFG.dispatch || {}),
+  delivered: (role, t) => Msg.hasDelivery({ contract: CONTRACT_OF[t.kind] || t.kind, n: t.n, at: t.at }, role),
+};
+// Supervisor notice to Kevin: straight into his inbox (the outbox belongs to the roles; an fsd-dispatch file there would be refused, A4).
+const N = await import('./fsd-notices.mjs');
+const V = await import('./fsd-vigil.mjs');
+const Tr = await import('./fsd-triggers.mjs');
+const tellKevin = (text, key) => {
+  if (DRY) {
+    return;
+  }
+  const r = N.add({ to: 'kevin', text, key, at: now() });
+  if (!r.ok) {
+    console.log(`fsd-dispatch: notice not saved: ${r.error}`);
+  }
+};
+// Alert to the author (fsd-alert: desktop, $FSD_STATE/ALERT and the alert.issue issue), once per key until clearAlert.
+function alertAuthor(key, who, state, text) {
+  if (DRY) {
+    return;
+  }
+  const a = D.loadAlerts();
+  if (a[key]) {
+    return;
+  }
+  const r = spawnSync(join(BIN, 'fsd-alert'), [who, state, text], {
+    encoding: 'utf8',
+    env: process.env,
+    timeout: 30000,
+  });
+  console.log(
+    `fsd-dispatch: alert to the author: ${who} ${state}: ${text} (${(r.stdout || r.error?.code || '').trim()})`,
+  );
+  D.saveAlerts({ ...a, [key]: now() });
+}
+const clearAlert = (key) => {
+  const a = D.loadAlerts();
+  if (!DRY && a[key]) {
+    delete a[key];
+    D.saveAlerts(a);
+  }
+};
+// Repeated failure (SPEC 1.3): on the 3rd, Kevin; on the 10th, the author.
+function notifyFailure({ to, action: a, entry }) {
+  const what = [a.type, a.to || (a.n ? `#${a.n}` : a.ref), a.task?.key].filter(Boolean).join(' ');
+  if (to === 'author') {
+    alertAuthor(
+      `fail:${F.sigOf(a)}:${entry.first}:${entry.n}`,
+      a.to || 'supervisor',
+      'repeated failure',
+      `${what} failed ${entry.n} times in a row: ${entry.error}`,
+    );
+  } else {
+    tellKevin(`[urgente] ${what} failed ${entry.n} times in a row: ${entry.error}`, `fail:${F.sigOf(a)}`);
+  }
+}
+// Team stalled and card stalled (SPEC 1.4), after the round's actions.
+async function after({ g, actions, cooling, nudged = [] }) {
+  if (DRY) {
+    return;
+  }
+  for (const x of nudged) {
+    const l = `${x.role} stopped without delivering ${x.task.kind} #${x.task.n}${x.error ? ` (${x.error})` : ''}: task again (time ${x.n})`;
+    console.log(`fsd-dispatch: ${l}`);
+    if (x.last && x.role !== 'kevin') {
+      tellKevin(`${l}. This is the last one; after that only in ${cfg.taskLeaseMin ?? 120} min.`, `nudge:${x.role}`);
+    }
+  }
+  const { timing } = await import('./fsd-timing.mjs');
+  const P = timing().progress;
+  const cards = g.cards || [];
+  // Cleanup of the merged ones (SPEC 1.10): in a separate process, so the round does not wait for GitHub. fsd-cleanup refuses a second one.
+  {
+    const f = join(D.dispatchDir(), 'cleanup.at');
+    let last = 0;
+    try {
+      last = Number(readFileSync(f, 'utf8')) || 0;
+    } catch {}
+    if (!process.env.FSD_DISPATCH_FIXTURE && now() - last >= Number(timing().cleanup.loopSeconds) * 1000) {
+      fsMod.mkdirSync(D.dispatchDir(), { recursive: true });
+      fsMod.writeFileSync(f, String(now()));
+      const c = spawn(join(BIN, 'fsd-cleanup'), ['--once'], { detached: true, stdio: 'ignore', env: process.env });
+      c.on('error', (e) => console.log(`fsd-dispatch: cleanup did not start: ${e.code}`));
+      c.unref();
+    }
+  }
+  const frozen = !!g.paused || g.budgetOk === false;
+  const v = D.loadVigil();
+  const s = V.teamStall({
+    cards,
+    sessions: g.sessions || {},
+    actions,
+    frozen,
+    cooling,
+    stopped: g.stopped || [],
+    mem: v.team || {},
+    now: now(),
+    cfg: P,
+  });
+  if (s.line) {
+    tellKevin(s.line, 'stall:team');
+  }
+  D.saveVigil({ ...v, team: s.mem });
+  if (!frozen) {
+    for (const x of L.seenNew(
+      'card-stalls.json',
+      V.cardStalls({ cards, now: now(), cardMin: P.cardMin }),
+      false,
+      true,
+    )) {
+      tellKevin(x.line, x.key);
+    }
+  }
+  // Old PAUSE: with the team paused Kevin gets no turn; the one who needs to know is the author.
+  const { findPause } = await import('./fsd-progress.mjs');
+  const { statSync } = await import('node:fs');
+  let at = null;
+  try {
+    at = statSync(L.pausePath()).mtimeMs;
+  } catch {}
+  if (at === null) {
+    clearAlert('pause:old');
+  } else {
+    for (const x of findPause({ pauseAt: at, now: now(), pauseMin: P.pauseMin, path: L.pausePath() })) {
+      alertAuthor('pause:old', 'supervisor', 'PAUSE', x.line);
+    }
+  }
+}
+const now = () => L.clock();
+// #359: when a PAUSE ends, the roles' waits move forward by its duration (fsd-dispatch-loop resumeClock).
+const shiftLeases = (ms) => (DRY ? 0 : LeaseMod.shift(ms));
+const LeaseMod = await import('./fsd-lease.mjs');
+const fsMod = await import('node:fs');
+const [cmd, ...rest] = process.argv.slice(2);
+const DRY = rest.includes('--dry') || L.DRY;
+
+async function gather() {
+  if (process.env.FSD_DISPATCH_FIXTURE) {
+    return JSON.parse(readFileSync(process.env.FSD_DISPATCH_FIXTURE, 'utf8'));
+  }
+  const S = await import('./fsd-session.mjs');
+  const M = await import('./fsd-messenger.mjs');
+  const Le = await import('./fsd-lease.mjs');
+  const U = await import('./fsd-usage.mjs');
+  // #359: during any PAUSE no deadline runs. The waits (leases) are read on the clock of when the PAUSE started; when the
+  // PAUSE ends the loop shifts the deadlines by its duration (fsd-dispatch-loop resumeClock).
+  const leaseNow = D.loadPauseClock()?.since ?? now();
+  const { stageName, STAGE } = await import('./fsd-stages.mjs');
+  // Validation R1/R2: the sessions come through each role's wrapper (like fsd-session) and the hook state from the role folder.
+  const live = S.liveAgents(),
+    stored = S.loadStored();
+  // Validation R25: a running copy of a role that is not the saved conversation (the --bg started and fsd-session did not save it) is stopped.
+  for (const a of live) {
+    if (
+      a.kind !== 'background' ||
+      !S.isLive(a) ||
+      !S.ROLES.includes(a.name) ||
+      !stored[a.name]?.sessionId ||
+      a.sessionId === stored[a.name].sessionId
+    ) {
+      continue;
+    }
+    if (!DRY) {
+      S.stopSession(a.name, a.id);
+    }
+    console.log(`fsd-dispatch: orphan copy of ${a.name} (${a.id}) ${DRY ? 'would be stopped' : 'stopped'}`);
+  }
+  const sessions = S.status({
+    agents: live.filter(
+      (a) => !(S.ROLES.includes(a.name) && stored[a.name]?.sessionId && a.sessionId !== stored[a.name].sessionId),
+    ),
+    stored,
+    hookState: M.sessionState,
+  });
+  // Validation R12: the StopFailure (rate limit) of a role session asks for the pause in its folder; the supervisor applies it to the team PAUSE.
+  for (const r of S.ROLES) {
+    const req = join(L.roleStateDir(r), 'PAUSE.request');
+    if (!existsSync(req) || DRY) {
+      continue;
+    }
+    try {
+      U.stopFailure();
+    } catch (e) {
+      console.log(`fsd-dispatch: pause asked by ${r} failed: ${e.message}`);
+      continue;
+    }
+    (await import('node:fs')).rmSync(req, { force: true });
+    console.log(`fsd-dispatch: ${r} hit the account limit: team PAUSE`);
+  }
+  // Stuck turn (SPEC 1.2): the hook state, the tools in progress and the statusline of each working role.
+  {
+    const { timing, liveDir } = await import('./fsd-timing.mjs');
+    const { statSync, readdirSync } = await import('node:fs');
+    const seen = D.loadVigil(),
+      first = {};
+    for (const [r, s] of Object.entries(sessions)) {
+      if (s.state !== 'working') {
+        continue;
+      }
+      const hs = M.sessionState(r),
+        tools = [];
+      let signalAt = null;
+      first[r] = seen.first?.[r]?.session === s.sessionId ? seen.first[r] : { session: s.sessionId, at: now() };
+      try {
+        for (const f of readdirSync(liveDir(r))) {
+          try {
+            tools.push(JSON.parse(readFileSync(join(liveDir(r), f), 'utf8')));
+          } catch {}
+        }
+      } catch {}
+      try {
+        signalAt = statSync(join(L.roleStateDir(r), 'cost.json')).mtimeMs;
+      } catch {}
+      const stuck = V.turnStuck({
+        hook: hs,
+        tools,
+        signalAt: L.stateRoot() ? signalAt : null,
+        firstSeen: first[r].at,
+        now: now(),
+        cfg: timing().turn,
+      });
+      if (stuck) {
+        s.stuck = stuck;
+      }
+    }
+    if (!DRY && JSON.stringify(first) !== JSON.stringify(seen.first || {})) {
+      D.saveVigil({ ...seen, first });
+    }
+  }
+  // What is left in the inbox of a role that is not working would wake nobody: it becomes a notice and joins this round's messages.
+  if (!DRY) {
+    for (const [r, s] of Object.entries(sessions)) {
+      if (s.state !== 'working') {
+        const k = N.rescue(r, { at: now() });
+        if (k) {
+          console.log(`fsd-dispatch: ${k} message(s) stuck in the inbox of ${r} went back to the queue`);
+        }
+      }
+    }
+  }
+  const key = Object.fromEntries(Object.entries(STAGE).map(([k, v]) => [v, k]));
+  // No board, no round: the failure shows in the log (round failed) instead of becoming an empty board, where no task goes out.
+  const board = JSON.parse(L.run(join(BIN, 'fsd-board'), ['list', '--json']));
+  // Validation R4: a single gh for the blocked ones and the ones without size: (a Backlog card without size: goes to Kevin's triage).
+  const open =
+    L.ghJson(['issue', 'list', '--state', 'open', '--limit', '500', '--json', 'number,title,labels,updatedAt']) || [];
+  const labelsOf = (i) => (i.labels || []).map((l) => l.name);
+  const blocked = new Set(open.filter((i) => labelsOf(i).includes('blocked')).map((i) => i.number));
+  const sized = new Set(open.filter((i) => labelsOf(i).some((x) => /^size:/.test(x))).map((i) => i.number));
+  // Closed issue and no open PR: the card is not work, whatever column it is in (on 2026-11-25 a late note from Kevin sent
+  // #293, already merged, back to In Review, and Mel and Bob spent a turn each). An empty list or one at the limit does not say which are closed.
+  const isOpen = new Set(open.map((i) => i.number)),
+    closed = (n) => open.length > 0 && open.length < 500 && !isOpen.has(n);
+  // Backlog the supervisor can pull: known size:; held = reserved by the author, a permanent issue or a pending decision.
+  const { RESERVED, isStanding } = await import('./fsd-backlog.mjs');
+  const { HELD } = await import('./fsd-admit.mjs');
+  const info = new Map(
+    open.map((i) => {
+      const l = labelsOf(i);
+      return [
+        i.number,
+        {
+          size: /^size:(S|M|L)$/.exec(l.find((x) => /^size:/.test(x)) || '')?.[1],
+          held: RESERVED.includes(i.number) || isStanding(i.title) || l.includes('decision') || l.includes(HELD),
+        },
+      ];
+    }),
+  );
+  const prs = L.openPrs();
+  {
+    const was = D.loadConflicts(),
+      next = Tr.stickyConflicts(prs, was);
+    if (!DRY && JSON.stringify(was) !== JSON.stringify(next)) {
+      D.saveConflicts(next);
+    }
+  }
+  const authorOf = (p) => {
+    const r = L.agentOf(p.author?.login);
+    return Tr.isRole(r) ? r : null;
+  };
+  const reviewed = (p) =>
+    [...L.reviewState(p).last]
+      .filter(([, r]) => r.commit?.oid === p.headRefOid && r.state !== 'DISMISSED')
+      .map(([w]) => L.agentOf(w))
+      .filter((w) => !(p.reviewRequests || []).some((q) => L.agentOf(q.login) === w)); // asked again on the same head (fsd-pr reply): it is theirs again
+  const cards = board
+    .filter((b) => b.type !== 'PullRequest')
+    .map((b) => {
+      let column = key[stageName(b.column)] || null;
+      const pr = prs.find((p) => L.closes(p.body).includes(b.number));
+      // CI turned green after the 2 approvals (the last reviewer saw "pending"): nobody else moves the card, so the supervisor takes it.
+      if (column === 'review' && pr && L.ready(pr)) {
+        const r = DRY ? '' : L.board(STAGE.mergeReady, [b.number]);
+        if (DRY || r.includes('→')) {
+          column = 'mergeReady';
+        } else {
+          console.log(`fsd-dispatch: #${b.number}: ${r}`);
+        }
+      }
+      const author = pr ? authorOf(pr) : undefined;
+      let conflict = false;
+      // The fix was already pushed (nothing pending on the head) and the card stayed in Changes Requested: back to review, instead of a second fix.
+      if (column === 'changes' && pr && L.cardColumn(L.prFromGh(pr)) === STAGE.review) {
+        const r = DRY ? '' : L.board(STAGE.review, [b.number]);
+        if (DRY || r.includes('→')) {
+          column = 'review';
+        } else {
+          console.log(`fsd-dispatch: #${b.number}: ${r}`);
+        }
+      }
+      // Conflict with develop (L11): the card goes back to the PR author. A human's PR in conflict waits for the person.
+      if (pr?.mergeable === 'CONFLICTING' && ['review', 'mergeReady'].includes(column) && author !== null) {
+        const r = DRY ? '' : L.board(STAGE.changes, [b.number]);
+        if (DRY || r.includes('→')) {
+          column = 'changes';
+          console.log(`fsd-dispatch: #${b.number}: PR #${pr.number} conflicts with develop, back to ${author}`);
+        } else {
+          console.log(`fsd-dispatch: #${b.number}: ${r}`);
+        }
+      }
+      if (pr?.mergeable === 'CONFLICTING') {
+        conflict = column === 'changes';
+      }
+      const reviewedBy = pr ? reviewed(pr) : [];
+      const human = pr && author === null && (pr.mergeable === 'CONFLICTING' || column === 'changes');
+      // The review GitHub requires is missing (CODEOWNERS: /.github/ belongs to the author): the merge would be refused every round; the card waits.
+      const moved = Math.max(
+        ...[b.updatedAt, open.find((i) => i.number === b.number)?.updatedAt, pr?.updatedAt]
+          .map((x) => Date.parse(x ?? ''))
+          .filter(Number.isFinite),
+        -Infinity,
+      );
+      const waits = column === 'mergeReady' && pr?.reviewDecision === 'REVIEW_REQUIRED';
+      return {
+        n: b.number,
+        column,
+        blocked: waits || !!human || blocked.has(b.number),
+        ...(column === 'backlog' && !sized.has(b.number) ? { unsized: true } : {}),
+        ...(column === 'backlog' && info.get(b.number)?.size ? { size: info.get(b.number).size } : {}),
+        ...(column === 'backlog' && info.get(b.number)?.held ? { held: true } : {}),
+        ...(Number.isFinite(moved) ? { movedAt: moved } : {}),
+        ...(pr
+          ? {
+              pr: pr.number,
+              head: pr.headRefOid,
+              reviewedBy,
+              author,
+              reviewers: Tr.reviewersOf(author),
+              ...(conflict ? { conflict } : {}),
+            }
+          : {}),
+      };
+    })
+    .filter((c) => c.column && (c.pr || !closed(c.n)));
+  // Open PR without a card (L12): the team works from it, and the supervisor merges it with the gate open.
+  {
+    const { cardColumn, prFromGh } = L;
+    const onBoard = new Set(board.map((b) => b.number));
+    cards.push(
+      ...Tr.orphanCards(prs, {
+        onBoard,
+        closes: L.closes,
+        reviewed,
+        roleOf: authorOf,
+        columnOf: (p) => (L.ready(p) ? 'mergeReady' : key[cardColumn(prFromGh(p))]),
+      }),
+    );
+  }
+  // Usage and columns (T6.3.4, T6.5.1): only recording; failing here does not bring the round down.
+  if (!DRY) {
+    try {
+      const C = await import('./fsd-cost.mjs'),
+        state = L.stateDir(),
+        cost = (r) => {
+          try {
+            return JSON.parse(readFileSync(join(L.roleStateDir(r), 'cost.json'), 'utf8'));
+          } catch {
+            return null;
+          }
+        };
+      C.recordTurns({
+        state,
+        roles: S.ROLES,
+        sessions,
+        tasks: D.loadTasks(),
+        cost,
+        now: now(),
+        from: (r) => stored[r]?.lastSessionId,
+        usage: U.teamCache(undefined, now()),
+      });
+      C.recordColumns({ state, cards: cards.filter((c) => !c.noCard), now: now() });
+    } catch (e) {
+      console.log(`fsd-dispatch: usage not recorded: ${e.message}`);
+    }
+  }
+  const out = M.collect();
+  for (const r of out.rejected) {
+    console.log(`message refused (${r.from || '?'}): ${r.errors.join('; ')}`);
+  }
+  // Validation R28: the judge's result. It answered (exit 0): the ref is judged and Kevin gets what to do (the comment for the
+  // author's path, which he posts); it failed or ran past the deadline: Kevin is told and the ref goes back to the judge after 30 min.
+  {
+    const fs = await import('node:fs');
+    const { timing } = await import('./fsd-timing.mjs');
+    const jd = join(D.dispatchDir(), 'judge');
+    const judging = D.loadJudging();
+    let changed = false;
+    const limit = 2 * Number(timing().judge.timeoutMin) * 60000;
+    for (const [ref, j] of Object.entries(judging)) {
+      const n = ref.replace(/^#/, ''),
+        done = join(jd, `${n}.done`),
+        outF = join(jd, `${n}.out`);
+      if (j.state === 'failed') {
+        if (now() - j.at > 30 * 60000) {
+          delete judging[ref];
+          changed = true;
+        }
+        continue;
+      }
+      // The .done starts empty (the shell opens it before writing): only a number is an answer; anything else counts as still running, until the deadline.
+      let end = '';
+      try {
+        end = fs.readFileSync(done, 'utf8').trim();
+      } catch {}
+      if (!/^\d+$/.test(end)) {
+        if (now() - j.at > limit) {
+          judging[ref] = { at: now(), state: 'failed' };
+          changed = true;
+          tellKevin(`[urgente] ${ref}: the judge did not finish in time.`);
+        }
+        continue;
+      }
+      const code = Number(end);
+      let out = '';
+      try {
+        out = fs.readFileSync(outF, 'utf8').trim();
+      } catch {}
+      if (code === 0) {
+        if (!DRY) {
+          D.saveJudged([...new Set([...D.loadJudged(), ref])]);
+        }
+        delete judging[ref];
+        if (/^fsd-judge: author decision needed/m.test(out)) {
+          tellKevin(
+            `[urgente] ${ref}: the judge asks for the author's decision. Post the comment below on ${ref}.\n${out.slice(Math.max(0, out.indexOf('**Deadlock')))}`.slice(
+              0,
+              4000,
+            ),
+          );
+        } else {
+          tellKevin(`${ref}: the judge decided and commented on ${ref}; the parties were told.`);
+        }
+      } else {
+        judging[ref] = { at: now(), state: 'failed' };
+        tellKevin(`[urgente] ${ref}: the judge failed (exit ${code}): ${out.split('\n')[0].slice(0, 200)}`);
+      }
+      if (!DRY) {
+        fs.rmSync(done, { force: true });
+        fs.rmSync(outF, { force: true });
+      }
+      changed = true;
+    }
+    if (changed && !DRY) {
+      D.saveJudging(judging);
+    }
+  }
+  // Red CI on a team PR waiting for review or merge: the author wakes once per head (nobody else told them after the review).
+  if (!DRY) {
+    const red = prs
+      .filter(
+        (p) => p.state === 'OPEN' && !p.isDraft && p.baseRefName === 'develop' && authorOf(p) && L.ciState(p) === 'red',
+      )
+      .map((p) => ({ key: `#${p.number}`, sig: p.headRefOid, p }));
+    for (const x of L.seenNew('ci-red.json', red, false, true)) {
+      N.add({
+        to: authorOf(x.p),
+        text: `Regression CI red on PR #${x.p.number} (${x.p.headRefOid.slice(0, 7)}): see the failed check and fix it on the same branch.`,
+        ref: `#${x.p.number}`,
+        key: `ci:${x.p.number}`,
+        at: now(),
+      });
+    }
+  }
+  // Waits with a condition (SPEC 1.7) and waits for a PR or issue that already closed: releases the lease and wakes whoever was waiting.
+  if (!DRY) {
+    for (const l of Le.list(leaseNow)) {
+      const ref = l.cond?.pr ?? (Number(String(l.ref || '').slice(1)) || 0);
+      if (!ref) {
+        continue;
+      }
+      let end = null;
+      const on = prs.find((p) => p.number === ref);
+      try {
+        if (l.cond) {
+          const p = on || L.pr(ref);
+          end = Tr.condState(l, p, L.reviewState(p));
+        } else if (!on && closed(ref)) {
+          const p = L.run(L.GH, ['pr', 'view', String(ref), '--json', 'state'], { allowFail: true });
+          if (!p.ok || JSON.parse(p.out).state !== 'OPEN') {
+            end = { done: false, text: `${l.ref} is already closed` };
+          }
+        }
+      } catch (e) {
+        console.log(
+          `fsd-dispatch: wait of ${l.agent} on #${ref} not checked: ${String(e?.message || e).split('\n')[0]}`,
+        );
+        continue;
+      }
+      if (!end) {
+        continue;
+      }
+      Le.release(l.agent);
+      N.add({
+        to: l.agent,
+        text: `${end.text}. Your wait for ${l.for} ("${l.what}") ${end.done ? 'is over' : 'no longer applies'}.`,
+        ref: `#${ref}`,
+        key: `wait:${l.agent}`,
+        at: now(),
+      });
+    }
+  }
+  // Block resolved and decision asked (L9, L10): Kevin wakes once per case, every triggersEveryMin.
+  if (!DRY) {
+    const f = join(D.dispatchDir(), 'triggers.at');
+    let last = 0;
+    try {
+      last = Number(readFileSync(f, 'utf8')) || 0;
+    } catch {}
+    if (now() - last >= Number(cfg.triggersEveryMin ?? 5) * 60000) {
+      try {
+        if (blocked.size) {
+          for (const x of L.seenNew('blocked.json', L.unblocked(), false, true)) {
+            tellKevin(`${x.line}. Remove the blocked label.`, `unblocked:${x.key}`);
+          }
+        } else {
+          L.seenNew('blocked.json', [], false, true);
+        }
+        const asked = open
+          .filter((i) => labelsOf(i).includes('decision') && !RESERVED.includes(i.number))
+          .map((i) => ({ key: `#${i.number}`, sig: 'decision', n: i.number }));
+        for (const x of L.seenNew('decisions.json', asked, false, false)) {
+          // Kevin himself put the label when he passed the decision to the author (triage): waking him for it would be a wasted turn.
+          const c = [...(L.issue(x.n).comments || [])]
+            .reverse()
+            .find((y) => /Deadlock: author decision needed|^\**\s*Decision \((author|PM)/i.test(y.body));
+          if (c && /Deadlock/.test(c.body)) {
+            continue;
+          }
+          tellKevin(
+            `#${x.n} asks for a decision (label decision): fsd-issue decide ${x.n} "<text>"`,
+            `decision:#${x.n}`,
+          );
+        }
+        L.seenNew('decisions.json', asked, false, true); // only after telling: a failure halfway must not swallow the request
+        fsMod.mkdirSync(D.dispatchDir(), { recursive: true });
+        fsMod.writeFileSync(f, String(now()));
+      } catch (e) {
+        console.log(`fsd-dispatch: triggers not checked: ${String(e?.message || e).split('\n')[0]}`);
+      }
+    }
+  }
+  const { deadlocks, stalled } = Le.impasses(Le.list(leaseNow), { now: leaseNow, activityOf: L.activityOf });
+  // Validation R43: a stalled PR with no cycle goes to Kevin once per key; a key that disappeared leaves the list (if it comes back, he is told again).
+  const seen = D.loadStalled(),
+    keep = {};
+  for (const x of stalled) {
+    keep[x.key] = seen[x.key] || now();
+    if (!seen[x.key]) {
+      tellKevin(`${x.line} (stalled; nobody in a cycle)`);
+    }
+  }
+  if (!DRY) {
+    D.saveStalled(keep);
+  }
+  // The usage comes from the roles' statusline (the most recent among their folders).
+  // Unreadable brake configuration: the round fails (and says so), instead of going on without a brake.
+  const usageCfg = U.usageConfig(),
+    usage = U.teamCache(undefined, now());
+  const budgetOk = !U.blocking(usage, usageCfg.stopPct);
+  if (!usage) {
+    console.log('fsd-dispatch: no account usage reading: Jobs open without an estimate (#359)');
+  }
+  // The usage PAUSE turns on here (SPEC 1.5); only the author turns it off (fsd-resume).
+  if (!DRY) {
+    const ch = U.apply(usage, usageCfg);
+    if (ch) {
+      console.log(`fsd-dispatch: account usage: ${ch === 'paused' ? 'PAUSE on' : 'PAUSE off'}`);
+    }
+    if (ch === 'paused') {
+      const o = U.blocking(usage, usageCfg.stopPct);
+      alertAuthor(
+        'usage',
+        'supervisor',
+        'usage limit',
+        `${Math.round(o.pct)}% of the ${o.window === 'five_hour' ? '5h' : 'weekly'} window: team in PAUSE until the author runs fsd-resume`,
+      );
+    } else if (!existsSync(L.pausePath('PAUSE.usage'))) {
+      clearAlert('usage');
+    }
+  }
+  // End of day: the context of each running session (transcript <sessionId>.jsonl) and the mark of a wrap-up already asked (eod.json).
+  const E = await import('./fsd-eod.mjs');
+  const eod = D.loadEod();
+  const projects = join(process.env.CLAUDE_CONFIG_DIR || join(process.env.HOME, '.claude'), 'projects');
+  const { readdirSync } = await import('node:fs');
+  for (const [r, s] of Object.entries(sessions)) {
+    // Validation R27: the wrap-up belongs to the role, not to a conversation (each turn is a copy with a new id).
+    if (eod[r]) {
+      if (eod[r].gaveUp) {
+        s.eodHold = true;
+      } else {
+        s.eod = true;
+      }
+    }
+    if (existsSync(M.restartFile(r))) {
+      s.restart = true;
+    }
+    const h0 = M.sessionState(r);
+    if (h0 && h0.session_id === s.sessionId && s.state !== 'working') {
+      if (h0.blown) {
+        s.blown = true;
+      }
+      if (Number.isFinite(Date.parse(h0.at))) {
+        s.idleAt = Date.parse(h0.at);
+      }
+      if (h0.error) {
+        s.error = h0.error;
+      }
+    }
+    if (!s.sessionId) {
+      continue;
+    }
+    // Validation R11: the role's hook saves the context at the end of the turn, in its folder; the supervisor does not read the transcript in the role's home.
+    const hs = M.sessionState(r);
+    if (hs?.session_id === s.sessionId && Number(hs.ctx) > 0) {
+      s.ctx = Number(hs.ctx);
+      continue;
+    }
+    if (s.state === 'off') {
+      continue;
+    } // off: only what the hook saved (decide() opens a new conversation if it is past the limit)
+    try {
+      for (const d of readdirSync(projects)) {
+        const f = join(projects, d, `${s.sessionId}.jsonl`);
+        if (existsSync(f)) {
+          s.ctx = E.ctxOf(f);
+          break;
+        }
+      }
+    } catch {}
+  }
+  // The notices last: the ones this gathering saved already join this round.
+  const note = N.list();
+  for (const r of note.rejected) {
+    console.log(`notice refused: ${r.file.split('/').pop()}: ${r.errors.join('; ')}`);
+  }
+  const messages = [...out.messages, ...note.messages];
+  return {
+    sessions,
+    cards,
+    messages,
+    deadlocks,
+    stopped: Object.keys(D.loadStopped()),
+    waiting: Le.list(leaseNow).map((l) => l.agent),
+    nudge: await (async () => {
+      const { timing } = await import('./fsd-timing.mjs');
+      return { idleMin: Number(timing().turn.idleMin), maxNudges: Number(timing().turn.maxNudges) };
+    })(),
+    readyMin: Number(cfg.readyMin) || 0,
+    paused: existsSync(L.pausePath()),
+    usagePause: existsSync(L.pausePath('PAUSE.usage')),
+    budgetOk,
+    // #359: the usage now, the limit and the expected cost of each Job kind (fsd-cost estimate), so nothing that does not fit is opened.
+    usage,
+    stopPct: usageCfg.stopPct,
+    estimates: await (async () => {
+      const C = await import('./fsd-cost.mjs');
+      const lines = C.load(L.stateDir()).consumo;
+      const kinds = ['triage', 'architecture', 'code-delivery', 'fix', 'review', 'qa'];
+      return Object.fromEntries([...kinds.map((k) => [k, C.estimate(lines, k)]), ['*', C.estimate(lines, '*')]]);
+    })(),
+    endOfDayAt: Number(cfg.endOfDayAt) || Number(L.CFG.claude_common?.context?.restartAbove) || 0,
+    restartAbove: Number(L.CFG.claude_common?.context?.restartAbove) || 0,
+  };
+}
+
+// Why a called command failed: the first line of what it said, or the caller's error (missing, killed by a signal).
+const why = (r) =>
+  (r.stdout || r.stderr || '').trim().split('\n')[0] ||
+  `no output (${r.error?.code || r.signal || `exit ${r.status}`})`;
+async function exec(a, g) {
+  if (DRY) {
+    console.log(`[dry] ${JSON.stringify(a)}`);
+    return 'dry';
+  }
+  const M = await import('./fsd-messenger.mjs');
+  const msgs = (ids) => (g.messages || []).filter((m) => (ids || []).includes(m.id));
+  if (a.type === 'inbox') {
+    for (const m of msgs(a.ids)) {
+      M.deliver(m);
+    }
+    return `${a.ids.length} in the inbox of ${a.to}`;
+  }
+  // Validation R5: hold does not deliver. The message stays in the outbox, and decide() takes it on the recipient's next turn;
+  // delivered here, it would leave the outbox and never wake anyone again.
+  if (a.type === 'hold') {
+    return `${a.ids.length} waiting for ${a.to} (${a.why})`;
+  }
+  if (a.type === 'turn') {
+    // Validation R23: the messages go in the turn text and only leave the outbox after the turn opened; the previous card comes back
+    // if the call fails (preflight, claude down), and the task comes back in the loop (round).
+    const T = await import('./fsd-task.mjs');
+    const mine = msgs(a.ids);
+    let issue = null,
+      snap = null,
+      notes = [];
+    if (a.task) {
+      // PR without a card: the card is the PR's, with a single acceptance item.
+      const task = { ...a.task, ...(a.task.pr ? { acceptance: Tr.NO_CARD_ACCEPTANCE } : {}) };
+      if (a.task.pr) {
+        const p = L.pr(a.task.pr);
+        issue = { number: p.number, title: `(PR without issue) ${p.title}`, body: p.body };
+      } else {
+        issue = L.issue(a.task.n);
+      }
+      notes = a.task.conflict
+        ? [
+            `PR #${a.task.conflict} conflicts with develop: fsd-dev sync -C <worktree>, resolve, commit and fsd-pr open again`,
+          ]
+        : [];
+      a = { ...a, task };
+      const n = (task.acceptance || T.acceptanceOf(issue.body)).length;
+      snap = T.snapshot(a.to);
+      T.saveCard(a.to, T.taskCard({ task, issue, notes }), { kind: a.task.kind, n: a.task.n, acceptance: n || null });
+    }
+    // Off with a full conversation: relaunching spends a turn in which the guard denies everything. Retire it (0 tokens) and the task opens a new conversation.
+    if (a.fresh) {
+      const r = spawnSync(join(BIN, 'fsd-session'), ['retire', a.to], { encoding: 'utf8', env: process.env });
+      if (r.status !== 0) {
+        if (snap) {
+          T.restore(a.to, snap);
+        }
+        throw new Error(why(r));
+      }
+      const e = D.loadEod();
+      delete e[a.to];
+      D.saveEod(e);
+      (await import('node:fs')).rmSync(Msg.eodFile(a.to), { force: true });
+      fsMod.rmSync(Msg.restartFile(a.to), { force: true });
+    }
+    const prompt = T.turnPrompt({ action: a, issue, messages: mine, notes });
+    const r = spawnSync(join(BIN, 'fsd-session'), ['turn', a.to, prompt], { encoding: 'utf8', env: process.env });
+    if (r.status !== 0) {
+      if (snap) {
+        T.restore(a.to, snap);
+      }
+      throw new Error(why(r));
+    }
+    for (const m of mine) {
+      M.consume(m);
+    }
+    return r.stdout.trim();
+  }
+  if (a.type === 'unstick') {
+    const S = await import('./fsd-session.mjs');
+    const { timing, liveDir } = await import('./fsd-timing.mjs');
+    if (!a.id) {
+      throw new Error(`${a.to} stuck with no session id`);
+    }
+    const r = S.stopSession(a.to, a.id);
+    if (r.status !== 0) {
+      throw new Error(why(r));
+    }
+    (await import('node:fs')).rmSync(liveDir(a.to), { recursive: true, force: true });
+    const t = D.loadTasks(),
+      task = t[a.to];
+    delete t[a.to];
+    D.saveTasks(t);
+    const st = D.loadStuck();
+    let n = 1,
+      held = false;
+    if (task) {
+      const c = (g.cards || []).find((x) => x.n === task.n);
+      n = (Number(st[task.key]?.n) || 0) + 1;
+      held = n >= Number(timing().turn.maxUnstick);
+      D.saveStuck({
+        ...st,
+        [task.key]: {
+          n,
+          last: now(),
+          role: a.to,
+          card: task.n,
+          column: c?.column ?? null,
+          head: c?.head ?? null,
+          held,
+        },
+      });
+    }
+    const what = `${a.to} got stuck (${a.why}, ${a.quietMin} min without a signal)${task ? ` on ${task.kind} #${task.n}` : ''}`;
+    if (held) {
+      alertAuthor(
+        `stuck:${task.key}:${now()}`,
+        a.to,
+        'stuck turn',
+        `${what}, ${n} times: the task is held until the card changes`,
+      );
+    }
+    if (a.to !== 'kevin') {
+      tellKevin(
+        `${what}. The session was stopped${held ? ` and the task is held after ${n} times: move the card to another column to release it` : task ? ' and the task comes back' : ''}.`,
+        `stuck:${a.to}`,
+      );
+    }
+    return `stalled: ${what}`;
+  }
+  if (a.type === 'endofday') {
+    const E = await import('./fsd-eod.mjs');
+    const S = await import('./fsd-session.mjs');
+    // Validation R26: the wrap-up turn does not demand the task delivery (the mark goes away on retire).
+    const ef = Msg.eodFile(a.to);
+    (await import('node:fs')).mkdirSync(dirname(ef), { recursive: true });
+    (await import('node:fs')).writeFileSync(ef, `${new Date(now()).toISOString()}\n`);
+    const prompt = a.why === 'usage' ? E.USAGE_CLOSE_PROMPT : E.EOD_PROMPT;
+    const r = spawnSync(join(BIN, 'fsd-session'), ['turn', a.to, prompt], { encoding: 'utf8', env: process.env });
+    if (r.status !== 0) {
+      (await import('node:fs')).rmSync(ef, { force: true });
+      throw new Error(why(r));
+    }
+    D.saveEod({
+      ...D.loadEod(),
+      [a.to]: {
+        sessionId: S.loadStored()[a.to]?.sessionId || null,
+        at: now(),
+        asks: (D.loadEod()[a.to]?.asks || 0) + 1,
+      },
+    });
+    return a.why === 'usage' ? 'wrap-up asked (usage pause)' : 'end of day asked';
+  }
+  if (a.type === 'retire') {
+    const E = await import('./fsd-eod.mjs');
+    const S = await import('./fsd-session.mjs');
+    // Blown: there is no turn to ask anything; what is only on disk stays in the worktree and the new conversation starts from it.
+    if (a.blown) {
+      tellKevin(
+        `${a.to} blew the context: the conversation was retired and the task comes back in a new one.`,
+        `blown:${a.to}`,
+      );
+    }
+    // Validation R11: the worktrees live in the role's home; only the role checks what is only on disk (the wrapper's unsaved verb).
+    let left;
+    if (S.via()) {
+      try {
+        left = JSON.parse(S.sx(a.to, 'unsaved').stdout);
+      } catch {
+        left = [{ branch: '?', unreadable: true }];
+      }
+    } else {
+      left = E.unsaved(a.to, { repo: process.env.FSD_REPO || join(TEAM, '..') });
+    }
+    const list = left
+      .map(
+        (x) =>
+          `${x.branch} (${x.unreadable ? 'no access to check' : `${x.dirty ? `${x.dirty} uncommitted change(s)` : ''}${x.dirty && x.ahead ? ', ' : ''}${x.ahead ? `${x.ahead} unpushed commit(s)` : ''}`})`,
+      )
+      .join('; ');
+    // #340: stuck above the limit (held), it retires even with something only on disk: the worktree stays, the new conversation starts from it and Kevin knows.
+    if (left.length && a.held) {
+      tellKevin(
+        `${a.to} went past the context limit and could not wrap up: the conversation was retired and the task comes back in a new one, which starts from the worktree. Still only on disk: ${list}`,
+        `held:${a.to}`,
+      );
+    }
+    if (left.length && !a.blown && !a.held) {
+      // something only on disk: does not retire; asks again (up to 3 times) and tells Kevin
+      const e = D.loadEod()[a.to] || {};
+      if ((e.asks || 0) < 3) {
+        const r = spawnSync(
+          join(BIN, 'fsd-session'),
+          ['turn', a.to, `${E.EOD_PROMPT}\n\nStill only on disk: ${list}.`],
+          { encoding: 'utf8', env: process.env },
+        );
+        D.saveEod({ ...D.loadEod(), [a.to]: { ...e, asks: (e.asks || 0) + 1 } });
+        return `not retired: ${list}${r.status !== 0 ? ' (request failed)' : ''}`;
+      }
+      // Validation R27: tells Kevin once and releases the role (eodHold): it goes on with the work instead of staying stuck on the wrap-up.
+      if (!e.gaveUp) {
+        tellKevin(`${a.to} cannot wrap up the day: ${list}`);
+        D.saveEod({ ...D.loadEod(), [a.to]: { ...e, gaveUp: true } });
+      }
+      return `not retired: ${list}`;
+    }
+    const r = spawnSync(join(BIN, 'fsd-session'), ['retire', a.to], { encoding: 'utf8', env: process.env });
+    if (r.status !== 0) {
+      throw new Error(why(r));
+    }
+    const e = D.loadEod();
+    delete e[a.to];
+    D.saveEod(e);
+    const t = D.loadTasks();
+    delete t[a.to];
+    D.saveTasks(t); // the task goes back to the new session
+    fsMod.rmSync(Msg.eodFile(a.to), { force: true });
+    fsMod.rmSync(Msg.restartFile(a.to), { force: true });
+    return 'retired';
+  }
+  if (a.type === 'pull') {
+    const { STAGE } = await import('./fsd-stages.mjs');
+    const r = a.column === 'devReady' ? L.board(STAGE.devReady, [a.n]) : L.board(STAGE.archReady, [a.n]);
+    if (!r.includes('→')) {
+      throw new Error(r || 'the board did not change');
+    }
+    return r;
+  }
+  if (a.type === 'merge') {
+    const r = spawnSync(join(BIN, 'fsd-merge'), [String(a.n)], {
+      encoding: 'utf8',
+      env: { ...process.env, FSD_AGENT: 'kevin' },
+    });
+    if (![0, 3].includes(r.status)) {
+      throw Object.assign(new Error(why(r)), { soft: r.status === 1 });
+    }
+    return r.stdout.trim();
+  }
+  if (a.type === 'judge') {
+    // Validation R28: the judge runs as Kevin (in the container, through the wrapper's judge verb), with the ref's leases in a file it reads;
+    // the output and the exit go to dispatch/judge/<n>.out|.done, which the gather of the next rounds reads (the output no longer vanishes into /dev/null).
+    const fs = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const S = await import('./fsd-session.mjs');
+    const Le = await import('./fsd-lease.mjs');
+    const n = String(a.ref).replace(/^#/, '');
+    const jd = join(D.dispatchDir(), 'judge');
+    fs.mkdirSync(jd, { recursive: true });
+    const out = join(jd, `${n}.out`),
+      done = join(jd, `${n}.done`);
+    fs.rmSync(out, { force: true });
+    fs.rmSync(done, { force: true });
+    const tmp = fs.mkdtempSync(join(tmpdir(), 'fsd-judge-'));
+    fs.chmodSync(tmp, 0o711);
+    const wf = join(tmp, 'waits.json');
+    fs.writeFileSync(wf, JSON.stringify(Le.list(now()).filter((l) => l.ref === a.ref)));
+    fs.chmodSync(wf, 0o644);
+    const cmd = S.via()
+      ? ['sudo', '-n', '-u', 'fsd-kevin', '/usr/local/sbin/fsd-session-exec', 'judge', n, wf]
+      : [join(BIN, 'fsd-judge'), n];
+    spawn('sh', ['-c', '"$@" > "$JOUT" 2>&1; echo $? > "$JDONE"; rm -rf "$JTMP"', 'sh', ...cmd], {
+      detached: true,
+      stdio: 'ignore',
+      env: { ...process.env, FSD_AGENT: 'kevin', FSD_JUDGE_WAITS_FILE: wf, JOUT: out, JDONE: done, JTMP: tmp },
+    }).unref();
+    return 'judge called';
+  }
+  throw new Error(`unknown action: ${a.type}`);
+}
+
+// Validation R30: the author's decision on issues with awaiting-author (fsd-admit, 0 tokens) every dispatch.admitEveryMin (default 5).
+function admit() {
+  if (DRY || process.env.FSD_DISPATCH_FIXTURE) {
+    return;
+  }
+  const f = join(D.dispatchDir(), 'admit.at');
+  let last = 0;
+  try {
+    last = Number(readFileSync(f, 'utf8')) || 0;
+  } catch {}
+  if (now() - last < Number(cfg.admitEveryMin ?? 5) * 60000) {
+    return;
+  }
+  const r = spawnSync(join(BIN, 'fsd-admit'), [], { encoding: 'utf8', env: process.env, timeout: 120000 });
+  try {
+    fsMod.writeFileSync(f, String(now()));
+  } catch {}
+  const out = `${r.stdout || ''}${r.stderr || ''}`.trim();
+  if (out && !/nothing to do/.test(out)) {
+    console.log(`fsd-dispatch: fsd-admit: ${out.split('\n').join(' | ').slice(0, 300)}`);
+  }
+}
+if (cmd === 'round') {
+  const r = await D.round({ gather, exec, now: now(), cfg: { ...cfg, shiftLeases }, notify: notifyFailure, after });
+  admit();
+  console.log(
+    `fsd-dispatch: ${r.actions.length} action(s), ${r.done.length} done${r.skipped.length ? `, ${r.skipped.length} failed` : ''}`,
+  );
+} else if (cmd === 'pin') {
+  const repo = process.env.FSD_REPO || join(TEAM, '..');
+  const sha =
+    process.env.FSD_PIN_SHA || spawnSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim(); // FSD_PIN_SHA: the sha of root's copy (fsd-native-setup)
+  const dst = D.pinCode(sha, TEAM);
+  console.log(`fsd-dispatch: pinned copy ${sha.slice(0, 7)} at ${dst}\nrun: ${join(dst, 'bin', 'fsd-dispatch')} loop`);
+} else if (cmd === 'loop') {
+  if (!D.runningPinned(process.argv[1]) && !process.env.FSD_DISPATCH_LIVE) {
+    L.die(
+      `fsd-dispatch: the loop only runs from the pinned copy (fsd-dispatch pin; in use: ${D.currentPin()?.path || 'none'}), not from the live checkout`,
+      1,
+    );
+  }
+  const { takePidFile, freePidFile } = await import('./fsd-pid.mjs');
+  const pid = join(D.dispatchDir(), 'dispatch.pid');
+  (await import('node:fs')).mkdirSync(D.dispatchDir(), { recursive: true });
+  const t = takePidFile(pid);
+  if (!t.ok) {
+    L.die(t.pid ? `fsd-dispatch: already running (pid ${t.pid})` : 'fsd-dispatch: could not get the pid file', 0);
+  }
+  process.on('exit', () => freePidFile(pid));
+  for (const [s, n] of [
+    ['SIGTERM', 15],
+    ['SIGINT', 2],
+    ['SIGHUP', 1],
+  ]) {
+    process.on(s, () => process.exit(128 + n));
+  }
+  const lost = D.reconcile(now());
+  if (lost.length) {
+    console.log(`fsd-dispatch: ${lost.length} action(s) of the previous loop never finished (abandoned)`);
+  }
+  // Validation R32: after a container restart, the active roles come back through the saved conversation before the first round.
+  // When the container starts, the broker and the tunnel arrive seconds later: waits for the token and tries the boot again (FSD_BOOT_WAIT_MS, tests).
+  if (!DRY && !process.env.FSD_DISPATCH_FIXTURE) {
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms)),
+      step = Number(process.env.FSD_BOOT_WAIT_MS || 10000);
+    if (process.env.FSD_SESSION_VIA === 'sudo') {
+      for (let i = 0; i < 60 && spawnSync(join(BIN, 'fsd-token-file'), ['org']).status !== 0; i++) {
+        await pause(step / 10);
+      }
+    }
+    for (let i = 0; i < 4; i++) {
+      const b = spawnSync(join(BIN, 'fsd-session'), ['boot'], { encoding: 'utf8', env: process.env });
+      console.log((b.stdout || b.stderr || '').trim().split('\n')[0] || 'fsd-session boot: no output');
+      if (b.status === 0 || i === 3) {
+        break;
+      }
+      await pause(step);
+    }
+  }
+  const rounds = Number(process.env.FSD_DISPATCH_ROUNDS) || Infinity; // tests: a fixed number of rounds
+  let bad = 0;
+  for (let i = 0; i < rounds; i++) {
+    try {
+      await D.round({ gather, exec, now: now(), cfg: { ...cfg, shiftLeases }, notify: notifyFailure, after });
+      admit();
+      bad = 0;
+      clearAlert('round');
+    } catch (e) {
+      const m = String(e?.message || e).split('\n')[0];
+      console.log(`fsd-dispatch: round failed: ${m}`);
+      if (++bad === F.TELL_AUTHOR) {
+        try {
+          alertAuthor('round', 'supervisor', 'round failing', `${bad} rounds in a row: ${m}`);
+        } catch {}
+      }
+    }
+    if (i + 1 < rounds) {
+      await new Promise((r) => setTimeout(r, Number(cfg.loopSeconds || 60) * 1000));
+    }
+  }
+} else if (cmd === 'status') {
+  const tasks = D.loadTasks();
+  console.log(
+    JSON.stringify(
+      {
+        pin: D.currentPin(),
+        tasks,
+        judged: D.loadJudged(),
+        judging: D.loadJudging(),
+        stopped: D.loadStopped(),
+        failures: D.loadFailures(),
+        stuck: D.loadStuck(),
+      },
+      null,
+      1,
+    ),
+  );
+} else {
+  L.die('usage: fsd-dispatch round [--dry] | loop | pin | status', 2);
+}

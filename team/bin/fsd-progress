@@ -1,0 +1,89 @@
+#!/usr/bin/env node
+// fsd-progress [--now] [--dry] [--fixture <file>] — tells Kevin what stalled: an open card with no movement, an old PAUSE, an old notice
+// in a box. No token and read only: never writes to GitHub nor calls the author; only local state ($FSD_STATE/progress.json, progress.at)
+// and a notice that wakes Kevin (fsd-notices). The supervisor runs the same rules every round; this command shows them now. Without --now it runs at most every timing.progress.everyMin. --dry or FSD_DRY=1: prints
+// the lines, sends and writes nothing. Times: agents.json → timing.progress (no default value in the code). Read error: exit 0, one line on stderr.
+// --fixture: JSON { cards, pauseAt, inboxes, now } instead of reading (tests). Pure rules in fsd-progress.mjs.
+if (!process.argv.includes('--fixture')) {
+  (await import('./fsd-host.mjs')).relay('fsd-progress');
+}
+import { readFileSync, statSync, writeFileSync, mkdirSync, utimesSync, closeSync, openSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { timing } from './fsd-timing.mjs';
+import * as L from './fsd-lib.mjs';
+import * as N from './fsd-notices.mjs';
+import { PR_FIELDS, buildCards, findStalls, findPause, findOldNotices } from './fsd-progress.mjs';
+
+const BIN = dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+const DRY = args.includes('--dry') || !!process.env.FSD_DRY;
+const fx = args.includes('--fixture') ? args[args.indexOf('--fixture') + 1] : null;
+
+let cfg;
+try {
+  cfg = timing().progress;
+} catch (e) {
+  console.error(`fsd-progress: ${e.message.replace(/timing is missing progress\./, 'timing.progress is missing ')}`);
+  process.exit(1);
+}
+
+const stamp = join(L.stateDir(), 'progress.at');
+if (!args.includes('--now') && !DRY) {
+  try {
+    if (Date.now() - statSync(stamp).mtimeMs < cfg.everyMin * 60000) {
+      process.exit(0);
+    }
+  } catch {}
+}
+
+function gather() {
+  const board = JSON.parse(execFileSync(join(BIN, 'fsd-board'), ['list', '--json'], { encoding: 'utf8' }));
+  const issues =
+    L.ghJson(['issue', 'list', '--state', 'open', '--json', 'number,updatedAt,labels', '--limit', '100']) || [];
+  const prs = L.ghJson(['pr', 'list', '--state', 'open', '--json', PR_FIELDS, '--limit', '100']) || [];
+  let pauseAt = null;
+  try {
+    pauseAt = statSync(L.pausePath()).mtimeMs;
+  } catch {}
+  const inboxes = {};
+  for (const a of L.AGENTS) {
+    try {
+      inboxes[a] = readFileSync(join(L.inboxDir(a), a), 'utf8')
+        .split('\n')
+        .filter((l) => l.trim())
+        .map((l) => JSON.parse(l));
+    } catch {}
+  }
+  return { cards: buildCards({ board, issues, prs, closes: L.closes }), pauseAt, inboxes };
+}
+
+let data;
+try {
+  data = fx ? JSON.parse(readFileSync(fx, 'utf8')) : gather();
+} catch (e) {
+  console.error(`fsd-progress: read failed: ${String(e.message).split('\n')[0]}`);
+  process.exit(0);
+}
+const now = data.now ? Date.parse(data.now) : Date.now();
+const all = [
+  ...findStalls({ cards: data.cards, now, stallMin: cfg.stallMin }),
+  ...findPause({ pauseAt: data.pauseAt, now, pauseMin: cfg.pauseMin, path: L.pausePath() }),
+  ...findOldNotices({ inboxes: data.inboxes, now, inboxMin: cfg.inboxMin }),
+];
+const fresh = L.seenNew('progress.json', all, false, !DRY);
+for (const f of fresh) {
+  console.log(f.line);
+  if (!DRY) {
+    N.add({ to: 'kevin', text: f.line, key: f.key });
+  }
+}
+if (!DRY) {
+  try {
+    mkdirSync(dirname(stamp), { recursive: true });
+    closeSync(openSync(stamp, 'a'));
+    const t = new Date();
+    utimesSync(stamp, t, t);
+  } catch {}
+}

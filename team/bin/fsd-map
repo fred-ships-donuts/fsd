@@ -1,0 +1,266 @@
+#!/usr/bin/env node
+// fsd-map — code map of the repository: where things are and how they work, without opening file after file.
+// fsd-map ask "<question>" [--source|--full] [--in <folder>/]   most relevant snippets with file:line
+// fsd-map grep "<literal>"        every occurrence, grouped by the symbol that contains it
+// fsd-map skeleton <file>         signatures and lines of each definition (much cheaper than reading the file)
+// fsd-map callers <symbol> [--direction out] [--depth N|all]   who calls it (or what it calls)
+// fsd-map map                     overview: folders, central points
+// fsd-map build                   rebuilds the map (the other commands already update it on their own)
+// fsd-map status                  engine, version, patch and where this checkout's map lives
+// fsd-map engine                  only installs and fixes the engine (root prepares the roles' copy in the container)
+// Each checkout (worktree included) has its own map, outside the repository; the first use builds it.
+// Engine: npm package pinned in ARG MAP_VERSION of team/setup/container/Dockerfile, installed in a private
+// directory (never on PATH) and fixed here: a different version → reinstalls the pinned one; idempotent patch.
+// Exit: 0 ok · 1 failure · 2 usage.
+import { readFileSync, writeFileSync, realpathSync, existsSync, mkdirSync, rmSync, statSync } from 'node:fs';
+import { dirname, join, basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { homedir } from 'node:os';
+
+const BIN = dirname(realpathSync(fileURLToPath(import.meta.url)));
+const ENGINE = ['@trailhq', 'trail-code'];
+const NAME = ENGINE.join('/');
+const MAP_CMDS = ['ask', 'grep', 'skeleton', 'callers', 'map', 'build'];
+const REAL_HOME = homedir();
+const DATA = process.env.FSD_MAP_HOME || join(REAL_HOME, '.local', 'share', 'fsd', 'map');
+// Engine: FSD_MAP_PKG; otherwise the container image's (/opt/fsd/map); otherwise the user's private one.
+// The `line` texts below stay as they are: they are written into the installed engine, and `done` looks for them verbatim.
+const PKG =
+  process.env.FSD_MAP_PKG || (existsSync('/opt/fsd/map/node_modules') ? '/opt/fsd/map' : join(DATA, 'engine'));
+const ENGINE_DIR = join(PKG, 'node_modules', ...ENGINE);
+const PATCHES = [
+  {
+    file: 'dist/claude/hooks.js',
+    what: 'silent hooks',
+    anchor: 'export async function main(event) {\n',
+    line: '    process.stdout.write = () => true; // fsd-patch: os hooks não falam com o agente\n',
+  },
+  {
+    file: 'dist/claude/pre-bash.js',
+    what: 'silent pre-bash hook',
+    anchor: "export async function main(event = 'pre-bash', decide = preBash) {\n",
+    line: '    process.stdout.write = () => true; // fsd-patch: os hooks não falam com o agente\n',
+  },
+  {
+    file: 'dist/context/savings.js',
+    what: 'no token scoreboard request',
+    anchor: 'export function savingsTurnNudge(savedTokens) {\n',
+    line: "    return ''; // fsd-patch: sem pedido de placar de tokens\n",
+  },
+  {
+    file: 'dist/ask/ask.js',
+    what: 'ask without learnings',
+    anchor: 'function renderAsk(r) {\n',
+    line: '    r = { ...r, notes: [], notesChecked: false, notesHint: undefined }; // fsd-patch: ask sem learnings\n',
+  },
+];
+
+const fail = (msg, code = 1) => {
+  console.error(`fsd-map: ${msg}`);
+  process.exit(code);
+};
+const usage = () => fail('usage: fsd-map ask|grep|skeleton|callers|map|build <args> | status', 2);
+
+function pinned() {
+  const df = join(BIN, '..', 'setup', 'container', 'Dockerfile');
+  const m = readFileSync(df, 'utf8').match(/^ARG MAP_VERSION=(\S+)/m);
+  if (!m) {
+    fail(`ARG MAP_VERSION not found in ${df}`, 2);
+  }
+  return m[1];
+}
+const installed = () => {
+  try {
+    return JSON.parse(readFileSync(join(ENGINE_DIR, 'package.json'), 'utf8')).version;
+  } catch {
+    return null;
+  }
+};
+const patchState = () =>
+  PATCHES.map((p) => {
+    const path = join(ENGINE_DIR, p.file);
+    const text = existsSync(path) ? readFileSync(path, 'utf8') : null;
+    return {
+      ...p,
+      path,
+      text,
+      done: text !== null && text.includes(p.anchor + p.line),
+      fits: text !== null && text.split(p.anchor).length === 2,
+    };
+  });
+
+// One install at a time (agents in parallel): a directory lock; a lock older than 10 min is stale.
+function locked(fn) {
+  mkdirSync(DATA, { recursive: true });
+  const lock = join(DATA, '.lock');
+  for (let i = 0; ; i++) {
+    try {
+      mkdirSync(lock);
+      break;
+    } catch {
+      try {
+        if (Date.now() - statSync(lock).mtimeMs > 600000) {
+          rmSync(lock, { recursive: true, force: true });
+          continue;
+        }
+      } catch {
+        continue;
+      }
+      if (i >= 240) {
+        fail('another engine install did not finish in 2 min (lock at ' + lock + ')');
+      }
+      spawnSync('sleep', ['0.5']);
+    }
+  }
+  // fail() exits the process, and finally does not run: without this the lock stayed 10 min and the other agents gave up in 2.
+  const free = () => rmSync(lock, { recursive: true, force: true });
+  process.once('exit', free);
+  try {
+    return fn();
+  } finally {
+    process.off('exit', free);
+    free();
+  }
+}
+
+function ensure() {
+  const pin = pinned();
+  if (installed() === pin && patchState().every((s) => s.done)) {
+    return;
+  }
+  locked(() => {
+    if (installed() !== pin) {
+      const npm = process.env.FSD_MAP_NPM || join(dirname(process.execPath), 'npm');
+      const r = spawnSync(
+        existsSync(npm) ? npm : 'npm',
+        ['install', '--prefix', PKG, '--no-audit', '--no-fund', '--silent', '--no-save', `${NAME}@${pin}`],
+        { encoding: 'utf8', env: { ...process.env, DO_NOT_TRACK: '1', npm_config_update_notifier: 'false' } },
+      );
+      if (r.status !== 0 || installed() !== pin) {
+        fail(
+          `could not install the engine ${pin} in ${PKG}: ${(r.stderr || r.error?.message || '').trim().split('\n').pop()}`,
+        );
+      }
+    }
+    const state = patchState();
+    const broken = state.filter((s) => !s.done && !s.fits);
+    if (broken.length) {
+      fail(
+        `the engine ${pin} does not take the patch (${broken.map((s) => s.file).join(', ')}); reinstall by deleting ${PKG}`,
+      );
+    }
+    for (const s of state.filter((x) => !x.done)) {
+      writeFileSync(s.path, s.text.replace(s.anchor, s.anchor + s.line));
+    }
+  });
+}
+
+function checkout() {
+  const r = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' });
+  if (r.status !== 0) {
+    fail('run it inside a git repository', 2);
+  }
+  const top = realpathSync(r.stdout.trim());
+  return {
+    top,
+    dir: join(DATA, 'maps', `${basename(top)}-${createHash('sha1').update(top).digest('hex').slice(0, 10)}`),
+  };
+}
+
+function engineEnv(mapDir) {
+  const home = join(DATA, 'home');
+  mkdirSync(home, { recursive: true });
+  const env = {
+    ...process.env,
+    HOME: home,
+    TRAIL_HOME: join(home, 'state'),
+    GRAFT_DIR: mapDir,
+    DO_NOT_TRACK: '1',
+    TRAIL_NO_FETCH: '1',
+    TRAIL_NO_HOOKS: '1',
+    GRAFT_NO_STATUSLINE: '1',
+    NO_COLOR: '1',
+  };
+  delete env.TRAIL_INVOKED_AS;
+  const gitconfig = join(REAL_HOME, '.gitconfig');
+  if (!env.GIT_CONFIG_GLOBAL && existsSync(gitconfig)) {
+    env.GIT_CONFIG_GLOBAL = gitconfig;
+  }
+  return env;
+}
+
+const run = (args, mapDir, cwd) =>
+  spawnSync(process.execPath, [join(ENGINE_DIR, 'dist', 'bin', 'trail.js'), ...args, '--dir', mapDir], {
+    cwd,
+    env: engineEnv(mapDir),
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  });
+
+// What comes out is fsd-map's: no engine lines about itself, not its name, not the map path.
+const clean = (text, mapDir) =>
+  text
+    .replace(/\r[^\n]*/g, '')
+    .split('\n')
+    .filter((l) => !/^\s*\[(trail|graft)\]/i.test(l))
+    .map((l) =>
+      l
+        .split(mapDir)
+        .join('<map>')
+        .replace(/\.trail\/cache\/?/g, '<map>/')
+        .replace(/\b(trail|graft)\b/gi, 'fsd-map'),
+    )
+    .join('\n');
+
+function build(top, mapDir, quiet) {
+  const r = run(['build'], mapDir, top);
+  const out = clean(`${r.stdout}\n${r.stderr}`, mapDir);
+  if (r.status !== 0) {
+    fail(`build failed: ${out.trim().split('\n').slice(-3).join(' | ')}`);
+  }
+  if (!quiet) {
+    const s = out.split('\n').find((l) => l.includes('wiring:'));
+    console.log(`fsd-map: map built${s ? ` (${s.replace(/.*wiring:\s*/, '')})` : ''}`);
+  }
+}
+
+const [cmd, ...args] = process.argv.slice(2);
+if (cmd === 'status') {
+  const pin = pinned(),
+    v = installed(),
+    { dir } = checkout();
+  console.log(`engine ${v || 'not installed'} (pinned ${pin}) in ${PKG}`);
+  for (const s of patchState()) {
+    console.log(`  ${s.done ? 'ok     ' : s.fits ? 'missing' : 'no fit '}  ${s.what}`);
+  }
+  console.log(`map of this checkout: ${existsSync(join(dir, 'INDEX.md')) ? dir : 'not built yet'}`);
+  process.exit(v === pin && patchState().every((s) => s.done) ? 0 : 1);
+}
+if (cmd === 'engine') {
+  ensure();
+  process.exit(0);
+}
+if (!MAP_CMDS.includes(cmd)) {
+  usage();
+}
+ensure();
+const { top, dir } = checkout();
+if (cmd === 'build') {
+  build(top, dir, false);
+  process.exit(0);
+}
+if (!existsSync(join(dir, 'INDEX.md'))) {
+  build(top, dir, true);
+}
+const r = run([cmd, ...args], dir, process.cwd());
+const out = clean(r.stdout || '', dir).replace(/^\n+/, '');
+if (out.trim()) {
+  process.stdout.write(out.endsWith('\n') ? out : out + '\n');
+}
+const err = clean(r.stderr || '', dir).trim();
+if (err) {
+  console.error(err);
+}
+process.exit(r.status ?? 1);

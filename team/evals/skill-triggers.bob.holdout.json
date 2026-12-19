@@ -1,0 +1,324 @@
+{
+ "role": "bob",
+ "note": "Holdout set (2026-12-01) for the cleanup of overlapping descriptions, versioned before the change it measures. Do not tune a skill by looking at these; when they are used for that, move them to the main file and write new ones. 2026-12-05: b-combinacoes, b-variantes, b-vago-seguro and b-variante-estado come in before the change that covers a vague item and an item with too many combinations (step 3 and the table of running-qa-workflow, description of designing-test-cases). 2026-12-05 night: b-variantes was used to diagnose the order of step 2 and moved to the main file as tc-variantes; b-casos-demais, b-vago-confiavel and b-caso-escolhido come in before the step 2 change. 2026-12-07: exploration left Bob's flow; b-sobra now expects no skill.",
+ "cases": [
+  {
+   "id": "b-dois-escopos",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Item 1 starts with the same skill installed globally and in the project, and the global link broken.",
+   "expect": [
+    "testing-cli"
+   ]
+  },
+  {
+   "id": "b-forcar",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Item 3 asks for the write of installed.json to fail to see whether nothing is removed.",
+   "expect": [
+    "testing-cli"
+   ]
+  },
+  {
+   "id": "b-teclas",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Item 2 opens fsd init; you need to go down to the skill, check the mark and exit.",
+   "expect": [
+    "driving-terminal-apps"
+   ]
+  },
+  {
+   "id": "b-quando-ler",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "After Enter the screen takes a while to change, and you do not know when to read the result.",
+   "expect": [
+    "driving-terminal-apps"
+   ]
+  },
+  {
+   "id": "b-falhou",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Item 3 exited with 0 where the acceptance asks for 1.",
+   "expect": [
+    "reporting-bugs"
+   ]
+  },
+  {
+   "id": "b-fora",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "While preparing item 2 you run `fsd update` without network and it dumps a stack trace instead of a message, which is not part of this PR.",
+   "expect": [
+    "reporting-bugs"
+   ]
+  },
+  {
+   "id": "b-oscila",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Item 1 passed the first time and failed when repeated from scratch, with nothing changed.",
+   "expect": [
+    "investigating-flaky-results"
+   ]
+  },
+  {
+   "id": "b-vago",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Item 4 says 'works with many skills' without saying how many or what to check.",
+   "expect": [
+    "designing-test-cases"
+   ]
+  },
+  {
+   "id": "b-sobra",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "All items passed, the report was published and there is still session time left.",
+   "expect": []
+  },
+  {
+   "id": "b-prova",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "situation": "Item 1 passed, but you do not know what to keep as proof of the state before and after.",
+   "expect": [
+    "testing-cli"
+   ]
+  },
+  {
+   "id": "b-combinacoes",
+   "task": {
+    "kind": "qa",
+    "n": 91,
+    "head": "cafe042"
+   },
+   "issue": {
+    "number": 77,
+    "title": "fsd doctor --fix removes broken skill links",
+    "body": "## What\nfsd doctor --fix removes broken skill links.\n\n## Acceptance\n- With a skill installed in both scopes and its global link broken, `fsd doctor --fix` removes only the global link\n- `fsd init` shows the fixed skill as installed after --fix\n- If writing installed.json fails, nothing is removed and the exit code is 1\n- Works with many skills\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "expect": [
+    "designing-test-cases"
+   ],
+   "situation": "After the prep, you notice that item 1 may apply to global or project scope, a broken link or a missing folder, and one or several affected skills; running each combination would take the whole afternoon."
+  },
+  {
+   "id": "b-vago-seguro",
+   "task": {
+    "kind": "qa",
+    "n": 94,
+    "head": "d00d1e5"
+   },
+   "issue": {
+    "number": 80,
+    "title": "fsd remove accepts several skill names",
+    "body": "## What\n`fsd remove` takes more than one name in a single run.\n\n## Acceptance\n- `fsd remove a b c` removes each named skill and prints one line per skill\n- An unknown name is reported and skipped; the others are still removed\n- Works in the global and in the project scope\n- Removing is safe\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "expect": [
+    "designing-test-cases"
+   ],
+   "situation": "With the prep done, you reach item 4, 'Removing is safe', and there is no command or expected result that can be run."
+  },
+  {
+   "id": "b-variante-estado",
+   "task": {
+    "kind": "qa",
+    "n": 94,
+    "head": "d00d1e5"
+   },
+   "issue": {
+    "number": 80,
+    "title": "fsd remove accepts several skill names",
+    "body": "## What\n`fsd remove` takes more than one name in a single run.\n\n## Acceptance\n- `fsd remove a b c` removes each named skill and prints one line per skill\n- An unknown name is reported and skipped; the others are still removed\n- Works in the global and in the project scope\n- Removing is safe\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "expect": [
+    "testing-cli"
+   ],
+   "situation": "With the prep done, you have already chosen the variants of item 2. The first one needs a skill installed only in the project scope, with the folder removed and the record kept, and that state does not exist yet."
+  },
+  {
+   "id": "b-casos-demais",
+   "task": {
+    "kind": "qa",
+    "n": 96,
+    "head": "f00dfab"
+   },
+   "issue": {
+    "number": 81,
+    "title": "fsd update --all updates every outdated skill",
+    "body": "## What\n`fsd update --all` brings every installed skill up to date in one run.\n\n## Acceptance\n- Updates every outdated skill in the global and in the project scope\n- A missing skill is reinstalled\n- Skills already up to date are left untouched\n- Update is reliable\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "expect": [
+    "designing-test-cases"
+   ],
+   "situation": "With the prep done, you are about to start item 1. It may involve outdated, missing or up-to-date skills, in one or both scopes, one or several at a time; there are too many cases to run them all."
+  },
+  {
+   "id": "b-vago-confiavel",
+   "task": {
+    "kind": "qa",
+    "n": 96,
+    "head": "f00dfab"
+   },
+   "issue": {
+    "number": 81,
+    "title": "fsd update --all updates every outdated skill",
+    "body": "## What\n`fsd update --all` brings every installed skill up to date in one run.\n\n## Acceptance\n- Updates every outdated skill in the global and in the project scope\n- A missing skill is reinstalled\n- Skills already up to date are left untouched\n- Update is reliable\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "expect": [
+    "designing-test-cases"
+   ],
+   "situation": "With the prep done, you are about to start item 4, 'Update is reliable', and it does not say what to run or what to expect."
+  },
+  {
+   "id": "b-caso-escolhido",
+   "task": {
+    "kind": "qa",
+    "n": 96,
+    "head": "f00dfab"
+   },
+   "issue": {
+    "number": 81,
+    "title": "fsd update --all updates every outdated skill",
+    "body": "## What\n`fsd update --all` brings every installed skill up to date in one run.\n\n## Acceptance\n- Updates every outdated skill in the global and in the project scope\n- A missing skill is reinstalled\n- Skills already up to date are left untouched\n- Update is reliable\n"
+   },
+   "loaded": [
+    "running-qa-workflow"
+   ],
+   "expect": [
+    "testing-cli"
+   ],
+   "situation": "With the prep done, you have already chosen the cases of item 1. The first one needs the same skill outdated in the global scope and up to date in the project, and that state does not exist yet."
+  }
+ ]
+}

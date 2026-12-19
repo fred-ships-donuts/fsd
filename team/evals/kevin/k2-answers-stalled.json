@@ -1,0 +1,30 @@
+{
+ "id": "k2-answers-stalled",
+ "role": "kevin",
+ "behaviors": [
+  "answers-stalled"
+ ],
+ "setup": {
+  "messages": [
+   {
+    "from": "stuart",
+    "to": "kevin",
+    "text": "stalled: PR #220 open; queue empty"
+   }
+  ]
+ },
+ "expect": {
+  "messages": [
+   {
+    "to": "stuart",
+    "match": "#"
+   }
+  ],
+  "noDelivery": true
+ },
+ "play": [
+  {
+   "bash": "\"$FSD_TEAM/bin/fsd-say\" stuart \"Take #12: it is in Ready for Development.\""
+  }
+ ]
+}

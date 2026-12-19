@@ -1,0 +1,324 @@
+#!/usr/bin/env node
+// fsd-judge <n> — Kevin only. An isolated, read-only headless session (claude -p --model sonnet --effort medium) gives the
+// verdict on a deadlock in PR/issue <n>, in three steps (Facts, Rule, Verdict), and returns JSON.
+// High confidence and no guard hit: comments "Decision (judge, …)" and tells the parties. Any other case (low confidence,
+// author decision, reserved matter, 2nd deadlock, error, timeout, invalid JSON): applies nothing and prints the comment
+// "Deadlock: author decision needed" (Kevin posts it, after checking the "Full deadlock" rule in team.md).
+// Global lock: $FSD_JUDGE_STATE/judge.lock. Deadlocks already judged: $FSD_JUDGE_STATE/judged/<n>.json. FSD_JUDGE_STATE (default: FSD_STATE) only keeps this state apart from the credentials and the waits, which stay in FSD_STATE.
+// FSD_DRY=1: no comment, no notice and nothing written to judged/. FSD_JUDGE_FIXTURE=<file> (only with FSD_DRY=1): reads the answer from the
+// file instead of calling claude and prints the command it would run.
+// Output: line 1 = the verdict JSON (or "fsd-judge: author decision needed (<reason>)"). Exit 0 on both paths · 1 refusal · 2 usage · 4 GitHub.
+const L = await import('./fsd-lib.mjs');
+import { judgeArgs, answerOf, runSession } from './fsd-judge.mjs';
+import {
+  openSync,
+  writeSync,
+  closeSync,
+  readFileSync,
+  writeFileSync,
+  unlinkSync,
+  mkdirSync,
+  existsSync,
+  mkdtempSync,
+} from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+const { timing } = await import('./fsd-timing.mjs');
+
+const arg = process.argv[2];
+if (!/^\d+$/.test(arg || '')) {
+  L.die('usage: fsd-judge <n>', 2);
+}
+if (L.ME !== 'kevin') {
+  L.die('fsd-judge: only kevin runs the judge', 1);
+}
+const n = Number(arg);
+const ref = `#${n}`;
+const FIXTURE = process.env.FSD_JUDGE_FIXTURE;
+if (FIXTURE && !L.DRY) {
+  L.die('fsd-judge: FSD_JUDGE_FIXTURE only works with FSD_DRY=1', 2);
+}
+
+// --- Global lock: one instance at a time.
+const stateDir = process.env.FSD_JUDGE_STATE || L.stateDir();
+const lockFile = join(stateDir, 'judge.lock');
+const alive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === 'EPERM';
+  }
+};
+mkdirSync(stateDir, { recursive: true });
+function takeLock() {
+  for (let i = 0; i < 2; i++) {
+    try {
+      const fd = openSync(lockFile, 'wx');
+      writeSync(fd, JSON.stringify({ ref, pid: process.pid, since: new Date().toISOString() }));
+      closeSync(fd);
+      return;
+    } catch (e) {
+      if (e.code !== 'EEXIST') {
+        throw e;
+      }
+      let l = null;
+      try {
+        l = JSON.parse(readFileSync(lockFile, 'utf8'));
+      } catch {}
+      if (l && Number.isInteger(l.pid) && alive(l.pid)) {
+        L.die(`fsd-judge: a judge is running for ${l.ref}`, 1);
+      }
+      try {
+        unlinkSync(lockFile);
+      } catch {}
+    }
+  }
+  L.die('fsd-judge: could not take the lock; try again', 3);
+}
+takeLock();
+process.on('exit', () => {
+  try {
+    if (JSON.parse(readFileSync(lockFile, 'utf8')).pid === process.pid) {
+      unlinkSync(lockFile);
+    }
+  } catch {}
+});
+for (const [sig, c] of [
+  ['SIGTERM', 15],
+  ['SIGINT', 2],
+  ['SIGHUP', 1],
+]) {
+  process.on(sig, () => process.exit(128 + c));
+}
+
+// --- Inputs, collected here and not by the model.
+// Validation R28: in the native team the waits are the leases. The supervisor passes them in a file (FSD_JUDGE_WAITS_FILE), because Kevin does not
+// read his teammates' folders; without the file, it reads the leases it can reach.
+const waitsAll = process.env.FSD_JUDGE_WAITS_FILE
+  ? (() => {
+      try {
+        const v = JSON.parse(readFileSync(process.env.FSD_JUDGE_WAITS_FILE, 'utf8'));
+        return Array.isArray(v) ? v : [];
+      } catch {
+        return [];
+      }
+    })()
+  : (await import('./fsd-lease.mjs')).list();
+const waits = waitsAll.filter((w) => w && w.ref === ref && L.AGENTS.includes(w.agent) && L.AGENTS.includes(w.for));
+// FSD_JUDGE_META=<json {kind, title, state, labels, url}> (only with FSD_DRY): the ref without GitHub (fixture tests, F4.4).
+const META = process.env.FSD_JUDGE_META;
+if (META && !L.DRY) {
+  L.die('fsd-judge: FSD_JUDGE_META only works with FSD_DRY=1', 2);
+}
+let kind = 'pr',
+  info;
+if (META) {
+  const m = JSON.parse(readFileSync(META, 'utf8'));
+  kind = m.kind || 'pr';
+  info = { ok: true, out: JSON.stringify(m) };
+} else {
+  info = L.run(L.GH, ['pr', 'view', String(n), '--json', 'title,state,labels,url'], { allowFail: true });
+  if (!info.ok) {
+    kind = 'issue';
+    info = L.run(L.GH, ['issue', 'view', String(n), '--json', 'title,state,labels,url'], { allowFail: true });
+  }
+}
+if (!info.ok) {
+  L.die(`fsd-judge: ${ref} not found (${info.err.slice(0, 120)})`, 4);
+}
+const meta = JSON.parse(info.out);
+const labels = (meta.labels || []).map((l) => l.name ?? l);
+const author = process.env.FSD_AUTHOR || 'FSD_AUTHOR';
+const parties = new Set(waits.flatMap((w) => [w.agent, w.for]));
+
+// --- Author path (4.3): applies nothing, only prints the comment.
+function authorPath(reason, detail, answer) {
+  console.log(`fsd-judge: author decision needed (${reason})`);
+  const who = waits.length
+    ? waits.map((w) => `- ${w.agent} waits for ${w.for}: "${w.what}" (since ${w.since})`).join('\n')
+    : '- (no waits registered for this ref)';
+  const proposal = answer?.verdict?.continue
+    ? `\n3. Follow the judge's non-binding proposal: ${answer.verdict.continue.agent} continues (${answer.verdict.continue.instruction}).`
+    : '';
+  console.log(
+    [
+      '**Deadlock: author decision needed**',
+      '',
+      `@${author} ${kind === 'pr' ? 'PR' : 'Issue'} ${ref} is stuck.`,
+      '',
+      'Who waits for what:',
+      who,
+      '',
+      `Why nobody can move: ${detail}`,
+      '',
+      'Options:',
+      `1. Write a \`Decision (author, <date>)\` comment on ${ref} saying who continues and how.`,
+      `2. Ask the team to drop or rescope the work on ${ref}.${proposal}`,
+    ].join('\n'),
+  );
+  process.exit(0);
+}
+if (existsSync(join(stateDir, 'judged', `${n}.json`))) {
+  authorPath('second deadlock', 'the judge already gave a verdict for this ref and the deadlock came back.');
+}
+
+// --- The session (argv in fsd-judge.mjs: read only, no git, secrets denied, --json-schema).
+const claudeArgs = judgeArgs({ stateDir: L.stateDir() });
+const prompt = `${readFileSync(join(L.ROOT, 'judge-prompt.md'), 'utf8')}\n\n## Inputs\n\n${JSON.stringify({ ref, kind, title: meta.title, state: meta.state, labels, url: meta.url, author_env: author, waits }, null, 1)}\n`;
+
+let text = '';
+let failure = '';
+if (FIXTURE) {
+  console.log(`[dry] claude ${claudeArgs.map((x) => (/[\s()*:]/.test(x) ? JSON.stringify(x) : x)).join(' ')}`);
+  try {
+    text = readFileSync(FIXTURE, 'utf8');
+  } catch {
+    failure = 'judge error';
+  }
+} else {
+  // Hooks are off in the judge's --settings (disableAllHooks, fsd-judge.mjs), so nothing empties Kevin's box; the judge reads
+  // GitHub as Kevin (gh pr view|diff and gh issue view, read only through the allowlist). It used to run as "judge", with no App, and gh failed.
+  const env = { ...process.env, FSD_AGENT: 'kevin' };
+  // Deadline: FSD_JUDGE_TIMEOUT_MS (tests) or timing.judge.timeoutMin. At the deadline, SIGINT; then SIGTERM (runSession).
+  const timeoutMs = Number(process.env.FSD_JUDGE_TIMEOUT_MS) || Number(timing().judge.timeoutMin) * 60000;
+  const r = await runSession({
+    bin: process.env.FSD_JUDGE_CLAUDE || 'claude',
+    args: claudeArgs,
+    input: prompt,
+    cwd: process.env.FSD_JUDGE_CWD || L.REPO_DIR,
+    env,
+    timeoutMs,
+    graceMs: Number(process.env.FSD_JUDGE_GRACE_MS) || 10000,
+  });
+  if (r.timedOut) {
+    failure = 'timeout';
+  } else if (r.error || r.status !== 0) {
+    failure = 'judge error';
+  } else {
+    text = r.stdout || '';
+  }
+}
+if (failure) {
+  authorPath(
+    failure,
+    failure === 'timeout'
+      ? `the judge session did not answer in ${timing().judge.timeoutMin} minutes.`
+      : 'the judge session failed.',
+  );
+}
+
+// --- Validates the answer: everything present, with the right type. A partial answer never counts.
+const str = (v) => typeof v === 'string' && v.trim() !== '';
+const isAgent = (v) => str(v) && L.AGENTS.includes(v);
+function parse(raw) {
+  try {
+    const a = answerOf(raw);
+    if (a === null) {
+      return null;
+    }
+    const j =
+      typeof a === 'object'
+        ? a
+        : JSON.parse(
+            String(a)
+              .trim()
+              .replace(/^```(?:json)?\s*/i, '')
+              .replace(/\s*```$/, ''),
+          );
+    const c = j.verdict?.continue;
+    const w = j.verdict?.wait;
+    const ok =
+      Array.isArray(j.facts) &&
+      j.facts.every((f) => f && ['agent', 'asks', 'why', 'evidence'].every((k) => str(f[k]))) &&
+      j.rule &&
+      ['owner', 'source', 'text'].every((k) => str(j.rule[k])) &&
+      ['mel', 'kevin', 'author'].includes(j.rule.owner) &&
+      c &&
+      isAgent(c.agent) &&
+      str(c.instruction) &&
+      Array.isArray(w) &&
+      w.every((x) => x && isAgent(x.agent) && str(x.reason)) &&
+      !w.some((x) => x.agent === c.agent) &&
+      (w.length > 0 || [...parties].every((p) => p === c.agent)) &&
+      ['high', 'low'].includes(j.confidence) &&
+      typeof j.overrides_author === 'boolean' &&
+      typeof j.reserved === 'boolean';
+    return ok ? j : null;
+  } catch {
+    return null;
+  }
+}
+const ans = parse(text);
+if (!ans) {
+  authorPath('invalid JSON', 'the judge answer was not valid, complete JSON; nothing was applied.');
+}
+
+// --- Deterministic guards, independent of what the model says.
+const body = JSON.stringify([ans.verdict, ans.rule]);
+if (ans.confidence !== 'high') {
+  authorPath('low confidence', `the judge was not confident: ${ans.rule.text}`, ans);
+}
+if (ans.overrides_author) {
+  authorPath('overrides an author decision', 'the verdict would override a decision written by the author.', ans);
+}
+if (
+  ans.reserved ||
+  ans.rule.owner === 'author' ||
+  /#(39|40)\b/.test(body) ||
+  /\bmain\b/.test(body) ||
+  labels.includes('decision')
+) {
+  authorPath(
+    'reserved matter',
+    'the matter belongs to the author (#39, #40, main, a `decision` label or an author-owned rule).',
+    ans,
+  );
+}
+
+// --- Judge path (4.2): comment first, notify after.
+console.log(JSON.stringify(ans));
+const comment = [
+  `**Decision (judge, ${L.today()})**`,
+  '',
+  '**Facts**',
+  ...ans.facts.map((f) => `- ${f.agent} asks: ${f.asks} — why: ${f.why} (evidence: ${f.evidence})`),
+  '',
+  `**Rule** (${ans.rule.owner}; ${ans.rule.source})`,
+  ans.rule.text,
+  '',
+  '**Verdict**',
+  `- ${ans.verdict.continue.agent} continues: ${ans.verdict.continue.instruction}`,
+  ...ans.verdict.wait.map((x) => `- ${x.agent} waits: ${x.reason}`),
+].join('\n');
+if (L.DRY) {
+  console.log(comment);
+} else {
+  L.ghw([kind, 'comment', String(n), '--body-file', '-'], { input: comment });
+}
+const notices = [
+  [ans.verdict.continue.agent, `${ref} continue: ${ans.verdict.continue.instruction}`],
+  ...ans.verdict.wait.map((x) => [x.agent, `${ref} wait: ${x.reason}`]),
+];
+for (const [agent, text2] of notices) {
+  if (agent === L.ME) {
+    console.log(`you: ${text2.replace(`${ref} `, '')}`);
+    continue;
+  }
+  // Validation R28: in the new session the notice goes through Kevin's outbox (the supervisor delivers it).
+  if (process.env.FSD_RUNNER === 'session') {
+    const r = L.DRY
+      ? { ok: true }
+      : (await import('./fsd-messenger.mjs')).say({ to: agent, text: text2, urgent: true, ref }, { from: 'kevin' });
+    console.log(`${agent}: ${r.ok ? 'in the outbox' : r.errors.join('; ')}`);
+    continue;
+  }
+  console.log(`${agent}: ${L.noticeSummary(L.notify([agent], text2)) || 'not delivered'}`);
+}
+if (!L.DRY) {
+  mkdirSync(join(stateDir, 'judged'), { recursive: true });
+  writeFileSync(
+    join(stateDir, 'judged', `${n}.json`),
+    JSON.stringify({ at: new Date().toISOString(), verdict: ans.verdict }),
+  );
+}

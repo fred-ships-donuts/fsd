@@ -50,6 +50,8 @@ export const baseDirs = ['nook/kitchen', 'nook/bakers', '.fsd/oven', '.fsd/cache
 /** The scopes that have something installed: always the global one, plus the project one when it has a registry (SPEC 5.3). */
 export function installedScopes(env: Env): Scope[] {
   const scopes: Scope[] = ['global'];
-  if (env.cwd !== env.home && existsSync(scopePaths('project', env).installed)) scopes.push('project');
+  if (env.cwd !== env.home && existsSync(scopePaths('project', env).installed)) {
+    scopes.push('project');
+  }
   return scopes;
 }

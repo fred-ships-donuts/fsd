@@ -1,0 +1,26 @@
+# Allowlist: only the team's configuration and scripts. Left out: keys, tokens, cache, gh-config,
+# sessions, transcripts and runtime state (PAUSE).
+/*
+!/.gitignore
+!/README.md
+!/agents.json
+!/claude-settings.json
+!/mcp.json
+!/redirects.json
+!/judge-prompt.md
+!/bin/
+!/common/
+!/setup/
+!/docs/
+!/contracts/
+!/evals/
+!/secrets.tar.age
+!/agents/
+/agents/*/*
+!/agents/*/claude/
+/agents/*/claude/*
+!/agents/*/claude/CLAUDE.md
+!/agents/*/claude/settings.json
+!/agents/*/claude/settings.session.json
+!/agents/*/claude/skills/
+/agents/fred/
