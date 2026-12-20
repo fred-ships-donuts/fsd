@@ -29,22 +29,30 @@ const EARS_LEAD = /^(WHEN|WHILE|WHERE|IF|The)\b/;
 const QUOTE = /["“][^"”]+["”]/;
 const QUOTES = /["“][^"”]*["”]/g;
 const OPEN_QUESTIONS = /^\*\*Open questions:\*\*\s*(.*)$/;
-const APPROVED = /^\*\*Approved\*\*:\s*\d{4}-\d{2}-\d{2}\s+-\s+user:\s*["“][^"”]{3,}["”]\s*$/;
+/** A well-formed approval: `**Approved**: <YYYY-MM-DD> - user: "<their words>"`. */
+export const APPROVED = /^\*\*Approved\*\*:\s*\d{4}-\d{2}-\d{2}\s+-\s+user:\s*["“][^"”]{3,}["”]\s*$/;
 const SEPARATOR = /^\|[\s:|-]+\|$/;
 
-interface Line {
+/** A line outside fenced blocks: its 1-based number and its trimmed text. */
+export interface Line {
   n: number;
   text: string;
 }
 
-interface Section {
+/** A `## <name>` section: the line of its heading and the lines up to the next `#` or `##` heading. */
+export interface Section {
   name: string;
   line: number;
   body: Line[];
 }
 
-// The lines outside fenced blocks, trimmed and numbered: a fence holds an example, never a section, an item or a row.
-function unfenced(text: string): Line[] {
+/**
+ * The lines outside fenced blocks, trimmed and numbered: a fence holds an example, never a section, an item or a row.
+ *
+ * @param text A Markdown text.
+ * @returns The lines, with their 1-based numbers.
+ */
+export function unfenced(text: string): Line[] {
   const lines: Line[] = [];
   let fenced = false;
   text.split(/\r?\n/).forEach((raw, index) => {
@@ -58,7 +66,13 @@ function unfenced(text: string): Line[] {
   return lines;
 }
 
-function sections(lines: Line[]): Map<string, Section> {
+/**
+ * The `## <name>` sections of a text, by name; the first of two with the same name wins.
+ *
+ * @param lines The text's {@link unfenced} lines.
+ * @returns The sections.
+ */
+export function sections(lines: Line[]): Map<string, Section> {
   const found = new Map<string, Section>();
   let current: Section | undefined;
   for (const line of lines) {

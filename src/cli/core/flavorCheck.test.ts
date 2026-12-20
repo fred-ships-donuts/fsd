@@ -92,7 +92,9 @@ describe('fsd check flavor rules', () => {
     assert.deepEqual(errors(flavor({ external: table('| sends mail | guess | x |') })), [
       'external behavior: unknown verified by "guess"',
     ]);
-    assert.deepEqual(errors(flavor({ external: table('| sends mail | doc |  |') })), ['external behavior: no evidence']);
+    assert.deepEqual(errors(flavor({ external: table('| sends mail | doc |  |') })), [
+      'external behavior: no evidence',
+    ]);
     assert.deepEqual(errors(flavor({ external: table('| sends mail | sandbox | 2026-12-20, saw the mail |') })), []);
     assert.deepEqual(errors(flavor({ external: '## External behavior\n\nNone\n' })), [
       '## External behavior: no rows and no None - <why>',

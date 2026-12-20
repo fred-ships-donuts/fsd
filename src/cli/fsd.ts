@@ -2,7 +2,7 @@
 import './env.js';
 import { Command } from 'commander';
 import { normalizeArgs } from './args.js';
-import { checkFlavorCommand, checkStepCommand, checkTasteCommand } from './commands/check.js';
+import { checkFlavorCommand, checkStepCommand, checkTasteCommand, checkTrayCommand } from './commands/check.js';
 import { initCommand } from './commands/init.js';
 import { linkSkillsCommand } from './commands/link.js';
 import {
@@ -121,6 +121,11 @@ function buildProgram(done: (code: number) => void): Command {
     .argument('<task>', 'the task slug (nook/kitchen)')
     .description('check the structure of the Flavor before it is presented')
     .action((name: string) => done(checkFlavorCommand(name)));
+  check
+    .command('tray')
+    .argument('<task>', 'the task slug (nook/bench)')
+    .description('check the Tray against its approved Flavor before it is presented')
+    .action((name: string) => done(checkTrayCommand(name)));
   check
     .command('taste')
     .argument('<task>', 'the task slug (nook/bench)')

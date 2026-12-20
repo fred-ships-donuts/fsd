@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { readTextOrNull, writeTextAtomic } from '../core/fs.js';
-import { flavorProblems } from '../core/flavorCheck.js';
+import { flavorProblems, type FlavorProblem } from '../core/flavorCheck.js';
 import { commitChanges, dirtyPaths, gitHead, gitRoot } from '../core/git.js';
 import { findTask, nookPaths } from '../core/nook.js';
 import {
@@ -19,6 +19,7 @@ import {
 import { realEnv, type Env } from '../core/scope.js';
 import { isSlug } from '../core/slug.js';
 import { stepProblems } from '../core/stepCheck.js';
+import { trayProblems } from '../core/trayCheck.js';
 import { PLAN_FILE } from '../core/taskFiles.js';
 import { invalidMessage, notFoundMessage, notInBenchMessage } from '../plan/task.js';
 import { EXIT_FAILED, EXIT_OK } from '../exitCodes.js';
@@ -144,18 +145,55 @@ export function checkFlavorCommand(name: string, options: CheckCommandOptions = 
     if (text === null) {
       throw new CheckError(`no Flavor at ${rel} (run: write the Flavor first)`);
     }
-    const problems = flavorProblems(text);
-    for (const problem of problems) {
-      const where = problem.line === undefined ? 'flavor.md:' : `flavor.md:${problem.line}:`;
-      io.err(`${problem.warning ? 'warning: ' : ''}${where} ${problem.message}`);
+    return report(io, 'flavor', flavorProblems(text));
+  });
+}
+
+// One line per problem (`<file>:<line>: …`, warnings first marked), then `<stage> check: ok` or the count.
+function report(io: Io, stage: 'flavor' | 'tray', problems: FlavorProblem[]): number {
+  const file = stage === 'flavor' ? 'flavor.md' : PLAN_FILE;
+  for (const problem of problems) {
+    const where = problem.line === undefined ? `${file}:` : `${file}:${problem.line}:`;
+    io.err(`${problem.warning ? 'warning: ' : ''}${where} ${problem.message}`);
+  }
+  const errors = problems.filter((problem) => !problem.warning).length;
+  if (errors === 0) {
+    io.out(`${stage} check: ok`);
+    return EXIT_OK;
+  }
+  io.err(`${stage} check: ${errors} problem(s)`);
+  return EXIT_FAILED;
+}
+
+/**
+ * `fsd check tray <task>`: checks `nook/bench/<task>/plan.md` against an approved `nook/kitchen/<task>/flavor.md`
+ * (docs/spec/check-tray/flavor.md) and prints one line per problem. Reads two files: no shell, no git, any platform.
+ *
+ * @param name The task slug, as typed.
+ * @param options Where to print and the project (for tests).
+ * @returns 0 with `tray check: ok`, 1 with the problems or on an error.
+ */
+export function checkTrayCommand(name: string, options: CheckCommandOptions = {}): number {
+  const io = options.io ?? consoleIo;
+  return guarded(io, () => {
+    const env = options.env ?? realEnv();
+    const task = findTask(env, name);
+    if (task === undefined) {
+      throw new CheckError(notFoundMessage(name));
     }
-    const errors = problems.filter((problem) => !problem.warning).length;
-    if (errors === 0) {
-      io.out('flavor check: ok');
-      return EXIT_OK;
+    if (task.invalid) {
+      throw new CheckError(invalidMessage(task));
     }
-    io.err(`flavor check: ${errors} problem(s)`);
-    return EXIT_FAILED;
+    if (task.dir !== 'bench') {
+      throw new CheckError(notInBenchMessage(task));
+    }
+    const nook = nookPaths(env);
+    const flavor = readTextOrNull(join(nook.root, 'kitchen', task.slug, 'flavor.md'));
+    if (flavor === null) {
+      throw new CheckError(`no Flavor at nook/kitchen/${task.slug}/flavor.md (run: write the Flavor first)`);
+    }
+    const plan = readFileSync(join(nook.dirs.bench, task.slug, PLAN_FILE), 'utf8');
+    return report(io, 'tray', trayProblems(plan, flavor));
   });
 }
 

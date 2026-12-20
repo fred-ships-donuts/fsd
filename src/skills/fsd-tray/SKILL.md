@@ -1,21 +1,21 @@
 ---
 name: fsd-tray
-description: Writes the Tray (PLAN) of an fsd delivery inside the plan.md that fsd task new created, owned by the Architect, giving the delivery order, the files that change and the Proofs that fsd check taste runs, in at most 60 lines, reading only the Risks of the Rise and the acceptance headings of the Flavor. Use when a Rise exists and the user asks for the Tray, the plan, the delivery order or the files touched. Do NOT use for the Rise (fsd-rise), the Steps (fsd-step) or other stages, for editing a previous document or the plan status, or for moving task folders by hand. Triggers on "tray", "PLAN", "delivery order", "files touched", "plan the delivery".
+description: Writes the Tray (PLAN) of an fsd delivery inside the plan.md that fsd task new created, owned by the Architect, giving the delivery items in order with the Flavor items each one closes, the files that change, and the Proofs and Build that fsd check taste runs, in at most 60 lines, checked by fsd check tray against the approved Flavor and approved by the user. Use when a Rise exists and the user asks for the Tray, the plan, the delivery order or the files touched. Do NOT use for the Rise (fsd-rise), the Steps (fsd-step) or other stages, for editing a previous document or the plan status, or for moving task folders by hand. Triggers on "tray", "PLAN", "delivery order", "files touched", "plan the delivery".
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.2
+  version: 1.0.0-alpha.3
 ---
 
 # fsd-tray — Tray (PLAN)
 
-Writes the fourth document of a delivery. Stage: **Tray** (PLAN). Owner: Architect. Question it answers: in what order do we deliver, and which files change? The `plan.md` already exists (created by `fsd task new`).
+Writes the fourth document of a delivery. Stage: **Tray** (PLAN). Owner: Architect. Question it answers: in what order do we deliver, and which files change? The `plan.md` already exists (created by `fsd task new`). The Tray rests on an approved Flavor, and the user approves it before any Step.
 
 ## Instructions
 
 ### Step 1: Read only the input
 
-Read ONLY the section `rise.md#risks`, and the `### A<n>` headings of `flavor.md#acceptance` (headings only, for `## Proofs`). Never the whole previous document and never `SPEC.md`.
+Read ONLY the section `rise.md#risks`, and the `### A<n>` headings of `flavor.md#acceptance` (headings only, for `## Delivery order` and `## Proofs`). Never the whole previous document and never `SPEC.md`.
 
 **Expected result:** you know the risks and the list of acceptance items, and nothing else was read.
 
@@ -29,13 +29,15 @@ Look at `templates/tray.example.md` to see the expected size and tone.
 
 Fill the sections of `templates/tray.md` inside the existing `plan.md`. Keep the `# <title>` and the frontmatter that `fsd task new` created; never edit `status`. Fill every heading (empty = `None`).
 
-**Expected result:** `plan.md` has every Tray section, with its title, frontmatter and status untouched.
+Each delivery item is `### <n> <title>`: one outcome someone can watch, never a layer, the first one the thinnest path through every layer the delivery touches. Its first line is `Closes: A<n>, A<n>` with the Flavor items it delivers; every Flavor item is closed by some item. The files under `## Files touched` are a forecast.
+
+**Expected result:** `plan.md` has every Tray section, each delivery item has its `Closes:` line, and the title, frontmatter and status are untouched.
 
 ### Step 4: Fill ## Proofs
 
-Fill `## Proofs`: the project's real test command (read it from `package.json` or the project's docs; never guess one) on a `Run <name>:` line, and at least one `A<n>:` line for every acceptance item of the Flavor. A test that proves an item is named after it (`A1 …`).
+Fill `## Proofs`: the project's real test command (read it from `package.json` or the project's docs; never guess one) on a `Run <name>:` line, and at least one `A<n>:` line for every acceptance item of the Flavor. A test that proves an item is named after it (`A1 …`). Then one `Build:` line with the project's whole build, type check, lint and full test suite, each command between backticks and separated by `;`, or `Build: none - <why>` when the project has none.
 
-**Expected result:** one `Run <name>:` line and one `A<n>:` line per acceptance item.
+**Expected result:** one `Run <name>:` line, one `A<n>:` line per acceptance item and one `Build:` line.
 
 ### Step 5: Write the Source
 
@@ -43,32 +45,39 @@ Write `Source: <path>#<anchor> — <one line>` exactly as in `templates/tray.md`
 
 **Expected result:** a `Source` line with a path, an anchor and one line.
 
-### Step 6: Check before finishing
+### Step 6: Run fsd check tray
 
-- The line count is under 60, counted without the header block.
-- Every `### A<n>` of the Flavor has a line in `## Proofs`.
-- The anchor in `Source` exists as a heading in the target file (`grep -n '^#' <file>`).
-- Only this stage was written: no other stage of the chain, no edit to a previous document, no folder moved by hand.
+Run `fsd check tray <slug>` from the project root. Fix every problem it prints and run it again until it prints `tray check: ok`. A Flavor that is not approved stops it: go back to the Flavor (`fsd-flavor`).
 
-**Expected result:** the four checks hold; otherwise go back to the step that failed.
+**Expected result:** `tray check: ok`, the line count under 60, and the anchor in `Source` exists as a heading in the target file (`grep -n '^#' <file>`).
+
+### Step 7: Present and stop for approval
+
+Present the delivery items in order with what each one closes, then the build. Stop. Apply what the user changes and run Step 6 again. When the user approves, write `**Approved**: <YYYY-MM-DD> - user: "<their words>"` under the Tray's title. Only this stage was written: no other stage of the chain, no edit to a previous document, no folder moved by hand.
+
+**Expected result:** the user's approval, in their words, under the Tray's title.
 
 ## Examples
 
 **User says:** "Plan the export-report delivery."
 
-**Actions:** read only `rise.md#risks` and the `### A<n>` headings of the Flavor, look at `templates/tray.example.md`, fill the Tray sections in `nook/bench/export-report/plan.md`, read `npm test` from `package.json` for `Run unit: \`npm test\``, write `A1: run unit | ✔ A1 export writes a CSV file` and the line for A2, list `src/report/export.ts` and `src/report/index.ts` under Files touched, write `Source: rise.md#risks — quote every field and write line by line`.
+**Actions:** read only `rise.md#risks` and the `### A<n>` headings of the Flavor, look at `templates/tray.example.md`, fill `### 1 Add the export command` with `Closes: A1` and `### 2 Write the CSV file` with `Closes: A2` in `nook/bench/export-report/plan.md`, read `npm test` from `package.json` for `Run unit: \`npm test\``, write `A1: run unit | ✔ A1 export writes a CSV file` and the line for A2, write `Build: \`npm run build\`; \`npm run lint\`; \`npm test\``, list the files, write `Source: rise.md#risks — quote every field and write line by line`, run `fsd check tray export-report`, present and stop.
 
-**Result:** a Tray of two numbered deliveries, two proofs and two files, with the plan status unchanged.
+**Result:** a Tray of two delivery items, two proofs and the build, `tray check: ok`, and after the user says "ok, build it", the line `**Approved**: 2026-12-20 - user: "ok, build it"`.
 
 ## Troubleshooting
 
-**Error:** the project has no test command you can find.
-**Cause:** no `test` script in `package.json` and nothing in the project's docs.
-**Solution:** ask the user for the command; never guess one.
+**Error:** `fsd check tray` prints `the Flavor is not approved`.
+**Cause:** the Flavor has no `**Approved**` line in the user's words.
+**Solution:** present the Flavor (`fsd-flavor`) and wait for the approval; never write one the user did not give.
 
-**Error:** an acceptance item of the Flavor has no line in `## Proofs`.
-**Cause:** an item was added to the Flavor after the Tray, or it was missed.
-**Solution:** add an `A<n>:` line for it; `fsd check taste` fails an item with no proof.
+**Error:** `fsd check tray` prints `A<n>: closed by no delivery item`.
+**Cause:** a Flavor item was added after the Tray, or it was missed.
+**Solution:** add it to the `Closes:` line of the delivery item that delivers it, or add a delivery item for it.
+
+**Error:** the project has no test or build command you can find.
+**Cause:** no script in `package.json` and nothing in the project's docs.
+**Solution:** ask the user for the commands; never guess one. With no build at all, write `Build: none - <why>`.
 
 **Error:** the plan status looks wrong, or the task folder seems to be in the wrong place.
 **Cause:** that is state the CLI owns.
