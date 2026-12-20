@@ -58,7 +58,10 @@ describe('fsd check done rules', () => {
   });
 
   it('A4 a row that is not pass, a Flavor item with no row and a dirty tree are refused', () => {
-    const red = FILES.proofs.replace('| A2 | `run unit / A2` | pass |', '| Build | `npm run lint` | **fail - exit 2** |');
+    const red = FILES.proofs.replace(
+      '| A2 | `run unit / A2` | pass |',
+      '| Build | `npm run lint` | **fail - exit 2** |',
+    );
     assert.deepEqual(messages({ proofs: red.replace('**Tree**: clean', '**Tree**: dirty - src/a.ts') }), [
       'proofs.md:the tree was dirty',
       'proofs.md:Build: fail - exit 2',
@@ -71,7 +74,10 @@ describe('fsd check done rules', () => {
 
   it('A5 a finding is closed by a commit git knows or by the user quoted, never by anything else', () => {
     assert.deepEqual(messages({ taste: findings('| leaves a file | ran it | refuse first | `9f9f9f9` |') }), []);
-    assert.deepEqual(messages({ taste: findings('| leaves a file | ran it | refuse first | user: "known limit" |') }), []);
+    assert.deepEqual(
+      messages({ taste: findings('| leaves a file | ran it | refuse first | user: "known limit" |') }),
+      [],
+    );
     assert.deepEqual(messages({ taste: findings('| leaves a file | ran it | refuse first |  |') }), [
       'taste.md:7:finding not closed: leaves a file',
     ]);

@@ -72,7 +72,10 @@ export function doneProblems(task: string, files: DoneFiles, git: DoneGit): Done
   };
 
   if (!isApproved(files.flavor)) {
-    add('flavor.md', "the Flavor is not approved (run: present the Flavor and write **Approved** with the user's words)");
+    add(
+      'flavor.md',
+      "the Flavor is not approved (run: present the Flavor and write **Approved** with the user's words)",
+    );
   }
   if (!isApproved(files.plan)) {
     add('plan.md', "the Tray is not approved (run: present the Tray and write **Approved** with the user's words)");
@@ -84,7 +87,10 @@ export function doneProblems(task: string, files: DoneFiles, git: DoneGit): Done
   if (proofsCommit === null) {
     add('proofs.md', `no HEAD (run: commit, then fsd check taste ${task})`);
   } else if (git.lastCode !== null && proofsCommit !== git.lastCode) {
-    add('proofs.md', `written at ${short(proofsCommit)}, code changed since at ${short(git.lastCode)} ${RUN_TASTE(task)}`);
+    add(
+      'proofs.md',
+      `written at ${short(proofsCommit)}, code changed since at ${short(git.lastCode)} ${RUN_TASTE(task)}`,
+    );
   }
   const tree = proofLines.map((line) => TREE_LINE.exec(line.text)?.[1]).find((value) => value !== undefined);
   if (tree !== undefined && tree.trim() !== 'clean') {

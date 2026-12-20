@@ -72,7 +72,10 @@ describe('fsd check done', () => {
     write('src/fix.ts', 'export const x = 1;\n');
     commit();
     assert.equal(done(), 1);
-    assert.match(err[0] ?? '', /^proofs\.md: written at \w{7}, code changed since at \w{7} \(run: fsd check taste export-report\)$/);
+    assert.match(
+      err[0] ?? '',
+      /^proofs\.md: written at \w{7}, code changed since at \w{7} \(run: fsd check taste export-report\)$/,
+    );
     assert.equal(err.at(-1), 'done check: 1 problem(s)');
   });
 
@@ -126,6 +129,9 @@ describe('fsd check done', () => {
     assert.match(skill, /Run `fsd check done <slug>`/);
     assert.ok(skill.indexOf('run `fsd check taste <slug>`') < skill.indexOf('Run `fsd check done <slug>`'));
     assert.equal(shipped('docs/templates/taste.md'), shipped('src/skills/fsd-taste/templates/taste.md'));
-    assert.equal(shipped('docs/templates/examples/taste.md'), shipped('src/skills/fsd-taste/templates/taste.example.md'));
+    assert.equal(
+      shipped('docs/templates/examples/taste.md'),
+      shipped('src/skills/fsd-taste/templates/taste.example.md'),
+    );
   });
 });
