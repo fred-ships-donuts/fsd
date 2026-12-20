@@ -5,6 +5,7 @@ import { normalizeArgs } from './args.js';
 import {
   checkDoneCommand,
   checkFlavorCommand,
+  checkRiseCommand,
   checkStepCommand,
   checkTasteCommand,
   checkTrayCommand,
@@ -127,6 +128,11 @@ function buildProgram(done: (code: number) => void): Command {
     .argument('<task>', 'the task slug (nook/kitchen)')
     .description('check the structure of the Flavor before it is presented')
     .action((name: string) => done(checkFlavorCommand(name)));
+  check
+    .command('rise')
+    .argument('<task>', 'the task slug (nook/kitchen)')
+    .description('check the Rise against its approved Flavor: a mechanism per Must never, the Landing, the cold read')
+    .action((name: string) => done(checkRiseCommand(name)));
   check
     .command('tray')
     .argument('<task>', 'the task slug (nook/bench)')

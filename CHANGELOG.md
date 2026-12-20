@@ -11,9 +11,12 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - `fsd check flavor <task>` checks the structure of a Flavor before it is presented: EARS acceptance items, Must never, External behavior, Assumptions, Answers and a well-formed approval. The Flavor template, example and the `fsd-flavor` skill follow it. ([#415](https://github.com/fred-ships-donuts/fsd/issues/415))
 - `fsd check tray <task>` checks the Tray against its approved Flavor before it is presented: each delivery item names the Flavor items it closes (`Closes:`), every item is closed and proved, and `## Proofs` names the whole build (`Build:`). `fsd check taste` runs the build too and fails on red. The Tray template, example and the `fsd-tray` skill follow it. ([#416](https://github.com/fred-ships-donuts/fsd/issues/416))
 - `fsd check done <task>` is the closing gate of a delivery: the Flavor and the Tray approved, `proofs.md` green at the last code commit, a clean tree, and every Verifier finding closed by a commit or the user's words. The Taste's `## Failures` becomes a `## Findings` table, and the `fsd-taste` skill runs the gate before it reports the delivery done. ([#417](https://github.com/fred-ships-donuts/fsd/issues/417))
+- `fsd check rise <task>` checks the Rise against its approved Flavor before it is presented: a verdict under Feasible, the mechanism that prevents each Must never harm, the one-way doors under `## Landing`, and a cold read by a fresh sub-agent with every finding resolved. The Rise template, example and the `fsd-rise` skill follow it. ([#419](https://github.com/fred-ships-donuts/fsd/issues/419))
 
 ### Changed
 
+- **BREAKING** fsd no longer installs `fsd-ui-approval`, a generic front-end validator outside the work chain. ([#402](https://github.com/fred-ships-donuts/fsd/issues/402))
+- The product skills follow one pattern: a single-line description, a purpose line, numbered Instructions with the expected result of each step, Examples and Troubleshooting. `CONTRIBUTING.md` describes it. ([#402](https://github.com/fred-ships-donuts/fsd/issues/402))
 - `fsd-step` checks the tests of each Step before the commit: the count, the `SPEC_DEVIATION` marker, no shallow test, each test traced to and named after a Flavor item, and a list of anti-patterns; `fsd-coding` points to it. ([#418](https://github.com/fred-ships-donuts/fsd/issues/418))
 
 ## [1.0.0] - 2026-12-17

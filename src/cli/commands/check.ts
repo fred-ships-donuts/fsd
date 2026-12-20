@@ -19,6 +19,7 @@ import {
 } from '../core/proofs.js';
 import { realEnv, type Env } from '../core/scope.js';
 import { isSlug } from '../core/slug.js';
+import { riseProblems } from '../core/riseCheck.js';
 import { stepProblems } from '../core/stepCheck.js';
 import { trayProblems } from '../core/trayCheck.js';
 import { PLAN_FILE } from '../core/taskFiles.js';
@@ -151,8 +152,8 @@ export function checkFlavorCommand(name: string, options: CheckCommandOptions = 
 }
 
 // One line per problem (`<file>:<line>: …`, warnings first marked), then `<stage> check: ok` or the count.
-function report(io: Io, stage: 'flavor' | 'tray', problems: FlavorProblem[]): number {
-  const file = stage === 'flavor' ? 'flavor.md' : PLAN_FILE;
+function report(io: Io, stage: 'flavor' | 'rise' | 'tray', problems: FlavorProblem[]): number {
+  const file = stage === 'tray' ? PLAN_FILE : `${stage}.md`;
   for (const problem of problems) {
     const where = problem.line === undefined ? `${file}:` : `${file}:${problem.line}:`;
     io.err(`${problem.warning ? 'warning: ' : ''}${where} ${problem.message}`);
@@ -164,6 +165,34 @@ function report(io: Io, stage: 'flavor' | 'tray', problems: FlavorProblem[]): nu
   }
   io.err(`${stage} check: ${errors} problem(s)`);
   return EXIT_FAILED;
+}
+
+/**
+ * `fsd check rise <task>`: checks `nook/kitchen/<task>/rise.md` against an approved `nook/kitchen/<task>/flavor.md`
+ * (docs/spec/check-rise/flavor.md) and prints one line per problem, warnings included. Reads two files: no shell, no
+ * git, any platform.
+ *
+ * @param name The task slug, as typed.
+ * @param options Where to print and the project (for tests).
+ * @returns 0 with `rise check: ok` (warnings alone do not fail), 1 with the problems or on an error.
+ */
+export function checkRiseCommand(name: string, options: CheckCommandOptions = {}): number {
+  const io = options.io ?? consoleIo;
+  return guarded(io, () => {
+    if (!isSlug(name)) {
+      throw new CheckError(`invalid task name: ${name}`);
+    }
+    const kitchen = join(nookPaths(options.env ?? realEnv()).root, 'kitchen', name);
+    const flavor = readTextOrNull(join(kitchen, 'flavor.md'));
+    if (flavor === null) {
+      throw new CheckError(`no Flavor at nook/kitchen/${name}/flavor.md (run: write the Flavor first)`);
+    }
+    const rise = readTextOrNull(join(kitchen, 'rise.md'));
+    if (rise === null) {
+      throw new CheckError(`no Rise at nook/kitchen/${name}/rise.md (run: write the Rise first)`);
+    }
+    return report(io, 'rise', riseProblems(rise, flavor));
+  });
 }
 
 /**

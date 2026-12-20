@@ -16,7 +16,7 @@ Craving → Flavor → Rise → Tray → Step → Taste.
 
 - `craving.md`: problem, who, expected result, out of scope.
 - `flavor.md`: behavior, inputs, exact messages, must never, external behavior, assumptions, answers, EARS acceptance items.
-- `rise.md`: feasibility, risks, discarded alternatives, open questions.
+- `rise.md`: feasibility, risks, the mechanism of each must never, the one-way doors (landing), discarded alternatives, the cold read, open questions.
 - `tray.md`: delivery order (each item closes Flavor items), proofs with the build, files touched, out of scope.
 - `step.md`: the `description` of a `NN-<slug>.yaml` step.
 - `taste.md`: result and one row per Flavor acceptance item.
