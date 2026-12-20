@@ -692,6 +692,7 @@ async function gather() {
       return { idleMin: Number(timing().turn.idleMin), maxNudges: Number(timing().turn.maxNudges) };
     })(),
     readyMin: Number(cfg.readyMin) || 0,
+    readyMax: Number(cfg.readyMax) || 0,
     paused: existsSync(L.pausePath()),
     usagePause: existsSync(L.pausePath('PAUSE.usage')),
     budgetOk,

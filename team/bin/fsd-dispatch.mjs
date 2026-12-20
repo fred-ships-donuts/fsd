@@ -9,6 +9,7 @@
 //   offline: 'byUrgency'|'wait'|'wake',     D11: message to an agent that is off (default byUrgency: urgent relaunches, normal waits)
 //   sessions: { <role>: { state: 'working'|'idle'|'off', id?, task? } }   task = { key } of the task in progress
 //   readyMin,                               how many cards to keep in each Ready queue, pulled from the Backlog (0 = does not pull)
+//   readyMax,                               teto da Ready for Development: com tantos cards nela (qualquer um, bloqueado ou não), o Backlog não avança, de qualquer size (0 = sem teto)
 //   cards[].author  role of the PR author (null = a human, undefined = no PR) · .reviewers  who reviews · .noCard  PR without a card (n = the PR) · .conflict
 //   cards: (in board order) [{ n, column, size?: 'S'|'M'|'L', held?, blocked?, unsized?, pr?, head?, reviewedBy?: [role] }]   column = key of COLUMNS; unsized = no size:
 //   messages: [{ id, from, to, text, urgent?, quiet? }]                   what is in the outbox, not delivered yet; quiet does not open a turn
@@ -341,9 +342,13 @@ export function decide(state) {
   if (!frozen && s.readyMin > 0) {
     const have = (col) => s.cards.filter((c) => c.column === col && !c.blocked).length;
     const count = { devReady: have('devReady'), archReady: have('archReady') };
+    let inDev = s.cards.filter((c) => c.column === 'devReady').length;
     for (const c of s.cards) {
       if (c.column !== 'backlog' || c.blocked || c.held || !c.size) {
         continue;
+      }
+      if (s.readyMax > 0 && inDev >= s.readyMax) {
+        break; // Ready for Development cheia: o Backlog espera, qualquer que seja o size
       }
       const column = c.size === 'S' ? 'devReady' : 'archReady';
       if (count[column] >= s.readyMin) {
@@ -351,6 +356,9 @@ export function decide(state) {
       }
       out.push({ type: 'pull', n: c.n, column });
       count[column]++;
+      if (column === 'devReady') {
+        inDev++;
+      }
     }
   }
   return out;
