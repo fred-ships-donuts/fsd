@@ -1,10 +1,5 @@
 // `fsd check taste` (docs/spec/check/flavor.md): reads the Flavor's acceptance items and the Tray's `## Proofs`, judges
 // each proof against the output of the commands, and writes `proofs.md`. Pure: running the commands is the caller's.
-//
-// Ported from `check_proofs.py` of the `tlc-implement` skill (agent-skills, Tech Leads Club, by Felipe Rodrigues,
-// github.com/felipfr), licensed CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: TypeScript instead
-// of Python; the items are the Flavor's `A<n>` and the proofs live in the Tray (`plan.md`) instead of `checks.md`;
-// coverage of every item is checked; no build line, screens or walks.
 
 /** The `Run <name>:` commands and the `A<n>:` proofs of a Tray's `## Proofs` section. */
 export interface ProofsSection {

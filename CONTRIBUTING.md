@@ -59,9 +59,9 @@ Every product skill (`src/skills/fsd-*`) follows our pattern, in fsd's terms (Cr
 - **Frontmatter:** `name` (the folder name), a single-line `description` (what it does, then "Use when …", then "Do NOT use for …"; up to 1024 characters, no angle brackets, no `>` or `|`), `license: Proprietary. See LICENSE`, `metadata.author` and `metadata.version` (semver, unquoted; bump it on every content change).
 - **Body:** one purpose line under the title; `## Instructions` with `### Step N: <name>`, each ending with its **Expected result**; `## Examples` (**User says** / **Actions** / **Result**); `## Troubleshooting` (**Error** / **Cause** / **Solution**). `references/`, `scripts/`, `templates/` and `assets/` only when needed.
 - **Tests:** deterministic `node --test` tests for scripts (scripts are Node), and `evals/evals.json` for the model's behavior where it matters.
-- **Validators:** each `SKILL.md` passes `quick_validate.py` of Anthropic's skill-creator, and `score_skill.py` of agent-skills' `skill-validator` reports no `DESCRIPTION_MULTILINE` and no missing Instructions, Examples or Troubleshooting.
+- **Validators:** each `SKILL.md` passes `quick_validate.py` of Anthropic's skill-creator, and the `score_skill.py` skill validator reports no `DESCRIPTION_MULTILINE` and no missing Instructions, Examples or Troubleshooting.
 
-A product skill based on a third-party skill follows our pattern, not the original's: the `fsd-` prefix (for example, agent-skills' `coding-guidelines` became `fsd-coding`), the same frontmatter and sections. We write the text. A `## Origin` section at the end cites the source skill, its author, link and license; when the license requires attribution (CC-BY, Apache), ported code also cites it in its header. A source skill without a license lends ideas only, never text.
+A product skill based on a third-party skill follows our pattern, not the original's: the `fsd-` prefix, the same frontmatter and sections. We write the text; the files do not cite the source skill.
 
 ## 2. Project (board)
 

@@ -1,10 +1,5 @@
 // `fsd check step` (docs/spec/check/flavor.md): the rules that refuse a commit that weakens a test. Pure: the diff comes
 // in as text, the refusals go out as lines.
-//
-// Ported from `check_commit.py` of the `tlc-spec-driven` skill (agent-skills, Tech Leads Club, by Felipe Rodrigues,
-// github.com/felipfr), licensed CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: TypeScript instead
-// of Python; only the test checks are kept (the message format is each project's own convention); `nook/` is skipped
-// instead of `.specs/`; each refusal names the line it was added on.
 
 /** One line a commit adds, with its line number in the new file. */
 export interface AddedLine {

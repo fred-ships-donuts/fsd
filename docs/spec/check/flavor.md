@@ -9,8 +9,6 @@
 
 `fsd check` confere uma etapa da cadeia (`docs/GLOSSARY.md#document-chain`) com um script, não com o julgamento do agente. Nesta versão ele tem duas etapas: `taste` e `step`. As duas rodam só em Unix (Linux e macOS): no Windows, saem com `fsd check runs on Unix only for now`. Não são interativas (não exigem TTY), rodam no escopo de projeto (`<cwd>`, sem procurar diretórios acima), escrevem as mensagens em inglês e saem com exit 0 quando tudo passou e com exit 1 quando algo falhou. Um erro de uso também sai com exit 1, em stderr, e termina com o comando que resolve, como em `fsd task`.
 
-A ideia vem das skills `tlc-implement` e `tlc-spec-driven` do agent-skills (Tech Leads Club, CC-BY-4.0), portadas para node e adaptadas aos documentos do fsd. A atribuição fica no cabeçalho dos módulos portados.
-
 ### `fsd check taste <task>`
 
 Prova cada item de aceite do Flavor rodando os testes do projeto, e grava o resultado em `nook/bench/<task>/proofs.md`.

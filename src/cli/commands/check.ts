@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { readTextOrNull, writeTextAtomic } from '../core/fs.js';
+import { flavorProblems } from '../core/flavorCheck.js';
 import { commitChanges, dirtyPaths, gitHead, gitRoot } from '../core/git.js';
 import { findTask, nookPaths } from '../core/nook.js';
 import {
@@ -16,6 +17,7 @@ import {
   type CommandResult,
 } from '../core/proofs.js';
 import { realEnv, type Env } from '../core/scope.js';
+import { isSlug } from '../core/slug.js';
 import { stepProblems } from '../core/stepCheck.js';
 import { PLAN_FILE } from '../core/taskFiles.js';
 import { invalidMessage, notFoundMessage, notInBenchMessage } from '../plan/task.js';
@@ -119,6 +121,41 @@ export function checkTasteCommand(name: string, options: CheckCommandOptions = {
       io.out(`  ${row.item}: ${row.result} - ${row.proof}`);
     }
     return failedRows(report.rows) === 0 && report.dirty.length === 0 ? EXIT_OK : EXIT_FAILED;
+  });
+}
+
+/**
+ * `fsd check flavor <task>`: checks the structure of `nook/kitchen/<task>/flavor.md` (docs/spec/check-flavor/flavor.md)
+ * and prints one line per problem, warnings included. Reads one file: no shell, no git, any platform.
+ *
+ * @param name The task slug, as typed.
+ * @param options Where to print and the project (for tests).
+ * @returns 0 with `flavor check: ok` (warnings alone do not fail), 1 with the problems or on an error.
+ */
+export function checkFlavorCommand(name: string, options: CheckCommandOptions = {}): number {
+  const io = options.io ?? consoleIo;
+  return guarded(io, () => {
+    if (!isSlug(name)) {
+      throw new CheckError(`invalid task name: ${name}`);
+    }
+    const env = options.env ?? realEnv();
+    const rel = `nook/kitchen/${name}/flavor.md`;
+    const text = readTextOrNull(join(nookPaths(env).root, 'kitchen', name, 'flavor.md'));
+    if (text === null) {
+      throw new CheckError(`no Flavor at ${rel} (run: write the Flavor first)`);
+    }
+    const problems = flavorProblems(text);
+    for (const problem of problems) {
+      const where = problem.line === undefined ? 'flavor.md:' : `flavor.md:${problem.line}:`;
+      io.err(`${problem.warning ? 'warning: ' : ''}${where} ${problem.message}`);
+    }
+    const errors = problems.filter((problem) => !problem.warning).length;
+    if (errors === 0) {
+      io.out('flavor check: ok');
+      return EXIT_OK;
+    }
+    io.err(`flavor check: ${errors} problem(s)`);
+    return EXIT_FAILED;
   });
 }
 

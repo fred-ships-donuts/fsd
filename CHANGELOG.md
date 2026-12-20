@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### Added
+
+- `fsd check flavor <task>` checks the structure of a Flavor before it is presented: EARS acceptance items, Must never, External behavior, Assumptions, Answers and a well-formed approval. The Flavor template, example and the `fsd-flavor` skill follow it. ([#415](https://github.com/fred-ships-donuts/fsd/issues/415))
+
 ## [1.0.0] - 2026-12-17
 
 First public version (v1.0.0, [#12](https://github.com/fred-ships-donuts/fsd/issues/12)). What v1 ships, by feature:

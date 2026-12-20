@@ -4,7 +4,7 @@ description: How the agent behaves while it writes or changes code in an fsd del
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.2
+  version: 1.0.0-alpha.3
 ---
 
 # fsd-coding — how to write code in a delivery
@@ -74,6 +74,3 @@ Run the Step's `Done when` and `fsd check step` before the commit.
 **Cause:** the Step has no `Done when` you can run.
 **Solution:** write the check first (a failing test, or the command and its expected output) and say it in the reply before coding.
 
-## Origin
-
-The four rules are written for fsd from the ideas of the `coding-guidelines` skill of agent-skills (Tech Leads Club, github.com/tech-leads-club/agent-skills), whose source names the "Karpathy Guidelines". No text was copied: that skill has no license.
