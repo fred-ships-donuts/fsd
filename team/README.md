@@ -32,7 +32,7 @@ Do not put the whole `bin/` on your PATH, because its `gh` would override yours:
 
 ## What the supervisor does each round
 
-- **Tasks:** fix first, then review, Ready for Development, architecture and triage, always by board position. Pulls the Backlog (`dispatch.readyMin` cards in each Ready queue).
+- **Tasks:** fix first, then review, Ready for Development, architecture and triage, always by board position. Pulls the Backlog (`dispatch.readyMin` cards in each Ready queue); com `dispatch.readyMax` cards na Ready for Development (bloqueados contam), o Backlog não avança, de qualquer size.
 - **PR:** who reviews depends on the author (Stuart or a human: Mel and Bob; Mel: Bob and Kevin; Bob: Mel and Kevin; Kevin: Mel and Bob). A PR without a card is work by its number. A conflict with develop and red CI go back to the PR author. With 2 approvals on the last commit, green CI and no conflict, it merges.
 - **Messages:** a working role gets them at its next tool; an idle or stopped one, in a turn. Command notices are silent (they go on the next turn). What was left in the inbox of a role that stopped goes back to the queue.
 - **Waits** (`fsd-await`, `fsd-wait`): leases with a deadline. With `--when`, wakes the waiting role when the condition happens or can no longer happen. A cycle on the same ref, quiet for `deadlock.cycleMin`, goes to the judge; everyone waiting for `deadlock.stallMin`, to Kevin.

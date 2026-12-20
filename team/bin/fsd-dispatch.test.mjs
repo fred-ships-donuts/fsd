@@ -349,6 +349,20 @@ test('pull: the Backlog feeds each Ready queue from the top of the board; S → 
   }
 });
 
+test('pull: with readyMax cards in Ready for Development the Backlog stops, whatever the size', () => {
+  const b = (n, size) => ({ n, column: 'backlog', size });
+  const dev = (n, o = {}) => ({ n, column: 'devReady', ...o });
+  const pulls = (cards, o = {}) =>
+    decide({ sessions: team(), readyMin: 9, readyMax: 4, cards, ...o })
+      .filter((a) => a.type === 'pull')
+      .map((a) => `${a.n}:${a.column}`);
+  assert.deepEqual(pulls([dev(1), dev(2), dev(3), b(9, 'S'), b(50, 'S')]), ['9:devReady']); // 3 + 1 = 4, o seguinte espera
+  assert.deepEqual(pulls([dev(1), dev(2), dev(3), dev(4), b(9, 'S'), b(311, 'M'), b(2, 'L')]), []); // cheia: nem M nem L avançam
+  assert.deepEqual(pulls([dev(1), dev(2), dev(3), dev(4, { blocked: true }), b(9, 'S')]), []); // bloqueado ocupa a coluna
+  assert.deepEqual(pulls([dev(1), b(311, 'M'), b(9, 'S')]), ['311:archReady', '9:devReady']); // com vaga, nada muda
+  assert.deepEqual(pulls([dev(1), dev(2), dev(3), dev(4), b(9, 'S')], { readyMax: 0 }), ['9:devReady']); // 0 = sem teto
+});
+
 // #359 A1: before opening a Job the Expo checks whether it fits in what is left of the window (usage + estimate < stopPct).
 test('a Job that does not fit is not opened', () => {
   const base = { sessions: team(), cards: [{ n: 5, column: 'devReady' }], stopPct: 95 };

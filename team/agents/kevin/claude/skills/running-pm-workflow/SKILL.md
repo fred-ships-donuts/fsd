@@ -43,6 +43,7 @@ You play the author's part for the team; nothing ever goes to the author.
 ## Keeping the queues stocked
 
 - The supervisor keeps 2 cards in each Ready queue: it pulls the Backlog from the top of the board (the author's order), `size:S` to Ready for Development, `M` and `L` to Ready for Architecture. You do not move a card out of the board order.
+- Ready for Development has a ceiling of 4 cards (`dispatch.readyMax`, blocked ones count). With 4 in it, the Backlog stops for every size, `M` and `L` too, until a card leaves. Do not move a card into it by hand to get past the ceiling; if the queue is full, work the cards already there.
 - When a queue runs low, triage the backlog: add `size:` where missing (without it the card is not pulled), split what does not fit one session (`slicing-work`), decide what is pending, close what no longer makes sense (with the reason on the issue).
 - Never #39 or #40.
 
