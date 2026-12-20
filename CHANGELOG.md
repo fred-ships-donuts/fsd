@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 - `fsd check flavor <task>` checks the structure of a Flavor before it is presented: EARS acceptance items, Must never, External behavior, Assumptions, Answers and a well-formed approval. The Flavor template, example and the `fsd-flavor` skill follow it. ([#415](https://github.com/fred-ships-donuts/fsd/issues/415))
 - `fsd check tray <task>` checks the Tray against its approved Flavor before it is presented: each delivery item names the Flavor items it closes (`Closes:`), every item is closed and proved, and `## Proofs` names the whole build (`Build:`). `fsd check taste` runs the build too and fails on red. The Tray template, example and the `fsd-tray` skill follow it. ([#416](https://github.com/fred-ships-donuts/fsd/issues/416))
+- `fsd check done <task>` is the closing gate of a delivery: the Flavor and the Tray approved, `proofs.md` green at the last code commit, a clean tree, and every Verifier finding closed by a commit or the user's words. The Taste's `## Failures` becomes a `## Findings` table, and the `fsd-taste` skill runs the gate before it reports the delivery done. ([#417](https://github.com/fred-ships-donuts/fsd/issues/417))
 
 ## [1.0.0] - 2026-12-17
 

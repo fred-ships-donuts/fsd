@@ -16,9 +16,13 @@ pass / fail.
 
 One row per Flavor acceptance item: `A1 — pass/fail — how it was checked`. The rows come from `fsd check taste <task>`; cite `proofs.md` (its `HEAD` and result), do not copy it.
 
-## Failures
+## Findings
 
-Exact output of each failure: the failing rows of `proofs.md` and the Verifier findings a probe confirmed.
+One row per major problem a Verifier probe confirmed, or `None - <the probes run>`. `Closed` is the commit of the fix or the user's decision `user: "<their words>"`; `fsd check done <task>` refuses an empty one. Failing rows of `proofs.md` are not copied: the gate reads `proofs.md`.
+
+| Finding | Probe | Fix | Closed |
+| --- | --- | --- | --- |
+| <what behaves wrong> | <the state set up, what ran, what it printed> | <the smallest change that makes the probe right> | <commit or user: "<their words>"> |
 
 ## Verifier
 

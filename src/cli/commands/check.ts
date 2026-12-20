@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { readTextOrNull, writeTextAtomic } from '../core/fs.js';
 import { flavorProblems, type FlavorProblem } from '../core/flavorCheck.js';
-import { commitChanges, dirtyPaths, gitHead, gitRoot } from '../core/git.js';
+import { doneProblems } from '../core/doneCheck.js';
+import { commitChanges, dirtyPaths, git, gitHead, gitRoot } from '../core/git.js';
 import { findTask, nookPaths } from '../core/nook.js';
 import {
   commandsToRun,
@@ -194,6 +195,70 @@ export function checkTrayCommand(name: string, options: CheckCommandOptions = {}
     }
     const plan = readFileSync(join(nook.dirs.bench, task.slug, PLAN_FILE), 'utf8');
     return report(io, 'tray', trayProblems(plan, flavor));
+  });
+}
+
+/**
+ * `fsd check done <task>`: the closing gate of a delivery (docs/spec/check-done/flavor.md). Reads the Flavor, the Tray,
+ * `proofs.md` and `taste.md` and asks git; runs no project command.
+ *
+ * @param name The task slug, as typed.
+ * @param options Where to print and the project (for tests).
+ * @returns 0 with `done check: ok`, 1 with one line per problem or on a stop.
+ */
+export function checkDoneCommand(name: string, options: CheckCommandOptions = {}): number {
+  const io = options.io ?? consoleIo;
+  return guarded(io, () => {
+    const env = options.env ?? realEnv();
+    const task = findTask(env, name);
+    if (task === undefined) {
+      throw new CheckError(notFoundMessage(name));
+    }
+    if (task.invalid) {
+      throw new CheckError(invalidMessage(task));
+    }
+    if (task.dir !== 'bench') {
+      throw new CheckError(notInBenchMessage(task));
+    }
+    const nook = nookPaths(env);
+    const folder = join(nook.dirs.bench, task.slug);
+    const flavor = readTextOrNull(join(nook.root, 'kitchen', task.slug, 'flavor.md'));
+    if (flavor === null) {
+      throw new CheckError(`no Flavor at nook/kitchen/${task.slug}/flavor.md (run: write the Flavor first)`);
+    }
+    const proofs = readTextOrNull(join(folder, 'proofs.md'));
+    if (proofs === null) {
+      throw new CheckError(`no proofs.md (run: fsd check taste ${task.slug})`);
+    }
+    const taste = readTextOrNull(join(folder, 'taste.md'));
+    if (taste === null) {
+      throw new CheckError('no taste.md (run: write the Taste)');
+    }
+    const root = gitRoot(env.cwd);
+    if (root === null) {
+      throw new CheckError('not a git repository (run: git init)');
+    }
+    const nookPath = `${root.prefix}nook`;
+    const problems = doneProblems(
+      task.slug,
+      { flavor, plan: readFileSync(join(folder, PLAN_FILE), 'utf8'), proofs, taste },
+      {
+        lastCode: git(root.top, ['log', '-1', '--format=%H', '--', '.', `:(exclude)${nookPath}`])?.trim() || null,
+        dirty: dirtyPaths(root.top, `${nookPath}/`),
+        resolve: (ref) => git(root.top, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`])?.trim() || null,
+      },
+    );
+    for (const problem of problems) {
+      const where =
+        problem.file === undefined ? '' : `${problem.file}:${problem.line === undefined ? '' : `${problem.line}:`} `;
+      io.err(`${where}${problem.message}`);
+    }
+    if (problems.length === 0) {
+      io.out('done check: ok');
+      return EXIT_OK;
+    }
+    io.err(`done check: ${problems.length} problem(s)`);
+    return EXIT_FAILED;
   });
 }
 

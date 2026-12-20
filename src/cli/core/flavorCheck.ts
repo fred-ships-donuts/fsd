@@ -91,8 +91,13 @@ export function sections(lines: Line[]): Map<string, Section> {
   return found;
 }
 
-// The body rows of the Markdown tables in a section: the header row of each table and its separator are skipped.
-function rows(section: Section | undefined): { n: number; cells: string[] }[] {
+/**
+ * The body rows of the Markdown tables in a section: the header row of each table and its separator are skipped.
+ *
+ * @param section A section of {@link sections}, or undefined for none.
+ * @returns Each row's line and its trimmed cells.
+ */
+export function rows(section: Section | undefined): { n: number; cells: string[] }[] {
   const out: { n: number; cells: string[] }[] = [];
   let inTable = false;
   for (const line of section?.body ?? []) {

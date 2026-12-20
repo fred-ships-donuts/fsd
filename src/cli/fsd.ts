@@ -2,7 +2,13 @@
 import './env.js';
 import { Command } from 'commander';
 import { normalizeArgs } from './args.js';
-import { checkFlavorCommand, checkStepCommand, checkTasteCommand, checkTrayCommand } from './commands/check.js';
+import {
+  checkDoneCommand,
+  checkFlavorCommand,
+  checkStepCommand,
+  checkTasteCommand,
+  checkTrayCommand,
+} from './commands/check.js';
 import { initCommand } from './commands/init.js';
 import { linkSkillsCommand } from './commands/link.js';
 import {
@@ -126,6 +132,11 @@ function buildProgram(done: (code: number) => void): Command {
     .argument('<task>', 'the task slug (nook/bench)')
     .description('check the Tray against its approved Flavor before it is presented')
     .action((name: string) => done(checkTrayCommand(name)));
+  check
+    .command('done')
+    .argument('<task>', 'the task slug (nook/bench)')
+    .description('the closing gate: approvals, proofs at the last code commit, a clean tree, every finding closed')
+    .action((name: string) => done(checkDoneCommand(name)));
   check
     .command('taste')
     .argument('<task>', 'the task slug (nook/bench)')
