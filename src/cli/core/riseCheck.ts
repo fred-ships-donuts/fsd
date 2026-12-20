@@ -21,11 +21,7 @@ const HARM_ID = /^N\d+$/;
 const NONE = /^None\s+-\s+\S/m;
 const NOT_RUN = /^not run\s+-\s+(\S.*)$/im;
 const PLACEHOLDER = /^<[^>]*>$/;
-const RESOLVED = [
-  /^fixed\s+-\s+\S/i,
-  /^contested\s+-\s+\S/i,
-  /^escalated\s+-\s+user:\s*["“][^"”]{3,}["”]/i,
-] as const;
+const RESOLVED = [/^fixed\s+-\s+\S/i, /^contested\s+-\s+\S/i, /^escalated\s+-\s+user:\s*["“][^"”]{3,}["”]/i] as const;
 
 const bodyText = (section: Section): string => section.body.map((line) => line.text).join('\n');
 
