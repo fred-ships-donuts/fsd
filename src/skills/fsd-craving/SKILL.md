@@ -1,61 +1,78 @@
 ---
 name: fsd-craving
-description: Writes the Craving (PRD) of an fsd delivery from its template, owned by the PM, answering what problem, for whom, what result and what is out, in at most 40 lines under nook/kitchen. Use when the user brings a new delivery idea or asks for a Craving, a PRD, or the problem to solve. Do NOT use for the later stages of the chain (fsd-flavor and on), for editing a previous document, or for moving task folders by hand. Triggers on "craving", "PRD", "write the problem", "what problem are we solving", "new delivery idea".
+description: Writes the Craving (PRD) of an fsd delivery from its template, owned by the PM, answering what problem, for whom, how big it is with the number and its source, what result, what would make it worth having done and what is out, in at most 40 lines under nook/kitchen, checked by fsd check craving, then states a verdict and stops for the user's decision. Use when the user brings a new delivery idea or asks for a Craving, a PRD, or the problem to solve. Do NOT use for the later stages of the chain (fsd-flavor and on), for editing a previous document, or for moving task folders by hand. Triggers on "craving", "PRD", "write the problem", "what problem are we solving", "new delivery idea", "should we build this".
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.2
+  version: 1.0.0-alpha.3
 ---
 
 # fsd-craving — Craving (PRD)
 
-Writes the first document of a delivery. Stage: **Craving** (PRD). Owner: PM. Question it answers: what problem, for whom, what result, what is out?
+Writes the first document of a delivery. Stage: **Craving** (PRD). Owner: PM. Question it answers: what problem, for whom, how big, what result, what counts as worked, what is out, and do we build it?
 
 ## Instructions
 
 ### Step 1: Read only the input
 
-Read ONLY the user's request (nothing else). Never the whole previous document and never `SPEC.md`.
+Read ONLY the user's request (nothing else). Never the whole previous document and never `SPEC.md`. People often arrive holding a solution: recover the problem it answers.
 
 **Expected result:** you know the problem in the user's words, and nothing else was read.
 
-### Step 2: Look at the example
+### Step 2: Get the number
+
+Say which number would change the decision before you look it up, then get that one from what the project exposes (a log, a queue, an issue count) or ask the user. Never make one up. When nobody can measure it, write what they told you instead.
+
+**Expected result:** a number with its source, or `Unmeasured - <what people said instead>`.
+
+### Step 3: Look at the example
 
 Look at `templates/craving.example.md` to see the expected size and tone.
 
 **Expected result:** you know how short each section is.
 
-### Step 3: Fill the template
+### Step 4: Fill the template
 
 Copy `templates/craving.md` to `nook/kitchen/<slug>/craving.md` (create the folder if it is missing; `<slug>` is the delivery slug, SPEC 4.5). Fill every heading (empty = `None`). Keep the `Source` line as the template has it: none, the Craving starts the chain.
 
+- `## Evidence`: one `- <the number> - source: <where it came from>` line each, or `Unmeasured - …`.
+- `## Success`: `Worked if:` in the problem's own unit, with a number and roughly by when. "It shipped" is not success. `Going wrong:` and `Review:` only when much is at stake.
+
 **Expected result:** `nook/kitchen/<slug>/craving.md` with every template heading filled.
 
-### Step 4: Check before finishing
+### Step 5: Run fsd check craving
 
-- The line count is under 40, counted without the header block.
-- Every template heading is present.
-- Only this stage was written: no other stage of the chain, no edit to a previous document, no folder moved by hand.
+Run `fsd check craving <slug>` from the project root. Fix every problem it prints and run it again until it prints `craving check: ok`. The warning `no **Verdict** line` is expected here: the user decides in the next step.
 
-**Expected result:** the three checks hold; otherwise go back to Step 3.
+**Expected result:** `craving check: ok`, the line count under 40, and only this stage was written: no other stage of the chain, no edit to a previous document, no folder moved by hand.
+
+### Step 6: State the verdict and stop
+
+Weigh once what would remove the cost without building the thing (change a default, remove the step, do it by hand for the first cases). Then state one verdict with the reason: `build`, `smaller` (something smaller or different), `not now` or `do not build`. Stop. When the user decides, write `**Verdict**: <verdict> - <why> - user: "<their words>"` under the header block. For `not now` or `do not build`, `## Success` reads `None - declined`.
+
+**Expected result:** the user's verdict, in their words, under the header block.
 
 ## Examples
 
 **User says:** "Analysts can't take the report to a spreadsheet. Let's start a delivery for that."
 
-**Actions:** read only the request, look at `templates/craving.example.md`, copy `templates/craving.md` to `nook/kitchen/export-report/craving.md`, fill Problem, Who, Expected result and Out of scope, count the lines.
+**Actions:** read only the request, ask how many summaries are copied by hand (the team lead says 14 a week, about 30 minutes each), look at `templates/craving.example.md`, copy `templates/craving.md` to `nook/kitchen/export-report/craving.md`, fill Problem, Who, Evidence, Expected result, Success and Out of scope, run `fsd check craving export-report`, state `build` with the reason and stop; the user says "go, build it".
 
-**Result:** a Craving of about 20 lines: the problem (no way to take the data to a spreadsheet), who (analysts), the expected result (a CSV with one command) and what is out (PDF, XLSX, scheduled exports).
+**Result:** a Craving of about 25 lines: the problem, who (analysts), the evidence (14 summaries a week, with its source), the expected result (a CSV with one command), `Worked if: no summary is copied by hand 4 weeks after the release`, what is out, and the user's verdict.
 
 ## Troubleshooting
 
 **Error:** the Craving goes over 40 lines.
 **Cause:** behavior, inputs or edge cases were written here.
-**Solution:** keep only the problem, who, the result and what is out; behavior belongs to the Flavor (`fsd-flavor`).
+**Solution:** keep only the problem, who, the evidence, the result, the success and what is out; behavior belongs to the Flavor (`fsd-flavor`).
 
-**Error:** a heading has nothing to say.
-**Cause:** the request does not cover it.
-**Solution:** write `None`; never delete the heading.
+**Error:** `evidence: no number and source`.
+**Cause:** an Evidence line is an opinion, or the number has no origin.
+**Solution:** add the number and `source: <where it came from>`; with no number, write `Unmeasured - <what people said instead>`.
+
+**Error:** `## Success: Worked if has no number`.
+**Cause:** the outcome is a wish ("analysts are happier").
+**Solution:** name it in the problem's unit with a number and a date; when it cannot be measured, name an observable proxy.
 
 **Error:** the user asks to also write the Flavor or to move the task folder.
 **Cause:** that is another stage, or the CLI's job.

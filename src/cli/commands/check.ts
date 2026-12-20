@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { readTextOrNull, writeTextAtomic } from '../core/fs.js';
+import { cravingProblems } from '../core/cravingCheck.js';
 import { flavorProblems, type FlavorProblem } from '../core/flavorCheck.js';
 import { doneProblems } from '../core/doneCheck.js';
 import { commitChanges, dirtyPaths, git, gitHead, gitRoot } from '../core/git.js';
@@ -128,6 +129,28 @@ export function checkTasteCommand(name: string, options: CheckCommandOptions = {
 }
 
 /**
+ * `fsd check craving <task>`: checks the structure of `nook/kitchen/<task>/craving.md` (docs/spec/check-craving/flavor.md)
+ * and prints one line per problem, warnings included. Reads one file: no shell, no git, any platform.
+ *
+ * @param name The task slug, as typed.
+ * @param options Where to print and the project (for tests).
+ * @returns 0 with `craving check: ok` (warnings alone do not fail), 1 with the problems or on an error.
+ */
+export function checkCravingCommand(name: string, options: CheckCommandOptions = {}): number {
+  const io = options.io ?? consoleIo;
+  return guarded(io, () => {
+    if (!isSlug(name)) {
+      throw new CheckError(`invalid task name: ${name}`);
+    }
+    const text = readTextOrNull(join(nookPaths(options.env ?? realEnv()).root, 'kitchen', name, 'craving.md'));
+    if (text === null) {
+      throw new CheckError(`no Craving at nook/kitchen/${name}/craving.md (run: write the Craving first)`);
+    }
+    return report(io, 'craving', cravingProblems(text));
+  });
+}
+
+/**
  * `fsd check flavor <task>`: checks the structure of `nook/kitchen/<task>/flavor.md` (docs/spec/check-flavor/flavor.md)
  * and prints one line per problem, warnings included. Reads one file: no shell, no git, any platform.
  *
@@ -152,7 +175,7 @@ export function checkFlavorCommand(name: string, options: CheckCommandOptions = 
 }
 
 // One line per problem (`<file>:<line>: …`, warnings first marked), then `<stage> check: ok` or the count.
-function report(io: Io, stage: 'flavor' | 'rise' | 'tray', problems: FlavorProblem[]): number {
+function report(io: Io, stage: 'craving' | 'flavor' | 'rise' | 'tray', problems: FlavorProblem[]): number {
   const file = stage === 'tray' ? PLAN_FILE : `${stage}.md`;
   for (const problem of problems) {
     const where = problem.line === undefined ? `${file}:` : `${file}:${problem.line}:`;

@@ -14,7 +14,7 @@ Craving → Flavor → Rise → Tray → Step → Taste.
 | Step | 30 | `step.md` | `examples/step.md` |
 | Taste | 50 | `taste.md` | `examples/taste.md` |
 
-- `craving.md`: problem, who, expected result, out of scope.
+- `craving.md`: problem, who, evidence, expected result, success, out of scope, and the user's verdict.
 - `flavor.md`: behavior, inputs, exact messages, must never, external behavior, assumptions, answers, EARS acceptance items.
 - `rise.md`: feasibility, risks, the mechanism of each must never, the one-way doors (landing), discarded alternatives, the cold read, open questions.
 - `tray.md`: delivery order (each item closes Flavor items), proofs with the build, files touched, out of scope.

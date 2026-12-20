@@ -3,6 +3,7 @@ import './env.js';
 import { Command } from 'commander';
 import { normalizeArgs } from './args.js';
 import {
+  checkCravingCommand,
   checkDoneCommand,
   checkFlavorCommand,
   checkRiseCommand,
@@ -123,6 +124,11 @@ function buildProgram(done: (code: number) => void): Command {
   }
 
   const check = program.command('check').description('check a stage of the document chain with a script');
+  check
+    .command('craving')
+    .argument('<task>', 'the task slug (nook/kitchen)')
+    .description("check the Craving: the evidence with its source, a measured success, the user's verdict")
+    .action((name: string) => done(checkCravingCommand(name)));
   check
     .command('flavor')
     .argument('<task>', 'the task slug (nook/kitchen)')
