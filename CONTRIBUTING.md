@@ -54,7 +54,14 @@ The report in section 5 follows the Taste for every size: `Result` (`pass` or `f
 
 The team skills that produce and consume these documents live in `team/agents/<agente>/claude/skills/`, in the folder of the agent that uses them: the process skills, the project skills and the technical skills. There is no copy or link anywhere else: the source is the skill itself. The full map is in `team/README.md`. They are written in English, named in the official pattern (gerund); the `fsd-` prefix is reserved for the skills the product ships.
 
-Uma skill do produto baseada numa skill de terceiros segue o nosso padrão, não o da original: o nome com o prefixo `fsd-` (por exemplo, a `coding-guidelines` do agent-skills virou `fsd-coding`), o mesmo frontmatter das outras `fsd-` (`license: UNLICENSED`, `metadata.author`, `metadata.version`) e a mesma estrutura de seções. O texto é escrito por nós. Uma seção `## Origin` no fim cita a skill de origem, o autor, o link e a licença dela; quando a licença exige atribuição (CC-BY, Apache), o código portado também a cita no cabeçalho. Uma skill de origem sem licença só empresta ideias, nunca texto.
+Every product skill (`src/skills/fsd-*`) follows our pattern, in fsd's terms (Craving, Flavor, Rise, Tray, Step, Taste, `nook/`):
+
+- **Frontmatter:** `name` (the folder name), a single-line `description` (what it does, then "Use when …", then "Do NOT use for …"; up to 1024 characters, no angle brackets, no `>` or `|`), `license: Proprietary. See LICENSE`, `metadata.author` and `metadata.version` (semver, unquoted; bump it on every content change).
+- **Body:** one purpose line under the title; `## Instructions` with `### Step N: <name>`, each ending with its **Expected result**; `## Examples` (**User says** / **Actions** / **Result**); `## Troubleshooting` (**Error** / **Cause** / **Solution**). `references/`, `scripts/`, `templates/` and `assets/` only when needed.
+- **Tests:** deterministic `node --test` tests for scripts (scripts are Node), and `evals/evals.json` for the model's behavior where it matters.
+- **Validators:** each `SKILL.md` passes `quick_validate.py` of Anthropic's skill-creator, and `score_skill.py` of agent-skills' `skill-validator` reports no `DESCRIPTION_MULTILINE` and no missing Instructions, Examples or Troubleshooting.
+
+A product skill based on a third-party skill follows our pattern, not the original's: the `fsd-` prefix (for example, agent-skills' `coding-guidelines` became `fsd-coding`), the same frontmatter and sections. We write the text. A `## Origin` section at the end cites the source skill, its author, link and license; when the license requires attribution (CC-BY, Apache), ported code also cites it in its header. A source skill without a license lends ideas only, never text.
 
 ## 2. Project (board)
 
