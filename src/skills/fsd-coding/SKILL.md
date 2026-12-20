@@ -4,7 +4,7 @@ description: How the agent behaves while it writes or changes code in an fsd del
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.3
+  version: 1.0.0-alpha.4
 ---
 
 # fsd-coding — how to write code in a delivery
@@ -44,7 +44,7 @@ Four rules for the agent while it codes. They hold for every Step; `fsd-step` po
 
 ### Step 5: Run the check
 
-Run the Step's `Done when` and `fsd check step` before the commit.
+Run the Step's `Done when`, check the tests as `fsd-step` says in its step "Check the tests", and run `fsd check step` before the commit.
 
 **Expected result (check):** the Step's `Done when` ran and passed, and `fsd check step` printed `step check: ok` before the commit.
 

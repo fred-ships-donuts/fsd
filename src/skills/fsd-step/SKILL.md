@@ -4,7 +4,7 @@ description: Writes and builds one Step (TASK) of an fsd delivery, owned by the 
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.2
+  version: 1.0.0-alpha.3
 ---
 
 # fsd-step — Step (TASK)
@@ -37,13 +37,26 @@ Build the step with its tests, following `fsd-coding` (ask before you assume, th
 
 **Expected result:** the step's `Done when` runs and passes.
 
-### Step 5: Commit after fsd check step
+### Step 5: Check the tests
+
+Before the commit, check the tests of this Step yourself; `fsd check step` sees only the mechanical cheats.
+
+- The project has at least as many tests as before the Step.
+- Where the code departs from the Flavor or the Tray, a comment `SPEC_DEVIATION: <what departs>` with `Reason: <why>` on the next line marks it.
+- Each new test asserts something, and is not shallow: it would fail under a plausible wrong implementation (no tautology, no "no error" as the only assertion unless that is the item, no call count or spy where the item demands the resulting state, every field the item names asserted).
+- Each new test traces to a Flavor item, and its name starts with that item's id (`A1 …`).
+
+Each of these fails the check: committing before `fsd check step` passes; asserting a call count or a spy instead of the resulting state; weakening an assertion to pass; deleting or skipping a test to pass; a speculative test with no Flavor item; a test of a framework or library. On a failure, rewrite or remove the affected tests and check again.
+
+**Expected result:** every test of the Step passes the check.
+
+### Step 6: Commit after fsd check step
 
 One commit per Step. Before `git commit`, run `fsd check step --message "<the message>"` from the project root. Fix every refusal in the code: never delete, skip or weaken a test to pass it. A test that leaves with its requirement is named in the message: `Test deleted: <path> - <why>`.
 
 **Expected result:** `fsd check step` printed `step check: ok`, then one commit.
 
-### Step 6: Check before finishing
+### Step 7: Check before finishing
 
 - The line count is under 30.
 - `fsd check step` printed `step check: ok` for the commit.
