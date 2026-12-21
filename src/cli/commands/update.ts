@@ -33,6 +33,7 @@ export async function updateSkillsCommand(
         // The skill's own folder, never the recorded path: a tampered registry must not point the update elsewhere.
         destination: defaultSkillPath(scope, skillName, context.env),
         onConflict: context.force && entry.linked !== false ? ('replace' as const) : ('keep' as const),
+        overwriteModified: context.force,
       }));
     return planInstall(scope, requests, context.env);
   });

@@ -61,6 +61,10 @@ Every write in `.fsd/` is atomic (writes to a temporary file and renames it).
 
 Optional field `"linked": false`: the skill was installed in `.fsd/skills/<nome>` **without** the link in `.claude/skills/<nome>`, because an original that the user chose to keep already exists there (6.2, rule 3). Absent means `true`.
 
+Optional field `"contentHash": "sha256:<hex>"`: the fingerprint of the folder as fsd wrote it (every file's relative path, size and bytes, in path order). An upgrade of a copy whose fingerprint no longer matches is refused with `skill <nome>: <pasta> was changed after it was installed (use --force to replace it)`, so the user's edits are not lost unasked; `fsd update skill --force` replaces it. Absent in entries written before it existed: no check.
+
+A run refuses to write over an `installed.json` that is not valid JSON, has no `skills` map or has a `schema` above 1 (written by a newer fsd): it stops in Verify with the reason, so the other entries are never lost.
+
 **The registry is the source of truth.** The CLI knows what it installed and where by looking at `installed.json`, not by searching `.fsd/skills/`. The state shown in the skill steps, the update and `Uninstall` never scan the Claude directory: they read the registry and act on the stored `path` (absolute, set at installation).
 
 ### 4.4 Skill state

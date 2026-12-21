@@ -53,6 +53,27 @@ describe('runPlan (skills client)', () => {
     assert.deepEqual(leftovers(), []);
   });
 
+  it('10b2. an upgrade refuses a copy changed after the install, unless asked to overwrite it', async () => {
+    await runPlan(install());
+    const file = join(root(), 'installed.json');
+    const data = JSON.parse(readFileSync(file, 'utf8')) as {
+      skills: Record<string, { version: string; contentHash?: string }>;
+    };
+    const entry = data.skills[name]!;
+    assert.match(entry.contentHash ?? '', /^sha256:[0-9a-f]{64}$/);
+    entry.version = '0.0.1';
+    writeFileSync(file, JSON.stringify(data));
+    const unchanged = planInstall('project', [{ name, onConflict: 'keep' }], t.env);
+    assert.deepEqual(unchanged.errors, []);
+    assert.equal(unchanged.items[0]?.result.action, 'upgrade');
+    writeFileSync(join(root(), 'skills', name, 'SKILL.md'), 'edited by hand');
+    const refused = planInstall('project', [{ name, onConflict: 'keep' }], t.env);
+    assert.deepEqual(refused.items, []);
+    assert.match(refused.errors[0] ?? '', /was changed after it was installed \(use --force to replace it\)$/);
+    const forced = planInstall('project', [{ name, onConflict: 'keep', overwriteModified: true }], t.env);
+    assert.equal(forced.items[0]?.result.action, 'upgrade');
+  });
+
   it('10c. uninstall removes the folder, the link and the registry entry', async () => {
     await runPlan(install());
     const outcome = await runPlan(planUninstall('project', [name], t.env));

@@ -1,6 +1,7 @@
 import { findSkill, skillVersion } from '../core/catalog.js';
 import { claudeLinkPath, defaultSkillPath } from '../core/claudeLink.js';
 import { conflictPaths } from '../core/conflicts.js';
+import { contentHash } from '../core/contentHash.js';
 import { exists, isLinkTo } from '../core/fs.js';
 import { planGitignore } from '../core/gitignore.js';
 import { readRegistry, skillState } from '../core/registry.js';
@@ -16,12 +17,15 @@ import {
   type PlanExtras,
 } from './types.js';
 
+/** One skill to install or upgrade, and what to do about what is in its way. */
 export interface InstallRequest {
   name: string;
   // What to do when a skill of the same name that is not ours is in the way (SPEC 6.2 rule 3). Default: keep.
   onConflict?: ConflictChoice;
   // Overrides the default `<scope>/.fsd/skills/<name>` (used with a registered path).
   destination?: string;
+  // Upgrade a copy that was changed after fsd installed it (its edits are lost). Default: refuse.
+  overwriteModified?: boolean;
 }
 
 const NOT_OURS = 'folder exists and is not managed by fsd';
@@ -97,6 +101,20 @@ export function planInstall(
       } else {
         skip('up to date', conflicts);
       }
+      continue;
+    }
+
+    // An upgrade replaces the installed folder: a copy the user edited is refused, so the edits are not lost unasked.
+    if (
+      state === 'outdated' &&
+      entry?.contentHash !== undefined &&
+      !request.overwriteModified &&
+      exists(destination)?.isDirectory() === true &&
+      contentHash(destination) !== entry.contentHash
+    ) {
+      plan.errors.push(
+        `skill ${skill.name}: ${destination} was changed after it was installed (use --force to replace it)`,
+      );
       continue;
     }
 

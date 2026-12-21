@@ -4,7 +4,7 @@ import { claudeLinkPath } from '../core/claudeLink.js';
 import { conflictPaths } from '../core/conflicts.js';
 import { gitignoreProblem } from '../core/gitignore.js';
 import { exists, isInside, nearestExisting, readTextOrNull } from '../core/fs.js';
-import { readRegistry } from '../core/registry.js';
+import { readRegistry, registryProblem } from '../core/registry.js';
 import type { ScopePaths } from '../core/scope.js';
 import { snapshotOf, type Plan } from '../plan/types.js';
 import { Stop } from './recovery.js';
@@ -35,6 +35,11 @@ export function verifyPlan(plan: Plan, paths: ScopePaths): void {
   };
 
   writable(paths.cache);
+  // An unreadable or newer installed.json would be rebuilt from this plan alone, losing every other entry.
+  const registry = registryProblem(plan.scope, plan.env);
+  if (registry) {
+    throw new Stop('failed', registry);
+  }
   // The only file outside `.fsd/` and `bakery/` a plan may write: `<root>/.gitignore`.
   for (const file of plan.textFiles ?? []) {
     if (file.path !== join(paths.root, '.gitignore')) {
