@@ -2,7 +2,7 @@
 // Flavor. Pure: both texts come in, the problems go out as values.
 
 import { rows, sections, unfenced, type FlavorProblem, type Section } from './flavorCheck.js';
-import { FLAVOR_NOT_APPROVED, isApproved } from './trayCheck.js';
+import { FLAVOR_NOT_APPROVED, isApproved } from './prepCheck.js';
 
 /** The sections every Rise has, in the order the template writes them. */
 export const RISE_SECTIONS = [

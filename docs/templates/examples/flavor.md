@@ -1,4 +1,4 @@
-# Flavor: export-report
+# Flavor (SPEC): export-report
 
 - Stage: Flavor
 - Owner: PM + Architect

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseDiff, untrackedChange, type FileChange } from './stepCheck.js';
+import { parseDiff, untrackedChange, type FileChange } from './fryCheck.js';
 
 // The git reads of `fsd check` (docs/spec/check/flavor.md): read-only, run in a given folder, never through a shell.
 
@@ -50,7 +50,7 @@ export const gitHead = (top: string): string | null => git(top, ['rev-parse', '-
  * The paths with uncommitted changes (modified, staged, deleted or untracked), relative to the repository root.
  *
  * @param top The repository root.
- * @param skip A path prefix to leave out (the project's `nook/`).
+ * @param skip A path prefix to leave out (the project's `bakery/`).
  * @returns The paths, in git's order.
  */
 export function dirtyPaths(top: string, skip: string): string[] {

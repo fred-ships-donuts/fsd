@@ -1,12 +1,12 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { nookPaths } from './nook.js';
+import { bakeryPaths } from './bakery.js';
 import { readRegistry, skillState, type Entry } from './registry.js';
 import type { Env } from './scope.js';
 import { isSlug } from './slug.js';
-import { InvalidTaskFileError, parseFrontmatterMap } from './taskFiles.js';
+import { InvalidDonutFileError, parseFrontmatterMap } from './donutFiles.js';
 
-// The Bakers of `<cwd>/nook/bakers/<name>.md` (flavor Bakers): read and validate. Read-only, never throws for what is
+// The Bakers of `<cwd>/bakery/bakers/<name>.md` (flavor Bakers): read and validate. Read-only, never throws for what is
 // inside the folder, no printing; `bakerMessage` makes the text.
 
 export interface Baker {
@@ -80,7 +80,7 @@ function readBaker(dir: string, file: string): Baker | BakerReason {
   try {
     data = parseFrontmatterMap(readFileSync(join(dir, file), 'utf8'));
   } catch (error) {
-    return { kind: 'bad-yaml', parser: error instanceof InvalidTaskFileError ? error.reason : 'cannot be read' };
+    return { kind: 'bad-yaml', parser: error instanceof InvalidDonutFileError ? error.reason : 'cannot be read' };
   }
   for (const field of ['name', 'responsibilities', 'craft'] as const) {
     const value = data[field];
@@ -114,9 +114,9 @@ export function skillNotInstalled(
   return state === 'not installed' || state === 'missing';
 }
 
-/** Reads `nook/bakers/`: the valid Bakers, the invalid ones with the reason, and the skills that are not installed. */
+/** Reads `bakery/bakers/`: the valid Bakers, the invalid ones with the reason, and the skills that are not installed. */
 export function readBakers(env: Env): BakerReport {
-  const dir = nookPaths(env).bakers;
+  const dir = bakeryPaths(env).bakers;
   const report: BakerReport = { bakers: [], invalid: [], notes: [] };
   const project = readRegistry('project', env).skills;
   const global = readRegistry('global', env).skills;

@@ -1,6 +1,6 @@
 ---
 name: fsd-rise
-description: Writes the Rise (TECH REVIEW) of an fsd delivery from its template, owned by the Architect, judging whether the approved Flavor is feasible, with its risks, the mechanism that prevents each Must never harm, the one-way doors and how they land, the discarded alternatives and a cold read by a fresh sub-agent with every finding resolved, in at most 60 lines, checked by fsd check rise. Use when an approved Flavor exists and the user asks for the Rise, a tech review, feasibility, risks or the design. Do NOT use for the Flavor (fsd-flavor), the Tray (fsd-tray) or other stages, for editing the Flavor, or for moving task folders by hand. Triggers on "rise", "tech review", "is it feasible", "risks", "discarded alternatives", "one-way door".
+description: Writes the Rise (TECH REVIEW) of an fsd delivery from its template, owned by the Architect, judging whether the approved Flavor is feasible, with its risks, the mechanism that prevents each Must never harm, the one-way doors and how they land, the discarded alternatives and a cold read by a fresh sub-agent with every finding resolved, in at most 60 lines, checked by fsd check rise. Use when an approved Flavor exists and the user asks for the Rise, a tech review, feasibility, risks or the design. Do NOT use for the Flavor (fsd-flavor), the Prep (fsd-prep) or other stages, for editing the Flavor, or for moving donut folders by hand. Triggers on "rise", "tech review", "is it feasible", "risks", "discarded alternatives", "one-way door".
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
@@ -27,13 +27,13 @@ Look at `templates/rise.example.md` to see the expected size and tone.
 
 ### Step 3: Fill the template
 
-Copy `templates/rise.md` to `nook/kitchen/<slug>/rise.md` (create the folder if it is missing; `<slug>` is the delivery slug, SPEC 4.5). Fill every heading (empty = `None - <why>`).
+Copy `templates/rise.md` to `bakery/kitchen/<donut>/rise.md` (create the folder if it is missing; `<donut>` is the delivery slug, SPEC 4.5). Fill every heading (empty = `None - <why>`).
 
 - `## Feasible` starts with `Yes`, `Yes with changes` or `No`.
 - `## Must never` has one row per `N<n>` of the Flavor: the guard, constraint, transaction or decision that prevents the harm, and where it lives. A harm you cannot prevent goes back to the user as a question, never as an empty row.
 - `## Landing` names each decision that cannot be undone once shipped (a data format, a public name, a schema, a file layout others read), why, and how it lands.
 
-**Expected result:** `nook/kitchen/<slug>/rise.md` with every heading filled and a mechanism per `N<n>`.
+**Expected result:** `bakery/kitchen/<donut>/rise.md` with every heading filled and a mechanism per `N<n>`.
 
 ### Step 4: Write the Source
 
@@ -51,7 +51,7 @@ Write each finding as a row of `## Cold read` and resolve it in the same pass: `
 
 ### Step 6: Run fsd check rise
 
-Run `fsd check rise <slug>` from the project root. Fix every problem it prints and run it again until it prints `rise check: ok`. A Flavor that is not approved stops it: go back to the Flavor (`fsd-flavor`).
+Run `fsd check rise <donut>` from the project root. Fix every problem it prints and run it again until it prints `rise check: ok`. A Flavor that is not approved stops it: go back to the Flavor (`fsd-flavor`).
 
 **Expected result:** `rise check: ok`, the line count under 60, and the anchor in `Source` exists as a heading in the target file (`grep -n '^#' <file>`).
 
@@ -65,9 +65,9 @@ Present the verdict, the mechanisms, the Landing and the escalations together, o
 
 **User says:** "Review the export-report spec: is it feasible?"
 
-**Actions:** read only `flavor.md#acceptance` and `flavor.md#must-never`, look at `templates/rise.example.md`, copy `templates/rise.md` to `nook/kitchen/export-report/rise.md`, answer `Yes with changes`, list the risks (commas and quotes in values, a large report in memory), write the mechanism of N1 (the row count is read before the file is opened), the Landing (the CSV column order), the discarded alternative (print to stdout), dispatch the cold read (it finds that `--out` to a missing folder is handled by nobody; escalated to the user), write `Source: flavor.md#acceptance — two acceptance items: the CSV is written, an empty report is refused`, run `fsd check rise export-report`.
+**Actions:** read only `flavor.md#acceptance` and `flavor.md#must-never`, look at `templates/rise.example.md`, copy `templates/rise.md` to `bakery/kitchen/export-report/rise.md`, answer `Yes with changes`, list the risks (commas and quotes in values, a large report in memory), write the mechanism of N1 (the row count is read before the file is opened), the Landing (the CSV column order), the discarded alternative (print to stdout), dispatch the cold read (it finds that `--out` to a missing folder is handled by nobody; escalated to the user), write `Source: flavor.md#acceptance — two acceptance items: the CSV is written, an empty report is refused`, run `fsd check rise export-report`.
 
-**Result:** a Rise of about 30 lines, `rise check: ok`, whose `## Risks` the Tray reads next.
+**Result:** a Rise of about 30 lines, `rise check: ok`, whose `## Risks` the Prep reads next.
 
 ## Troubleshooting
 
@@ -84,9 +84,9 @@ Present the verdict, the mechanisms, the Landing and the escalations together, o
 **Solution:** write `fixed - …`, `contested - <file>` or `escalated - user: "…"`; never delete the row.
 
 **Error:** the Rise turns into a delivery plan with files and order.
-**Cause:** the Tray's job was done here.
-**Solution:** keep feasibility, risks, mechanisms and alternatives; order and files belong to the Tray (`fsd-tray`).
+**Cause:** the Prep's job was done here.
+**Solution:** keep feasibility, risks, mechanisms and alternatives; order and files belong to the Prep (`fsd-prep`).
 
 **Error:** the anchor in `Source` does not exist in `flavor.md`.
 **Cause:** the heading was renamed, or the anchor was typed by hand.
-**Solution:** run `grep -n '^#' nook/kitchen/<slug>/flavor.md` and use the slug of the real `## Acceptance` heading.
+**Solution:** run `grep -n '^#' bakery/kitchen/<donut>/flavor.md` and use the slug of the real `## Acceptance` heading.

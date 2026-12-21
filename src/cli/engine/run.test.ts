@@ -34,7 +34,7 @@ describe('runPlan (skills client)', () => {
   it('10a. install with ensureBase: base dirs, skill, link, registry, config; no run dir left', async () => {
     const outcome = await runPlan(install());
     assert.equal(outcome.status, 'done');
-    for (const dir of ['nook/kitchen', 'nook/bakers', '.fsd/oven', '.fsd/cache', '.fsd/logs']) {
+    for (const dir of ['bakery/kitchen', 'bakery/bakers', '.fsd/oven', '.fsd/cache', '.fsd/logs']) {
       assert.equal(lstatSync(join(t.env.cwd, dir)).isDirectory(), true, dir);
     }
     assert.equal(existsSync(join(root(), 'skills', name, 'SKILL.md')), true);
@@ -100,7 +100,7 @@ describe('runPlan (skills client)', () => {
     assert.equal(existsSync(join(root(), 'installed.json')), false);
     assert.equal(existsSync(join(root(), 'skills', name)), false);
     assert.equal(existsSync(link()), false);
-    assert.equal(existsSync(join(t.env.cwd, 'nook')), false);
+    assert.equal(existsSync(join(t.env.cwd, 'bakery')), false);
     assert.equal(existsSync(root()), false);
   });
 
@@ -118,7 +118,7 @@ describe('runPlan (skills client)', () => {
     assert.equal(existsSync(join(root(), 'skills', name)), false);
     assert.equal(existsSync(link()), false);
     assert.equal(existsSync(root()), false);
-    assert.equal(existsSync(join(t.env.cwd, 'nook')), false);
+    assert.equal(existsSync(join(t.env.cwd, 'bakery')), false);
   });
 
   // The failure message names the action (`<label> failed and was undone (<phase>: <reason>)`), from the plan's label.

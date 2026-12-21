@@ -1,8 +1,8 @@
-// `fsd check taste` (docs/spec/check/flavor.md): reads the Flavor's acceptance items and the Tray's `## Proofs`, judges
+// `fsd check taste` (docs/spec/check/flavor.md): reads the Flavor's acceptance items and the Prep's `## Proofs`, judges
 // each proof against the output of the commands, and writes `proofs.md`. Pure: running the commands is the caller's.
 
 /**
- * The `Run <name>:` commands, the `A<n>:` proofs and the `Build:` commands of a Tray's `## Proofs` section. `build` is
+ * The `Run <name>:` commands, the `A<n>:` proofs and the `Build:` commands of a Prep's `## Proofs` section. `build` is
  * undefined with no `Build:` line and empty for `Build: none - <why>`.
  */
 export interface ProofsSection {
@@ -85,10 +85,10 @@ export function buildCommands(value: string): string[] {
 }
 
 /**
- * The `## Proofs` section of a Tray: `Run <name>: \`<command>\`` lines, `A<n>: <proof>` lines and a `Build:` line (a
+ * The `## Proofs` section of a Prep: `Run <name>: \`<command>\`` lines, `A<n>: <proof>` lines and a `Build:` line (a
  * leading `- ` or `* ` is allowed), up to the next `#` or `##` heading.
  *
- * @param plan The Tray's text (`plan.md`).
+ * @param plan The Prep's text (`prep.md`).
  * @returns The runs by name and the proofs in order; both empty when there is no such section.
  */
 export function parseProofs(plan: string): ProofsSection {
@@ -125,7 +125,7 @@ export function parseProofs(plan: string): ProofsSection {
  * The commands to run, each once, in the order the proofs first need them: the `Run` lines that a proof of a Flavor
  * item names and the lone commands, then the `Build:` commands.
  *
- * @param section The Tray's proofs.
+ * @param section The Prep's proofs.
  * @param items The Flavor's items; a proof of another item is not run.
  * @returns The distinct commands.
  */
@@ -182,7 +182,7 @@ export function sees(output: string, expected: string): boolean {
  * `no such run`. A run that exits non-zero adds its own failing row, and each `Build:` command adds a `Build` row.
  *
  * @param items The Flavor's items.
- * @param section The Tray's proofs.
+ * @param section The Prep's proofs.
  * @param results The result of each command of {@link commandsToRun}.
  * @returns The rows: per item in Flavor order, then the unknown items, the failed runs and the build.
  */
@@ -237,7 +237,7 @@ export function judgeProofs(
 
 /** What `proofs.md` records besides the rows. */
 export interface ProofsReport {
-  task: string;
+  donut: string;
   head: string;
   dirty: string[];
   rows: ProofRow[];
@@ -271,7 +271,7 @@ export function proofsSummary(report: ProofsReport): string[] {
 }
 
 /**
- * The text of `nook/bench/<task>/proofs.md`: the summary, one table row per proof, and the last 15 lines of each
+ * The text of `bakery/bench/<donut>/proofs.md`: the summary, one table row per proof, and the last 15 lines of each
  * command's output (a run of three backticks inside it becomes three quotes, so it cannot close the block).
  *
  * @param report The check's result.
@@ -279,7 +279,7 @@ export function proofsSummary(report: ProofsReport): string[] {
  */
 export function renderProofs(report: ProofsReport): string {
   const out = [
-    `# ${report.task} proofs`,
+    `# ${report.donut} proofs`,
     '',
     ...proofsSummary(report).map((line) => `**${line.replace(': ', '**: ')}`),
   ];

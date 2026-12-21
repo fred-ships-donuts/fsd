@@ -108,8 +108,8 @@ mkenv() { # name repo home FSD_REPO(set|unset) links(container|host) node_module
   if [ "$nm" = link ]; then
     chk "npm run build" run npm --prefix "$repo" run -s build
     chk "fsd -v" run node "$repo/dist/cli/fsd.js" -v
-    mkdir -p "$home/proj/nook"
-    chk "fsd task: new/step/done/archive/list" run bash -c 'cd "$1/proj" && f(){ node "$0/dist/cli/fsd.js" "$@"; } && f task new "Sim task" && f task step add sim-task step && f task step done sim-task 1 && f task done sim-task && f task archive sim-task && f task list --all | grep -q "sim-task  archived"' "$repo" "$home"
+    mkdir -p "$home/proj/bakery"
+    chk "fsd donut and fry: new/add/done/list, takeout refused without the gate" run bash -c 'cd "$1/proj" && f(){ node "$0/dist/cli/fsd.js" "$@"; } && f donut new "Sim task" && f fry add sim-task task && f fry done sim-task 1 && ! f donut takeout sim-task && f donut list | grep -q "sim-task"' "$repo" "$home"
   fi
   # 6. skills: arquivos citados existem
   local miss=0; for sk in "$repo"/src/skills/*/SKILL.md; do d=$(dirname "$sk"); while read -r p; do [ -n "$p" ] && [ ! -e "$d/$p" ] && { bad "skill ${d#$repo/} quotes $p"; miss=1; }; done < <(grep -oE '(scripts|references|templates)/[A-Za-z0-9_./-]+[A-Za-z0-9_]' "$sk" | sort -u); done; [ $miss = 0 ] && ok "skills: arquivos citados existem"

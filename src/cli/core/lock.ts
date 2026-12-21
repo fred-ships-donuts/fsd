@@ -12,8 +12,8 @@ import {
 import { dirname, join } from 'node:path';
 import { isAlive } from './runJournal.js';
 
-// SPEC 5.5 and 6.9: `.fsd/cache/lock`, created with O_EXCL, serializes the fsd runs that write in a project (task new,
-// task step, task done/archive, skill installs). It holds `{pid, startedAt}`; a lock whose process is gone is stale and
+// SPEC 5.5 and 6.9: `.fsd/cache/lock`, created with O_EXCL, serializes the fsd runs that write in a project (donut new,
+// fry, donut takeout/archive, skill installs). It holds `{pid, startedAt}`; a lock whose process is gone is stale and
 // is taken over. Nobody waits for it: a busy lock is a refusal. This is the second raw write allowed in core/, besides
 // the atomic files of core/fs.ts.
 

@@ -19,7 +19,7 @@ const CHANGED = 'state changed since the summary';
  * @throws Error when the plan cannot run as planned (a source folder gone, a new conflict, a changed entry).
  */
 export function verifyPlan(plan: Plan, paths: ScopePaths): void {
-  const allowed = [paths.fsd, paths.nook, paths.skills];
+  const allowed = [paths.fsd, paths.bakery, paths.skills];
   const inScope = (path: string) => {
     if (!allowed.some((root) => isInside(root, path))) {
       throw new Error(`${path} is outside the scope directories`);
@@ -35,7 +35,7 @@ export function verifyPlan(plan: Plan, paths: ScopePaths): void {
   };
 
   writable(paths.cache);
-  // The only file outside `.fsd/` and `nook/` a plan may write: `<root>/.gitignore`.
+  // The only file outside `.fsd/` and `bakery/` a plan may write: `<root>/.gitignore`.
   for (const file of plan.textFiles ?? []) {
     if (file.path !== join(paths.root, '.gitignore')) {
       throw new Error(`${file.path} is outside the scope directories`);

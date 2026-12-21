@@ -6,7 +6,7 @@ import { tempEnv, type TempEnv } from '../engine/testkit.js';
 import { checkRiseCommand } from './check.js';
 import type { Io } from './io.js';
 
-// `fsd check rise` on a task in a temporary project, and the skill and templates that drive it
+// `fsd check rise` on a donut in a temporary project, and the skill and templates that drive it
 // (docs/spec/check-rise/flavor.md). Each test name starts with the acceptance item it proves.
 
 const repo = join(import.meta.dirname, '..', '..', '..');
@@ -25,12 +25,12 @@ const write = (rel: string, text: string): void => {
 const EXAMPLE_FLAVOR = (): string => shipped('src/skills/fsd-flavor/templates/flavor.example.md');
 const EXAMPLE_RISE = (): string => shipped('src/skills/fsd-rise/templates/rise.example.md');
 
-function task(rise: string | null = EXAMPLE_RISE(), flavor: string | null = EXAMPLE_FLAVOR()): void {
+function donut(rise: string | null = EXAMPLE_RISE(), flavor: string | null = EXAMPLE_FLAVOR()): void {
   if (flavor !== null) {
-    write('nook/kitchen/export-report/flavor.md', flavor);
+    write('bakery/kitchen/export-report/flavor.md', flavor);
   }
   if (rise !== null) {
-    write('nook/kitchen/export-report/rise.md', rise);
+    write('bakery/kitchen/export-report/rise.md', rise);
   }
 }
 const check = (name = 'export-report'): number => checkRiseCommand(name, { io, env: t.env });
@@ -44,7 +44,7 @@ afterEach(() => t.cleanup());
 
 describe('fsd check rise', () => {
   it('A7 the shipped Rise example passes against the shipped Flavor example', () => {
-    task();
+    donut();
     assert.equal(check(), 0);
     assert.deepEqual(out, ['rise check: ok']);
     assert.deepEqual(err, []);
@@ -52,22 +52,22 @@ describe('fsd check rise', () => {
 
   it('A7 the skill runs fsd check rise before presenting, and docs/templates holds the same Rise templates', () => {
     const skill = shipped('src/skills/fsd-rise/SKILL.md');
-    assert.match(skill, /Run `fsd check rise <slug>`/);
-    assert.ok(skill.indexOf('fsd check rise <slug>') < skill.indexOf('### Step 7: Present'));
+    assert.match(skill, /Run `fsd check rise <donut>`/);
+    assert.ok(skill.indexOf('fsd check rise <donut>') < skill.indexOf('### Step 7: Present'));
     assert.match(skill, /flavor\.md#must-never/);
     assert.equal(shipped('docs/templates/rise.md'), shipped('src/skills/fsd-rise/templates/rise.md'));
     assert.equal(shipped('docs/templates/examples/rise.md'), EXAMPLE_RISE());
   });
 
   it('A1 each missing section is one line with the file, then the count, exit 1', () => {
-    task(EXAMPLE_RISE().replace(/## Landing[\s\S]*?(?=## Discarded)/, ''));
+    donut(EXAMPLE_RISE().replace(/## Landing[\s\S]*?(?=## Discarded)/, ''));
     assert.equal(check(), 1);
     assert.deepEqual(err, ['rise.md: missing section: ## Landing', 'rise check: 1 problem(s)']);
     assert.deepEqual(out, []);
   });
 
   it('A2 an unapproved Flavor stops the check', () => {
-    task(EXAMPLE_RISE(), EXAMPLE_FLAVOR().replace(/\*\*Approved\*\*.*\n/, ''));
+    donut(EXAMPLE_RISE(), EXAMPLE_FLAVOR().replace(/\*\*Approved\*\*.*\n/, ''));
     assert.equal(check(), 1);
     assert.deepEqual(err, [
       "rise.md: the Flavor is not approved (run: present the Flavor and write **Approved** with the user's words)",
@@ -76,13 +76,13 @@ describe('fsd check rise', () => {
   });
 
   it('A4 a harm with no mechanism is printed with its line', () => {
-    task(EXAMPLE_RISE().replace(/\| N1 \|.*\|/, '| N1 | <what prevents it, and where> |'));
+    donut(EXAMPLE_RISE().replace(/\| N1 \|.*\|/, '| N1 | <what prevents it, and where> |'));
     assert.equal(check(), 1);
     assert.deepEqual(err, ['rise.md:21: N1: no mechanism', 'rise check: 1 problem(s)']);
   });
 
   it('A6 a cold read that did not run warns and still passes', () => {
-    task(EXAMPLE_RISE().replace(/(## Cold read\n\n)[\s\S]*?(?=\n## Open)/, '$1not run - no sub-agent\n'));
+    donut(EXAMPLE_RISE().replace(/(## Cold read\n\n)[\s\S]*?(?=\n## Open)/, '$1not run - no sub-agent\n'));
     assert.equal(check(), 0);
     assert.equal(err.length, 1);
     assert.match(err[0]!, /^warning: rise\.md:\d+: the cold read did not run: no sub-agent$/);
@@ -91,14 +91,14 @@ describe('fsd check rise', () => {
 
   it('A8 a bad slug, a missing Flavor or a missing Rise stops the check', () => {
     assert.equal(check('Bad Name'), 1);
-    assert.deepEqual(err, ['invalid task name: Bad Name']);
+    assert.deepEqual(err, ['invalid donut name: Bad Name']);
     err = [];
-    task(EXAMPLE_RISE(), null);
+    donut(EXAMPLE_RISE(), null);
     assert.equal(check(), 1);
-    assert.deepEqual(err, ['no Flavor at nook/kitchen/export-report/flavor.md (run: write the Flavor first)']);
+    assert.deepEqual(err, ['no Flavor at bakery/kitchen/export-report/flavor.md (run: write the Flavor first)']);
     err = [];
-    write('nook/kitchen/other/flavor.md', EXAMPLE_FLAVOR());
+    write('bakery/kitchen/other/flavor.md', EXAMPLE_FLAVOR());
     assert.equal(check('other'), 1);
-    assert.deepEqual(err, ['no Rise at nook/kitchen/other/rise.md (run: write the Rise first)']);
+    assert.deepEqual(err, ['no Rise at bakery/kitchen/other/rise.md (run: write the Rise first)']);
   });
 });

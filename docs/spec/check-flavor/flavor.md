@@ -11,7 +11,7 @@
 
 Each acceptance item stays a `### A<n> <short title>` heading (so `fsd check taste` and the Taste anchors do not change); its first paragraph is one EARS criterion with `SHALL` and a concrete value. Four sections join the Flavor: `## Must never`, `## External behavior`, `## Assumptions` and `## Answers`. `## Edge cases` leaves: each edge case is an `A<n>` criterion. When the user approves, the line `**Approved**: <YYYY-MM-DD> - user: "<their words>"` goes under the header block.
 
-`fsd check flavor <task>` checks the structure of `nook/kitchen/<task>/flavor.md` before the Flavor is presented. It does not need the task in `nook/bench` (the Flavor comes before `fsd task new`), does not run commands or git, and does not require the approval: the Tray's gate will. Like the other `fsd check` stages it is non-interactive, project scope, English, exit 0 when nothing is wrong and exit 1 otherwise.
+`fsd check flavor <donut>` checks the structure of `bakery/kitchen/<donut>/flavor.md` before the Flavor is presented. It does not need the donut in `bakery/bench` (the Flavor comes before `fsd donut new`), does not run commands or git, and does not require the approval: the Prep's gate will. Like the other `fsd check` stages it is non-interactive, project scope, English, exit 0 when nothing is wrong and exit 1 otherwise.
 
 Each problem is one line `flavor.md:<line>: <message>`, or `flavor.md: <message>` with no line; a warning starts with `warning: ` and does not change the exit code.
 
@@ -24,17 +24,17 @@ Each problem is one line `flavor.md:<line>: <message>`, or `flavor.md: <message>
 - **Approved:** when present, it must read `**Approved**: <YYYY-MM-DD> - user: "<words>"`, else `malformed **Approved** line`.
 - Fenced blocks (```) do not count anywhere. Table header and separator rows are skipped.
 
-The skill `fsd-flavor` asks every gray area before it writes, asks "what must never happen?" once, writes each reply verbatim under `## Answers` in the turn it arrives, runs `fsd check flavor <task>`, presents the Flavor and stops for approval. It writes `**Approved**` only with the user's words. The templates (`src/skills/fsd-flavor/templates`, `docs/templates`) follow the new sections, and the example passes the gate.
+The skill `fsd-flavor` asks every gray area before it writes, asks "what must never happen?" once, writes each reply verbatim under `## Answers` in the turn it arrives, runs `fsd check flavor <donut>`, presents the Flavor and stops for approval. It writes `**Approved**` only with the user's words. The templates (`src/skills/fsd-flavor/templates`, `docs/templates`) follow the new sections, and the example passes the gate.
 
 ## Inputs
 
-- `fsd check flavor <task>`: `<task>` is a slug (`docs/spec/task-files/flavor.md#45-tasks-in-nook`).
+- `fsd check flavor <donut>`: `<donut>` is a slug (`docs/spec/donut-files/flavor.md#45-donuts-in-bakery`).
 
 ## Outputs and messages
 
 - `flavor check: ok`, exit 0, or one line per problem and `flavor check: <n> problem(s)`, exit 1. Warnings alone print the warnings and `flavor check: ok`.
-- `<task>` not a slug: `invalid task name: <task>`, exit 1.
-- No file: `no Flavor at nook/kitchen/<task>/flavor.md (run: write the Flavor first)`, exit 1.
+- `<donut>` not a slug: `invalid donut name: <donut>`, exit 1.
+- No file: `no Flavor at bakery/kitchen/<donut>/flavor.md (run: write the Flavor first)`, exit 1.
 
 ## Must never
 
@@ -51,7 +51,7 @@ None - no third party is touched; the command reads one local file.
 
 | Assumption | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
-| Platform | runs on Windows too | it reads one file and runs no shell or git, unlike `taste` and `step` | y - Q5 |
+| Platform | runs on Windows too | it reads one file and runs no shell or git, unlike `taste` and `fry` | y - Q5 |
 
 **Open questions:** none - all resolved or logged above.
 
@@ -59,7 +59,7 @@ None - no third party is touched; the command reads one local file.
 
 - Q1 item format: "Short heading + EARS line (Recommended)" - A2, A3
 - Q2 sections: "4 new + Approved, no Edge cases (Recommended)" - A1, A4, A5, A6, A8
-- Q3 approval: "Tray gate, later (Recommended)" - A7
+- Q3 approval: "Prep gate, later (Recommended)" - A7
 - Q4 issue: "write spec in docs/spec and the code in the working tree. open the issue first with the Flavor on github then code locally. no branch,commit or pr until i ask" - Out of scope
 - Q5 Windows: "sim" - Assumptions
 
@@ -67,7 +67,7 @@ None - no third party is touched; the command reads one local file.
 
 ### A1 Missing sections are named
 
-IF a required section is missing THEN `fsd check flavor <task>` SHALL print `flavor.md: missing section: ## <name>` for each one and exit 1.
+IF a required section is missing THEN `fsd check flavor <donut>` SHALL print `flavor.md: missing section: ## <name>` for each one and exit 1.
 
 ### A2 An item without SHALL is refused
 
@@ -96,8 +96,8 @@ IF a `**Approved**` line does not read `**Approved**: <YYYY-MM-DD> - user: "<wor
 
 ### A8 The shipped example passes and the skill runs the gate
 
-The template example `flavor.example.md` SHALL pass `fsd check flavor` with `flavor check: ok`, and the `fsd-flavor` skill SHALL run `fsd check flavor <task>` before presenting the Flavor.
+The template example `flavor.example.md` SHALL pass `fsd check flavor` with `flavor check: ok`, and the `fsd-flavor` skill SHALL run `fsd check flavor <donut>` before presenting the Flavor.
 
 ### A9 Bad names and missing files
 
-IF `<task>` is not a slug, or `nook/kitchen/<task>/flavor.md` does not exist, THEN `fsd check flavor` SHALL print `invalid task name: <task>` or `no Flavor at nook/kitchen/<task>/flavor.md (run: write the Flavor first)` and exit 1.
+IF `<donut>` is not a slug, or `bakery/kitchen/<donut>/flavor.md` does not exist, THEN `fsd check flavor` SHALL print `invalid donut name: <donut>` or `no Flavor at bakery/kitchen/<donut>/flavor.md (run: write the Flavor first)` and exit 1.

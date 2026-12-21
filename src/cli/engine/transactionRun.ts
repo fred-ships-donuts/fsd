@@ -118,7 +118,7 @@ export async function runTransaction<P extends string, R>(
   };
 
   try {
-    // The project lock (SPEC 6.9), before anything is read or recovered. It serializes this run against `task step`
+    // The project lock (SPEC 6.9), before anything is read or recovered. It serializes this run against `fry`
     // and the other runs; the user scope has no task writers, so it keeps only the journal's own check.
     if (spec.scope === 'project') {
       lock = acquireLock(paths.cache, now);

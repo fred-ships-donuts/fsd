@@ -14,7 +14,7 @@ One line that starts with Yes, Yes with changes or No, and why.
 
 ## Risks
 
-What can go wrong and how to contain it. The Tray links to this heading.
+What can go wrong and how to contain it. The Prep links to this heading.
 
 ## Must never
 

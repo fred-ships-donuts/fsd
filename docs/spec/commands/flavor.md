@@ -20,11 +20,11 @@ A single binary, `fsd`, implemented with `commander`.
 | `fsd update skill [nome] --force`, `fsd update skill [nome] -f`, `fsd -u -s -f [nome]` | Like the previous one, and replaces the original when there is a conflict with a skill of the same name (5.3). |
 | `fsd link skill [nome]`, `fsd link -s [nome]` | Creates the link of installed skills that have no link (5.4). |
 | `fsd link skill [nome] --force`, `fsd link skill [nome] -f`, `fsd link -s -f [nome]` | Like the previous one, and replaces the original that occupies the place of the link (5.4). |
-| `fsd task new "<título>" [--json]`, `fsd task list [--all] [--json]`, `fsd task done <task>`, `fsd task archive <task>` | Creates, lists and moves the tasks in `nook/` (5.5). |
-| `fsd task step add <task> "<título>" [--description <texto>] [--json]`, `fsd task step start <task> <n>`, `fsd task step done <task> <n>`, `fsd task step skip <task> <n>` | Creates the steps of a task and changes their status (5.5). |
+| `fsd donut new "<título>" [--json]`, `fsd donut list [--all] [--json]`, `fsd donut takeout <donut>`, `fsd donut archive <donut>` | Creates, lists and moves the donuts in `bakery/` (5.5). |
+| `fsd fry add <donut> "<título>" [--description <texto>] [--json]`, `fsd fry start <donut> <n>`, `fsd fry done <donut> <n>`, `fsd fry skip <donut> <n>` | Creates the tasks of a donut and changes their status (5.5). |
 | unknown command or option | commander's error message, a pointer to `fsd --help` and exit 1. |
 
-There is no skill `list`, `install` or `uninstall`: what they did is in the wizard (6.2 and 6.8). `fsd -h` lists `init`, `update`, `update skill`, `link skill` and `task`, with the shortcuts. The shortcuts `-u`, `-s` and `-f` do not apply to `fsd task`.
+There is no skill `list`, `install` or `uninstall`: what they did is in the wizard (6.2 and 6.8). `fsd -h` lists `init`, `update`, `update skill`, `link skill` and `task`, with the shortcuts. The shortcuts `-u`, `-s` and `-f` do not apply to `fsd donut`.
 
 **Shortcuts `-u`, `-s` and `-f`.** `-u` (`--update`) is equivalent to the `update` command, `-s` (`--skill`, with an optional `nome`) is equivalent to `skill`, and `-f` is the short form of `--force`, an option of `update skill` and `link skill`. The shortcuts are root options that `fsd.ts` translates into the commands before dispatching:
 

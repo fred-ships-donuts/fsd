@@ -1,6 +1,6 @@
 ---
 name: fsd-flavor
-description: Writes the Flavor (SPEC) of an fsd delivery from its template, owned by the PM and the Architect, asking every gray area first and then giving the exact behavior, inputs, outputs and messages, what must never happen, the external behavior relied on, the user's answers verbatim and EARS acceptance items, in at most 120 lines, checked by fsd check flavor and approved by the user. Use when a Craving exists and the user asks for the Flavor, the spec, the behavior or the acceptance items. Do NOT use for the Craving (fsd-craving), the Rise (fsd-rise) or later stages, for editing the Craving, or for moving task folders by hand. Triggers on "flavor", "SPEC", "specify the behavior", "write the spec", "acceptance items".
+description: Writes the Flavor (SPEC) of an fsd delivery from its template, owned by the PM and the Architect, asking every gray area first and then giving the exact behavior, inputs, outputs and messages, what must never happen, the external behavior relied on, the user's answers verbatim and EARS acceptance items, in at most 120 lines, checked by fsd check flavor and approved by the user. Use when a Craving exists and the user asks for the Flavor, the spec, the behavior or the acceptance items. Do NOT use for the Craving (fsd-craving), the Rise (fsd-rise) or later stages, for editing the Craving, or for moving donut folders by hand. Triggers on "flavor", "SPEC", "specify the behavior", "write the spec", "acceptance items".
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
@@ -27,7 +27,7 @@ Look up in the code and the docs whatever they can tell you. Ask the user only w
 
 ### Step 3: Fill the template
 
-Look at `templates/flavor.example.md` to see the expected size and tone. Copy `templates/flavor.md` to `nook/kitchen/<slug>/flavor.md` (create the folder if it is missing; `<slug>` is the delivery slug, SPEC 4.5). Fill every heading (empty = `None`):
+Look at `templates/flavor.example.md` to see the expected size and tone. Copy `templates/flavor.md` to `bakery/kitchen/<donut>/flavor.md` (create the folder if it is missing; `<donut>` is the delivery slug, SPEC 4.5). Fill every heading (empty = `None`):
 
 - each acceptance item is `### A<n> <short title>`, and its first paragraph is one EARS criterion with `SHALL` and a concrete value (a message, an exit code, a bound). Edge cases are items too;
 - each `## Must never` row names the `A<n>` whose test fails if it happens;
@@ -35,7 +35,7 @@ Look at `templates/flavor.example.md` to see the expected size and tone. Copy `t
 
 Keep to the size limit: 120 lines, counted without the header block.
 
-**Expected result:** `nook/kitchen/<slug>/flavor.md` with every heading filled.
+**Expected result:** `bakery/kitchen/<donut>/flavor.md` with every heading filled.
 
 ### Step 4: Write the Source
 
@@ -45,7 +45,7 @@ Write `Source: <path>#<anchor> — <one line>` exactly as in `templates/flavor.m
 
 ### Step 5: Run fsd check flavor
 
-Run `fsd check flavor <slug>` from the project root. Fix every problem it prints and run it again until it prints `flavor check: ok`. Then read the Craving's expected result again, one sentence at a time: each lands on an item or an open question.
+Run `fsd check flavor <donut>` from the project root. Fix every problem it prints and run it again until it prints `flavor check: ok`. Then read the Craving's expected result again, one sentence at a time: each lands on an item or an open question.
 
 **Expected result:** `flavor check: ok`, the line count under 120, and the anchor in `Source` exists as a heading in the target file (`grep -n '^#' <file>`).
 
@@ -59,7 +59,7 @@ Present the Flavor: the open questions that block first, then the defaults you c
 
 **User says:** "The Craving for export-report is done. Write the spec."
 
-**Actions:** read only `craving.md#expected-result`; ask "is a report with only the header empty?" and "what if the file already exists? I recommend overwriting"; write the replies verbatim under `## Answers`; copy `templates/flavor.md` to `nook/kitchen/export-report/flavor.md`, fill `### A1 Export writes a CSV file` and `### A2 Empty report is refused` with EARS criteria, `N1` tied to `A2`, `None` under External behavior; run `fsd check flavor export-report`; present and stop.
+**Actions:** read only `craving.md#expected-result`; ask "is a report with only the header empty?" and "what if the file already exists? I recommend overwriting"; write the replies verbatim under `## Answers`; copy `templates/flavor.md` to `bakery/kitchen/export-report/flavor.md`, fill `### A1 Export writes a CSV file` and `### A2 Empty report is refused` with EARS criteria, `N1` tied to `A2`, `None` under External behavior; run `fsd check flavor export-report`; present and stop.
 
 **Result:** a Flavor of about 50 lines, `flavor check: ok`, and after the user says "looks right, go ahead", the line `**Approved**: 2026-12-20 - user: "looks right, go ahead"`.
 

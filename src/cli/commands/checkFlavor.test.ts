@@ -32,7 +32,7 @@ afterEach(() => t.cleanup());
 
 describe('fsd check flavor', () => {
   it('A8 the shipped example passes with flavor check: ok', () => {
-    write('nook/kitchen/export-report/flavor.md', shipped('src/skills/fsd-flavor/templates/flavor.example.md'));
+    write('bakery/kitchen/export-report/flavor.md', shipped('src/skills/fsd-flavor/templates/flavor.example.md'));
     assert.equal(check(), 0);
     assert.deepEqual(out, ['flavor check: ok']);
     assert.deepEqual(err, []);
@@ -40,8 +40,8 @@ describe('fsd check flavor', () => {
 
   it('A8 the skill runs fsd check flavor before presenting, and docs/templates holds the same Flavor templates', () => {
     const skill = shipped('src/skills/fsd-flavor/SKILL.md');
-    assert.match(skill, /Run `fsd check flavor <slug>`/);
-    assert.ok(skill.indexOf('fsd check flavor <slug>') < skill.indexOf('Present and stop for approval'));
+    assert.match(skill, /Run `fsd check flavor <donut>`/);
+    assert.ok(skill.indexOf('fsd check flavor <donut>') < skill.indexOf('Present and stop for approval'));
     assert.equal(shipped('docs/templates/flavor.md'), shipped('src/skills/fsd-flavor/templates/flavor.md'));
     assert.equal(
       shipped('docs/templates/examples/flavor.md'),
@@ -50,7 +50,7 @@ describe('fsd check flavor', () => {
   });
 
   it('A1 prints one line per problem and the count; exit 1', () => {
-    write('nook/kitchen/export-report/flavor.md', '# Flavor: x\n\n## Acceptance\n\n### A1 x\n\nIt works.\n');
+    write('bakery/kitchen/export-report/flavor.md', '# Flavor: x\n\n## Acceptance\n\n### A1 x\n\nIt works.\n');
     assert.equal(check(), 1);
     assert.deepEqual(out, []);
     assert.ok(err.includes('flavor.md: missing section: ## Behavior'));
@@ -63,7 +63,7 @@ describe('fsd check flavor', () => {
       'WHEN the analyst runs `report export sales` THEN the CLI SHALL',
       'Running `report export sales` SHALL',
     );
-    write('nook/kitchen/export-report/flavor.md', text);
+    write('bakery/kitchen/export-report/flavor.md', text);
     assert.equal(check(), 0);
     assert.equal(err.length, 1);
     assert.match(err[0]!, /^warning: flavor\.md:\d+: A1: no EARS keyword$/);
@@ -72,9 +72,9 @@ describe('fsd check flavor', () => {
 
   it('A9 a name that is not a slug, or a missing Flavor, exits 1 with the message', () => {
     assert.equal(check('Bad_Name'), 1);
-    assert.deepEqual(err, ['invalid task name: Bad_Name']);
+    assert.deepEqual(err, ['invalid donut name: Bad_Name']);
     err = [];
     assert.equal(check(), 1);
-    assert.deepEqual(err, ['no Flavor at nook/kitchen/export-report/flavor.md (run: write the Flavor first)']);
+    assert.deepEqual(err, ['no Flavor at bakery/kitchen/export-report/flavor.md (run: write the Flavor first)']);
   });
 });

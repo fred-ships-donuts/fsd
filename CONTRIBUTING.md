@@ -20,16 +20,16 @@ Nobody approves their own PR.
 
 ## 1. Issue
 
-All work starts in an issue: a task, a bug, an idea, a pending decision.
+All work starts in an issue: a donut, a bug, an idea, a pending decision.
 
-- **Body**: what to do, why, how to verify (acceptance) and the references to `docs/spec/MAP.md`. A task is complete in the issue body.
+- **Body**: what to do, why, how to verify (acceptance) and the references to `docs/spec/MAP.md`. A donut is complete in the issue body.
 - **Comments**: the discussion and the decisions. A decision becomes a `Decision (PM, <data>): …` comment, via `fsd-issue decide`. If it changes the design, `docs/spec/` (or `docs/DECISIONS.md`) is updated in the same PR that implements the change, or in a documentation PR.
 - **Labels**:
   - `area:*` gives the part of the product;
   - `size:S|M|L` gives the estimate;
-  - `decision` marks what needs a decision from Kevin before it becomes a task (#39 and #40 are reserved by the author and stay in the Backlog, untouched);
+  - `decision` marks what needs a decision from Kevin before it becomes a donut (#39 and #40 are reserved by the author and stay in the Backlog, untouched);
   - `bug` marks a defect.
-- **Milestone**: the phase, for example [Fase 6 — tasks do nook/](https://github.com/fredericojacobi/fred-ships-donuts/milestone/1). The progress of the phase is the progress of the milestone.
+- **Milestone**: the phase, for example [Fase 6 — donuts do bakery/](https://github.com/fredericojacobi/fred-ships-donuts/milestone/1). The progress of the phase is the progress of the milestone.
 
 ### 1.1 The document chain
 
@@ -40,13 +40,13 @@ Each delivery goes through a chain of documents, scaled to the size of the issue
 | Craving (idea) | Kevin | [`craving.md`](docs/templates/craving.md) | [`examples/craving.md`](docs/templates/examples/craving.md) |
 | Flavor (the issue: What + Acceptance) | Kevin | [`flavor.md`](docs/templates/flavor.md) | [`examples/flavor.md`](docs/templates/examples/flavor.md) |
 | Rise (TECH REVIEW) | Mel | [`rise.md`](docs/templates/rise.md) | [`examples/rise.md`](docs/templates/examples/rise.md) |
-| Tray (PLAN) | Mel | [`tray.md`](docs/templates/tray.md) | [`examples/tray.md`](docs/templates/examples/tray.md) |
-| Step (TASK) | Stuart | [`step.md`](docs/templates/step.md) | [`examples/step.md`](docs/templates/examples/step.md) |
+| Prep (PLAN) | Mel | [`prep.md`](docs/templates/prep.md) | [`examples/prep.md`](docs/templates/examples/prep.md) |
+| Fry (TASK) | Stuart | [`fry.md`](docs/templates/fry.md) | [`examples/fry.md`](docs/templates/examples/fry.md) |
 | Taste (QA REVIEW) | Bob | [`taste.md`](docs/templates/taste.md) | [`examples/taste.md`](docs/templates/examples/taste.md) |
 
 Every issue carries a `size:` label, and it says how much of the chain the delivery uses:
 
-- **size:L**: all six documents (Craving, Flavor, Rise, Tray, Step, Taste). The Architect's handoff is a comment with two headings, `## TECH REVIEW` and then `## PLAN`.
+- **size:L**: all six documents (Craving, Flavor, Rise, Prep, task, Taste). The Architect's handoff is a comment with two headings, `## TECH REVIEW` and then `## PLAN`.
 - **size:M**: the issue (What + Acceptance), a short Architect handoff (`What to do`, `Files`, `Verification`) and a Taste.
 - **size:S**: the issue (What + Acceptance) and a Taste. There is no handoff: the issue goes straight to Ready for Development (Stuart).
 
@@ -54,10 +54,10 @@ The report in section 5 follows the Taste for every size: `Result` (`pass` or `f
 
 The team skills that produce and consume these documents live in `team/agents/<agente>/claude/skills/`, in the folder of the agent that uses them: the process skills, the project skills and the technical skills. There is no copy or link anywhere else: the source is the skill itself. The full map is in `team/README.md`. They are written in English, named in the official pattern (gerund); the `fsd-` prefix is reserved for the skills the product ships.
 
-Every product skill (`src/skills/fsd-*`) follows our pattern, in fsd's terms (Craving, Flavor, Rise, Tray, Step, Taste, `nook/`):
+Every product skill (`src/skills/fsd-*`) follows our pattern, in fsd's terms (Craving, Flavor, Rise, Prep, task, Taste, `bakery/`):
 
 - **Frontmatter:** `name` (the folder name), a single-line `description` (what it does, then "Use when …", then "Do NOT use for …"; up to 1024 characters, no angle brackets, no `>` or `|`), `license: Proprietary. See LICENSE`, `metadata.author` and `metadata.version` (semver, unquoted; bump it on every content change).
-- **Body:** one purpose line under the title; `## Instructions` with `### Step N: <name>`, each ending with its **Expected result**; `## Examples` (**User says** / **Actions** / **Result**); `## Troubleshooting` (**Error** / **Cause** / **Solution**). `references/`, `scripts/`, `templates/` and `assets/` only when needed.
+- **Body:** one purpose line under the title; `## Instructions` with `### Task N: <name>`, each ending with its **Expected result**; `## Examples` (**User says** / **Actions** / **Result**); `## Troubleshooting` (**Error** / **Cause** / **Solution**). `references/`, `scripts/`, `templates/` and `assets/` only when needed.
 - **Tests:** deterministic `node --test` tests for scripts (scripts are Node), and `evals/evals.json` for the model's behavior where it matters.
 - **Validators:** each `SKILL.md` passes `quick_validate.py` of Anthropic's skill-creator, and the `score_skill.py` skill validator reports no `DESCRIPTION_MULTILINE` and no missing Instructions, Examples or Troubleshooting.
 
@@ -136,23 +136,23 @@ flowchart TD
 
 ## 3. Branch
 
-- One branch per piece of work, in its own worktree created from `develop` by `fsd-dev start <n>` (with a task: records the issue in the branch) or `fsd-dev start - <slug>` (without a task). Nobody switches branches in the main folder.
+- One branch per piece of work, in its own worktree created from `develop` by `fsd-dev start <n>` (with a donut: records the issue in the branch) or `fsd-dev start - <slug>` (without a donut). Nobody switches branches in the main folder.
 - Git only with the simple commands: `checkout`, `branch`, `commit`, `pull`, `push` and `merge`. No rebase, squash, cherry-pick or `reset --hard`.
 - **One commit per context:** each commit is assertive, concise and independent, and makes sense on its own. Code and the documentation that goes with it go in the same commit. A PR can have as many commits as it needs (for example, when the work splits into stages or different moments), with no limit; what is not allowed is one commit per minimal change of the same context. No `wip`, `fix typo` or `checkpoint`: fold those into the context's commit before the push.
 - **One card at a time:** `fsd-dev start` refuses while another card is in Developing. Change request: card → Changes Requested → `fsd-pr open` with the fix → In Review; waiting for a review does not prevent the next card. A real impediment gets the `blocked` label and a `Blocked by #<m>: <o que destrava>` comment.
 - A branch merged more than 1 h ago disappears on its own (worktree, local and remote branch): the supervisor runs `fsd-cleanup`, and no agent deletes a branch. Whatever is not clean or was not pushed stays.
 - Kevin and Mel open documentation-only branches, without a card: `fsd-dev start - <slug> --docs`.
-- `fsd-dev sync` (brings `develop` into the branch, by merge) only when the PR is in conflict. The developer's last step is the PR open with no conflict with `develop` (`fsd-pr open` refuses a branch in conflict; review and QA refuse a PR in conflict); a conflict that shows up after another merge is also the developer's: the supervisor sends the card back to Changes Requested.
-- Name: `<tipo>/<número>-<slug>` with a task (`feature/6-transaction-core`) and `<tipo>/<slug>` without one (`chore/docs-cleanup`), with the slug in lowercase and hyphens. The type is one of the commit types (below) or `feature`; `fsd-dev start` uses `feature` by default and `--fix`, `--docs` or `--chore`.
-- The old branches (`feat/nook-tasks`, `plan/nook-tasks`) are not renamed.
-- **Commit messages:** [Conventional Commits](https://www.conventionalcommits.org/), `<tipo>[(escopo)][!]: <resumo>`; with a task, the header ends with the issue: `fix: wizard exits 1 after a failed run (#76)`. The full rule (types, lengths, `!` and `BREAKING CHANGE:`) is the one in `commitlint.config.mjs`, the single source: `fsd-pr open` checks the new commits before the push and CI (`.github/workflows/commits.yml`) checks the PR's commits; both refuse whatever breaks it.
+- `fsd-dev sync` (brings `develop` into the branch, by merge) only when the PR is in conflict. The developer's last task is the PR open with no conflict with `develop` (`fsd-pr open` refuses a branch in conflict; review and QA refuse a PR in conflict); a conflict that shows up after another merge is also the developer's: the supervisor sends the card back to Changes Requested.
+- Name: `<tipo>/<número>-<slug>` with a donut (`feature/6-transaction-core`) and `<tipo>/<slug>` without one (`chore/docs-cleanup`), with the slug in lowercase and hyphens. The type is one of the commit types (below) or `feature`; `fsd-dev start` uses `feature` by default and `--fix`, `--docs` or `--chore`.
+- The old branches (`feat/bakery-tasks`, `plan/bakery-tasks`) are not renamed.
+- **Commit messages:** [Conventional Commits](https://www.conventionalcommits.org/), `<tipo>[(escopo)][!]: <resumo>`; with a donut, the header ends with the issue: `fix: wizard exits 1 after a failed run (#76)`. The full rule (types, lengths, `!` and `BREAKING CHANGE:`) is the one in `commitlint.config.mjs`, the single source: `fsd-pr open` checks the new commits before the push and CI (`.github/workflows/commits.yml`) checks the PR's commits; both refuse whatever breaks it.
 - Nobody pushes directly to `develop` or `main`, and nobody force-pushes.
 
 ## 4. Pull request
 
-- One PR per piece of work, based on `develop` (`fsd-pr open`). With a task, the body carries `Closes #N`; it always says how it was verified and the deviations from `docs/spec/MAP.md` (preferably none).
+- One PR per piece of work, based on `develop` (`fsd-pr open`). With a donut, the body carries `Closes #N`; it always says how it was verified and the deviations from `docs/spec/MAP.md` (preferably none).
 - The Architect reviews in the PR. The review separates **blocks** from **improvement** and is published as a PR review.
-- QA verifies and publishes a review: approves if everything passed, or requests changes with the steps to reproduce.
+- QA verifies and publishes a review: approves if everything passed, or requests changes with the tasks to reproduce.
 - Stuart answers with a new commit per round of fixes, without force-push.
 - With 2 approvals on the last commit, green CI and no conflict, the supervisor merges into `develop` (regular merge). The merge closes the issue, and the card goes to Done.
 - A PR without an issue is also reviewed and merged, by its number.
@@ -179,7 +179,7 @@ Rules of `develop`:
 - **How:** one line for whoever uses the CLI, not the commit header, in the right group (`Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`, in that order), ending with the links to the PR and the issue: `([#108](https://github.com/fred-ships-donuts/fsd/pull/108), [#103](https://github.com/fred-ships-donuts/fsd/issues/103))`. A breaking change starts with **BREAKING** and carries the migration note.
 - **What is left out:** `team/`, docs only, CI and refactors with no visible effect. These PRs get the `no-changelog` label, added by whoever opens the PR or by Kevin.
 - **CI:** the `changelog` check fails a `feat`/`fix`/`!` PR that touches `src/cli/`, `src/skills/` or `package.json`, does not touch `CHANGELOG.md` and does not have the `no-changelog` label. It only checks that the file was touched; the text is reviewed by Mel and Bob.
-- **Regression CI:** the `regression` workflow runs on every PR to `develop` and shows six checks, each its own: `build` (`npm run build`), `test` (`npm test`: tests of the CLI and of `team/bin/*.test.mjs`), `paths` (`npm run check:paths`), `format` (`npm run format:check`: prettier from `.prettierrc.json` over all JS/TS, including node executables without an extension, with braces on every `if`, `for` and `while`; `npm run format` fixes it), `docs` (`npm run check:docs`: the documentation of what the PR touched, see [Code documentation](#code-documentation)) and `shellcheck` (the bash scripts in `team/bin` and `team/setup`, picked by the shebang, severity `warning`). It spends no tokens: no Claude, no App key, no secret. `simulate-envs` does not run there: it is Bob's step in the verification (#153). Run the same commands before opening the PR.
+- **Regression CI:** the `regression` workflow runs on every PR to `develop` and shows six checks, each its own: `build` (`npm run build`), `test` (`npm test`: tests of the CLI and of `team/bin/*.test.mjs`), `paths` (`npm run check:paths`), `format` (`npm run format:check`: prettier from `.prettierrc.json` over all JS/TS, including node executables without an extension, with braces on every `if`, `for` and `while`; `npm run format` fixes it), `docs` (`npm run check:docs`: the documentation of what the PR touched, see [Code documentation](#code-documentation)) and `shellcheck` (the bash scripts in `team/bin` and `team/setup`, picked by the shebang, severity `warning`). It spends no tokens: no Claude, no App key, no secret. `simulate-envs` does not run there: it is Bob's task in the verification (#153). Run the same commands before opening the PR.
 - **Release** (who does it is open: the author's decision): renames `## [Unreleased]` to `## [x.y.z] - AAAA-MM-DD`, opens a new, empty `Unreleased`, updates the comparison links at the end, bumps the `version` in `package.json`, creates the `vX.Y.Z` tag and publishes the Release with the section's text: `gh release create vX.Y.Z --notes-file <arquivo>`.
 
 ## 5. Verification
@@ -192,7 +192,7 @@ The PR's verification belongs to QA (Bob):
 - **Result:**
   - everything passed: approves the PR with the list of what was run;
   - failed within the PR's scope: requests changes and the issue goes to Changes Requested (Stuart);
-  - bug outside the scope: opens a `bug` issue with steps, expected, actual and environment (commit, Node version, terminal).
+  - bug outside the scope: opens a `bug` issue with tasks, expected, actual and environment (commit, Node version, terminal).
 - **Outside QA:** the header (the donut) is checked by the author; QA does not run visual tests on it.
 
 **Before a PR that moves or renames files**, run `npm run check:paths` (`team/setup/check-paths`). It checks Markdown links and anchors, the paths of the team and installation scripts, the symbolic links and the product paths (`package.json`, `tsconfig.json`, imports from `src/`). Each problem comes out as `arquivo:linha`, and the exit code is 1 if there is any. Fix the reference in the same PR.
@@ -207,13 +207,13 @@ Every exported symbol (function, class, method, interface, type, constant) has a
 - **`@throws`** when it throws, with the class and when;
 - **`@example`** when the usage is not obvious, with the real output (run the example before writing the result).
 
-In TS the types come from the code and are not repeated in the JSDoc. In JS (`team/`), they go in the JSDoc (`@param {string} file`) and tsc checks them (`checkJs`, without `strict`). Comments are in English, in `src/` and in `team/`. The model is [`src/cli/core/taskFiles.ts`](src/cli/core/taskFiles.ts).
+In TS the types come from the code and are not repeated in the JSDoc. In JS (`team/`), they go in the JSDoc (`@param {string} file`) and tsc checks them (`checkJs`, without `strict`). Comments are in English, in `src/` and in `team/`. The model is [`src/cli/core/donutFiles.ts`](src/cli/core/donutFiles.ts).
 
-The rule applies to all the code, but it is enforced **only on what a task touches**: an exported symbol with a line touched by the branch must be documented, and the rest of the file can wait its turn. `npm run check:docs` (`team/setup/check-docs`) checks this through `git blame`. Lines that came in by merge, formatting-only commits (`.git-blame-ignore-revs`) and the code older than the rule do not count. The same check runs in CI (`docs` job, required for the merge) and in Stuart's verification hook, right after each edit. Executables without an extension are left out: their usage header is already the documentation.
+The rule applies to all the code, but it is enforced **only on what a donut touches**: an exported symbol with a line touched by the branch must be documented, and the rest of the file can wait its turn. `npm run check:docs` (`team/setup/check-docs`) checks this through `git blame`. Lines that came in by merge, formatting-only commits (`.git-blame-ignore-revs`) and the code older than the rule do not count. The same check runs in CI (`docs` job, required for the merge) and in Stuart's verification hook, right after each edit. Executables without an extension are left out: their usage header is already the documentation.
 
 ## 6. Coordination between sessions
 
-- A task is referenced by the issue number, never by the PR number. The PR comes after, in parentheses: `#142 (PR #140)`. This applies to the board, the comments, the handoffs and the messages between sessions.
+- A donut is referenced by the issue number, never by the PR number. The PR comes after, in parentheses: `#142 (PR #140)`. This applies to the board, the comments, the handoffs and the messages between sessions.
 - Every message between sessions cites the commit or the PR to read from.
 - Hashes are copied from `git`, never written from memory.
 - No agent asks, notifies, mentions or waits for the author, by any means. Technical question: Mel decides. Product, scope and acceptance: Kevin decides and records it in the issue.
@@ -222,7 +222,7 @@ The rule applies to all the code, but it is enforced **only on what a task touch
 ### The team works on its own
 
 Nobody waits for the author or for a human session to move on.
-- **Waiting:** nobody waits asleep. The task ends, the turn ends, and the supervisor sends the next one. Whoever waits for a peer records it with `fsd-await` (with `--when`, they are woken up when the PR condition happens) and ends the turn.
+- **Waiting:** nobody waits asleep. The donut ends, the turn ends, and the supervisor sends the next one. Whoever waits for a peer records it with `fsd-await` (with `--when`, they are woken up when the PR condition happens) and ends the turn.
 - **Handoff:** the official record lives on GitHub (comment, review, PR). The `fsd-*` commands already move the card; to talk to someone outside them, `fsd-say <agente>`.
 - **Questions:**
   - technical (`fsd-ask technical`): goes to Mel, who decides;

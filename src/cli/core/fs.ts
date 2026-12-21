@@ -156,7 +156,7 @@ function modeOf(file: string): number | undefined {
 
 /**
  * Creates a file that must not exist yet, with the directories it needs. Throws FileChangedError when the file appeared
- * meanwhile; on any failure, removes the directories it created (so a failed `task new` leaves no empty folder).
+ * meanwhile; on any failure, removes the directories it created (so a failed `donut new` leaves no empty folder).
  * Not exclusive: a file created between the check and the rename is replaced. SPEC 5.5 accepts this window ("checar a
  * trava e depois gravar não é atômico").
  */

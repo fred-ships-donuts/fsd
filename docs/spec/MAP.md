@@ -23,13 +23,13 @@ Notes:
 | 4.2 Estrutura de diretórios da CLI | `docs/spec/state/flavor.md#42-cli-directory-structure` | moved |
 | 4.3 Registro `installed.json` | `docs/spec/state/flavor.md#43-installedjson-registry` | moved |
 | 4.4 Estado de uma skill | `docs/spec/state/flavor.md#44-skill-state` | moved |
-| 4.5 Tasks no `nook/` | `docs/spec/task-files/flavor.md#45-tasks-in-nook` | moved |
+| 4.5 Donuts no `bakery/` | `docs/spec/donut-files/flavor.md#45-donuts-in-bakery` | moved |
 | 5. Comandos | `docs/spec/commands/flavor.md#behavior` | moved |
 | 5.1 `fsd init` | `docs/spec/init/flavor.md#51-fsd-init` | moved |
 | 5.2 `fsd update` | `docs/spec/update/flavor.md#52-fsd-update` | moved |
 | 5.3 `fsd update skill [nome]` | `docs/spec/update/flavor.md#53-fsd-update-skill-nome` | moved |
 | 5.4 `fsd link skill [nome]` | `docs/spec/link/flavor.md#54-fsd-link-skill-nome` | moved |
-| 5.5 `fsd task` | `docs/spec/task/flavor.md#55-fsd-task` | moved |
+| 5.5 `fsd donut` | `docs/spec/donut/flavor.md#55-fsd-donut` | moved |
 | 6. Assistente interativo | `docs/spec/wizard/flavor.md#behavior` | moved |
 | 6.1 Estrutura de toda tela | `docs/spec/wizard/flavor.md#61-structure-of-every-screen` | moved |
 | 6.2 Fluxos e passos | `docs/spec/wizard/flavor.md#62-flows-and-steps` | moved |
@@ -53,6 +53,6 @@ Notes:
 | 12. Critérios de aceitação | `## Acceptance` of the owning Flavor, item text "12.N …" (12.27 in `docs/ARCHITECTURE.md#tests`) | moved |
 | 13. Decisões e pendências | `docs/DECISIONS.md` | moved |
 | Apêndice A — Bibliotecas de interface avaliadas | `docs/spec/wizard-screen/rise.md#discarded-alternatives` | moved |
-| (no old number) Kitchen files in `nook/kitchen/` | `docs/spec/kitchen/flavor.md#behavior` | decision |
-| (no old number) Baker definitions in `nook/bakers/` | `docs/spec/bakers/flavor.md#behavior` | decision |
-| (no old number) Recipes in `nook/cookbook/` | `docs/spec/cookbook/flavor.md#behavior` | decision |
+| (no old number) Kitchen files in `bakery/kitchen/` | `docs/spec/kitchen/flavor.md#behavior` | decision |
+| (no old number) Baker definitions in `bakery/bakers/` | `docs/spec/bakers/flavor.md#behavior` | decision |
+| (no old number) Recipes in `bakery/cookbook/` | `docs/spec/cookbook/flavor.md#behavior` | decision |

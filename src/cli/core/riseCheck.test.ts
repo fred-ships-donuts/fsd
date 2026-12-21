@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { riseProblems } from './riseCheck.js';
-import { FLAVOR_NOT_APPROVED } from './trayCheck.js';
+import { FLAVOR_NOT_APPROVED } from './prepCheck.js';
 
 // The rules of `fsd check rise` (docs/spec/check-rise/flavor.md). Each test name starts with the acceptance item it
 // proves.

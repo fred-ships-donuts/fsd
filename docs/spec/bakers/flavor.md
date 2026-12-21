@@ -1,4 +1,4 @@
-# Baker definitions in nook/bakers/
+# Baker definitions in bakery/bakers/
 
 - Stage: Flavor
 - Owner: PM + Architect
@@ -7,9 +7,9 @@
 
 ## Behavior
 
-Author's decision (PM, 2026-11-15). Project scope only (`<cwd>/nook/bakers/`); the global scope has no `nook/`.
+Author's decision (PM, 2026-11-15). Project scope only (`<cwd>/bakery/bakers/`); the global scope has no `bakery/`.
 
-**File.** A Baker is `nook/bakers/<name>.md`. `<name>` is a slug (rule in `docs/spec/task-files/flavor.md#45-tasks-in-nook`) and is the id a Recipe (#21) uses. The user writes it; the CLI does not create, edit or validate these files in this version, and nothing runs a Baker.
+**File.** A Baker is `bakery/bakers/<name>.md`. `<name>` is a slug (rule in `docs/spec/donut-files/flavor.md#45-donuts-in-bakery`) and is the id a Recipe (#21) uses. The user writes it; the CLI does not create, edit or validate these files in this version, and nothing runs a Baker.
 
 **Format.** Markdown with YAML frontmatter. The Markdown body is optional and free, for people only: nothing reads it.
 
@@ -17,11 +17,11 @@ Author's decision (PM, 2026-11-15). Project scope only (`<cwd>/nook/bakers/`); t
 
 **Skill resolution.** Each name in `skills` is looked up in `.fsd/installed.json`, which is the source of truth (`docs/spec/state/flavor.md#43-installedjson-registry`), first in the project scope and then in the global one. `.fsd/skills/` is never scanned (this corrects the text of issue #22, which cited that folder). The states of `docs/spec/state/flavor.md#44-skill-state` are used. A skill that is `not installed` or `missing` does not invalidate the Baker: it is reported as not installed, with the command that fixes it (`fsd init`, Install flow). `installed.json` absent or unreadable: every skill is `not installed`.
 
-**Installation does not create a Baker.** `nook/bakers/` stays empty (`docs/spec/state/flavor.md`, lines 35 and 37, and A6 12.20).
+**Installation does not create a Baker.** `bakery/bakers/` stays empty (`docs/spec/state/flavor.md`, lines 35 and 37, and A6 12.20).
 
 ## Inputs
 
-Folder `<cwd>/nook/bakers/`; file name `<name>.md` (slug). Frontmatter fields, exact lowercase names:
+Folder `<cwd>/bakery/bakers/`; file name `<name>.md` (slug). Frontmatter fields, exact lowercase names:
 
 | Field | Type | Required |
 |---|---|---|
@@ -30,18 +30,18 @@ Folder `<cwd>/nook/bakers/`; file name `<name>.md` (slug). Frontmatter fields, e
 | `craft` | short non-empty text, descriptive only (metadata) | yes |
 | `skills` | list of catalog skill names; absent = none | no |
 
-Full example, `nook/bakers/backend-engineer.md` (the Recipe of #21 reuses this Baker):
+Full example, `bakery/bakers/backend-engineer.md` (the Recipe of #21 reuses this Baker):
 
 ```markdown
 ---
 name: backend-engineer
 responsibilities:
-  - Implement the steps of a task in the backend code
-  - Keep each step small and checked before it is closed
+  - Implement the tasks of a donut in the backend code
+  - Keep each task small and checked before it is closed
 craft: Node and TypeScript services, careful with errors and exit codes
 skills:
-  - fsd-nook-tasks
-  - fsd-step
+  - fsd-bakery-donuts
+  - fsd-fry
 ---
 Notes for people; nothing reads this body.
 ```
@@ -67,7 +67,7 @@ There is no command, so there is no exit code. Texts, `<arquivo>` is the name wi
 
 ### A1 A valid Baker is accepted
 
-Create `nook/bakers/backend-engineer.md` with the example above and the two skills installed: no error, no skill note.
+Create `bakery/bakers/backend-engineer.md` with the example above and the two skills installed: no error, no skill note.
 
 ### A2 A `name` different from the file name invalidates the Baker
 
@@ -79,12 +79,12 @@ Remove `craft`: it prints `Baker backend-engineer.md is invalid: missing field c
 
 ### A4 An installed skill is resolved
 
-With `fsd-step` in `.fsd/installed.json` (project or global), it is resolved without a note.
+With `fsd-fry` in `.fsd/installed.json` (project or global), it is resolved without a note.
 
 ### A5 A skill outside `installed.json` does not invalidate the Baker
 
-Remove `fsd-step` from the registry: the Baker stays valid and it prints `Baker backend-engineer: skill fsd-step is not installed (run fsd init, Install flow)`.
+Remove `fsd-fry` from the registry: the Baker stays valid and it prints `Baker backend-engineer: skill fsd-fry is not installed (run fsd init, Install flow)`.
 
 ### A6 The Install flow does not create a Baker
 
-Confirm the Install flow in an empty project and run `ls -A nook/bakers`: it lists nothing.
+Confirm the Install flow in an empty project and run `ls -A bakery/bakers`: it lists nothing.
