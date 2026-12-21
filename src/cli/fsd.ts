@@ -13,6 +13,7 @@ import {
 } from './commands/check.js';
 import { initCommand } from './commands/init.js';
 import { linkSkillsCommand } from './commands/link.js';
+import { installSkillsCommand, listSkillsCommand, removeSkillsCommand } from './commands/skills.js';
 import {
   donutListCommand,
   donutMoveCommand,
@@ -64,6 +65,36 @@ function buildProgram(done: (code: number) => void): Command {
     .action(async (name: string | undefined, options: ForceOption) =>
       done(await linkSkillsCommand(name, { force: options.force === true })),
     );
+
+  type ScopeFlags = { global?: boolean; force?: boolean };
+  program
+    .command('install')
+    .description('install skills without the wizard')
+    .command('skill [names...]')
+    .description(
+      'install or upgrade skills of the catalog (all, or only <names>) in the project, or with --global in ~',
+    )
+    .option('--global', 'the global scope (~) instead of the project')
+    .option('-f, --force', 'replace a skill of the same name that is in the way')
+    .action(async (names: string[], options: ScopeFlags) =>
+      done(await installSkillsCommand(names, { global: options.global === true, force: options.force === true })),
+    );
+  program
+    .command('remove')
+    .description('remove skills without the wizard')
+    .command('skill <names...>')
+    .description('remove installed skills from the project, or with --global from ~')
+    .option('--global', 'the global scope (~) instead of the project')
+    .action(async (names: string[], options: ScopeFlags) =>
+      done(await removeSkillsCommand(names, { global: options.global === true })),
+    );
+  program
+    .command('list')
+    .description('list skills without the wizard')
+    .command('skill')
+    .description('list the skills of the catalog with their state in the global and the project scope')
+    .option('--json', 'print one JSON object (the format the agent reads)')
+    .action((options: { json?: boolean }) => done(listSkillsCommand({ json: options.json === true })));
 
   const donut = program.command('donut').description('create, list and move the donuts of bakery/ (project scope)');
   donut

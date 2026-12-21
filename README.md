@@ -14,6 +14,9 @@ npx -p fred-ships-donuts fsd init      # or: npm i -g fred-ships-donuts && fsd i
 | `fsd update`, `fsd -u` | Updates the fsd CLI itself (global installs only). |
 | `fsd update skill [name]`, `fsd update -s [name]`, `fsd -u -s [name]` | Updates the installed skills (all, or only `name`). A skill of the same name that is in the way is kept and reported (exit 1). |
 | `fsd update skill [name] --force`, `... -f`, `fsd -u -s -f [name]` | The same, replacing the original that is in the way. |
+| `fsd install skill [name...] [--global] [--force]` | Installs skills of the catalog (all, or only the names) without the wizard, in the project or with `--global` in `~`. |
+| `fsd remove skill <name...> [--global]` | Removes installed skills without the wizard. |
+| `fsd list skill [--json]` | Lists the catalog with each skill's state in the global and the project scope. |
 | `fsd link skill [name]`, `fsd link -s [name]` | Links installed skills that have no link in `.claude/skills` (for example, those installed with "keep the original"). Add `--force` / `-f` to replace the original that is in the way. |
 | `fsd donut new "<title>"` | Creates the donut folder `bakery/bench/<donut>/` with a `prep.md` (`status: in_progress`). |
 | `fsd donut list [--all] [--json]` | Lists the donuts of `bench` and `rack` (`--all` adds `fridge`): slug, status and closed/total tasks. `--json` prints one object for agents. |
