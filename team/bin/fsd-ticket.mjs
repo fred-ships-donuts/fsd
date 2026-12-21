@@ -1,4 +1,4 @@
-// fsd-ticket.mjs — the Ticket: the single record of what the team does (Batch 2b, #354). No I/O on import.
+// fsd-ticket.mjs — the Ticket: the single record of what the team does (Donut 2b, #354). No I/O on import.
 //   model(kind, { dir })                    the entry template: Baker fields empty by type, script fields left out,
 //                                           and the rules as "# field: rule" lines
 //   record(kind, entry, { dir, state, user, now, ref })  validates the entry (entry phase), fills kind, v, id, by, at

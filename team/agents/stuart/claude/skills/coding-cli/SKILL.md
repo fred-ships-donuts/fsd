@@ -1,6 +1,6 @@
 ---
 name: coding-cli
-description: Explains how the fsd CLI code under src/cli is organized and how to change it: which layer a change belongs to, which existing helpers to reuse, how disk changes go through Transaction and Ops, how a command receives its Io, and how to check a change by running the real fsd. Use when the open question is where code goes under src/cli or how it fits the code already there. When the question is about what the user sees, about the files on disk or about tests, the skill for that subject answers it first.
+description: "Explains how the fsd CLI code under src/cli is organized and how to change it: which layer a change belongs to, which existing helpers to reuse, how disk changes go through Transaction and Ops, how a command receives its Io, and how to check a change by running the real fsd. Use when the open question is where code goes under src/cli or how it fits the code already there. When the question is about what the user sees, about the files on disk or about tests, the skill for that subject answers it first."
 ---
 
 # Coding the fsd CLI (src/cli)
@@ -24,9 +24,9 @@ Imports go one way: a layer imports only the layers above it in that list. Nothi
 
 Search first: `fsd-map ask "<what you need>" --source`, `fsd-map grep "<name>"`. The helpers you are most likely to need:
 
-- `core/scope.ts`: `realEnv()`, `scopePaths(scope, env)`, `scopeRoot`, `installedScopes`. Never build `.fsd/` or `nook/` paths by hand.
+- `core/scope.ts`: `realEnv()`, `scopePaths(scope, env)`, `scopeRoot`, `installedScopes`. Never build `.fsd/` or `bakery/` paths by hand.
 - `core/fs.ts`: `exists`, `pointsTo`, `isLinkTo`, `isInside`, `missingAncestors`, `nearestExisting`, `readTextOrNull`, `writeTextAtomic`, `writeJsonAtomic`, `createTextFile`, `FileChangedError`.
-- `core/registry.ts` (`installed.json`), `core/config.ts`, `core/catalog.ts`, `core/semver.ts`, `core/slug.ts`, `core/taskFiles.ts` (parse and serialize keeping the rest), `core/nook.ts`, `core/lock.ts`.
+- `core/registry.ts` (`installed.json`), `core/config.ts`, `core/catalog.ts`, `core/semver.ts`, `core/slug.ts`, `core/donutFiles.ts` (parse and serialize keeping the rest), `core/bakery.ts`, `core/lock.ts`.
 - `plan/types.ts`: `Plan`, `PlanItem`, `PlanLabel` (the plan already says install, upgrade, remove or enable), `emptyPlan`, `addItem`, `formatResult`.
 - `commands/guards.ts`: `withTaskLock`. `commands/io.ts`: `Io`, `consoleIo`.
 

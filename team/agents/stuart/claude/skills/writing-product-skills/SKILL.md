@@ -5,7 +5,7 @@ description: Explains how to write and maintain the skills the fsd product ships
 
 # Writing the product skills (src/skills)
 
-These are the `fsd-*` skills that `fsd init` installs for users (`fsd-craving`, `fsd-flavor`, `fsd-taste`, `fsd-nook-tasks`…). They are product, not team tooling. The authoritative guide is Anthropic's "Skill authoring best practices" (platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices); this skill applies it to fsd.
+These are the `fsd-*` skills that `fsd init` installs for users (`fsd-craving`, `fsd-flavor`, `fsd-taste`, `fsd-bakery-donuts`…). They are product, not team tooling. The authoritative guide is Anthropic's "Skill authoring best practices" (platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices); this skill applies it to fsd.
 
 ## Name and description
 
@@ -14,7 +14,7 @@ These are the `fsd-*` skills that `fsd init` installs for users (`fsd-craving`, 
 
 ## Body
 
-- Assume Claude is already capable. Add only what it does not know: fsd's formats, paths (`nook/`, `.fsd/`), rules, decisions. Cut every sentence that explains general knowledge.
+- Assume Claude is already capable. Add only what it does not know: fsd's formats, paths (`bakery/`, `.fsd/`), rules, decisions. Cut every sentence that explains general knowledge.
 - `SKILL.md` under 500 lines. Move detail to files one level deep (`reference/…md`) linked from `SKILL.md`; a reference over 100 lines starts with a table of contents.
 - Match freedom to fragility: heuristics where many paths work; an exact script where one wrong step corrupts state.
 - Workflows with steps get a copyable checklist and a validation loop (run the validator, fix, repeat).
