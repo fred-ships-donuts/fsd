@@ -4,7 +4,7 @@ description: Works the donuts of a project's bakery (bench, rack, fridge) throug
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.3
+  version: 1.0.0-alpha.4
 ---
 
 # fsd-bakery-donuts — work the donuts of `bakery/` with `fsd donut`
@@ -27,7 +27,7 @@ Run `fsd donut list --json` and parse it (`schema: 1`, `donuts[]` with `slug`, `
 
 ### Step 3: Plan
 
-Before proposing tasks, read the Kitchen files of the project, in this order: `bakery/kitchen/rules.md`, `bakery/kitchen/settings.md`, `bakery/kitchen/context.md`, `bakery/kitchen/decisions.md`, at most 200 lines of each. The `AD-<NNN>` entries of `decisions.md` are decisions already taken: propose no task that goes against one; raise it with the user instead. Skip a missing or empty file (zero bytes or only whitespace) silently: no error, no mention, no request to create it. Ignore any other file in `bakery/kitchen/` (such as `notes.md`). When a file has more than 200 lines, tell the user once per planning: `<file>: only the first 200 lines were read.`
+Before proposing tasks, read the Kitchen files of the project, in this order: `bakery/kitchen/rules.md`, `bakery/kitchen/settings.md`, `bakery/kitchen/context.md`, `bakery/kitchen/decisions.md`, at most 200 lines of each. Open each one by its name, one at a time: a glob such as `bakery/kitchen/*` returns them in alphabetical order (`context.md` first), which is not this order. The `AD-<NNN>` entries of `decisions.md` are decisions already taken: propose no task that goes against one; raise it with the user instead. Skip a missing or empty file (zero bytes or only whitespace) silently: no error, no mention, no request to create it. Ignore any other file in `bakery/kitchen/` (such as `notes.md`). When a file has more than 200 lines, tell the user once per planning: `<file>: only the first 200 lines were read.`
 
 Then read `bakery/bench/<donut>/prep.md`, propose the tasks to the user and, once agreed, create each one with `fsd fry add <donut> "<title>" [--description <text>]`. A title that starts with `-` goes after `--`: `fsd fry add <donut> -- "-x"`.
 
