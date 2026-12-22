@@ -5,6 +5,8 @@
 - Size limit: 120 lines (body, without this header block)
 - Source: docs/spec/check/flavor.md#fsd-check-fry — `fsd check fry` refuses the mechanical cheats
 
+**Approved**: 2026-12-21 - user: "faca 4"
+
 ## Behavior
 
 `fsd check fry` refuses the cheats a script can see (a test deleted, skipped or isolated, a suppression, fewer assertions). The rest needs judgement, so `fsd-fry` gains a self-check the agent runs on its own tests after building a task and before `fsd check fry` and the commit:

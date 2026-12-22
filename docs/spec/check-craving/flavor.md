@@ -5,6 +5,8 @@
 - Size limit: 120 lines (body, without this header block)
 - Source: docs/spec/check-flavor/flavor.md#behavior — the Flavor starts from the Craving's expected result
 
+**Approved**: 2026-12-21 - user: "faca 4"
+
 ## Behavior
 
 The Craving (`bakery/kitchen/<donut>/craving.md`) says, besides the problem, who and what is out, how big the problem is, what would make the delivery worth having done, and whether the user decided to build it. Its sections, in order: `## Problem`, `## Who`, `## Evidence`, `## Expected result`, `## Success`, `## Out of scope`.

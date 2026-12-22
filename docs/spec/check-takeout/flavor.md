@@ -5,6 +5,8 @@
 - Size limit: 120 lines (body, without this header block)
 - Source: docs/spec/check-prep/flavor.md#behavior — the Prep's approval is required by the closing gate
 
+**Approved**: 2026-12-21 - user: "faca 4"
+
 ## Behavior
 
 `fsd check takeout <donut>` is the closing gate of a delivery: it runs after `fsd check taste` and the Verifier, once every finding is closed, and says whether the delivery is done. It runs no project command; it reads `bakery/kitchen/<donut>/flavor.md`, `bakery/bench/<donut>/prep.md`, `proofs.md` and `taste.md`, and asks git. Non-interactive, project scope, English; exit 0 when nothing is wrong, exit 1 otherwise. Each problem is one line `<file>:<line>: <message>` or `<file>: <message>`, then `takeout check: <n> problem(s)`; with none, `takeout check: ok`.

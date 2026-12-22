@@ -5,6 +5,8 @@
 - Size limit: 120 lines (body, without this header block)
 - Source: docs/spec/check-prep/flavor.md#answers — Q3: the mechanism of each Must never goes in the Rise
 
+**Approved**: 2026-12-21 - user: "faca 4"
+
 ## Behavior
 
 The Rise (`bakery/kitchen/<donut>/rise.md`) answers, besides feasibility and risks, how each harm of the Flavor's `## Must never` is prevented, which decisions cannot be undone, and what a reader who never saw the chat found wrong. Its sections, in order: `## Feasible`, `## Risks`, `## Must never`, `## Landing`, `## Discarded alternatives`, `## Cold read`, `## Open questions`.
