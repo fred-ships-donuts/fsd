@@ -18,38 +18,39 @@ For architecture details, see:
 | Baker | FSD terminology for Agent |
 | Skill | Executable capability |
 | Recipe | Workflow definition |
-| Cookbook | Collection of Recipes (`nook/cookbook/`) |
+| Cookbook | Collection of Recipes (`bakery/cookbook/`) |
 | Dough | FSD principles and foundation (see `FSD-DOUGH.md`) |
-| Kitchen | Conceptual project preparation layer; also holds the per-delivery preparation documents (`nook/kitchen/<slug>/`) |
-| Bench | Active workspace directory for task folders |
+| Kitchen | Conceptual project preparation layer; also holds the per-delivery preparation documents (`bakery/kitchen/<donut>/`) |
+| Bench | Active workspace directory for donut folders |
 | Oven | Execution environment where Recipes run; decides nothing |
 | Expo | Reads the Tickets and calls the Jobs in the order of the Recipe; applies written rules only, never judges |
 | Chef | Human owner of the project; outside the line except for Admission, PAUSE and resume |
-| Donuts (Artifacts) | Generated output |
+| Donut | One delivery: what is ordered in the Craving and handed over at the Takeout, with everything it produces |
 | Rack | Showcase layer for finished work |
-| Step | A `NN-<slug>.yaml` in a task folder; the unit the agent starts and finishes |
+| Task | A `fry-NN-<slug>.yaml` in a donut folder; the unit the agent starts and finishes |
 | Fridge | Archiving and long-term storage layer |
 | Craft | Baker specialization description |
 | Context | Information provided during execution |
-| nook/ | User-facing workspace directory |
+| bakery/ | User-facing workspace directory |
 | .fsd/ | Internal system directory (execution state) |
 
 ---
 
 ## Document chain
 
-Each delivery moves through six documents. Each one answers one question and points to the exact section of the one before it.
+Each donut moves through six documents and a closing gate. Each one answers one question and points to the exact section of the one before it.
 
 | Donut name | Plain name | Owner | Question it answers |
 |---|---|---|---|
 | Craving | PRD | PM | What problem, for whom, what result, what is out? |
 | Flavor | SPEC | PM + Architect | What exact behavior: inputs, outputs, messages, edge cases? |
 | Rise | TECH REVIEW | Architect | Is the specified behavior feasible, what are the risks and the discarded alternatives? |
-| Tray | PLAN | Architect | In what order do we deliver, and which files change? |
-| Step | TASK | Dev | What is one executable, verifiable step? |
+| Prep | PLAN | Architect | In what order do we deliver, and which files change? |
+| Fry | TASK | Dev | What is one executable, verifiable task? |
 | Taste | QA REVIEW | QA | Does the real app meet the acceptance criteria? |
+| Takeout | closing gate | Dev + QA | Is the donut done and checked, ready to hand over? |
 
-Step is not a new term: the TASK stage is the existing Step (`NN-<slug>.yaml`). Paths are in `FSD-DIRECTORY-STRUCTURE.md`.
+The Fry is made of tasks, one `fry-NN-<slug>.yaml` per Prep item. Each document keeps its Donut name as the file name and starts with the plain name (`# Craving (PRD): <title>`), so an agent that opens it knows the stage. Paths are in `FSD-DIRECTORY-STRUCTURE.md`.
 
 ---
 
@@ -57,13 +58,13 @@ Step is not a new term: the TASK stage is the existing Step (`NN-<slug>.yaml`). 
 
 | Term | Meaning |
 |---|---|
-| Batch | One issue = one card = one PR |
+| Donut | One issue = one card = one PR |
 | Station | A stop of the chain with its owner Baker (1 Product … 5 Merge) |
 | Bake time | Time ceiling of a Station |
 | Ticket | Typed record of every action and interaction |
 | Job | What the Expo gives a Baker in one turn |
-| Step (team usage) | One verifiable commit of the Batch branch, at most 30 min |
-| Fix | Commit that corrects a delivered Step, at most 10 min |
+| Fry (team usage) | One verifiable commit of the Donut branch, at most 30 min |
+| Fix | Commit that corrects a delivered Fry, at most 10 min |
 | Gate | Automatic adversarial attack on a judgment Ticket |
 | Query | Typed question between Bakers about the current card |
 | Answer | Grounded answer to a Query |
@@ -121,19 +122,19 @@ It describes how different capabilities are combined to produce a result. Recipe
 
 ### Bench
 
-The Bench is the active workspace directory (`nook/bench/`) where task folders (`plan.md` and steps) reside while they are worked on. It does not store logs or execution state.
+The Bench is the active workspace directory (`bakery/bench/`) where donut folders (`prep.md` and tasks) reside while they are worked on. It does not store logs or execution state.
 
 ---
 
 ### Fridge
 
-The Fridge (`nook/fridge/`) is the cold storage and archiving layer used to preserve archived task folders and past work. It does not store logs or execution state.
+The Fridge (`bakery/fridge/`) is the cold storage and archiving layer used to preserve archived donut folders and past work. It does not store logs or execution state.
 
 ---
 
 ### Cookbook
 
-The Cookbook is the directory `nook/cookbook/`. It contains the Recipes (declarative workflows) of the project.
+The Cookbook is the directory `bakery/cookbook/`. It contains the Recipes (declarative workflows) of the project.
 
 ---
 
@@ -143,9 +144,9 @@ The Dough is the set of principles that guide FSD decisions. See `FSD-DOUGH.md`.
 
 ---
 
-### Step
+### Task
 
-A Step is a `NN-<slug>.yaml` file in a task folder. It has a `title`, a `status` (`pending`, `in_progress`, `done` or `skipped`) and an optional `description`. It is the unit the agent starts and finishes (`fsd task step start|done|skip`).
+A task is a `fry-NN-<slug>.yaml` file in a donut folder. It has a `title`, a `status` (`pending`, `in_progress`, `done` or `skipped`) and an optional `description`. It is the unit the agent starts and finishes (`fsd fry start|done|skip`).
 
 ---
 
@@ -169,21 +170,19 @@ The Chef is the human owner of the project. The Chef stays outside the line exce
 
 ### Rack
 
-The Rack (`nook/rack/`) is the showcase layer where completed task folders (`status: done`) and delivered Donuts are placed for review.
+The Rack (`bakery/rack/`) is the showcase layer where completed donut folders (`status: done`) are placed for review.
 
 ---
 
-### nook/ and .fsd/
+### bakery/ and .fsd/
 
-`nook/` is the user-facing workspace (`kitchen/`, `bench/`, `cookbook/`, `bakers/`, `rack/`, `fridge/`). `.fsd/` is the internal system directory (`oven/`, `cache/`, `logs/`).
+`bakery/` is the user-facing workspace (`kitchen/`, `bench/`, `cookbook/`, `bakers/`, `rack/`, `fridge/`). `.fsd/` is the internal system directory (`oven/`, `cache/`, `logs/`).
 
 ---
 
-### Donuts (Artifacts)
+### Donut
 
-Donuts, also called Artifacts, are the results produced by FSD.
-
-Examples:
+A Donut is one delivery: the customer orders it in the Craving and receives it at the Takeout. Every stage makes that one donut. Its folder is `bakery/<dir>/<donut>/`, and it holds what the delivery produces, for example:
 
 - source code;
 - documentation;

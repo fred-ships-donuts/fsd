@@ -1,6 +1,6 @@
 ---
 name: testing-cli
-description: Explains how to put the fsd CLI into any state worth testing: a clean test environment for the exact commit, skill states and scopes, which wizard path leads to a state, how to force each failure and interruption, and what evidence to keep. Use when a verification item under src/cli needs a starting state, a forced failure or an interruption, or you do not know what evidence to keep. Choosing which combinations to run is designing-test-cases; sending keys and reading a screen is driving-terminal-apps.
+description: "Explains how to put the fsd CLI into any state worth testing: a clean test environment for the exact commit, skill states and scopes, which wizard path leads to a state, how to force each failure and interruption, and what evidence to keep. Use when a verification item under src/cli needs a starting state, a forced failure or an interruption, or you do not know what evidence to keep. Choosing which combinations to run is designing-test-cases; sending keys and reading a screen is driving-terminal-apps."
 ---
 
 # Testing the fsd CLI
@@ -8,7 +8,7 @@ description: Explains how to put the fsd CLI into any state worth testing: a cle
 ## Clean environment for the exact commit
 
 - `fsd-qa prep <N>` builds the PR's commit in its own worktree and opens the test terminal; use that build, never a global `fsd`.
-- Every scenario starts from fresh temporary dirs: `T=$(mktemp -d); mkdir $T/home $T/proj; cd $T/proj; export HOME=$T/home`. Global scope lives in `$HOME/.fsd`, project scope in `./.fsd` and `./nook`.
+- Every scenario starts from fresh temporary dirs: `T=$(mktemp -d); mkdir $T/home $T/proj; cd $T/proj; export HOME=$T/home`. Global scope lives in `$HOME/.fsd`, project scope in `./.fsd` and `./bakery`.
 - Terminal 80x24. Commands that need an agent identity (`fsd-issue`, `fsd-pr`) need `FSD_AGENT`; product commands (`fsd …`) do not.
 - Note the commit (`git rev-parse --short HEAD` in the worktree) in every report.
 
@@ -47,7 +47,7 @@ Keys: `Up`/`Down` move, `Space` marks, `Enter` confirms, `Escape`/`Left` goes ba
 
 ## Evidence per item
 
-The command or keys, the screen at the end, `EXIT=n`, and the file tree before and after (`find .fsd nook .claude -maxdepth 3 | sort`). For failures, the journal file. Capture after the screen settles (`driving-terminal-apps`).
+The command or keys, the screen at the end, `EXIT=n`, and the file tree before and after (`find .fsd bakery .claude -maxdepth 3 | sort`). For failures, the journal file. Capture after the screen settles (`driving-terminal-apps`).
 
 <!-- skill-files -->
 ## Files of this skill

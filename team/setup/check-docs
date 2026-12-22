@@ -5,7 +5,8 @@
 // of the branch itself (since the base, default origin/develop or develop, and after the rule came to exist) or that is not
 // committed yet; lines that came through a merge and format-only commits (.git-blame-ignore-revs) do not count.
 // With files on the command line, checks only those (this is what Stuart's verification hook runs after each edit).
-//   1. ESLint (eslint.config.mjs): every export with JSDoc, description, @param for each parameter, @returns, @throws.
+//   1. ESLint (eslint.config.mjs): JSDoc with description and @throws. In JS every export, with @param and @returns typed;
+//      in TS the exported functions, classes and methods, with @param and @returns optional (the types are in the code).
 //   2. In the .mjs/.js/.cjs files that are not tests: tsc (checkJs, no strict) checks the JSDoc types on the touched lines.
 // The executables without an extension are left out: they are the entry point, and their usage header is already the documentation.
 // Exits 0 with no problems, 1 with any, 2 on wrong usage.

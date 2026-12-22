@@ -26,3 +26,6 @@ npm-debug.log*
 # Claude Code local settings
 .claude/settings.local.json
 .claude/settings.local.json
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/

@@ -20,25 +20,25 @@ For Claude Code to see the skill, the CLI creates a **symbolic link** `<raiz>/.c
 
 ### 4.2 CLI directory structure
 
-Follows `docs/FSD-ARCHITECTURE.md`. Each scope has a system directory `.fsd/` and a workspace `nook/`, at the root of the scope. Skills live inside `.fsd/`, in `.fsd/skills/`:
+Follows `docs/FSD-ARCHITECTURE.md`. Each scope has a system directory `.fsd/` and a workspace `bakery/`, at the root of the scope. Skills live inside `.fsd/`, in `.fsd/skills/`:
 
 | Scope | Root | Content |
 |---|---|---|
-| Global | `~` | `~/.fsd/` and `~/nook/` |
-| Project | `<cwd>` | `<cwd>/.fsd/` and `<cwd>/nook/` |
+| Global | `~` | `~/.fsd/` and `~/bakery/` |
+| Project | `<cwd>` | `<cwd>/.fsd/` and `<cwd>/bakery/` |
 
 | Directory | Content |
 |---|---|
 | `.fsd/installed.json` | skills installed in the scope (4.3) |
 | `~/.fsd/config.json` | preferences (8.2); global scope only |
 | `.fsd/oven/`, `.fsd/cache/`, `.fsd/logs/` | internal CLI system, created empty |
-| `nook/kitchen/`, `nook/bakers/` | user workspace, created empty |
+| `bakery/kitchen/`, `bakery/bakers/` | user workspace, created empty |
 
-**Base structure.** When the summary of the Install flow is confirmed (like any software installation), the CLI creates, in the chosen scope and if they do not exist yet, `nook/kitchen/`, `nook/bakers/`, `.fsd/oven/`, `.fsd/cache/` and `.fsd/logs/`. The other `nook/` directories (`bench/`, `cookbook/`, `rack/`, `fridge/`) are not created. Cancelling creates nothing, and the Uninstall flow neither creates nor removes the structure. `fsd init` writes nothing when it opens.
+**Base structure.** When the summary of the Install flow is confirmed (like any software installation), the CLI creates, in the chosen scope and if they do not exist yet, `bakery/kitchen/`, `bakery/bakers/`, `.fsd/oven/`, `.fsd/cache/` and `.fsd/logs/`. The other `bakery/` directories (`bench/`, `cookbook/`, `rack/`, `fridge/`) are not created. Cancelling creates nothing, and the Uninstall flow neither creates nor removes the structure. `fsd init` writes nothing when it opens.
 
-Paths are computed only from `os.homedir()` and the `cwd`: the CLI does not search or read other directories to decide where `.fsd/` and `nook/` live. In the project scope, `.fsd/installed.json`, `.fsd/oven/` and `nook/` can be versioned with the repository, at the user's discretion.
+Paths are computed only from `os.homedir()` and the `cwd`: the CLI does not search or read other directories to decide where `.fsd/` and `bakery/` live. In the project scope, `.fsd/installed.json`, `.fsd/oven/` and `bakery/` can be versioned with the repository, at the user's discretion.
 
-**`.gitignore`.** In the project scope, together with the base structure (when the Install flow is confirmed), the CLI ensures that `<cwd>/.gitignore` has the lines `.fsd/cache/` and `.fsd/logs/`: it appends at the end only the missing ones (exact line comparison, without interpreting patterns) and creates the file if it does not exist. Nothing else in the file changes, and a second installation changes nothing. The global scope never touches `.gitignore`. The write is part of the Apply phase (6.9), with a backup (a text write, not a JSON write), and is undone with the rest. If the file does not end in a line break, a line break comes before the appended lines; the existing line ending (LF or CRLF) is kept; the comparison ignores spaces at the ends and the BOM. The plan check accepts this path, which is outside `.fsd/` and `nook/`.
+**`.gitignore`.** In the project scope, together with the base structure (when the Install flow is confirmed), the CLI ensures that `<cwd>/.gitignore` has the lines `.fsd/cache/` and `.fsd/logs/`: it appends at the end only the missing ones (exact line comparison, without interpreting patterns) and creates the file if it does not exist. Nothing else in the file changes, and a second installation changes nothing. The global scope never touches `.gitignore`. The write is part of the Apply phase (6.9), with a backup (a text write, not a JSON write), and is undone with the rest. If the file does not end in a line break, a line break comes before the appended lines; the existing line ending (LF or CRLF) is kept; the comparison ignores spaces at the ends and the BOM. The plan check accepts this path, which is outside `.fsd/` and `bakery/`.
 
 Every write in `.fsd/` is atomic (writes to a temporary file and renames it).
 
@@ -60,6 +60,10 @@ Every write in `.fsd/` is atomic (writes to a temporary file and renames it).
 ```
 
 Optional field `"linked": false`: the skill was installed in `.fsd/skills/<nome>` **without** the link in `.claude/skills/<nome>`, because an original that the user chose to keep already exists there (6.2, rule 3). Absent means `true`.
+
+Optional field `"contentHash": "sha256:<hex>"`: the fingerprint of the folder as fsd wrote it (every file's relative path, size and bytes, in path order). An upgrade of a copy whose fingerprint no longer matches is refused with `skill <nome>: <pasta> was changed after it was installed (use --force to replace it)`, so the user's edits are not lost unasked; `fsd update skill --force` replaces it. Absent in entries written before it existed: no check.
+
+A run refuses to write over an `installed.json` that is not valid JSON, has no `skills` map or has a `schema` above 1 (written by a newer fsd): it stops in Verify with the reason, so the other entries are never lost.
 
 **The registry is the source of truth.** The CLI knows what it installed and where by looking at `installed.json`, not by searching `.fsd/skills/`. The state shown in the skill steps, the update and `Uninstall` never scan the Claude directory: they read the registry and act on the stored `path` (absolute, set at installation).
 
@@ -92,9 +96,9 @@ None
 
 ### A1 12.4 Installing all skills in an empty `HOME` creates each one with a tree identical to the catalog's (minus `evals/` and `README.md`), in `<destino>/<name>/`, and registers them in `installed.json`.
 ### A2 12.6 Removed (#404).
-### A3 12.7 In the project scope, the wizard writes only in `./.fsd` (including `./.fsd/skills`), `./.claude/skills` (only the links) and `./nook`, and does not touch `~/.claude`, `~/.fsd` or `~/nook`, except `config.json` (8.2).
+### A3 12.7 In the project scope, the wizard writes only in `./.fsd` (including `./.fsd/skills`), `./.claude/skills` (only the links) and `./bakery`, and does not touch `~/.claude`, `~/.fsd` or `~/bakery`, except `config.json` (8.2).
 ### A4 12.8 Installing a registered skill whose version is lower than the catalog's does an `upgrade` and keeps the registry consistent.
 ### A5 12.11 Deleting a skill's folder by hand makes the wizard show `missing`; installing restores it and `Uninstall` clears the entry.
-### A6 12.20 Confirming the Install flow creates `nook/kitchen`, `nook/bakers`, `.fsd/oven`, `.fsd/cache` and `.fsd/logs` in the chosen scope (in `~` for global); cancelling, `fsd init` when it opens and the Uninstall flow create nothing.
+### A6 12.20 Confirming the Install flow creates `bakery/kitchen`, `bakery/bakers`, `.fsd/oven`, `.fsd/cache` and `.fsd/logs` in the chosen scope (in `~` for global); cancelling, `fsd init` when it opens and the Uninstall flow create nothing.
 ### A7 12.21 Each installed skill has the link `.claude/skills/<nome>` → `.fsd/skills/<nome>`; `Uninstall` removes the link together with the folder.
 ### A8 12.38 When the Install flow is confirmed in the project scope, `.gitignore` gets `.fsd/cache/` and `.fsd/logs/` without duplicating lines or changing the rest; in the global scope, no `.gitignore` is touched.

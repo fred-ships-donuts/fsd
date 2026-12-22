@@ -13,7 +13,7 @@ The catalog lives in `src/skills/`, one folder per skill, in English.
 src/skills/<nome>/SKILL.md   # + references/, scripts/, templates/, agents/
 ```
 
-Examples: `fsd-flavor/`, `fsd-ui-approval/`, `fsd-nook-tasks/`. `fsd-nook-tasks` teaches the agent to work with the tasks in `nook/` (4.5): read `plan.md`, break the plan into steps with `fsd task step add`, mark each step with `start`/`done` through the commands (never edit the `status` or move folders by hand), and **ask for the user's confirmation before `fsd task done`**. `archive` is left to the user only. A folder in `src/skills/` without `SKILL.md` **is not part of the catalog** and is ignored by the CLI.
+Examples: `fsd-flavor/`, `fsd-bakery-donuts/`. `fsd-bakery-donuts` teaches the agent to work with the donuts in `bakery/` (4.5): read `prep.md`, break the plan into steps with `fsd fry add`, mark each step with `start`/`done` through the commands (never edit the `status` or move folders by hand), and **ask for the user's confirmation before `fsd donut takeout`**. `archive` is left to the user only. A folder in `src/skills/` without `SKILL.md` **is not part of the catalog** and is ignored by the CLI.
 
 Rules:
 
@@ -22,7 +22,7 @@ Rules:
 
   ```yaml
   ---
-  name: fsd-ui-approval
+  name: fsd-flavor
   description: ...
   metadata:
     author: Frederico Jacobi

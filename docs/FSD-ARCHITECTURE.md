@@ -45,7 +45,7 @@ Baker
 ↓  
 Skill  
 ↓  
-Donuts (Artifacts)  
+Donut (the delivery)  
 ↓  
 Rack  
 ↓  
@@ -86,14 +86,14 @@ Kitchen represents the environment required before execution.
 
 # Bench
 
-The Bench is the workspace directory where task folders (a `plan.md` and its steps) are placed while they are worked on.
+The Bench is the workspace directory where donut folders (a `prep.md` and its tasks) are placed while they are worked on.
 
 Responsibilities:
 
-- host active task folders and their steps;
-- keep the work of a task in one place: in this version the **agent** (Claude Code, guided by the `fsd-nook-tasks` skill) does the work, and the CLI only creates, reads, changes status and moves files.
+- host active donut folders and their tasks;
+- keep the work of a donut in one place: in this version the **agent** (Claude Code, guided by the `fsd-bakery-donuts` skill) does the work, and the CLI only creates, reads, changes status and moves files.
 
-The Bench does not store logs or execution state. The `status` of a task lives in the task file itself; logs live in `.fsd/logs`. There is no execution state in this version.
+The Bench does not store logs or execution state. The `status` of a donut lives in the donut file itself; logs live in `.fsd/logs`. There is no execution state in this version.
 
 ---
 
@@ -107,13 +107,13 @@ The Oven is the execution environment where Recipes run. It decides nothing.
 
 The Oven should remain independent from specific development domains.
 
-In this version the Oven is conceptual: it holds no state in `.fsd/oven/`, and there is no execution engine for tasks. The agent executes.
+In this version the Oven is conceptual: it holds no state in `.fsd/oven/`, and there is no execution engine for donuts. The agent executes.
 
 ---
 
 # Cookbook
 
-The Cookbook is the collection of Recipes of a project (`nook/cookbook/`).
+The Cookbook is the collection of Recipes of a project (`bakery/cookbook/`).
 
 ---
 
@@ -123,7 +123,7 @@ Recipes represent workflows and live in the Cookbook.
 
 A Recipe defines:
 
-- execution steps;
+- execution tasks;
 - required Bakers;
 - required Skills.
 
@@ -211,11 +211,11 @@ Examples:
 
 # Rack
 
-The Rack is the showcase layer where completed tasks (`status: done`) and delivered Donuts are placed for user review and inspection.
+The Rack is the showcase layer where completed donuts (`status: done`) and delivered Donuts are placed for user review and inspection.
 
 Responsibilities:
 
-- expose completed task artifacts and deliverables to the user;
+- expose completed donut artifacts and deliverables to the user;
 - host active completed items before long-term archiving;
 - serve as the presentation stage for finished work.
 
@@ -223,14 +223,14 @@ Responsibilities:
 
 # Fridge
 
-The Fridge is the archiving and long-term storage layer for completed tasks, past contexts, and historical execution artifacts requested by the user.
+The Fridge is the archiving and long-term storage layer for completed donuts, past contexts, and historical execution artifacts requested by the user.
 
 Responsibilities:
 
-- store archived task definitions and past work items on user request;
+- store archived donut definitions and past work items on user request;
 - serve as cold storage to keep the active Bench clean and focused.
 
-The Fridge does not store logs or execution state. Archived tasks keep their `status` in the task file.
+The Fridge does not store logs or execution state. Archived donuts keep their `status` in the donut file.
 
 ---
 
@@ -238,16 +238,16 @@ The Fridge does not store logs or execution state. Archived tasks keep their `st
 
 The conceptual model separates user-facing project workspaces from internal CLI state.
 
-### 1. User-Facing Workspace (`nook/`)
+### 1. User-Facing Workspace (`bakery/`)
 
-The `nook/` directory serves as the user-friendly interface store where developers manage tasks, contexts, and deliverables:
+The `bakery/` directory serves as the user-friendly interface store where developers manage donuts, contexts, and deliverables:
 
-- **`nook/kitchen/`**: Project rules, project settings, and user-provided context.
-- **`nook/bench/`**: Active workspace hosting task folders (`status: in_progress`).
-- **`nook/cookbook/`**: The cookbook, containing the Recipes (declarative workflow definitions).
-- **`nook/bakers/`**: Specialized AI worker definitions and craft metadata.
-- **`nook/rack/`**: Showcase area hosting finished deliverables (`status: done` Donuts).
-- **`nook/fridge/`**: Archive holding archived task folders and historical tasks.
+- **`bakery/kitchen/`**: Project rules, project settings, and user-provided context.
+- **`bakery/bench/`**: Active workspace hosting donut folders (`status: in_progress`).
+- **`bakery/cookbook/`**: The cookbook, containing the Recipes (declarative workflow definitions).
+- **`bakery/bakers/`**: Specialized AI worker definitions and craft metadata.
+- **`bakery/rack/`**: Showcase area hosting finished deliverables (`status: done` Donuts).
+- **`bakery/fridge/`**: Archive holding archived donut folders and historical donuts.
 
 ### 2. System Directory (`.fsd/`)
 
@@ -259,9 +259,9 @@ The `.fsd/` directory contains internal, "under the hood" execution mechanisms m
 
 ```text
 my-project/
-├── nook/                  # User-friendly workspace directory
+├── bakery/                  # User-friendly workspace directory
 │   ├── kitchen/           # Configuration, rules, and project context
-│   ├── bench/             # Active tasks in progress
+│   ├── bench/             # Active donuts in progress
 │   ├── cookbook/          # Cookbook: contains the Recipes (declarative workflows)
 │   ├── bakers/            # Specialized AI workers
 │   ├── rack/           # Finished Donuts (status: done)
@@ -279,12 +279,12 @@ Six product skills write the document chain (stage names in `GLOSSARY.md`, templ
 
 | Skill | Stage | Role | Reads (only) | Writes |
 |---|---|---|---|---|
-| `fsd-craving` | Craving (PRD) | PM | the user's request | `nook/kitchen/<slug>/craving.md` |
-| `fsd-flavor` | Flavor (SPEC) | PM + Architect | `craving.md#expected-result` | `nook/kitchen/<slug>/flavor.md` |
-| `fsd-rise` | Rise (TECH REVIEW) | Architect | `flavor.md#acceptance` | `nook/kitchen/<slug>/rise.md` |
-| `fsd-tray` | Tray (PLAN) | Architect | `rise.md#risks` | `nook/bench/<slug>/plan.md` |
-| `fsd-step` | Step (TASK) | Dev | one Tray item, `tray.md#<n>-<title-slug>` | a step, via `fsd task step add` |
-| `fsd-taste` | Taste (QA REVIEW) | QA | one Flavor item, `flavor.md#a<n>-<text-slug>` | `nook/bench/<slug>/taste.md` |
+| `fsd-craving` | Craving (PRD) | PM | the user's request | `bakery/kitchen/<donut>/craving.md` |
+| `fsd-flavor` | Flavor (SPEC) | PM + Architect | `craving.md#expected-result` | `bakery/kitchen/<donut>/flavor.md` |
+| `fsd-rise` | Rise (TECH REVIEW) | Architect | `flavor.md#acceptance` | `bakery/kitchen/<donut>/rise.md` |
+| `fsd-prep` | Prep (PLAN) | Architect | `rise.md#risks` | `bakery/bench/<donut>/prep.md` |
+| `fsd-fry` | Fry (TASK) | Dev | one Prep item, `prep.md#<n>-<title-slug>` | a task, via `fsd fry add` |
+| `fsd-taste` | Taste (QA REVIEW) | QA | one Flavor item, `flavor.md#a<n>-<text-slug>` | `bakery/bench/<donut>/taste.md` |
 
 ---
 

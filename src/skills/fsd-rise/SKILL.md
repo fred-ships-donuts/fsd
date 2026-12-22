@@ -1,44 +1,92 @@
 ---
 name: fsd-rise
-description: >
-  **WORKFLOW SKILL** — Writes the Rise (TECH REVIEW) of a delivery from its template, owned by the Architect: Is the specified behavior feasible, what are the risks and the discarded alternatives?
-  Reads only the linked section of the previous document, fills every template heading within the size limit
-  (60 lines) and writes the required `Source` link.
-  USE FOR: writing the Rise (TECH REVIEW) document of a delivery.
-  DO NOT USE FOR: the other stages of the document chain, namely `fsd-flavor` (previous stage) and `fsd-tray` (next stage); editing the previous document;
-  moving task folders by hand.
-  Triggers: "rise", "tech review", "is it feasible", "risks", "discarded alternatives".
+description: Writes the Rise (TECH REVIEW) of an fsd delivery from its template, owned by the Architect, judging whether the approved Flavor is feasible, with its risks, the mechanism that prevents each Must never harm, the one-way doors and how they land, the discarded alternatives and a cold read by a fresh sub-agent with every finding resolved, in at most 60 lines, checked by fsd check rise. Use when an approved Flavor exists and the user asks for the Rise, a tech review, feasibility, risks or the design. Do NOT use for the Flavor (fsd-flavor), the Prep (fsd-prep) or other stages, for editing the Flavor, or for moving donut folders by hand. Triggers on "rise", "tech review", "is it feasible", "risks", "discarded alternatives", "one-way door".
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: "1.0.0-alpha.1"
+  version: 1.0.0-alpha.3
 ---
 
 # fsd-rise — Rise (TECH REVIEW)
 
-Stage: **Rise** (TECH REVIEW). Owner: Architect. Question it answers: Is the specified behavior feasible, what are the risks and the discarded alternatives?
+Writes the third document of a delivery. Stage: **Rise** (TECH REVIEW). Owner: Architect. Question it answers: is the specified behavior feasible, what prevents each harm the Flavor forbids, which decisions cannot be undone, and what are the risks and the discarded alternatives? The Rise rests on an approved Flavor.
 
-## Input
+## Instructions
 
-Read ONLY the section `flavor.md#acceptance`. Never the whole previous document and never `SPEC.md`.
+### Step 1: Read only the input
 
-## Steps
+Read ONLY the sections `flavor.md#acceptance` and `flavor.md#must-never`, and the code those items touch. Never the whole previous document and never `SPEC.md`.
 
-1. Look at `templates/rise.example.md` to see the expected size and tone.
-2. Copy `templates/rise.md` to `nook/kitchen/<slug>/rise.md` (create the folder if it is missing; `<slug>` is the delivery slug, SPEC 4.5). Fill every heading (empty = `None`).
-3. Keep to the size limit: 60 lines, counted without the header block.
+**Expected result:** you know the acceptance items and the harms, and nothing else of the Flavor was read.
 
-## Source
+### Step 2: Look at the example
+
+Look at `templates/rise.example.md` to see the expected size and tone.
+
+**Expected result:** you know the shape of Feasible, Risks, Must never, Landing, Discarded alternatives, Cold read and Open questions.
+
+### Step 3: Fill the template
+
+Copy `templates/rise.md` to `bakery/kitchen/<donut>/rise.md` (create the folder if it is missing; `<donut>` is the delivery slug, SPEC 4.5). Fill every heading (empty = `None - <why>`).
+
+- `## Feasible` starts with `Yes`, `Yes with changes` or `No`.
+- `## Must never` has one row per `N<n>` of the Flavor: the guard, constraint, transaction or decision that prevents the harm, and where it lives. A harm you cannot prevent goes back to the user as a question, never as an empty row.
+- `## Landing` names each decision that cannot be undone once shipped (a data format, a public name, a schema, a file layout others read), why, and how it lands.
+
+**Expected result:** `bakery/kitchen/<donut>/rise.md` with every heading filled and a mechanism per `N<n>`.
+
+### Step 4: Write the Source
 
 Write `Source: <path>#<anchor> — <one line>` exactly as in `templates/rise.md`, here `flavor.md#acceptance`. A generic link such as "see SPEC" is not allowed: always a path plus an anchor.
 
-## Check before finishing
+**Expected result:** a `Source` line with a path, an anchor and one line.
 
-- The line count is under 60.
-- The anchor in `Source` exists as a heading in the target file (`grep -n '^#' <file>`).
+### Step 5: Dispatch the cold read
 
-## Does not
+Dispatch one fresh sub-agent that never saw the chat. Give it the Flavor, the Rise and read-only access to the repository, never the conversation or your notes. Its brief: paraphrase what this builds and how the code works today; then report, with evidence (`file:line`, or the document and its heading), what contradicts the code or cites something that is not there, a failure nothing handles (a Must never whose mechanism would not prevent it included), and a decision left to whoever writes the code. Major problems only; it fixes nothing.
 
-- Write other stages of the chain.
-- Edit the previous document.
-- Move folders by hand.
+Write each finding as a row of `## Cold read` and resolve it in the same pass: `fixed - <what changed>`, `contested - <the file that shows it is wrong>` (wanting to contest is not evidence), or `escalated - user: "<their words>"` for scope or behavior only the user decides. A fix that changes the Flavor goes to the user, and the Flavor's approval is written again with their words. With no finding, write `None - <what the reader probed>`; with no sub-agent, `not run - <why>`. One reader per Rise: never dispatch a second one.
+
+**Expected result:** every row of `## Cold read` resolved, or `None - …`, or `not run - …`.
+
+### Step 6: Run fsd check rise
+
+Run `fsd check rise <donut>` from the project root. Fix every problem it prints and run it again until it prints `rise check: ok`. A Flavor that is not approved stops it: go back to the Flavor (`fsd-flavor`).
+
+**Expected result:** `rise check: ok`, the line count under 60, and the anchor in `Source` exists as a heading in the target file (`grep -n '^#' <file>`).
+
+### Step 7: Present
+
+Present the verdict, the mechanisms, the Landing and the escalations together, once. Only this stage was written: no other stage of the chain, no edit to the Flavor without the user, no folder moved by hand.
+
+**Expected result:** the user has the Rise and every escalation in one message.
+
+## Examples
+
+**User says:** "Review the export-report spec: is it feasible?"
+
+**Actions:** read only `flavor.md#acceptance` and `flavor.md#must-never`, look at `templates/rise.example.md`, copy `templates/rise.md` to `bakery/kitchen/export-report/rise.md`, answer `Yes with changes`, list the risks (commas and quotes in values, a large report in memory), write the mechanism of N1 (the row count is read before the file is opened), the Landing (the CSV column order), the discarded alternative (print to stdout), dispatch the cold read (it finds that `--out` to a missing folder is handled by nobody; escalated to the user), write `Source: flavor.md#acceptance — two acceptance items: the CSV is written, an empty report is refused`, run `fsd check rise export-report`.
+
+**Result:** a Rise of about 30 lines, `rise check: ok`, whose `## Risks` the Prep reads next.
+
+## Troubleshooting
+
+**Error:** the behavior in the Flavor is not feasible as written.
+**Cause:** the spec asks for something the code or the platform cannot do.
+**Solution:** write `No` or `Yes with changes` under Feasible with the reason; never edit the Flavor.
+
+**Error:** `N<k>: no mechanism`.
+**Cause:** a harm of the Flavor has no row, or its row is empty or still the template's placeholder.
+**Solution:** name what prevents it and where it lives; if nothing can, ask the user and write their answer under `## Cold read` as an escalation.
+
+**Error:** `cold read "<finding>": open`.
+**Cause:** a finding has no resolution, or one not in the three forms.
+**Solution:** write `fixed - …`, `contested - <file>` or `escalated - user: "…"`; never delete the row.
+
+**Error:** the Rise turns into a delivery plan with files and order.
+**Cause:** the Prep's job was done here.
+**Solution:** keep feasibility, risks, mechanisms and alternatives; order and files belong to the Prep (`fsd-prep`).
+
+**Error:** the anchor in `Source` does not exist in `flavor.md`.
+**Cause:** the heading was renamed, or the anchor was typed by hand.
+**Solution:** run `grep -n '^#' bakery/kitchen/<donut>/flavor.md` and use the slug of the real `## Acceptance` heading.

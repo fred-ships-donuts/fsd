@@ -1,6 +1,6 @@
 ---
 name: architecting-cli
-description: Explains the fsd CLI from the architect's side: where each spec and source lives, which file formats and outputs are already contracts (installed.json, config.json, the run journal, plan.md, --json, exit codes, spec messages), known risks per layer, and how much a handoff must say. Use when writing a handoff or reviewing a PR that touches src/cli and you need to find where something lives. Changing a contract is designing-contracts; changing or superseding a decision is recording-decisions.
+description: "Explains the fsd CLI from the architect's side: where each spec and source lives, which file formats and outputs are already contracts (installed.json, config.json, the run journal, plan.md, --json, exit codes, spec messages), known risks per layer, and how much a handoff must say. Use when writing a handoff or reviewing a PR that touches src/cli and you need to find where something lives. Changing a contract is designing-contracts; changing or superseding a decision is recording-decisions."
 ---
 
 # Architecting the fsd CLI
@@ -22,7 +22,7 @@ A handoff or a review that contradicts one of these is wrong until that source c
 - `installed.json` (registry, `core/registry.ts`): the source of truth for what is installed; the CLI never scans the Claude directory.
 - `config.json` (`core/config.ts`): theme, `autoUpdate`, `updateSkills`, `lastUpdateCheck`.
 - The run journal (`core/runJournal.ts`, `schema: 2`, with the v1 conversion): what undo and recovery rely on. A newer unknown schema is refused.
-- Task files (`core/taskFiles.ts`): `plan.md` frontmatter and step `.yaml`, parsed and serialized keeping everything else byte for byte.
+- Donut files (`core/donutFiles.ts`): `prep.md` frontmatter and the `fry-NN-<slug>.yaml` tasks, parsed and serialized keeping everything else byte for byte.
 - `--json` outputs, exit codes (`exitCodes.ts`) and every message quoted in the spec.
 - The skill catalog layout and frontmatter `version` (`core/catalog.ts`).
 

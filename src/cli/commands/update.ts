@@ -10,7 +10,7 @@ import { EXIT_FAILED, EXIT_OK } from '../exitCodes.js';
 import { consoleIo, type Io } from './io.js';
 import { isInstalledSomewhere, runSkillPlans, skillsContext, type SkillsCommandOptions } from './skillPlans.js';
 
-// `fsd update skill [name]`: global scope, plus the project scope when it has a registry (SPEC 5.3).
+/** `fsd update skill [name]`: global scope, plus the project scope when it has a registry (SPEC 5.3). Returns the exit code. */
 export async function updateSkillsCommand(
   name: string | undefined,
   options: SkillsCommandOptions = {},
@@ -33,6 +33,7 @@ export async function updateSkillsCommand(
         // The skill's own folder, never the recorded path: a tampered registry must not point the update elsewhere.
         destination: defaultSkillPath(scope, skillName, context.env),
         onConflict: context.force && entry.linked !== false ? ('replace' as const) : ('keep' as const),
+        overwriteModified: context.force,
       }));
     return planInstall(scope, requests, context.env);
   });

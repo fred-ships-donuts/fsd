@@ -1,4 +1,4 @@
-# Recipes in nook/cookbook/
+# Recipes in bakery/cookbook/
 
 - Stage: Flavor
 - Owner: PM + Architect
@@ -7,25 +7,25 @@
 
 ## Behavior
 
-Author's decision (PM, 2026-11-15). Project scope only (`<cwd>/nook/cookbook/`); the global scope has no `nook/`.
+Author's decision (PM, 2026-11-15). Project scope only (`<cwd>/bakery/cookbook/`); the global scope has no `bakery/`.
 
-**File.** A Recipe is `nook/cookbook/<name>.md`. `<name>` is a slug (rule in `docs/spec/task-files/flavor.md#45-tasks-in-nook`) equal to the `name` field. If `name` differs from the file name, the Recipe is reported as invalid and ignored, like a Baker (`docs/spec/bakers/flavor.md`). The user writes it; the CLI does not create, edit or validate Recipes in this version, and nothing runs them (the Oven is conceptual, #23): the agent follows them.
+**File.** A Recipe is `bakery/cookbook/<name>.md`. `<name>` is a slug (rule in `docs/spec/donut-files/flavor.md#45-donuts-in-bakery`) equal to the `name` field. If `name` differs from the file name, the Recipe is reported as invalid and ignored, like a Baker (`docs/spec/bakers/flavor.md`). The user writes it; the CLI does not create, edit or validate Recipes in this version, and nothing runs them (the Oven is conceptual, #23): the agent follows them.
 
 **Format.** Markdown with YAML frontmatter. The order of the `steps` list is the run order. The Markdown body is optional and free, for people only: nothing reads it.
 
 **Validation order** (so the messages are reproducible): the YAML is read; required fields and types; `name` equal to the file name; the Bakers of the steps, in step order (the first failure is reported, with the step number); finally the skills (warnings, all of them).
 
-**Missing Baker.** A step whose `baker` has no valid file in `nook/bakers/` (missing, or invalid by the rules of `docs/spec/bakers/flavor.md`) invalidates the whole Recipe: it is reported with the step number and the Baker name, and it is not followed. A Baker never cites a Recipe, so there is no cycle and no cycle check.
+**Missing Baker.** A step whose `baker` has no valid file in `bakery/bakers/` (missing, or invalid by the rules of `docs/spec/bakers/flavor.md`) invalidates the whole Recipe: it is reported with the step number and the Baker name, and it is not followed. A Baker never cites a Recipe, so there is no cycle and no cycle check.
 
 **Missing skill.** A skill that is `not installed` or `missing` is only a warning with the command that installs it (`fsd init`, Install flow); the Recipe stays valid. Resolution is the one from the Bakers flavor: `.fsd/installed.json`, project scope first, then global. A step skill that the Baker does not list in `skills` is accepted: the Recipe decides.
 
-**Dough.** The Dough has no file in the user's project. `docs/FSD-DOUGH.md` holds the principles of fsd itself and stays in the fsd documentation, without being copied; the project's principles are `nook/kitchen/rules.md` (`docs/spec/kitchen/flavor.md`).
+**Dough.** The Dough has no file in the user's project. `docs/FSD-DOUGH.md` holds the principles of fsd itself and stays in the fsd documentation, without being copied; the project's principles are `bakery/kitchen/rules.md` (`docs/spec/kitchen/flavor.md`).
 
-**Installation does not create a Recipe.** `nook/cookbook/` is not created by `init` (`docs/spec/state/flavor.md`, line 37, and `docs/FSD-DIRECTORY-STRUCTURE.md`).
+**Installation does not create a Recipe.** `bakery/cookbook/` is not created by `init` (`docs/spec/state/flavor.md`, line 37, and `docs/FSD-DIRECTORY-STRUCTURE.md`).
 
 ## Inputs
 
-Folder `<cwd>/nook/cookbook/`; file `<name>.md` (slug). Fields, exact lowercase names; unknown keys are ignored, as in Bakers:
+Folder `<cwd>/bakery/cookbook/`; file `<name>.md` (slug). Fields, exact lowercase names; unknown keys are ignored, as in Bakers:
 
 | Field | Type | Required |
 |---|---|---|
@@ -37,7 +37,7 @@ Folder `<cwd>/nook/cookbook/`; file `<name>.md` (slug). Fields, exact lowercase 
 | `steps[].skills` | list of catalog skill names | no |
 | `steps[].instruction` | text of what to do | no |
 
-Full example, `nook/cookbook/ship-feature.md`, with the `backend-engineer` Baker from the Bakers flavor (same name, same skills):
+Full example, `bakery/cookbook/ship-feature.md`, with the `backend-engineer` Baker from the Bakers flavor (same name, same skills):
 
 ```markdown
 ---
@@ -77,7 +77,7 @@ There is no command, so there is no exit code. Texts, `<arquivo>` with `.md`:
 
 ### A1 A valid Recipe is accepted
 
-Create the `backend-engineer` Baker from the Bakers flavor and `nook/cookbook/ship-feature.md` with the example, with the skills installed: no error and no warning.
+Create the `backend-engineer` Baker from the Bakers flavor and `bakery/cookbook/ship-feature.md` with the example, with the skills installed: no error and no warning.
 
 ### A2 A `name` different from the file name invalidates the Recipe
 
@@ -99,6 +99,6 @@ Change the `name` of `backend-engineer.md` to `backend`: step 1 reports `step 1:
 
 Remove `fsd-taste` from `installed.json`: it prints `Recipe ship-feature: skill fsd-taste is not installed (run fsd init, Install flow)` and the Recipe stays valid.
 
-### A7 The Install flow does not create `nook/cookbook/`
+### A7 The Install flow does not create `bakery/cookbook/`
 
-Confirm the Install flow in an empty project and run `ls -A nook`: it lists `kitchen` and `bakers`, and not `cookbook`.
+Confirm the Install flow in an empty project and run `ls -A bakery`: it lists `kitchen` and `bakers`, and not `cookbook`.

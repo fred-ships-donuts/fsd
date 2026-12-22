@@ -15,7 +15,7 @@
 | Runtime | Node >= 22 (required by Ink 8) |
 | CLI parser | `commander`: `init`, `update` and `update skill` commands, generated help and standardized usage errors. The version uses `-v` (not commander's default `-V`) |
 | Interactive interface | Ink 8 (React for the terminal); see appendix A |
-| Runtime dependencies | `commander`, `ink`, `react` (>= 19.3), `yaml` (>= 2.9, eemeli/yaml: frontmatter and task steps, 4.5) |
+| Runtime dependencies | `commander`, `ink`, `react` (>= 19.3), `yaml` (>= 2.9, eemeli/yaml: frontmatter and donut tasks, 4.5) |
 | Binary | Only one: `fsd` → `dist/cli/fsd.js` |
 
 ## Risks

@@ -12,7 +12,7 @@ ui/ ────► wizard/ ─────┘
 
 | Layer | Responsibility | May import |
 |---|---|---|
-| `core/` | Domain and disk: scopes and paths, catalog, registry, configuration, conflicts, journal reading, task file format, reading and validating the Bakers in `nook/bakers/` (`bakers.ts`), reading and validating the Recipes in `nook/cookbook/` (`recipes.ts`), versions, npm. Read-only, except the atomic single-file writes (JSON and text) in `core/fs.ts` and the lock file in `core/lock.ts` (`.fsd/cache/lock`, `O_EXCL`). | `node:` and pure data-format libraries, each one isolated in a single module (today: `yaml`, only in `core/taskFiles.ts`) |
+| `core/` | Domain and disk: scopes and paths, catalog, registry, configuration, conflicts, journal reading, donut file format, reading and validating the Bakers in `bakery/bakers/` (`bakers.ts`), reading and validating the Recipes in `bakery/cookbook/` (`recipes.ts`), versions, npm. Read-only, except the atomic single-file writes (JSON and text) in `core/fs.ts` and the lock file in `core/lock.ts` (`.fsd/cache/lock`, `O_EXCL`). | `node:` and pure data-format libraries, each one isolated in a single module (today: `yaml`, only in `core/taskFiles.ts`) |
 | `plan/` | Planners: they read the disk and return a `Plan` with what to do and the result for each skill. **They never write.** | `core/` |
 | `engine/` | Runs a `Plan` in phases (6.9), with journal, undo and recovery. Every change with more than one operation goes through here; a single-file write only uses `core/fs.ts`. | `core/`, `plan/` |
 | `commands/` | One file per CLI command: validates the input, calls the planner and the engine, prints and returns the exit code. | `core/`, `plan/`, `engine/` |
@@ -29,13 +29,13 @@ Rules:
 
 ## Inside each layer
 
-**`core/`**: `scope.ts` (where `.fsd/`, `nook/` and the cache of each scope live), `fs.ts` (disk queries, `writeJsonAtomic`, `writeTextAtomic` and `updateTextFile`, which compares the content before writing), `semver.ts`, `catalog.ts`, `registry.ts`, `config.ts`, `claudeLink.ts`, `conflicts.ts`, `gitignore.ts` (the `.fsd/cache/` and `.fsd/logs/` lines missing from the project's `.gitignore` and the text with them, pure), `runJournal.ts` (journal format and which runs are dead), `selfUpdate.ts`, `package.ts` (package root, name and version), `slug.ts` (task and step name from the title), `taskFiles.ts` (format of `plan.md` and of the steps, pure, the only one that imports `yaml`) and `nook.ts` (tasks in `nook/`: locate, read and validate, read-only).
+**`core/`**: `scope.ts` (where `.fsd/`, `bakery/` and the cache of each scope live), `fs.ts` (disk queries, `writeJsonAtomic`, `writeTextAtomic` and `updateTextFile`, which compares the content before writing), `semver.ts`, `catalog.ts`, `registry.ts`, `config.ts`, `claudeLink.ts`, `conflicts.ts`, `gitignore.ts` (the `.fsd/cache/` and `.fsd/logs/` lines missing from the project's `.gitignore` and the text with them, pure), `runJournal.ts` (journal format and which runs are dead), `selfUpdate.ts`, `package.ts` (package root, name and version), `slug.ts` (donut and task name from the title), `donutFiles.ts` (format of `prep.md` and of the `fry-NN` tasks, pure, the only one that imports `yaml`) and `bakery.ts` (donuts in `bakery/`: locate, read and validate, read-only).
 
-**`plan/`**: `types.ts` (the `Plan`, its items and `emptyPlan`/`addItem`), `install.ts`, `uninstall.ts`, `link.ts`, `task.ts` (`task done|archive`: decides the folder change and the new `plan.md`, or the refusal, pure).
+**`plan/`**: `types.ts` (the `Plan`, its items and `emptyPlan`/`addItem`), `install.ts`, `uninstall.ts`, `link.ts`, `donut.ts` (`donut takeout|archive`: decides the folder change and the new `prep.md`, or the refusal, pure).
 
-**`engine/`**: `transactionRun.ts` is the generic core of a run (project lock, `core/lock.ts`, and recovery of dead runs, journal, `SIGINT`/`SIGTERM`, point of no return, Conclude, undo and phase events); each client provides its own Verify phase and the work between it and the `commit`, with its own phases, and decides what it writes (the skills client writes `installed.json`, the tasks client never does). `run.ts` is the skills client, with the five phases; `taskRun.ts` is the `task done|archive` client, with the `apply` phase (rewrites `plan.md`, creates the destination folder and moves the task); `verify.ts` is the Verify phase of the skills; `transaction.ts` is the `Transaction` class, which writes to the journal (`schema: 2`, an ordered list of actions) **before** each change (`created` when copying, when bringing in a staging copy with `moveIn` and when linking; `createdDir` for created folders; `moved` when moving a real folder with `relocate`; `displaced` when displacing; `restore` when rewriting a text file with a backup copy and the expected content) and marks the point of no return (`commit`); `recovery.ts` undoes from the journal, from the last action to the first, with each undo able to run again without breaking anything, converts the old journal and does not touch a journal with a newer `schema`; `ops.ts` are the real operations.
+**`engine/`**: `transactionRun.ts` is the generic core of a run (project lock, `core/lock.ts`, and recovery of dead runs, journal, `SIGINT`/`SIGTERM`, point of no return, Conclude, undo and phase events); each client provides its own Verify phase and the work between it and the `commit`, with its own phases, and decides what it writes (the skills client writes `installed.json`, the donuts client never does). `run.ts` is the skills client, with the five phases; `donutRun.ts` is the `donut takeout|archive` client, with the `apply` phase (rewrites `prep.md`, creates the destination folder and moves the donut); `verify.ts` is the Verify phase of the skills; `transaction.ts` is the `Transaction` class, which writes to the journal (`schema: 2`, an ordered list of actions) **before** each change (`created` when copying, when bringing in a staging copy with `moveIn` and when linking; `createdDir` for created folders; `moved` when moving a real folder with `relocate`; `displaced` when displacing; `restore` when rewriting a text file with a backup copy and the expected content) and marks the point of no return (`commit`); `recovery.ts` undoes from the journal, from the last action to the first, with each undo able to run again without breaking anything, converts the old journal and does not touch a journal with a newer `schema`; `ops.ts` are the real operations.
 
-**`commands/`**: `init.ts`, `update.ts`, `link.ts`, `task.ts` (`fsd task …`: messages, `--json` of `list` and exit code); `guards.ts` (the checks shared by the commands that write outside the engine: `withTaskLock`, which takes the project lock and refuses when another run is in progress). An exception to the engine, like `config.json`: `task new` and `task step add|start|done|skip` write a single file through `core/fs.ts` (`createTextFile`, `updateTextFile`), without a journal, inside the project lock (they refuse when another run is in progress); `skillPlans.ts` is what `update skill` and `link skill` have in common (scopes, running one plan per scope, report and exit code); `io.ts` is the output.
+**`commands/`**: `init.ts`, `update.ts`, `link.ts`, `donut.ts` (`fsd donut …` and `fsd fry …`: messages, `--json` of `list` and exit code); `guards.ts` (the checks shared by the commands that write outside the engine: `withTaskLock`, which takes the project lock and refuses when another run is in progress). An exception to the engine, like `config.json`: `donut new` and `fry add|start|done|skip` write a single file through `core/fs.ts` (`createTextFile`, `updateTextFile`), without a journal, inside the project lock (they refuse when another run is in progress); `skillPlans.ts` is what `update skill` and `link skill` have in common (scopes, running one plan per scope, report and exit code); `io.ts` is the output.
 
 **`wizard/`**: `choices.ts` (what the user chose and the initial state), `steps.ts` (steps and progress, pure), `queries.ts` (catalog rows, installed, conflicts), `execute.ts` (build the request and the preferences, plan and run).
 
@@ -55,9 +55,9 @@ Rules:
 - **A new install rule**: in the planner (`plan/`), never in the command or the screen.
 - **A new wizard step**: `StepId` and `stepsFor` in `wizard/steps.ts`, the title in `ui/labels.ts`, the body in `ui/screens/Step.tsx`.
 - **A visual change to the header**: `ui/art/` (pixels and colors) or `ui/hero/` (layout); nothing outside `ui/` changes.
-- **Writing text in the engine**: `Transaction.writeTextFiles` (counterpart of `writeJsonFiles`: copies the original to `backup-<n>`, records a `restore` and only then writes through `Ops.writeText`, with `expected`). A change to the file in the meantime becomes `Stop('changed')` in `runTransaction`. Install uses it for the project's `.gitignore` (`Plan.textFiles`, in the Apply phase); `verifyPlan` only accepts `<raiz>/.gitignore` outside `.fsd/` and `nook/`.
+- **Writing text in the engine**: `Transaction.writeTextFiles` (counterpart of `writeJsonFiles`: copies the original to `backup-<n>`, records a `restore` and only then writes through `Ops.writeText`, with `expected`). A change to the file in the meantime becomes `Stop('changed')` in `runTransaction`. Install uses it for the project's `.gitignore` (`Plan.textFiles`, in the Apply phase); `verifyPlan` only accepts `<raiz>/.gitignore` outside `.fsd/` and `bakery/`.
 - **A new file operation in the engine**: in `Ops` (`engine/ops.ts`), a new action in `core/runJournal.ts` and a method in `Transaction` that records it in the journal before doing it; the undo in `engine/recovery.ts`, idempotent.
-- **A new run with undo** (like `task done`): a client of `engine/transactionRun.ts`, with its own `verify` and its own `work`.
+- **A new run with undo** (like `donut takeout`): a client of `engine/transactionRun.ts`, with its own `verify` and its own `work`.
 
 ## Outside `src/`
 
@@ -76,7 +76,7 @@ src/
     exitCodes.ts        # 0, 1 and 130
     core/               # domain and disk: read-only (the atomic JSON write is the exception, used by config and by the engine)
       package.ts        # package root, name and version
-      scope.ts          # global and project scopes, paths (.fsd/, nook/), base structure, scopes with a registry
+      scope.ts          # global and project scopes, paths (.fsd/, bakery/), base structure, scopes with a registry
       fs.ts             # disk queries (lstat, link points to, missing ancestors) and atomic write
       semver.ts         # version comparison and validation
       catalog.ts        # src/skills catalog: listSkills(), findSkill(), frontmatter, copy filter
@@ -87,20 +87,20 @@ src/
       lock.ts           # the project lock `.fsd/cache/lock` (`O_EXCL`, pid): `acquireLock()`
       runJournal.ts     # the journal of a run (`schema: 2`), the dead runs and `liveRun()` (read-only)
       selfUpdate.ts     # check and update of the CLI itself (7)
-      slug.ts           # slug of task and step titles (4.5)
-      nook.ts           # tasks in nook/ (read-only): paths, locate by slug, task model, validate folder × status (4.5)
-      taskFiles.ts      # task file format: parse and serialize of the plan.md frontmatter and the .yaml steps, preserving the rest (4.5)
+      slug.ts           # slug of donut and task titles (4.5)
+      bakery.ts         # donuts in bakery/ (read-only): paths, locate by slug, donut model, validate folder × status (4.5)
+      donutFiles.ts     # donut file format: parse and serialize of the prep.md frontmatter and the fry-NN .yaml tasks, preserving the rest (4.5)
       gitignore.ts      # lines missing from the project's .gitignore (4.2)
     plan/               # planners: read the disk and build a Plan; never write
       types.ts          # Plan, PlanItem, ActionResult, formatResult
       install.ts        # install and upgrade (6.2)
       uninstall.ts      # removal (6.8)
       link.ts           # `fsd link skill` (5.4)
-      task.ts           # task transitions as pure functions: state + command → error or operations (5.5)
+      donut.ts          # donut transitions as pure functions: state + command → error or operations (5.5)
     engine/             # running a Plan in phases (6.9)
       transactionRun.ts # generic core: lock, journal, SIGINT/SIGTERM, commit, undo and phase events; receives verify and apply as functions
       run.ts            # the Verify, Prepare, Apply, Register and Conclude phases of the skills, client of transactionRun
-      taskRun.ts        # `task done`/`archive`, client of transactionRun (no skill registry)
+      donutRun.ts       # `donut takeout`/`archive`, client of transactionRun (no skill registry)
       verify.ts         # the Verify phase (read-only)
       transaction.ts    # each change recorded in the journal before it is made
       recovery.ts       # undo from the journal and recover dead runs
@@ -109,7 +109,7 @@ src/
       init.ts           # validates TTY, applies auto-update and opens the wizard
       update.ts         # `fsd update` (CLI) and `fsd update skill [nome]`
       link.ts           # `fsd link skill [nome]`
-      task.ts           # `fsd task …` and `fsd task step …` (5.5)
+      donut.ts          # `fsd donut …` and `fsd fry …` (5.5)
       skillPlans.ts     # what `update skill` and `link skill` share: scopes, run and report
       io.ts             # standard and error output
       guards.ts         # shared refusals, like `another fsd run is in progress` outside the engine (5.5)

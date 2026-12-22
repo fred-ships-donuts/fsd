@@ -33,7 +33,9 @@ export function roleSkills(role, team = TEAM) {
 }
 export function descriptionOf(file) {
   const fm = /^---\n([\s\S]*?)\n---/.exec(readFileSync(file, 'utf8'));
-  return /^description:\s*(.+)$/m.exec(fm?.[1] || '')?.[1].trim() || '';
+  const raw = /^description:\s*(.+)$/m.exec(fm?.[1] || '')?.[1].trim() || '';
+  // A description with ": " is written between double quotes (valid YAML); read it as the text it holds.
+  return raw.startsWith('"') ? JSON.parse(raw) : raw;
 }
 // A case: unique id, the card (task + issue) or the ready prompt, the optional situation, the skills already open and the accepted ones (expect).
 // expect [] means that no skill should open.

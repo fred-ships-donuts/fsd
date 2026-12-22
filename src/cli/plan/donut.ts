@@ -1,0 +1,117 @@
+import { join } from 'node:path';
+import { invalidText, bakeryPaths, openTasks, type Donut, type DonutDir } from '../core/bakery.js';
+import type { Env } from '../core/scope.js';
+import { setPlanStatus, type DonutStatus } from '../core/donutFiles.js';
+
+// What `fsd donut takeout|archive` decides after reading the disk (SPEC 5.5). Pure: reads nothing, writes nothing. The
+// messages of the refusals live here, one copy for the planner and for the task commands.
+
+export type DonutMoveCommand = 'takeout' | 'archive';
+
+export const LIST_ALL = '(run: fsd donut list --all)';
+
+/** A path under `bakery/` for messages: relative to the project, with `/` on every platform. */
+export const bakeryRel = (...parts: string[]): string => ['bakery', ...parts].join('/');
+
+/** The refusal for a donut that cannot be read. */
+export function invalidMessage(donut: Donut): string {
+  const invalid = donut.invalid as NonNullable<Donut['invalid']>;
+  const file =
+    invalid.file === '.' || invalid.file === donut.slug
+      ? bakeryRel(donut.dir, donut.slug)
+      : bakeryRel(donut.dir, donut.slug, invalid.file);
+  return `donut ${donut.slug} is invalid: ${invalidText(invalid)} (fix ${file} and run again)`;
+}
+
+/** The refusal for a donut that does not exist. */
+export const notFoundMessage = (name: string): string => `donut ${name} not found ${LIST_ALL}`;
+
+/** The refusal for a task command on a donut that is not on the bench. */
+export const notInBenchMessage = (donut: Donut): string =>
+  `donut ${donut.slug} is not in bakery/bench: it is in ${bakeryRel(donut.dir)} (run: fsd donut new "<new title>")`;
+
+/** The refusal when a file changed between the read and the write. */
+export const changedMessage = (path: string): string => `${path} changed while writing, try again`;
+
+export type DonutMovePlan =
+  | { kind: 'error'; message: string }
+  | { kind: 'already'; message: string }
+  | {
+      kind: 'move';
+      slug: string;
+      command: DonutMoveCommand;
+      from: DonutDir;
+      to: DonutDir;
+      donutPath: string;
+      destination: string;
+      planPath: string;
+      // The prep.md as it was read, and as it will be written.
+      snapshot: string;
+      newPlanText: string;
+      label: string;
+    };
+
+const TARGET: Record<DonutMoveCommand, { from: DonutDir; to: DonutDir; status: DonutStatus }> = {
+  takeout: { from: 'bench', to: 'rack', status: 'done' },
+  archive: { from: 'rack', to: 'fridge', status: 'archived' },
+};
+
+/** Order of the checks: not found, invalid, already, wrong folder, open tasks (`takeout` only). */
+export function planDonutMove(
+  env: Env,
+  donut: Donut | undefined,
+  name: string,
+  command: DonutMoveCommand,
+  now: Date,
+): DonutMovePlan {
+  const target = TARGET[command];
+  if (!donut) {
+    return { kind: 'error', message: notFoundMessage(name) };
+  }
+  if (donut.invalid) {
+    return { kind: 'error', message: invalidMessage(donut) };
+  }
+  if (donut.dir === target.to) {
+    return {
+      kind: 'already',
+      message: `donut ${donut.slug} already ${command === 'takeout' ? 'taken out' : 'archived'}`,
+    };
+  }
+  if (donut.dir !== target.from) {
+    const hint =
+      command === 'archive'
+        ? donut.dir === 'bench'
+          ? `run: fsd donut takeout ${donut.slug}`
+          : 'run: fsd donut list --all'
+        : 'run: fsd donut new "<new title>"';
+    return {
+      kind: 'error',
+      message: `donut ${donut.slug} is not in ${bakeryRel(target.from)}: it is in ${bakeryRel(donut.dir)} (${hint})`,
+    };
+  }
+  if (command === 'takeout') {
+    const open = openTasks(donut);
+    const first = open[0];
+    if (first) {
+      return {
+        kind: 'error',
+        message: `donut ${donut.slug} has open tasks: ${open.map((task) => task.label).join(', ')} (run: fsd fry done ${donut.slug} ${first.label})`,
+      };
+    }
+  }
+  const dirs = bakeryPaths(env).dirs;
+  const snapshot = donut.planText as string;
+  return {
+    kind: 'move',
+    slug: donut.slug,
+    command,
+    from: target.from,
+    to: target.to,
+    donutPath: donut.path,
+    destination: join(dirs[target.to], donut.slug),
+    planPath: donut.planPath,
+    snapshot,
+    newPlanText: setPlanStatus(snapshot, target.status, now),
+    label: `donut ${donut.slug}`,
+  };
+}

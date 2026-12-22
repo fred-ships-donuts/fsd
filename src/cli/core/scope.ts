@@ -19,7 +19,7 @@ export function realEnv(): Env {
 export interface ScopePaths {
   root: string;
   fsd: string;
-  nook: string;
+  bakery: string;
   cache: string;
   installed: string;
   config: string;
@@ -30,13 +30,14 @@ export function scopeRoot(scope: Scope, env: Env): string {
   return scope === 'global' ? env.home : env.cwd;
 }
 
+/** The paths fsd uses in a scope: the root (home or cwd) and what lives under it. */
 export function scopePaths(scope: Scope, env: Env = realEnv()): ScopePaths {
   const root = scopeRoot(scope, env);
   const fsd = join(root, '.fsd');
   return {
     root,
     fsd,
-    nook: join(root, 'nook'),
+    bakery: join(root, 'bakery'),
     cache: join(fsd, 'cache'),
     installed: join(fsd, 'installed.json'),
     config: join(fsd, 'config.json'),
@@ -45,7 +46,7 @@ export function scopePaths(scope: Scope, env: Env = realEnv()): ScopePaths {
 }
 
 /** The base structure the install flow creates (SPEC 4.2), relative to the scope's root. */
-export const baseDirs = ['nook/kitchen', 'nook/bakers', '.fsd/oven', '.fsd/cache', '.fsd/logs'];
+export const baseDirs = ['bakery/kitchen', 'bakery/bakers', '.fsd/oven', '.fsd/cache', '.fsd/logs'];
 
 /** The scopes that have something installed: always the global one, plus the project one when it has a registry (SPEC 5.3). */
 export function installedScopes(env: Env): Scope[] {

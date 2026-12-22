@@ -20,8 +20,8 @@ const ROOT =
 
 // Deliberate cases that are not errors. Each entry: 'file' (all of it) or 'file:snippet' (only the line that contains the snippet), with the reason.
 const IGNORE = [
-  // Counterexample: the text tells the CLI NOT to create src/nook/ in the user's project; the path does not exist on purpose.
-  'docs/spec/task-files/flavor.md:src/nook/',
+  // Counterexample: the text tells the CLI NOT to create src/bakery/ in the user's project; the path does not exist on purpose.
+  'docs/spec/donut-files/flavor.md:src/bakery/',
 ];
 
 // In skills and template examples, the paths in backticks describe the user's project (docs/coding-standards/, src/report/…), not this repo:
@@ -457,15 +457,15 @@ for (const f of files.filter((x) => /^src\/.*\.(ts|tsx)$/.test(x))) {
   });
 }
 
-// --- 6. Paths the CLI writes and reads (nook/…, .fsd/…) against docs/FSD-DIRECTORY-STRUCTURE.md.
+// --- 6. Paths the CLI writes and reads (bakery/…, .fsd/…) against docs/FSD-DIRECTORY-STRUCTURE.md.
 const docStruct = 'docs/FSD-DIRECTORY-STRUCTURE.md';
 if (exists(abs(docStruct))) {
   const doc = text(docStruct).join('\n');
-  const docSet = new Set([...doc.matchAll(/\b(nook\/(?:kitchen|bakers|cookbook|oven))\b/g)].map((m) => m[1]));
+  const docSet = new Set([...doc.matchAll(/\b(bakery\/(?:kitchen|bakers|cookbook|oven))\b/g)].map((m) => m[1]));
   const codeAt = new Map();
   for (const f of files.filter((x) => /^src\/cli\/.*\.(ts|tsx)$/.test(x) && !/\.test\./.test(x))) {
     text(f).forEach((l, i) => {
-      for (const m of l.matchAll(/['"`](nook\/(?:kitchen|bakers|cookbook|oven))\b/g)) {
+      for (const m of l.matchAll(/['"`](bakery\/(?:kitchen|bakers|cookbook|oven))\b/g)) {
         if (!codeAt.has(m[1])) {
           codeAt.set(m[1], `${f}:${i + 1}`);
         }

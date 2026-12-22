@@ -170,7 +170,7 @@
       "pollSeconds": 5,
       "waitSeconds": 300
     },
-    "_flow": "Deadlines and ceilings of the new flow (maquinas.md §8; turn.maxRetries, §4.4), from query to tray: required in fsd-timing, each Batch of its rule uses them.",
+    "_flow": "Deadlines and ceilings of the new flow (maquinas.md §8; turn.maxRetries, §4.4), from query to tray: required in fsd-timing, each Donut of its rule uses them.",
     "query": {
       "_comment": "Deadlines (min) of a query: answerMin, the answer · judgeMin, the judge · adversaryMin, the adversary · adversaryRetryMin, the adversary's retry.",
       "answerMin": 5,
@@ -184,17 +184,17 @@
       "maxRounds": 2
     },
     "step": {
-      "_comment": "Size of a Step (min): maxMin, the ceiling · normalMin, the normal size · mergeHintMin and splitHintMin, the limits of the merge and split hints.",
+      "_comment": "Size of a Fry (min): maxMin, the ceiling · normalMin, the normal size · mergeHintMin and splitHintMin, the limits of the merge and split hints.",
       "maxMin": 30,
       "normalMin": 12,
       "mergeHintMin": 5,
       "splitHintMin": 20
     },
-    "stepReview": { "_comment": "maxMin (ceiling, min) of a Step review.", "maxMin": 10 },
+    "stepReview": { "_comment": "maxMin (ceiling, min) of a Fry review.", "maxMin": 10 },
     "fix": { "_comment": "maxMin (ceiling, min) of a Fix.", "maxMin": 10 },
     "call": { "_comment": "fireMin (deadline, min) of a fire: the command sets the until; the Baker does not compute deadlines.", "fireMin": 30 },
     "tray": {
-      "_comment": "Items of a Tray: maxItems, the ceiling · recommendedItems, the recommended count.",
+      "_comment": "Items of a Prep: maxItems, the ceiling · recommendedItems, the recommended count.",
       "maxItems": 7,
       "recommendedItems": 4
     }

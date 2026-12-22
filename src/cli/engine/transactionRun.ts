@@ -67,6 +67,7 @@ export type TransactionOutcome<P extends string, R> =
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
+/** Runs the phases of `spec` under the lock and the run journal, and puts everything back on a failure or cancel before the commit. */
 export async function runTransaction<P extends string, R>(
   spec: TransactionSpec<P, R>,
   options: TransactionOptions<P> = {},
@@ -118,7 +119,7 @@ export async function runTransaction<P extends string, R>(
   };
 
   try {
-    // The project lock (SPEC 6.9), before anything is read or recovered. It serializes this run against `task step`
+    // The project lock (SPEC 6.9), before anything is read or recovered. It serializes this run against `fry`
     // and the other runs; the user scope has no task writers, so it keeps only the journal's own check.
     if (spec.scope === 'project') {
       lock = acquireLock(paths.cache, now);

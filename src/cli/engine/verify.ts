@@ -4,7 +4,7 @@ import { claudeLinkPath } from '../core/claudeLink.js';
 import { conflictPaths } from '../core/conflicts.js';
 import { gitignoreProblem } from '../core/gitignore.js';
 import { exists, isInside, nearestExisting, readTextOrNull } from '../core/fs.js';
-import { readRegistry } from '../core/registry.js';
+import { readRegistry, registryProblem } from '../core/registry.js';
 import type { ScopePaths } from '../core/scope.js';
 import { snapshotOf, type Plan } from '../plan/types.js';
 import { Stop } from './recovery.js';
@@ -19,7 +19,7 @@ const CHANGED = 'state changed since the summary';
  * @throws Error when the plan cannot run as planned (a source folder gone, a new conflict, a changed entry).
  */
 export function verifyPlan(plan: Plan, paths: ScopePaths): void {
-  const allowed = [paths.fsd, paths.nook, paths.skills];
+  const allowed = [paths.fsd, paths.bakery, paths.skills];
   const inScope = (path: string) => {
     if (!allowed.some((root) => isInside(root, path))) {
       throw new Error(`${path} is outside the scope directories`);
@@ -35,7 +35,12 @@ export function verifyPlan(plan: Plan, paths: ScopePaths): void {
   };
 
   writable(paths.cache);
-  // The only file outside `.fsd/` and `nook/` a plan may write: `<root>/.gitignore`.
+  // An unreadable or newer installed.json would be rebuilt from this plan alone, losing every other entry.
+  const registry = registryProblem(plan.scope, plan.env);
+  if (registry) {
+    throw new Stop('failed', registry);
+  }
+  // The only file outside `.fsd/` and `bakery/` a plan may write: `<root>/.gitignore`.
   for (const file of plan.textFiles ?? []) {
     if (file.path !== join(paths.root, '.gitignore')) {
       throw new Error(`${file.path} is outside the scope directories`);

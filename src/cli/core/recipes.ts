@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { markdownFiles, readBakers, skillNotInstalled, type BakerReport } from './bakers.js';
-import { nookPaths } from './nook.js';
+import { bakeryPaths } from './bakery.js';
 import { readRegistry } from './registry.js';
 import type { Env } from './scope.js';
 import { isSlug } from './slug.js';
-import { InvalidTaskFileError, parseFrontmatterMap } from './taskFiles.js';
+import { InvalidDonutFileError, parseFrontmatterMap } from './donutFiles.js';
 
-// The Recipes of `<cwd>/nook/cookbook/<name>.md` (flavor Cookbook): read and validate. Read-only, never throws for what
+// The Recipes of `<cwd>/bakery/cookbook/<name>.md` (flavor Cookbook): read and validate. Read-only, never throws for what
 // is inside the folder, no printing; `recipeMessage` makes the text. The Bakers come from the Baker reader.
 
 export interface RecipeStep {
@@ -104,7 +104,7 @@ function readRecipe(dir: string, file: string, bakers: BakerReport): Recipe | Re
   try {
     data = parseFrontmatterMap(readFileSync(join(dir, file), 'utf8'));
   } catch (error) {
-    return { kind: 'bad-yaml', parser: error instanceof InvalidTaskFileError ? error.reason : 'cannot be read' };
+    return { kind: 'bad-yaml', parser: error instanceof InvalidDonutFileError ? error.reason : 'cannot be read' };
   }
   for (const field of ['name', 'description'] as const) {
     if (data[field] === undefined || data[field] === null) {
@@ -131,9 +131,9 @@ function readRecipe(dir: string, file: string, bakers: BakerReport): Recipe | Re
   return { file, name, description: data.description as string, steps };
 }
 
-/** Reads `nook/cookbook/`: the valid Recipes, the invalid ones with the reason, and the skills that are not installed. */
+/** Reads `bakery/cookbook/`: the valid Recipes, the invalid ones with the reason, and the skills that are not installed. */
 export function readRecipes(env: Env, bakers: BakerReport = readBakers(env)): RecipeReport {
-  const dir = nookPaths(env).cookbook;
+  const dir = bakeryPaths(env).cookbook;
   const report: RecipeReport = { recipes: [], invalid: [], notes: [] };
   const project = readRegistry('project', env).skills;
   const global = readRegistry('global', env).skills;

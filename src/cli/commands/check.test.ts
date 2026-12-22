@@ -4,10 +4,10 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { tempEnv, type TempEnv } from '../engine/testkit.js';
-import { checkStepCommand, checkTasteCommand, UNIX_ONLY } from './check.js';
+import { checkFryCommand, checkTasteCommand, UNIX_ONLY } from './check.js';
 import type { Io } from './io.js';
 
-// `fsd check taste` and `fsd check step` against a real git repository in a temporary folder (docs/spec/check/flavor.md).
+// `fsd check taste` and `fsd check fry` against a real git repository in a temporary folder (docs/spec/check/flavor.md).
 // Each test name starts with the acceptance item it proves.
 
 let t: TempEnv;
@@ -33,14 +33,14 @@ const commit = (): void => {
 const PLAN = '---\ntitle: Login\nstatus: in_progress\ncreatedAt: x\nupdatedAt: x\n---\n\n# Login\n';
 const FLAVOR = '# Login\n\n## Acceptance\n\n### A1 says hello\n### A2 says bye\n';
 
-function task(proofs: string): void {
-  write('nook/kitchen/login/flavor.md', FLAVOR);
-  write('nook/bench/login/plan.md', `${PLAN}\n## Proofs\n\n${proofs}\n`);
+function donut(proofs: string): void {
+  write('bakery/kitchen/login/flavor.md', FLAVOR);
+  write('bakery/bench/login/prep.md', `${PLAN}\n## Proofs\n\n${proofs}\n`);
 }
 
 const taste = (name = 'login', platform: NodeJS.Platform = 'linux') =>
   checkTasteCommand(name, { io, env: t.env, platform });
-const step = (options = {}) => checkStepCommand(options, { io, env: t.env, platform: 'linux' });
+const step = (options = {}) => checkFryCommand(options, { io, env: t.env, platform: 'linux' });
 
 beforeEach(() => {
   t = tempEnv();
@@ -53,12 +53,12 @@ afterEach(() => t.cleanup());
 describe('fsd check taste', () => {
   it('A1 passes every item and writes proofs.md with HEAD, the tree, the result and one row per proof', () => {
     write('say.sh', 'echo "ok A1 says hello"; echo "ok A2 says bye"\n');
-    task('Run say: `sh say.sh`\nA1: run say | ok A1\nA2: run say | ok A2');
+    donut('Run say: `sh say.sh`\nA1: run say | ok A1\nA2: run say | ok A2');
     commit();
     assert.equal(taste(), 0);
     const head = git('rev-parse', '--short', 'HEAD').trim();
     assert.deepEqual(out, [`HEAD: ${head}`, 'Tree: clean', 'Result: 2 pass, 0 fail']);
-    const proofs = read('nook/bench/login/proofs.md');
+    const proofs = read('bakery/bench/login/proofs.md');
     assert.match(
       proofs,
       new RegExp(`\\*\\*HEAD\\*\\*: ${head}\\n\\*\\*Tree\\*\\*: clean\\n\\*\\*Result\\*\\*: 2 pass, 0 fail`),
@@ -67,7 +67,7 @@ describe('fsd check taste', () => {
     assert.match(proofs, /`sh say.sh` - exit 0\n\n```\nok A1 says hello\nok A2 says bye\n```/);
   });
   it('A2 a red run fails its items and adds its own row; exit 1', () => {
-    task('Run say: `echo "ok A1"; exit 3`\nA1: run say | ok A1\nA2: run say | ok A2');
+    donut('Run say: `echo "ok A1"; exit 3`\nA1: run say | ok A1\nA2: run say | ok A2');
     commit();
     assert.equal(taste(), 1);
     assert.deepEqual(out.slice(2), [
@@ -77,41 +77,41 @@ describe('fsd check taste', () => {
     ]);
   });
   it('A3 an item with no proof and a proof of an unknown item make the exit 1', () => {
-    task('A1: `true`\nA4: `true`');
+    donut('A1: `true`\nA4: `true`');
     commit();
     assert.equal(taste(), 1);
     assert.deepEqual(out.slice(3), ['  A2: no proof - (none)', '  A4: unknown item - `true`']);
   });
-  it('A4 a modified file outside nook/ fails the check even with every proof green', () => {
-    task('A1: `true`\nA2: `true`');
+  it('A4 a modified file outside bakery/ fails the check even with every proof green', () => {
+    donut('A1: `true`\nA2: `true`');
     write('src/a.ts', 'one\n');
     commit();
     write('src/a.ts', 'two\n');
     assert.equal(taste(), 1);
     assert.deepEqual(out.slice(1), ['Tree: dirty - src/a.ts', 'Result: 2 pass, 1 fail']);
   });
-  it('A4 a change inside nook/ keeps the tree clean, and no repository means HEAD none', () => {
-    task('A1: `true`\nA2: `true`');
+  it('A4 a change inside bakery/ keeps the tree clean, and no repository means HEAD none', () => {
+    donut('A1: `true`\nA2: `true`');
     commit();
-    write('nook/bench/login/notes.md', 'x');
+    write('bakery/bench/login/notes.md', 'x');
     assert.equal(taste(), 0);
     rmSync(join(t.env.cwd, '.git'), { recursive: true });
     out = [];
     assert.equal(taste(), 0);
     assert.deepEqual(out, ['HEAD: none', 'Tree: clean', 'Result: 2 pass, 0 fail']);
   });
-  it('A5 a task not on the bench, or a Flavor with no items, exits 1 with the command that fixes it', () => {
-    task('A1: `true`');
-    write('nook/kitchen/login/flavor.md', '# Login\n\n## Acceptance\n\nNone\n');
+  it('A5 a donut not on the bench, or a Flavor with no items, exits 1 with the command that fixes it', () => {
+    donut('A1: `true`');
+    write('bakery/kitchen/login/flavor.md', '# Login\n\n## Acceptance\n\nNone\n');
     assert.equal(taste(), 1);
-    assert.deepEqual(err, ['no acceptance items in nook/kitchen/login/flavor.md (run: write the Flavor first)']);
+    assert.deepEqual(err, ['no acceptance items in bakery/kitchen/login/flavor.md (run: write the Flavor first)']);
     err = [];
-    write('nook/rack/old/plan.md', PLAN.replace('in_progress', 'done'));
+    write('bakery/rack/old/prep.md', PLAN.replace('in_progress', 'done'));
     assert.equal(taste('old'), 1);
-    assert.match(err[0] ?? '', /^task old is not in nook\/bench: .*\(run: .*\)$/);
+    assert.match(err[0] ?? '', /^donut old is not in bakery\/bench: .*\(run: .*\)$/);
     err = [];
     assert.equal(taste('ghost'), 1);
-    assert.match(err[0] ?? '', /^task ghost not found \(run: fsd task list --all\)$/);
+    assert.match(err[0] ?? '', /^donut ghost not found \(run: fsd donut list --all\)$/);
   });
   it('A5 refuses Windows for now', () => {
     assert.equal(taste('login', 'win32'), 1);
@@ -119,7 +119,7 @@ describe('fsd check taste', () => {
   });
 });
 
-describe('fsd check step', () => {
+describe('fsd check fry', () => {
   const ONLY = 'it.' + 'only';
   beforeEach(() => {
     write('src/a.test.ts', "it('x', () => {\n  assert.equal(f(), 1);\n});\n");
@@ -131,7 +131,7 @@ describe('fsd check step', () => {
     assert.equal(step(), 1);
     assert.deepEqual(err, [
       `src/a.test.ts:1: test skipped or isolated: ${ONLY}('x', () => {`,
-      'step check: 1 problem(s)',
+      'fry check: 1 problem(s)',
     ]);
   });
   it('A6 refuses a deleted test unless the message names it with a reason', () => {
@@ -143,18 +143,18 @@ describe('fsd check step', () => {
     assert.equal(step({ messageFile: '.git/MSG' }), 0);
     // A commit-msg hook gets an absolute path.
     assert.equal(step({ messageFile: join(t.env.cwd, '.git/MSG') }), 0);
-    assert.deepEqual(out, ['step check: ok', 'step check: ok']);
+    assert.deepEqual(out, ['fry check: ok', 'fry check: ok']);
   });
   it('A6 refuses a drop in assertions', () => {
     write('src/a.test.ts', "it('x', () => {\n  f();\n});\n");
     assert.equal(step(), 1);
-    assert.deepEqual(err, ['test files: assertions dropped: 1 removed, 0 added', 'step check: 1 problem(s)']);
+    assert.deepEqual(err, ['test files: assertions dropped: 1 removed, 0 added', 'fry check: 1 problem(s)']);
   });
   it('A7 accepts a test moved to a new, untracked file', () => {
     write('src/a.test.ts', '');
     write('src/b.test.ts', "it('x', () => {\n  assert.equal(f(), 1);\n});\n");
     assert.equal(step(), 0);
-    assert.deepEqual(out, ['step check: ok']);
+    assert.deepEqual(out, ['fry check: ok']);
   });
   it('A7 with --staged ignores the changes that are not staged', () => {
     write('src/a.test.ts', `${ONLY}('x', () => {\n  assert.equal(f(), 1);\n});\n`);

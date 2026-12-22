@@ -103,7 +103,7 @@ All in `agents.json` → `timing`, read by `bin/fsd-timing.mjs`. A missing field
 | `progress.everyMin` · `pauseMin` · `inboxMin` | ping, deadline (min) | `fsd-progress` · old PAUSE · old notice in the inbox |
 | `stop.pollSeconds` · `waitSeconds` | ping, deadline (s) | `fsd-stop` checks the answer · gives up |
 
-New flow (`maquinas.md` §8; `turn.maxRetries`, §4.4): already required, each Batch of its rule uses them. A value that is not a number counts as missing.
+New flow (`maquinas.md` §8; `turn.maxRetries`, §4.4): already required, each Donut of its rule uses them. A value that is not a number counts as missing.
 
 | field | kind | value |
 |---|---|---|

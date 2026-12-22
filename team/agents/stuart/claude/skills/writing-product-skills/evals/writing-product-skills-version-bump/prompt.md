@@ -5,4 +5,4 @@ timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
 ---
 
-Change the behavior of fsd-ui-approval.
+Change the behavior of fsd-flavor.

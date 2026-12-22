@@ -1,44 +1,83 @@
 ---
 name: fsd-flavor
-description: >
-  **WORKFLOW SKILL** — Writes the Flavor (SPEC) of a delivery from its template, owned by the PM + Architect: What exact behavior: inputs, outputs, messages, edge cases?
-  Reads only the linked section of the previous document, fills every template heading within the size limit
-  (120 lines) and writes the required `Source` link.
-  USE FOR: writing the Flavor (SPEC) document of a delivery.
-  DO NOT USE FOR: the other stages of the document chain, namely `fsd-craving` (previous stage) and `fsd-rise` (next stage); editing the previous document;
-  moving task folders by hand.
-  Triggers: "flavor", "SPEC", "specify the behavior", "write the spec", "acceptance items".
+description: Writes the Flavor (SPEC) of an fsd delivery from its template, owned by the PM and the Architect, asking every gray area first and then giving the exact behavior, inputs, outputs and messages, what must never happen, the external behavior relied on, the user's answers verbatim and EARS acceptance items, in at most 120 lines, checked by fsd check flavor and approved by the user. Use when a Craving exists and the user asks for the Flavor, the spec, the behavior or the acceptance items. Do NOT use for the Craving (fsd-craving), the Rise (fsd-rise) or later stages, for editing the Craving, or for moving donut folders by hand. Triggers on "flavor", "SPEC", "specify the behavior", "write the spec", "acceptance items".
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: "1.0.0-alpha.1"
+  version: 1.0.0-alpha.3
 ---
 
 # fsd-flavor — Flavor (SPEC)
 
-Stage: **Flavor** (SPEC). Owner: PM + Architect. Question it answers: What exact behavior: inputs, outputs, messages, edge cases?
+Writes the second document of a delivery. Stage: **Flavor** (SPEC). Owner: PM + Architect. Question it answers: what exact behavior: inputs, outputs, messages, what must never happen? The user approves the Flavor before any code is written, and whoever builds reads nothing else.
 
-## Input
+## Instructions
+
+### Step 1: Read only the input
 
 Read ONLY the section `craving.md#expected-result`. Never the whole previous document and never `SPEC.md`.
 
-## Steps
+**Expected result:** you know the expected result of the Craving, and nothing else was read.
 
-1. Look at `templates/flavor.example.md` to see the expected size and tone.
-2. Copy `templates/flavor.md` to `nook/kitchen/<slug>/flavor.md` (create the folder if it is missing; `<slug>` is the delivery slug, SPEC 4.5). Fill every heading (empty = `None`).
-3. Keep to the size limit: 120 lines, counted without the header block.
+### Step 2: Ask every gray area
 
-## Source
+Look up in the code and the docs whatever they can tell you. Ask the user only what is theirs to decide (scope, product behavior, a trade-off) and could reasonably go more than one way, always with your recommendation. Ask once "what must never happen?", with your own list as the recommendation. Record each reply as soon as it comes: the user's exact words under `## Answers`, and the change it makes (an `A<n>`, an `N<n>`, an `Assumptions` row or out of scope). Only a delegation ("you decide") becomes an `Assumptions` row, `y - Q<n> delegated`.
+
+**Expected result:** no product decision is left to the builder; every reply is quoted under `## Answers`.
+
+### Step 3: Fill the template
+
+Look at `templates/flavor.example.md` to see the expected size and tone. Copy `templates/flavor.md` to `bakery/kitchen/<donut>/flavor.md` (create the folder if it is missing; `<donut>` is the delivery slug, SPEC 4.5). Fill every heading (empty = `None`):
+
+- each acceptance item is `### A<n> <short title>`, and its first paragraph is one EARS criterion with `SHALL` and a concrete value (a message, an exit code, a bound). Edge cases are items too;
+- each `## Must never` row names the `A<n>` whose test fails if it happens;
+- each `## External behavior` row says how it is known; an `assumed` row is an open question marked `blocks`.
+
+Keep to the size limit: 120 lines, counted without the header block.
+
+**Expected result:** `bakery/kitchen/<donut>/flavor.md` with every heading filled.
+
+### Step 4: Write the Source
 
 Write `Source: <path>#<anchor> — <one line>` exactly as in `templates/flavor.md`, here `craving.md#expected-result`. A generic link such as "see SPEC" is not allowed: always a path plus an anchor.
 
-## Check before finishing
+**Expected result:** a `Source` line with a path, an anchor and one line.
 
-- The line count is under 120.
-- The anchor in `Source` exists as a heading in the target file (`grep -n '^#' <file>`).
+### Step 5: Run fsd check flavor
 
-## Does not
+Run `fsd check flavor <donut>` from the project root. Fix every problem it prints and run it again until it prints `flavor check: ok`. Then read the Craving's expected result again, one sentence at a time: each lands on an item or an open question.
 
-- Write other stages of the chain.
-- Edit the previous document.
-- Move folders by hand.
+**Expected result:** `flavor check: ok`, the line count under 120, and the anchor in `Source` exists as a heading in the target file (`grep -n '^#' <file>`).
+
+### Step 6: Present and stop for approval
+
+Present the Flavor: the open questions that block first, then the defaults you chose for the user to correct. Stop. Apply what the user changes and run Step 5 again. When the user approves, write `**Approved**: <YYYY-MM-DD> - user: "<their words>"` under the header block. Only this stage was written: no other stage of the chain, no edit to the Craving, no folder moved by hand.
+
+**Expected result:** the user's approval, in their words, under the header block.
+
+## Examples
+
+**User says:** "The Craving for export-report is done. Write the spec."
+
+**Actions:** read only `craving.md#expected-result`; ask "is a report with only the header empty?" and "what if the file already exists? I recommend overwriting"; write the replies verbatim under `## Answers`; copy `templates/flavor.md` to `bakery/kitchen/export-report/flavor.md`, fill `### A1 Export writes a CSV file` and `### A2 Empty report is refused` with EARS criteria, `N1` tied to `A2`, `None` under External behavior; run `fsd check flavor export-report`; present and stop.
+
+**Result:** a Flavor of about 50 lines, `flavor check: ok`, and after the user says "looks right, go ahead", the line `**Approved**: 2026-12-20 - user: "looks right, go ahead"`.
+
+## Troubleshooting
+
+**Error:** `fsd check flavor` prints `A<n>: no SHALL in the criterion`.
+**Cause:** the first paragraph under the item is a description, not a criterion.
+**Solution:** rewrite it as one EARS line with `SHALL` and a concrete value; move examples to `- ` lines under it.
+
+**Error:** `fsd check flavor` prints `external behavior: assumed with no blocks question`.
+**Cause:** the Flavor relies on a third party nobody checked.
+**Solution:** verify it (a sandbox call, a test, the vendor's doc) and say how, or add it to `**Open questions:**` marked `blocks` and wait.
+
+**Error:** the user did not approve, but the work is urgent.
+**Cause:** approval is the one stop for a human.
+**Solution:** never write `**Approved**` without the user's words; present again with the blocking questions first.
+
+**Error:** the expected result of the Craving is not enough to specify the behavior.
+**Cause:** the Craving is short on detail.
+**Solution:** ask the user; never read the whole Craving and never edit it.
+

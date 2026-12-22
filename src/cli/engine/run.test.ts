@@ -34,7 +34,7 @@ describe('runPlan (skills client)', () => {
   it('10a. install with ensureBase: base dirs, skill, link, registry, config; no run dir left', async () => {
     const outcome = await runPlan(install());
     assert.equal(outcome.status, 'done');
-    for (const dir of ['nook/kitchen', 'nook/bakers', '.fsd/oven', '.fsd/cache', '.fsd/logs']) {
+    for (const dir of ['bakery/kitchen', 'bakery/bakers', '.fsd/oven', '.fsd/cache', '.fsd/logs']) {
       assert.equal(lstatSync(join(t.env.cwd, dir)).isDirectory(), true, dir);
     }
     assert.equal(existsSync(join(root(), 'skills', name, 'SKILL.md')), true);
@@ -51,6 +51,27 @@ describe('runPlan (skills client)', () => {
     assert.equal(existsSync(join(root(), 'skills', name, 'SKILL.md')), true);
     assert.equal(registry().skills[name] !== undefined, true);
     assert.deepEqual(leftovers(), []);
+  });
+
+  it('10b2. an upgrade refuses a copy changed after the install, unless asked to overwrite it', async () => {
+    await runPlan(install());
+    const file = join(root(), 'installed.json');
+    const data = JSON.parse(readFileSync(file, 'utf8')) as {
+      skills: Record<string, { version: string; contentHash?: string }>;
+    };
+    const entry = data.skills[name]!;
+    assert.match(entry.contentHash ?? '', /^sha256:[0-9a-f]{64}$/);
+    entry.version = '0.0.1';
+    writeFileSync(file, JSON.stringify(data));
+    const unchanged = planInstall('project', [{ name, onConflict: 'keep' }], t.env);
+    assert.deepEqual(unchanged.errors, []);
+    assert.equal(unchanged.items[0]?.result.action, 'upgrade');
+    writeFileSync(join(root(), 'skills', name, 'SKILL.md'), 'edited by hand');
+    const refused = planInstall('project', [{ name, onConflict: 'keep' }], t.env);
+    assert.deepEqual(refused.items, []);
+    assert.match(refused.errors[0] ?? '', /was changed after it was installed \(use --force to replace it\)$/);
+    const forced = planInstall('project', [{ name, onConflict: 'keep', overwriteModified: true }], t.env);
+    assert.equal(forced.items[0]?.result.action, 'upgrade');
   });
 
   it('10c. uninstall removes the folder, the link and the registry entry', async () => {
@@ -100,7 +121,7 @@ describe('runPlan (skills client)', () => {
     assert.equal(existsSync(join(root(), 'installed.json')), false);
     assert.equal(existsSync(join(root(), 'skills', name)), false);
     assert.equal(existsSync(link()), false);
-    assert.equal(existsSync(join(t.env.cwd, 'nook')), false);
+    assert.equal(existsSync(join(t.env.cwd, 'bakery')), false);
     assert.equal(existsSync(root()), false);
   });
 
@@ -118,7 +139,7 @@ describe('runPlan (skills client)', () => {
     assert.equal(existsSync(join(root(), 'skills', name)), false);
     assert.equal(existsSync(link()), false);
     assert.equal(existsSync(root()), false);
-    assert.equal(existsSync(join(t.env.cwd, 'nook')), false);
+    assert.equal(existsSync(join(t.env.cwd, 'bakery')), false);
   });
 
   // The failure message names the action (`<label> failed and was undone (<phase>: <reason>)`), from the plan's label.

@@ -105,7 +105,7 @@ describe('judgeProofs', () => {
 describe('renderProofs', () => {
   it('A1 writes HEAD, the tree, the result, one row per proof and the output tail', () => {
     const text = renderProofs({
-      task: 'login',
+      donut: 'login',
       head: 'abc1234',
       dirty: [],
       rows: [{ item: 'A1', proof: 'run unit | ✔ A1', result: 'pass' }],

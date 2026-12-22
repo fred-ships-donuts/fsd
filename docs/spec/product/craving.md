@@ -21,7 +21,7 @@ The CLI has **a single binary, `fsd`**, with few commands:
 
 - `fsd init` opens the interactive wizard, where skills are installed and removed and the scope, theme and update are chosen.
 - `fsd update` updates the CLI itself; `fsd update skill [nome]` updates the installed skills.
-- `fsd task ...` creates and tracks the project tasks in `nook/` (bench → rack → fridge, 4.5 and 5.5).
+- `fsd donut ...` creates and tracks the project donuts in `bakery/` (bench → rack → fridge, 4.5 and 5.5).
 - `fsd -h`/`--help` shows the help (also shown when `fsd` is called without arguments) and `fsd -v`/`--version` shows the version.
 
 Installing and removing skills only exists inside the wizard: there is no `fsd install` or `fsd uninstall`.

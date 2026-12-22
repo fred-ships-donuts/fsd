@@ -1,4 +1,4 @@
-// The folder name of a task, and the file name of a step, made from a title (SPEC 4.5). Pure.
+// The folder name of a donut, and the file name of a task, made from a title (SPEC 4.5). Pure.
 
 export const SLUG_MAX = 60;
 
@@ -35,7 +35,7 @@ export const normalizeTitle = (title: string): string =>
     .replace(/ {2,}/g, ' ')
     .trim();
 
-/** True when `name` is something `slug()` could have produced: the only names that can address a task folder. */
+/** True when `name` is something `slug()` could have produced: the only names that can address a donut folder. */
 export const isSlug = (name: string): boolean =>
   name.length <= SLUG_MAX && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name) && !RESERVED.test(name);
 
