@@ -1,6 +1,6 @@
 ---
 name: fsd-coding
-description: How the agent behaves while it writes or changes code in an fsd delivery, asking instead of assuming, writing the least code the task needs, changing only what the task names and turning the task into a check that runs before the work is called done. Use when writing, changing or fixing code for a task (fsd-fry), a bug fix or a refactor in a project that uses fsd. Do NOT use for writing the chain documents (fsd-craving to fsd-taste), for architecture or design decisions (the Rise), or for documentation-only changes. Triggers on "implement", "write the code", "fix the bug", "refactor", "build the step", "change the code".
+description: How the agent behaves while it writes or changes code in an fsd delivery, asking instead of assuming, writing the least code the task needs, changing only what the task names and turning the task into a check that runs before the work is called done. Use when writing, changing or fixing code for a task (fsd-fry), a bug fix or a refactor in a project that uses fsd. Do NOT use for writing the chain documents (fsd-craving to fsd-taste), for architecture or design decisions (the Rise), or for documentation-only changes. Triggers on "implement", "write the code", "fix the bug", "refactor", "build the task", "change the code".
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
@@ -20,7 +20,7 @@ Four rules for the agent while it codes. They hold for every task; `fsd-fry` poi
 
 **Expected result (check):** before the first edit, the reply lists the assumptions, or says there are none.
 
-### Step 2: Turn the Step into a check
+### Step 2: Turn the task into a check
 
 - Turn the task into a check before you code: "fix the bug" becomes "a test that fails now and passes after"; "add a validation" becomes "tests for the invalid inputs"; "refactor" becomes "the same tests pass before and after".
 - Name a test that proves a Flavor item after the item (`A1 …`), so `fsd check taste` finds it.
@@ -28,14 +28,14 @@ Four rules for the agent while it codes. They hold for every task; `fsd-fry` poi
 
 **Expected result (check):** a test or command exists that fails now, or a plan line per change.
 
-### Step 3: Write the least code that does the Step
+### Step 3: Write the least code that does the task
 
 - Only what the task asks: no extra feature, no option nobody asked for, no abstraction used once, no handling of a case that cannot happen.
 - If the change came out long, look for the short one before you commit.
 
 **Expected result (check):** every new function, option and branch is needed by the task's `Do` or `Done when`.
 
-### Step 4: Change only what the Step names
+### Step 4: Change only what the task names
 
 - Do not "improve" the code next to the change: not its names, comments, format or structure. Keep the file's style.
 - Remove what your change left unused (an import, a variable); leave the old dead code alone and mention it instead.
@@ -50,7 +50,7 @@ Run the task's `Done when`, check the tests as `fsd-fry` says in its step "Check
 
 ## Examples
 
-**User says:** "Build the step: `report export` refuses an empty report" (`Done when`: exit 1 and no file).
+**User says:** "Build the task: `report export` refuses an empty report" (`Done when`: exit 1 and no file).
 
 **Actions:**
 - Step 1: "Assumption: an empty report means zero data lines; a report with only a header is empty too. Right?"

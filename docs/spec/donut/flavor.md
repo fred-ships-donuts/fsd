@@ -13,13 +13,13 @@ Non-interactive commands (they do not require a TTY) over the donuts in `<cwd>/b
 
 | Command | Effect | Success output |
 |---|---|---|
-| `donut new "<título>" [--json]` | Creates `bakery/bench/<donut>/prep.md` with `status: in_progress`, the dates and the title as `#`. | `created bakery/bench/<donut>/prep.md`; with `--json`, the object `{"schema": 1, "donut": "<slug>", "path": "bakery/bench/<donut>/prep.md"}` instead of the line |
-| `donut list [--all] [--json]` | Lists the donuts in the `bench` and the `rack` (with `--all`, also in the `fridge`), one per line, in aligned columns: slug, status and closed/total tasks. The order is `bench`, `rack`, `fridge` and, within each, by slug. Without `bakery/`, the list is empty (exit 0). | lines `<slug>  <status>  <fechados>/<total>` |
-| `fry add <donut> "<título>" [--description <texto>] [--json]` | Creates the next `fry-NN-<slug>.yaml` with `status: pending`. | `created bakery/bench/<donut>/<NN>-<slug>.yaml`; with `--json`, the object `{"schema": 1, "donut": "<donut>", "task": <n>, "path": "bakery/bench/<donut>/<NN>-<slug>.yaml"}` instead of the line |
+| `donut new "<title>" [--json]` | Creates `bakery/bench/<donut>/prep.md` with `status: in_progress`, the dates and the title as `#`. | `created bakery/bench/<donut>/prep.md`; with `--json`, the object `{"schema": 1, "donut": "<slug>", "path": "bakery/bench/<donut>/prep.md"}` instead of the line |
+| `donut list [--all] [--json]` | Lists the donuts in the `bench` and the `rack` (with `--all`, also in the `fridge`), one per line, in aligned columns: slug, status and closed/total tasks. The order is `bench`, `rack`, `fridge` and, within each, by slug. Without `bakery/`, the list is empty (exit 0). | lines `<slug>  <status>  <closed>/<total>` |
+| `fry add <donut> "<title>" [--description <text>] [--json]` | Creates the next `fry-NN-<slug>.yaml` with `status: pending`. | `created bakery/bench/<donut>/fry-<NN>-<slug>.yaml`; with `--json`, the object `{"schema": 1, "donut": "<donut>", "task": <n>, "path": "bakery/bench/<donut>/fry-<NN>-<slug>.yaml"}` instead of the line |
 | `fry start <donut> <n>` | Task to `in_progress`. | `task <NN> in_progress` |
 | `fry done <donut> <n>` | Task to `done`. | `task <NN> done` |
 | `fry skip <donut> <n>` | Task to `skipped` (closed without being done). | `task <NN> skipped` |
-| `donut takeout <donut>` | Requires all tasks closed (`done` or `skipped`; a donut with no tasks qualifies). Writes `status: done` and moves the folder to `bakery/rack/`. | `moved <donut> to bakery/rack` |
+| `donut takeout <donut>` | Requires all tasks closed (`done` or `skipped`; a donut with no tasks qualifies) and `fsd check takeout <donut>` passing. Writes `status: done` and moves the folder to `bakery/rack/`. | `moved <donut> to bakery/rack` |
 | `donut archive <donut>` | Only for a donut in the `rack`. Writes `status: archived` and moves it to `bakery/fridge/`. | `moved <donut> to bakery/fridge` |
 
 **Output for the agent (`--json`).** `donut list --json` prints a single JSON object to stdout, with the same filter and order as the text:
@@ -36,7 +36,7 @@ Non-interactive commands (they do not require a TTY) over the donuts in `<cwd>/b
 }
 ```
 
-`dir` is `bench`, `rack` or `fridge`. For an invalid donut, `invalid` carries the reason (`<arquivo>: <motivo>`). `status` is `null` when the `prep.md` could not be read, and `steps` is `null` when the `prep.md` or any task could not be read (including a donut folder that cannot be listed). A donut that is invalid only because folder and status disagree has `status` and `steps` filled in, plus `invalid`. Without `bakery/`, the output is `{"schema": 1, "donuts": []}`. This format is the contract with the agent: within the same `schema`, it only gains fields; changing or removing a field bumps the `schema`. The text output may change freely. `donut new --json` and `fry add --json` print, instead of the `created …` line, an object with `schema: 1`, `task` (the slug) and `path` (the same text the line prints after `created `, relative to the project root, with `/`); `step add` also has `step`, the task number as an integer (`1`, not `"01"`). The same rules as `list` apply: within the same `schema`, it only gains fields. With `--json`, an error is still text on `stderr`, exit 1 and empty `stdout`. The other donut commands (`step start|done|skip`, `done`, `archive`) have no `--json` in this version; the skill reads the exit code and the success line.
+`dir` is `bench`, `rack` or `fridge`. For an invalid donut, `invalid` carries the reason (`<file>: <reason>`). `status` is `null` when the `prep.md` could not be read, and `tasks` is `null` when the `prep.md` or any task could not be read (including a donut folder that cannot be listed). A donut that is invalid only because folder and status disagree has `status` and `tasks` filled in, plus `invalid`. Without `bakery/`, the output is `{"schema": 1, "donuts": []}`. This format is the contract with the agent: within the same `schema`, it only gains fields; changing or removing a field bumps the `schema`. The text output may change freely. `donut new --json` and `fry add --json` print, instead of the `created …` line, an object with `schema: 1`, `donut` (the slug) and `path` (the same text the line prints after `created `, relative to the project root, with `/`); `fry add` also has `task`, the task number as an integer (`1`, not `"01"`). The same rules as `list` apply: within the same `schema`, it only gains fields. With `--json`, an error is still text on `stderr`, exit 1 and empty `stdout`. The other commands (`fry start|done|skip`, `donut takeout`, `donut archive`) have no `--json` in this version; the skill reads the exit code and the success line.
 
 **Errors that state the next step.** Every `donut` and `fry` error ends with the command that fixes it, in parentheses, so the agent can correct it on its own:
 
@@ -47,13 +47,13 @@ Non-interactive commands (they do not require a TTY) over the donuts in `<cwd>/b
 | `<slug> is a reserved name` | (no command) |
 | `no bakery/ or .fsd/ here: run from the project root` | (no command: the message already says what to do) |
 | `donut <donut> not found` | `(run: fsd donut list --all)` |
-| `donut <donut> is not in bakery/bench: it is in bakery/<dir>` (`fry` and `takeout`) | `(run: fsd donut new "<novo título>")` when it is in the `rack` or the `fridge` |
+| `donut <donut> is not in bakery/bench: it is in bakery/<dir>` (`fry` and `takeout`) | `(run: fsd donut new "<new title>")` when it is in the `rack` or the `fridge` |
 | `donut <donut> is not in bakery/rack: it is in bakery/bench` (`archive`) | `(run: fsd donut takeout <donut>)` |
 | `task <n> not found in donut <donut>` | `(run: fsd donut list)` |
 | `invalid task number <n>: use a whole number from 1` | (no command) |
 | `donut <donut> has open tasks: 01, 03` (`takeout`) | `(run: fsd fry done <donut> 01)`, with the first open task |
-| `donut <donut> is invalid: <motivo>` | `(fix <arquivo> and run again)` |
-| `<arquivo> changed while writing, try again` | (no command: repeat the same one) |
+| `donut <donut> is invalid: <reason>` | `(fix <file> and run again)` |
+| `<file> changed while writing, try again` | (no command: repeat the same one) |
 | `another fsd run is in progress` | (no command: repeat when it finishes) |
 | `donut <donut> is in use by another program, close it and try again` | (no command) |
 

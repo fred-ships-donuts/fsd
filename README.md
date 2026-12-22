@@ -20,7 +20,7 @@ npx -p fred-ships-donuts fsd init      # or: npm i -g fred-ships-donuts && fsd i
 | `fsd link skill [name]`, `fsd link -s [name]` | Links installed skills that have no link in `.claude/skills` (for example, those installed with "keep the original"). Add `--force` / `-f` to replace the original that is in the way. |
 | `fsd donut new "<title>"` | Creates the donut folder `bakery/bench/<donut>/` with a `prep.md` (`status: in_progress`). |
 | `fsd donut list [--all] [--json]` | Lists the donuts of `bench` and `rack` (`--all` adds `fridge`): slug, status and closed/total tasks. `--json` prints one object for agents. |
-| `fsd fry add <donut> "<title>" [--description <text>]` | Adds the next step (`fry-NN-<slug>.yaml`, `status: pending`). |
+| `fsd fry add <donut> "<title>" [--description <text>]` | Adds the next task (`fry-NN-<slug>.yaml`, `status: pending`). |
 | `fsd fry start\|done\|skip <donut> <n>` | Sets a task to `in_progress`, `done` or `skipped`. |
 | `fsd donut takeout <donut>` | Needs every task closed; sets `status: done` and moves the folder to `bakery/rack/`. |
 | `fsd donut archive <donut>` | Only for a donut in `rack`; sets `status: archived` and moves the folder to `bakery/fridge/`. |

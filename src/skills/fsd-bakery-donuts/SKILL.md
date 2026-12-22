@@ -33,7 +33,7 @@ Then read `bakery/bench/<donut>/prep.md`, propose the tasks to the user and, onc
 
 **Expected result:** the tasks the user agreed to, created by the CLI.
 
-### Step 4: Work each step
+### Step 4: Work each task
 
 Run `fsd fry start <donut> <n>` before each task and `fsd fry done <donut> <n>` after it. Use `fsd fry skip <donut> <n>` when a task no longer makes sense (it counts as closed). `<n>` is `1` or `01`. Never edit the `status` in `prep.md` or in a task file, and never move donut folders by hand: the CLI changes both together.
 

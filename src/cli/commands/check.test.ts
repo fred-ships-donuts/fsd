@@ -40,7 +40,7 @@ function donut(proofs: string): void {
 
 const taste = (name = 'login', platform: NodeJS.Platform = 'linux') =>
   checkTasteCommand(name, { io, env: t.env, platform });
-const step = (options = {}) => checkFryCommand(options, { io, env: t.env, platform: 'linux' });
+const fry = (options = {}) => checkFryCommand(options, { io, env: t.env, platform: 'linux' });
 
 beforeEach(() => {
   t = tempEnv();
@@ -128,7 +128,7 @@ describe('fsd check fry', () => {
 
   it('A6 refuses a skip marker added to a test, with the file and the line', () => {
     write('src/a.test.ts', `${ONLY}('x', () => {\n  assert.equal(f(), 1);\n});\n`);
-    assert.equal(step(), 1);
+    assert.equal(fry(), 1);
     assert.deepEqual(err, [
       `src/a.test.ts:1: test skipped or isolated: ${ONLY}('x', () => {`,
       'fry check: 1 problem(s)',
@@ -136,35 +136,35 @@ describe('fsd check fry', () => {
   });
   it('A6 refuses a deleted test unless the message names it with a reason', () => {
     git('rm', '-q', 'src/a.test.ts');
-    assert.equal(step(), 1);
+    assert.equal(fry(), 1);
     assert.match(err[0] ?? '', /^src\/a\.test\.ts: test file deleted/);
     err = [];
     write('.git/MSG', 'feat: x\n\nTest deleted: src/a.test.ts - the feature is gone\n');
-    assert.equal(step({ messageFile: '.git/MSG' }), 0);
+    assert.equal(fry({ messageFile: '.git/MSG' }), 0);
     // A commit-msg hook gets an absolute path.
-    assert.equal(step({ messageFile: join(t.env.cwd, '.git/MSG') }), 0);
+    assert.equal(fry({ messageFile: join(t.env.cwd, '.git/MSG') }), 0);
     assert.deepEqual(out, ['fry check: ok', 'fry check: ok']);
   });
   it('A6 refuses a drop in assertions', () => {
     write('src/a.test.ts', "it('x', () => {\n  f();\n});\n");
-    assert.equal(step(), 1);
+    assert.equal(fry(), 1);
     assert.deepEqual(err, ['test files: assertions dropped: 1 removed, 0 added', 'fry check: 1 problem(s)']);
   });
   it('A7 accepts a test moved to a new, untracked file', () => {
     write('src/a.test.ts', '');
     write('src/b.test.ts', "it('x', () => {\n  assert.equal(f(), 1);\n});\n");
-    assert.equal(step(), 0);
+    assert.equal(fry(), 0);
     assert.deepEqual(out, ['fry check: ok']);
   });
   it('A7 with --staged ignores the changes that are not staged', () => {
     write('src/a.test.ts', `${ONLY}('x', () => {\n  assert.equal(f(), 1);\n});\n`);
-    assert.equal(step({ staged: true }), 0);
+    assert.equal(fry({ staged: true }), 0);
     git('add', 'src/a.test.ts');
-    assert.equal(step({ staged: true }), 1);
+    assert.equal(fry({ staged: true }), 1);
   });
   it('A6 outside a repository exits 1 with git init', () => {
     rmSync(join(t.env.cwd, '.git'), { recursive: true });
-    assert.equal(step(), 1);
+    assert.equal(fry(), 1);
     assert.deepEqual(err, ['not a git repository (run: git init)']);
   });
 });

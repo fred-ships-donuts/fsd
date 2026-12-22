@@ -25,13 +25,13 @@ Look at `templates/fry.example.md` to see the expected size and tone.
 
 **Expected result:** you know the shape of `Source`, `Do` and `Done when`.
 
-### Step 3: Create the step with the CLI
+### Step 3: Create the task with the CLI
 
 Create the task ONLY with `fsd fry add <donut> "<title>" --description "<text>"`. The text carries `Source`, `Do` and `Done when`, as in `templates/fry.example.md`. Write `Source: <path>#<anchor> — <one line>` exactly as in `templates/fry.md`, here `prep.md#<n>-<title-slug>`; a generic link such as "see SPEC" is not allowed: always a path plus an anchor. Never write the yaml by hand and never edit `status` (use `start`, `done` or `skip`). Keep to the size limit: 30 lines, counted without the header block.
 
 **Expected result:** the task exists in the donut, created by the CLI, under 30 lines.
 
-### Step 4: Build the step with its tests
+### Step 4: Build the task with its tests
 
 Build the task with its tests, following `fsd-coding` (ask before you assume, the least code, only what the task names, a goal you can check). A test that proves a Flavor item is named after it (`A1 …`), as the Prep's `## Proofs` expects.
 
