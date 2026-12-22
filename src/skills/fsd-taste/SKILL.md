@@ -4,7 +4,7 @@ description: Writes the Taste (QA REVIEW) of an fsd delivery from its template, 
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.3
+  version: 1.0.0-alpha.4
 ---
 
 # fsd-taste — Taste (QA REVIEW)
@@ -27,7 +27,7 @@ Look at `templates/taste.example.md` to see the expected size and tone.
 
 ### Step 3: Fill the template
 
-Copy `templates/taste.md` to `bakery/bench/<donut>/taste.md` (create the folder if it is missing; `<donut>` is the delivery slug, SPEC 4.5). Fill every heading (empty = `None`).
+Copy `templates/taste.md` to `bakery/bench/<donut>/taste.md` (create the folder if it is missing; `<donut>` is the delivery slug). Fill every heading (empty = `None`).
 
 **Expected result:** `bakery/bench/<donut>/taste.md` with every heading present.
 

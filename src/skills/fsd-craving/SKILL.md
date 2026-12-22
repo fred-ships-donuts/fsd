@@ -4,7 +4,7 @@ description: Writes the Craving (PRD) of an fsd delivery from its template, owne
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.3
+  version: 1.0.0-alpha.4
 ---
 
 # fsd-craving — Craving (PRD)
@@ -33,7 +33,7 @@ Look at `templates/craving.example.md` to see the expected size and tone.
 
 ### Step 4: Fill the template
 
-Copy `templates/craving.md` to `bakery/kitchen/<donut>/craving.md` (create the folder if it is missing; `<donut>` is the delivery slug, SPEC 4.5). Fill every heading (empty = `None`). Keep the `Source` line as the template has it: none, the Craving starts the chain.
+Copy `templates/craving.md` to `bakery/kitchen/<donut>/craving.md` (create the folder if it is missing; `<donut>` is the delivery slug). Fill every heading (empty = `None`). Keep the `Source` line as the template has it: none, the Craving starts the chain.
 
 - `## Evidence`: one `- <the number> - source: <where it came from>` line each, or `Unmeasured - …`.
 - `## Success`: `Worked if:` in the problem's own unit, with a number and roughly by when. "It shipped" is not success. `Going wrong:` and `Review:` only when much is at stake.

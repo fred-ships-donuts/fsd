@@ -4,7 +4,7 @@ description: Writes and builds one task of the Fry (TASK) of an fsd delivery, ow
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.3
+  version: 1.0.0-alpha.4
 ---
 
 # fsd-fry — Fry (TASK)
