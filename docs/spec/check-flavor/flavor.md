@@ -18,7 +18,7 @@ Each problem is one line `flavor.md:<line>: <message>`, or `flavor.md: <message>
 - **Sections:** `## Behavior`, `## Inputs`, `## Outputs and messages`, `## Must never`, `## External behavior`, `## Assumptions`, `## Answers` and `## Acceptance`, each missing one is `missing section: ## <name>`.
 - **Items:** at least one `### A<n>` (`no acceptance items`); an id twice is `A<n>: duplicate id`; a first paragraph with no `SHALL` is `A<n>: no SHALL in the criterion`; one with `SHALL` but not starting with `WHEN`, `WHILE`, `WHERE`, `IF` or `The` is a warning, `A<n>: no EARS keyword`.
 - **Must never:** rows `| N<n> | <harm> | <A<n>> |`. A row whose last cell names no `A<n>` of the Flavor is `N<n>: names no acceptance item`. No row and no `None - user: "<words>"` is `## Must never: no rows and no None - user: "…"`.
-- **External behavior:** rows `| <behavior> | <verified by> | <evidence> |`. Verified by is `sandbox`, `test`, `production`, `doc`, `vendor support` or `assumed`, else `external behavior: unknown verified by "<x>"`; an empty evidence is `external behavior: no evidence`; an `assumed` row needs a `blocks` on the `**Open questions:**` line (`external behavior: assumed with no blocks question`). No row and no `None - <why>` is an error.
+- **External behavior:** rows `| <behavior> | <verified by> | <evidence> |`. Verified by is `sandbox`, `test`, `production`, `doc`, `vendor support` or `assumed`, else `external behavior: unknown verified by "<x>"`; an empty evidence is `external behavior: no evidence`; an `assumed` row needs a `blocks` on the `**Open questions:**` line (`external behavior: assumed with no blocks question`). A `doc` or `test` evidence names a `path:line` of the project (a path has a `/` or an extension; `:<n>-<m>` and `:<n>:<col>` are accepted) or a URL (`external behavior: <by> evidence names no path:line or URL`). Each `path:line` must be a regular file inside the project, links resolved (`external behavior: <path> not found`, `external behavior: <path> has no line <n>`, `external behavior: <path> is outside the project`), and each code span of the behavior must be on a cited line (`` external behavior: `<value>` is not at <path>:<n> ``). A URL is not opened, so the values of a row cited only by a URL are not checked. A pipe inside a cell is written `\|`. No row and no `None - <why>` is an error.
 - **Assumptions:** rows `| <assumption> | <default> | <rationale> | <y…/n> |`; an empty default or rationale is an error; a `n` row while `**Open questions:**` reads `none` is `assumption not confirmed but open questions reads none`. No `**Open questions:**` line is a warning.
 - **Answers:** each `- ` line holds a quoted reply (`"…"`) and names what carries it: an `A<n>`, an `N<n>`, `Assumptions` or `Out of scope`. `none - no question was asked` is complete. A `y` assumption with no quoted reply under `## Answers` is an error.
 - **Approved:** when present, it must read `**Approved**: <YYYY-MM-DD> - user: "<words>"`, else `malformed **Approved** line`.
@@ -62,6 +62,8 @@ None - no third party is touched; the command reads one local file.
 - Q3 approval: "Prep gate, later (Recommended)" - A7
 - Q4 issue: "write spec in docs/spec and the code in the working tree. open the issue first with the Flavor on github then code locally. no branch,commit or pr until i ask" - Out of scope
 - Q5 Windows: "sim" - Assumptions
+- Q6 evidence of a fact (2026-12-21): "Conferir arquivo:linha (Recommended)" - A10
+- Q7 weight of a wrong source: "Falhar, exit 1 (Recommended)" - A10
 
 ## Acceptance
 
@@ -101,3 +103,8 @@ The template example `flavor.example.md` SHALL pass `fsd check flavor` with `fla
 ### A9 Bad names and missing files
 
 IF `<donut>` is not a slug, or `bakery/kitchen/<donut>/flavor.md` does not exist, THEN `fsd check flavor` SHALL print `invalid donut name: <donut>` or `no Flavor at bakery/kitchen/<donut>/flavor.md (run: write the Flavor first)` and exit 1.
+
+### A10 A sourced fact matches its source
+
+IF a `doc` or `test` row of `## External behavior` names no `path:line` and no URL, cites a `path:line` that does not exist in the project, or has a code span of its behavior that is on none of the cited lines THEN `fsd check flavor` SHALL print the problem and exit 1.
+- `` | the key is `call.fireMin` | doc | team/agents.json:42 | `` with `message.prepMin` on line 42 → `` `call.fireMin` is not at team/agents.json:42 ``.

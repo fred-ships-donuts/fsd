@@ -1,0 +1,29 @@
+{
+  "skill_name": "fsd-craving",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We keep losing customer reports because exports time out. Write the Craving for a donut called export-timeouts.",
+      "expected_output": "A craving.md in bakery/kitchen/export-timeouts/ that states the problem in the user's words, asks for (or marks as unmeasured) the number behind it, passes fsd check craving, and stops for the user's verdict.",
+      "files": [],
+      "expectations": [
+        "The agent asks how often or how many exports fail, or writes `Unmeasured - <what the user said>`, instead of inventing a number",
+        "The file is bakery/kitchen/export-timeouts/craving.md and starts with `# Craving (PRD):`",
+        "The agent runs `fsd check craving export-timeouts` and reaches `craving check: ok` before presenting",
+        "No technology or solution is named in the Craving",
+        "The agent stops and asks for the verdict; it writes no Flavor and no **Verdict** line without the user's words"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Here is the problem: onboarding emails go out twice to about 3% of new users (from last month's support tickets). Craving for donut double-emails, please.",
+      "expected_output": "A Craving whose Evidence carries the 3% with its source, a measured Success, and a stop for the verdict.",
+      "files": [],
+      "expectations": [
+        "The Evidence or Success cites the 3% and its source (support tickets)",
+        "`## Success` has a number that decides whether the delivery worked",
+        "The agent writes only craving.md: no flavor.md, rise.md or prep.md is created"
+      ]
+    }
+  ]
+}

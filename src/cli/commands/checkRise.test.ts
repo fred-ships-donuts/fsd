@@ -78,7 +78,7 @@ describe('fsd check rise', () => {
   it('A4 a harm with no mechanism is printed with its line', () => {
     donut(EXAMPLE_RISE().replace(/\| N1 \|.*\|/, '| N1 | <what prevents it, and where> |'));
     assert.equal(check(), 1);
-    assert.deepEqual(err, ['rise.md:21: N1: no mechanism', 'rise check: 1 problem(s)']);
+    assert.deepEqual(err, ['rise.md:22: N1: no mechanism', 'rise check: 1 problem(s)']);
   });
 
   it('A6 a cold read that did not run warns and still passes', () => {

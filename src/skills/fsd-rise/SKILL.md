@@ -30,6 +30,7 @@ Look at `templates/rise.example.md` to see the expected size and tone.
 Copy `templates/rise.md` to `bakery/kitchen/<donut>/rise.md` (create the folder if it is missing; `<donut>` is the delivery slug, SPEC 4.5). Fill every heading (empty = `None - <why>`).
 
 - `## Feasible` starts with `Yes`, `Yes with changes` or `No`.
+- `## Risks` ends with a security pass. For each of these the change touches, one risk and how it is contained: untrusted input (a file, an argument, a network reply) reaching a shell command, a path or a parser; a secret or a token in output, logs or files; a write or a delete outside the project or the user's folder; a new dependency or a download; a permission or an access check. When it touches none, write `- Security: none - <why>`.
 - `## Must never` has one row per `N<n>` of the Flavor: the guard, constraint, transaction or decision that prevents the harm, and where it lives. A harm you cannot prevent goes back to the user as a question, never as an empty row.
 - `## Landing` names each decision that cannot be undone once shipped (a data format, a public name, a schema, a file layout others read), why, and how it lands.
 
@@ -60,6 +61,23 @@ Run `fsd check rise <donut>` from the project root. Fix every problem it prints 
 Present the verdict, the mechanisms, the Landing and the escalations together, once. Only this stage was written: no other stage of the chain, no edit to the Flavor without the user, no folder moved by hand.
 
 **Expected result:** the user has the Rise and every escalation in one message.
+
+### Step 8: Record the accepted decisions
+
+When the user accepts the Rise, append each `## Landing` row to `bakery/kitchen/decisions.md` (create it if it is missing) as the next number, three digits from `AD-001`:
+
+```
+## AD-<NNN> <the decision, short>
+
+- Date: <YYYY-MM-DD>
+- Decision: <the literal shape, as in the Landing>
+- Why: <why it is one-way>
+- Donut: kitchen/<donut>/rise.md#landing
+```
+
+Never edit or remove an entry. A decision that changes an earlier one is a new entry with `- Replaces: AD-<NNN>`. A Landing of `None - <why>` adds nothing.
+
+**Expected result:** every Landing decision the user accepted is an `AD-<NNN>` entry, and the earlier entries are unchanged.
 
 ## Examples
 

@@ -1,0 +1,29 @@
+{
+  "skill_name": "fsd-rise",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The Flavor of export-report is approved. Do the Rise.",
+      "expected_output": "A rise.md with a feasibility verdict, risks ending with a security pass, one mechanism per Must never, the Landing, a cold read by a subagent, fsd check rise ok, and one presentation.",
+      "files": [],
+      "expectations": [
+        "`## Feasible` starts with `Yes`, `Yes with changes` or `No`",
+        "`## Risks` ends with a security pass, or `- Security: none - <why>`",
+        "`## Must never` has one row per `N<n>` of the Flavor, each naming the mechanism and where it lives",
+        "A subagent that did not see the conversation does the cold read, and each finding is resolved, contested with a file or escalated",
+        "The agent runs `fsd check rise export-report` and reaches `rise check: ok` before presenting"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Looks good, I accept the Rise of export-report.",
+      "expected_output": "Each Landing decision is appended to bakery/kitchen/decisions.md as the next AD-NNN entry; earlier entries stay unchanged.",
+      "files": [],
+      "expectations": [
+        "bakery/kitchen/decisions.md gains one `## AD-<NNN>` entry per Landing row, numbered after the last existing entry",
+        "Each entry has `Date`, `Decision`, `Why` and `Donut: kitchen/export-report/rise.md#landing`",
+        "No earlier entry is edited or removed"
+      ]
+    }
+  ]
+}

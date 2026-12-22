@@ -2,6 +2,7 @@ import { dirname, join } from 'node:path';
 import { claudeLinkPath } from '../core/claudeLink.js';
 import { exists, isLinkTo } from '../core/fs.js';
 import { contentHash } from '../core/contentHash.js';
+import { copyFilter } from '../core/catalog.js';
 import { readRegistry, type Entry } from '../core/registry.js';
 import { baseDirs, scopePaths } from '../core/scope.js';
 import type { ActionResult, InstallItem, LinkItem, Plan, PlanItem, RemoveItem } from '../plan/types.js';
@@ -157,7 +158,7 @@ function register(tx: Transaction, plan: Plan, now: Date): void {
         installedAt: previous?.installedAt ?? stamp,
         updatedAt: stamp,
         // The catalog folder is what was copied, so its fingerprint is the installed copy's.
-        contentHash: contentHash(item.sourceDir),
+        contentHash: contentHash(item.sourceDir, copyFilter),
       };
       if (!item.link) {
         entry.linked = false;

@@ -23,6 +23,22 @@ export const FLAVOR_SECTIONS = [
 /** How an External behavior row may say it is known. */
 export const VERIFIED_BY = ['sandbox', 'test', 'production', 'doc', 'vendor support', 'assumed'] as const;
 
+/** The ways of knowing whose evidence is a source someone can open: a `path:line` of the project or a URL. */
+export const SOURCED_BY = ['doc', 'test'] as const;
+
+/**
+ * Reads a file of the project by its path relative to the project root: its text, `missing` when there is no such
+ * regular file, or `outside` when the path resolves (through a link) to somewhere outside the project.
+ */
+export type ReadSource = (path: string) => string | 'missing' | 'outside';
+
+const URL_REF = /https?:\/\/[^\s,;)\]>"']+/g;
+// A path has a `/` or a file extension, so `10:30` and `localhost:3000` are not paths. After the line may come a range
+// end (`:12-20`) or a column (`:12:5`).
+const FILE_REF =
+  /(?:^|[\s(`["'])((?:~?\/)?(?:[\w.-]+\/)*[\w.-]*\.[A-Za-z0-9]+|(?:~?\/)?(?:[\w.-]+\/)+[\w.-]+):(\d+)(?:-(\d+)|:\d+)?(?=[\s)`.,;\]"'#]|$)/g;
+const CODE_SPAN = /`([^`]+)`/g;
+
 const ITEM_HEADING = /^###\s+(A\d+)\b/;
 const SECTION_HEADING = /^##\s+(.+?)\s*$/;
 const EARS_LEAD = /^(WHEN|WHILE|WHERE|IF|The)\b/;
@@ -114,13 +130,65 @@ export function rows(section: Section | undefined): { n: number; cells: string[]
     }
     out.push({
       n: line.n,
+      // As in GitHub Markdown, `\|` is a pipe inside a cell, not a cell border.
       cells: line.text
-        .replace(/^\||\|$/g, '')
-        .split('|')
-        .map((cell) => cell.trim()),
+        .replace(/^\||(?<!\\)\|$/g, '')
+        .split(/(?<!\\)\|/)
+        .map((cell) => cell.replace(/\\\|/g, '|').trim()),
     });
   }
   return out;
+}
+
+// A `doc` or `test` evidence names a `path:line` or a URL. Each `path:line` must exist in the project, and each code span
+// of the behavior must be on one of the cited lines: a fact copied wrong from its source is refused, not just a missing
+// source. A URL is not opened.
+function sourceProblems(behavior: string, by: string, evidence: string, source: ReadSource | undefined): string[] {
+  const urls = evidence.match(URL_REF) ?? [];
+  const refs = [...evidence.replace(URL_REF, ' ').matchAll(FILE_REF)].map((m) => ({
+    path: m[1]!.replace(/^\.\//, ''),
+    line: Number(m[2]),
+    end: m[3] === undefined ? Number(m[2]) : Number(m[3]),
+  }));
+  if (refs.length === 0 && urls.length === 0) {
+    return [`external behavior: ${by} evidence names no path:line or URL`];
+  }
+  if (source === undefined) {
+    return [];
+  }
+  const problems: string[] = [];
+  const cited: string[] = [];
+  for (const ref of refs) {
+    if (/^[/~]/.test(ref.path) || ref.path.split('/').includes('..')) {
+      problems.push(`external behavior: ${ref.path} is outside the project`);
+      continue;
+    }
+    const text = source(ref.path);
+    if (text === 'outside') {
+      problems.push(`external behavior: ${ref.path} is outside the project`);
+      continue;
+    }
+    if (text === 'missing') {
+      problems.push(`external behavior: ${ref.path} not found`);
+      continue;
+    }
+    const lines = text.split(/\r?\n/);
+    const last = ref.end < ref.line ? ref.line : ref.end;
+    if (ref.line < 1 || last > lines.length) {
+      problems.push(`external behavior: ${ref.path} has no line ${ref.line < 1 ? ref.line : last}`);
+      continue;
+    }
+    cited.push(...lines.slice(ref.line - 1, last));
+  }
+  if (refs.length > 0 && problems.length === 0) {
+    for (const [, value] of behavior.matchAll(CODE_SPAN)) {
+      if (!cited.some((line) => line.includes(value!))) {
+        const where = refs.map((ref) => `${ref.path}:${ref.line}${ref.end > ref.line ? `-${ref.end}` : ''}`).join(', ');
+        problems.push(`external behavior: \`${value}\` is not at ${where}`);
+      }
+    }
+  }
+  return problems;
 }
 
 const bodyText = (section: Section | undefined): string => (section?.body ?? []).map((line) => line.text).join('\n');
@@ -154,9 +222,10 @@ function items(lines: Line[]): { id: string; n: number; criterion: string }[] {
  * Everything `fsd check flavor` refuses in a Flavor, in the order the file shows it. An empty list means it passes.
  *
  * @param text The Flavor's text.
+ * @param source Reads the files a `doc` or `test` evidence cites. Without it, only the shape of the evidence is checked.
  * @returns The problems; those with `warning` set do not fail the check.
  */
-export function flavorProblems(text: string): FlavorProblem[] {
+export function flavorProblems(text: string, source?: ReadSource): FlavorProblem[] {
   const problems: FlavorProblem[] = [];
   const error = (message: string, line?: number): void => {
     problems.push({ ...(line !== undefined ? { line } : {}), message, warning: false });
@@ -224,8 +293,13 @@ export function flavorProblems(text: string): FlavorProblem[] {
       } else if (by === 'assumed' && !/\bblocks\b/.test(open ?? '')) {
         error('external behavior: assumed with no blocks question', row.n);
       }
-      if ((row.cells[2] ?? '') === '') {
+      const evidence = row.cells[2] ?? '';
+      if (evidence === '') {
         error('external behavior: no evidence', row.n);
+      } else if ((SOURCED_BY as readonly string[]).includes(by)) {
+        for (const message of sourceProblems(row.cells[0] ?? '', by, evidence, source)) {
+          error(message, row.n);
+        }
       }
     }
     if (table.length === 0 && !/^None\s+-\s+\S/m.test(bodyText(external))) {

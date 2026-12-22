@@ -101,6 +101,54 @@ describe('fsd check flavor rules', () => {
     ]);
   });
 
+  it('A10 a doc or test evidence cites a path:line holding each value of the behavior, or a URL', () => {
+    const table = (row: string): string =>
+      `## External behavior\n\n| Behavior | Verified by | Evidence |\n| --- | --- | --- |\n${row}\n`;
+    const files: Record<string, string> = {
+      'team/agents.json': '{\n  "call": { "fireMin": 5 }\n}\n',
+      'src/kind.ts': "export type Kind = 'a' | 'b';\n",
+    };
+    const source = (path: string): string => files[path] ?? 'missing';
+    const check = (row: string): string[] =>
+      flavorProblems(flavor({ external: table(row) }), source)
+        .filter((problem) => !problem.warning)
+        .map((problem) => problem.message);
+    assert.deepEqual(check('| the fire timer is `fireMin` under `call` | doc | team/agents.json:2 |'), []);
+    assert.deepEqual(check('| the key is `fireMin` | test | see `team/agents.json:2`, run 2026-12-21 |'), []);
+    assert.deepEqual(check('| sends mail | doc | https://example.com/docs, 2026-12-21 |'), []);
+    // The case of #358: the Flavor cites a key the source does not have on that line.
+    assert.deepEqual(check('| the fire timer is `prepMin` | doc | team/agents.json:2 |'), [
+      'external behavior: `prepMin` is not at team/agents.json:2',
+    ]);
+    assert.deepEqual(check('| sends mail | doc | the vendor docs |'), [
+      'external behavior: doc evidence names no path:line or URL',
+    ]);
+    assert.deepEqual(check('| x | doc | team/missing.json:1 |'), ['external behavior: team/missing.json not found']);
+    assert.deepEqual(check('| x | doc | team/agents.json:9 |'), ['external behavior: team/agents.json has no line 9']);
+    assert.deepEqual(check('| x | doc | ../etc/passwd:1 |'), [
+      'external behavior: ../etc/passwd is outside the project',
+    ]);
+    assert.deepEqual(check('| x | doc | /etc/passwd:1 |'), ['external behavior: /etc/passwd is outside the project']);
+    assert.deepEqual(check('| x | doc | ~/notes.md:1 |'), ['external behavior: ~/notes.md is outside the project']);
+    // A time or a host:port is not a path; a range, a column, a Markdown link and ./ are.
+    assert.deepEqual(check('| `fireMin` | doc | team/agents.json:2, ran at 10:30 on localhost:3000 |'), []);
+    assert.deepEqual(check('| `fireMin` | doc | team/agents.json:1-3 |'), []);
+    assert.deepEqual(check('| `fireMin` | doc | team/agents.json:2:5 |'), []);
+    assert.deepEqual(check('| `fireMin` | doc | [team/agents.json:2](team/agents.json#L2) |'), []);
+    assert.deepEqual(check('| `fireMin` | doc | ./team/agents.json:2 |'), []);
+    assert.deepEqual(check('| x | doc | team/agents.json:2-9 |'), [
+      'external behavior: team/agents.json has no line 9',
+    ]);
+    assert.deepEqual(check('| x | doc | ran at 10:30 |'), [
+      'external behavior: doc evidence names no path:line or URL',
+    ]);
+    // A pipe inside a cell is written `\\|`, as in GitHub Markdown.
+    assert.deepEqual(check("| the type is `'a' \\| 'b'` | doc | src/kind.ts:1 |"), []);
+    // sandbox, production and vendor support keep free text; without a reader only the shape is checked.
+    assert.deepEqual(check('| sends mail | production | 2026-12-21, saw it |'), []);
+    assert.deepEqual(errors(flavor({ external: table('| `prepMin` | doc | team/agents.json:2 |') })), []);
+  });
+
   it('A5 an assumed External behavior needs a blocks open question', () => {
     const external =
       '## External behavior\n\n| Behavior | Verified by | Evidence |\n| --- | --- | --- |\n| retries | assumed | Q2 |\n';

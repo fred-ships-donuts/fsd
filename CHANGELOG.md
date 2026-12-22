@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Added
 
+- `bakery/kitchen/decisions.md`: when the user accepts a Rise, `fsd-rise` appends each `## Landing` decision as the next `AD-<NNN>` entry, and `fsd-bakery-donuts` reads the file with the other Kitchen files, so a one-way decision holds for every later donut.
+- The Rise ends its `## Risks` with a security pass: untrusted input reaching a shell, a path or a parser; secrets in output or files; writes outside the project; new dependencies or downloads; permissions.
+- Each product skill has `evals/evals.json` with the model behavior that matters, and `npm test` checks their shape.
 - `fsd check flavor <donut>` checks the structure of a Flavor before it is presented: EARS acceptance items, Must never, External behavior, Assumptions, Answers and a well-formed approval. The Flavor template, example and the `fsd-flavor` skill follow it. ([#415](https://github.com/fred-ships-donuts/fsd/issues/415))
 - `fsd check prep <donut>` checks the Prep against its approved Flavor before it is presented: each delivery item names the Flavor items it closes (`Closes:`), every item is closed and proved, and `## Proofs` names the whole build (`Build:`). `fsd check taste` runs the build too and fails on red. The Tray template, example and the `fsd-tray` skill follow it. ([#416](https://github.com/fred-ships-donuts/fsd/issues/416))
 - `fsd check takeout <donut>` is the closing gate of a delivery: the Flavor and the Prep approved, `proofs.md` green at the last code commit, a clean tree, and every Verifier finding closed by a commit or the user's words. The Taste's `## Failures` becomes a `## Findings` table, and the `fsd-taste` skill runs the gate before it reports the delivery done. ([#417](https://github.com/fred-ships-donuts/fsd/issues/417))
@@ -17,8 +20,13 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - `installed.json` keeps the `contentHash` of each installed copy, and an upgrade of a copy changed after the install is refused unless `fsd update skill --force`, so local edits are not lost.
 - `SECURITY.md`: how to report a vulnerability, what fsd writes and how a run protects your files.
 
+### Fixed
+
+- The fingerprint of an installed skill leaves out `evals/` and `README.md`, as the copy does, so an upgrade no longer takes an untouched copy for one the user changed.
+
 ### Changed
 
+- `fsd check flavor` opens the source of each `doc` or `test` row of `## External behavior`: the evidence names a `path:line` of the project or a URL, the line must exist, and each key or value of the behavior in backticks must be on it. A fact copied wrong from its source now fails the gate.
 - A run stops in Verify, instead of rebuilding the registry, when `installed.json` is not valid JSON or was written by a newer fsd, so no entry of other skills is lost.
 - **BREAKING** The product names follow the bakery all the way: a delivery is a **donut** in `bakery/` (was a task in `nook/`), the Tray is the **Prep** (`prep.md`, was `plan.md`), the Step is the **Fry**, made of tasks `fry-NN-<slug>.yaml` (was `NN-<slug>.yaml`), and the closing gate is the **Takeout**. Commands: `fsd donut new|list|takeout|archive` (was `fsd task new|list|done|archive`), `fsd fry add|start|done|skip` (was `fsd task step …`), `fsd check prep|fry|takeout` (was `check tray|step|done`). Skills: `fsd-prep`, `fsd-fry`, `fsd-bakery-donuts` (were `fsd-tray`, `fsd-step`, `fsd-nook-tasks`). `fsd donut takeout` runs `fsd check takeout` first and moves the donut only when it passes. Each document keeps its bakery file name and opens with its technical name (`# Craving (PRD): <title>`, `# Fry (TASK)`). The `--json` of `fsd donut list` has `donuts[]` with `tasks` (was `tasks[]` with `steps`) and stays `"schema": 1`: it is the first schema of a new command, and a caller of `fsd task list` already breaks on the command name.
 - **BREAKING** fsd no longer installs `fsd-ui-approval`, a generic front-end validator outside the work chain. ([#402](https://github.com/fred-ships-donuts/fsd/issues/402))

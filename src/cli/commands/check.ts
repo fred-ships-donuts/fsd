@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { join, resolve, sep } from 'node:path';
 import { readTextOrNull, writeTextAtomic } from '../core/fs.js';
 import { cravingProblems } from '../core/cravingCheck.js';
 import { flavorProblems, type FlavorProblem } from '../core/flavorCheck.js';
@@ -152,7 +152,8 @@ export function checkCravingCommand(name: string, options: CheckCommandOptions =
 
 /**
  * `fsd check flavor <donut>`: checks the structure of `bakery/kitchen/<donut>/flavor.md` (docs/spec/check-flavor/flavor.md)
- * and prints one line per problem, warnings included. Reads one file: no shell, no git, any platform.
+ * and prints one line per problem, warnings included. Reads the Flavor and the files its evidence cites: no shell, no git,
+ * any platform.
  *
  * @param name The donut slug, as typed.
  * @param options Where to print and the project (for tests).
@@ -170,7 +171,21 @@ export function checkFlavorCommand(name: string, options: CheckCommandOptions = 
     if (text === null) {
       throw new CheckError(`no Flavor at ${rel} (run: write the Flavor first)`);
     }
-    return report(io, 'flavor', flavorProblems(text));
+    // The files a `doc` or `test` evidence cites, relative to the project root.
+    // A link may not lead outside the project, and only a regular file is read (a FIFO would block the gate).
+    const source = (path: string): string | 'missing' | 'outside' => {
+      try {
+        const root = realpathSync(env.cwd);
+        const file = realpathSync(join(env.cwd, path));
+        if (!file.startsWith(root + sep)) {
+          return 'outside';
+        }
+        return statSync(file).isFile() ? readFileSync(file, 'utf8') : 'missing';
+      } catch {
+        return 'missing';
+      }
+    };
+    return report(io, 'flavor', flavorProblems(text, source));
   });
 }
 
@@ -324,11 +339,11 @@ export interface CheckFryOptions {
 /**
  * `fsd check fry`: refuses a commit that weakens a test (docs/spec/check/flavor.md), against HEAD.
  *
- * @param stepOptions `staged` reads only the index; `message` or `messageFile` carries the `Test deleted:` lines.
+ * @param fryOptions `staged` reads only the index; `message` or `messageFile` carries the `Test deleted:` lines.
  * @param options Where to print, the project and the platform (for tests).
  * @returns 0 with `fry check: ok`, 1 with one line per refusal or on an error.
  */
-export function checkFryCommand(stepOptions: CheckFryOptions = {}, options: CheckCommandOptions = {}): number {
+export function checkFryCommand(fryOptions: CheckFryOptions = {}, options: CheckCommandOptions = {}): number {
   const io = options.io ?? consoleIo;
   return guarded(io, () => {
     if ((options.platform ?? process.platform) === 'win32') {
@@ -340,10 +355,10 @@ export function checkFryCommand(stepOptions: CheckFryOptions = {}, options: Chec
       throw new CheckError('not a git repository (run: git init)');
     }
     const message =
-      stepOptions.messageFile !== undefined
-        ? readFileSync(resolve(env.cwd, stepOptions.messageFile), 'utf8')
-        : (stepOptions.message ?? '');
-    const changes = commitChanges(root.top, stepOptions.staged === true);
+      fryOptions.messageFile !== undefined
+        ? readFileSync(resolve(env.cwd, fryOptions.messageFile), 'utf8')
+        : (fryOptions.message ?? '');
+    const changes = commitChanges(root.top, fryOptions.staged === true);
     if (changes === null) {
       io.out('fry check: ok (no HEAD to compare with)');
       return EXIT_OK;

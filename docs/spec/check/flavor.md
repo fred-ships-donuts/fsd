@@ -7,80 +7,80 @@
 
 ## Behavior
 
-`fsd check` confere uma etapa da cadeia (`docs/GLOSSARY.md#document-chain`) com um script, não com o julgamento do agente. Nesta versão ele tem duas etapas: `taste` e `step`. As duas rodam só em Unix (Linux e macOS): no Windows, saem com `fsd check runs on Unix only for now`. Não são interativas (não exigem TTY), rodam no escopo de projeto (`<cwd>`, sem procurar diretórios acima), escrevem as mensagens em inglês e saem com exit 0 quando tudo passou e com exit 1 quando algo falhou. Um erro de uso também sai com exit 1, em stderr, e termina com o comando que resolve, como em `fsd donut`.
+`fsd check` checks a stage of the chain (`docs/GLOSSARY.md#document-chain`) with a script, not with the agent's judgement. This spec covers two of its stages, `taste` and `fry`; the others have their own specs (`docs/spec/check-craving`, `check-flavor`, `check-rise`, `check-prep` and `check-takeout`). Both run only on Unix: elsewhere they exit with `fsd check runs on Unix only for now`. They are not interactive (no TTY needed), run in the project scope (`<cwd>`, without looking at the folders above), write their messages in English and exit 0 when everything passed and 1 when something failed. A usage error also exits 1, on stderr, and ends with the command that fixes it, as in `fsd donut`.
 
 ### `fsd check taste <donut>`
 
-Prova cada item de aceite do Flavor rodando os testes do projeto, e grava o resultado em `bakery/bench/<donut>/proofs.md`.
+Proves each acceptance item of the Flavor by running the project's tests, and writes the result to `bakery/bench/<donut>/proofs.md`.
 
-- **Itens:** os títulos `### A<n> …` de `bakery/kitchen/<donut>/flavor.md`. Sem esse arquivo, ou com ele sem nenhum `A<n>`, o comando sai com `no acceptance items in bakery/kitchen/<donut>/flavor.md (run: write the Flavor first)`.
-- **Provas:** a seção `## Proofs` de `bakery/bench/<donut>/prep.md` (o Prep). Fora de bloco cercado (```), ela tem dois tipos de linha:
-  - `Run <nome>: \`<comando>\``: um comando do projeto, rodado uma vez;
-  - `A<n>: <prova>`: uma linha por prova; um item pode ter várias. A prova é `run <nome> | <palavras>` ou um comando solto entre crases.
-- **Regra da prova:**
-  - uma prova `run` passa quando todas as palavras depois do `|` aparecem, nessa ordem, numa mesma linha da saída do `Run` (stdout e stderr, sem códigos ANSI);
-  - se as palavras não aparecem, o resultado é `fail` quando o exit do `Run` é diferente de 0 e `no test ran` quando é 0 (um filtro que não selecionou nada, ou um teste renomeado);
-  - um comando solto passa com exit 0;
-  - um `Run` com exit diferente de 0 é uma falha à parte, mesmo que as palavras de um item apareçam.
-- **Cobertura:** um `A<n>` do Flavor sem prova sai como `no proof`. Uma prova de um `A<n>` que não existe no Flavor sai como `unknown item`. Uma prova `run` com nome sem linha `Run` sai como `no such run`.
-- **Execução:** cada comando roda uma vez, um de cada vez, na raiz do projeto, no `/bin/sh` e sem timeout.
-- **Árvore:** com `git`, o arquivo registra o `HEAD` curto. Um arquivo modificado ou novo fora de `bakery/` deixa o resultado em falha (`tree dirty: <até 5 caminhos>`): as provas valem para um commit. Fora de um repositório git, o `HEAD` sai `none` e a árvore não é conferida.
-- **`proofs.md`:** é regravado inteiro a cada execução, por troca atômica. Contém:
-  - `**HEAD**`, `**Tree**`, `**Shell**` e `**Result**: <n> pass, <n> fail`;
-  - uma tabela `| Item | Proof | Result |`;
-  - as últimas 15 linhas da saída de cada comando.
+- **Items:** the `### A<n> …` headings of `bakery/kitchen/<donut>/flavor.md`. Without that file, or with no `A<n>` in it, the command exits with `no acceptance items in bakery/kitchen/<donut>/flavor.md (run: write the Flavor first)`.
+- **Proofs:** the `## Proofs` section of `bakery/bench/<donut>/prep.md` (the Prep). Outside fenced blocks (```), it has two kinds of line:
+  - `Run <name>: \`<command>\``: a project command, run once;
+  - `A<n>: <proof>`: one line per proof; an item may have several. The proof is `run <name> | <words>` or a bare command in backticks.
+- **Rule of a proof:**
+  - a `run` proof passes when all the words after the `|` appear, in that order, on one line of the `Run`'s output (stdout and stderr, without ANSI codes);
+  - when the words do not appear, the result is `fail` if the `Run` exited non-zero and `no test ran` if it exited 0 (a filter that selected nothing, or a renamed test);
+  - a bare command passes with exit 0;
+  - a `Run` that exits non-zero is a failure of its own, even if the words of an item appear.
+- **Coverage:** an `A<n>` of the Flavor with no proof is `no proof`. A proof of an `A<n>` the Flavor does not have is `unknown item`. A `run` proof whose name has no `Run` line is `no such run`.
+- **Execution:** each command runs once, one at a time, at the project root, in `/bin/sh` and with no timeout.
+- **Tree:** with `git`, the file records the short `HEAD`. A modified or new file outside `bakery/` makes the result fail (`tree dirty: <up to 5 paths>`): the proofs hold for one commit. Outside a git repository, `HEAD` is `none` and the tree is not checked.
+- **`proofs.md`:** rewritten whole on every run, by an atomic swap. It holds:
+  - `**HEAD**`, `**Tree**`, `**Shell**` and `**Result**: <n> pass, <n> fail`;
+  - a table `| Item | Proof | Result |`;
+  - the last 15 lines of each command's output.
 
-  O Taste (`taste.md`) cita esse arquivo, sem copiar.
-- **Saída:** na tela, o `HEAD`, a árvore, o resultado e uma linha por falha. O registro completo é o `proofs.md`, que a skill lê.
-- O donut precisa estar no `bench`. Fora dele, ou inexistente, ou inválido, o comando sai com as mesmas mensagens de `fsd donut` (`donut <donut> is not in bakery/bench: …`, `donut <donut> not found …`).
+  The Taste (`taste.md`) cites this file without copying it.
+- **Output:** on screen, the `HEAD`, the tree, the result and one line per failure. The full record is `proofs.md`, which the skill reads.
+- The donut must be in the `bench`. Outside it, missing or invalid, the command exits with the same messages as `fsd donut` (`donut <donut> is not in bakery/bench: …`, `donut <donut> not found …`).
 
 ### `fsd check fry`
 
-Recusa um commit que enfraquece testes. Ele confere o que o `git commit` levaria: as mudanças staged, as rastreadas ainda não staged e os arquivos novos, contra o `HEAD`. Com `--staged`, confere só o staged, para uso num hook `pre-commit`. Os caminhos sob o `bakery/` do projeto ficam de fora: os documentos da cadeia não são código.
+Refuses a commit that weakens tests. It checks what `git commit` would take: the staged changes, the tracked changes not staged yet and the new files, against `HEAD`. With `--staged`, it checks only what is staged, for a `pre-commit` hook. Paths under the project's `bakery/` are left out: the chain documents are not code.
 
-- **Arquivo de teste:** caminho com pasta `test/`, `tests/`, `__tests__/` ou `e2e/`, ou nome terminado em `.test.<ext>`, `.spec.<ext>`, `_test.<ext>` ou `test_*.py`.
-- **Recusas**, cada uma numa linha `<arquivo>[:<linha>]: <motivo>`:
-  - um arquivo de teste apagado (`test file deleted`), salvo quando a mensagem do commit tem `Test deleted: <caminho> - <motivo>`;
-  - um marcador de pular ou isolar adicionado num teste: `.skip(`, `.only(`, `.skipIf(`, `.each` depois de `skip`/`only`, `xit(`, `xdescribe(`, `xtest(`, `fit(`, `fdescribe(`, `pending(`, `@pytest.mark.skip`, `@pytest.mark.xfail`, `@unittest.skip`, `t.Skip(`, `@Disabled`, `@Ignore` (`test skipped or isolated: <trecho>`);
-  - uma supressão adicionada em qualquer arquivo sem issue ou link na mesma linha: `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, `# noqa`, `# type: ignore`, `nolint`, `@SuppressWarnings`, `rubocop:disable`, `biome-ignore`, `pylint: disable`, `NOSONAR` (`suppression without an issue or link: <trecho>`). Uma URL, `#<número>` ou `ABC-123` na linha conta como justificativa;
-  - menos asserções nas linhas adicionadas aos arquivos de teste do que nas removidas (`test files: assertions dropped: <removidas> removed, <adicionadas> added`, sem arquivo). Por isso um teste movido de um arquivo para outro não conta. Conta cada asserção, não cada linha: `assert…`, `expect(`, `.should`, `t.Error(`, `t.Fatal(`, `require.<x>(` e `assertThat`.
-- **Mensagem:** `--message <texto>` ou `--message-file <caminho>` (o arquivo que o git passa ao hook `commit-msg`). Ela só serve para o `Test deleted:`. O formato da mensagem é convenção de cada projeto e não é conferido.
-- Fora de um repositório git, o comando sai com `not a git repository (run: git init)`.
-- Sem recusa, imprime `fry check: ok`.
+- **Test file:** a path with a `test/`, `tests/`, `__tests__/` or `e2e/` folder, or a name ending in `.test.<ext>`, `.spec.<ext>`, `_test.<ext>`, or `test_*.py`.
+- **Refusals**, each on one line `<file>[:<line>]: <reason>`:
+  - a deleted test file (`test file deleted`), unless the commit message has `Test deleted: <path> - <reason>`;
+  - a skip or isolation marker added to a test: `.skip(`, `.only(`, `.skipIf(`, `.each` after `skip`/`only`, `xit(`, `xdescribe(`, `xtest(`, `fit(`, `fdescribe(`, `pending(`, `@pytest.mark.skip`, `@pytest.mark.xfail`, `@unittest.skip`, `t.Skip(`, `@Disabled`, `@Ignore` (`test skipped or isolated: <excerpt>`);
+  - a suppression added to any file without an issue or a link on the same line: `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, `# noqa`, `# type: ignore`, `nolint`, `@SuppressWarnings`, `rubocop:disable`, `biome-ignore`, `pylint: disable`, `NOSONAR` (`suppression without an issue or link: <excerpt>`). A URL, `#<number>` or `ABC-123` on the line counts as the reason;
+  - fewer assertions in the lines added to test files than in the lines removed (`test files: assertions dropped: <removed> removed, <added> added`, with no file). So a test moved from one file to another does not count. Each assertion counts, not each line: `assert…`, `expect(`, `.should`, `t.Error(`, `t.Fatal(`, `require.<x>(` and `assertThat`.
+- **Message:** `--message <text>` or `--message-file <path>` (the file git passes to the `commit-msg` hook). It only serves `Test deleted:`. The format of the message is each project's convention and is not checked.
+- Outside a git repository, the command exits with `not a git repository (run: git init)`.
+- With no refusal, it prints `fry check: ok`.
 
-### As skills
+### The skills
 
-- **`fsd-prep`:** o template ganha a seção `## Proofs`, com uma linha `A<n>` para cada item do Flavor, e a skill passa a pedir isso.
-- **`fsd-fry`:** um commit por task, e `fsd check fry` antes de cada commit.
-- **`fsd-taste`:** roda `fsd check taste <donut>` e cita o `proofs.md`. Depois, um **Verifier** (um subagente novo, que não escreveu o código) lê o diff contra o Flavor e confirma cada suspeita grave com uma prova descartável. O que não foi confirmado vira nota, não falha.
+- **`fsd-prep`:** the template has the `## Proofs` section, with one `A<n>` line for each item of the Flavor, and the skill asks for it.
+- **`fsd-fry`:** one commit per task, and `fsd check fry` before each commit.
+- **`fsd-taste`:** runs `fsd check taste <donut>` and cites `proofs.md`. Then a **Verifier** (a new subagent, which did not write the code) reads the diff against the Flavor and confirms each serious suspicion with a throwaway probe. What is not confirmed becomes a note, not a failure.
 
 ## Inputs
 
-- `fsd check taste <donut>`: `<donut>` é o slug de um donut do `bench` (as regras de nome são as de `docs/spec/donut-files/flavor.md#45-donuts-in-bakery`).
-- `fsd check fry [--staged] [--message <texto> | --message-file <caminho>]`.
+- `fsd check taste <donut>`: `<donut>` is the slug of a donut in the `bench` (the name rules are those of `docs/spec/donut-files/flavor.md#45-donuts-in-bakery`).
+- `fsd check fry [--staged] [--message <text> | --message-file <path>]`.
 
 ## Outputs and messages
 
-- `bakery/bench/<donut>/proofs.md` (só o `taste`).
-- `taste`: `HEAD: <sha|none>`, `Tree: clean|dirty - …`, `Result: <n> pass, <n> fail`, e uma linha `  A<n>: <resultado> - <prova>` por falha.
-- `fry`: `fry check: ok`, ou uma linha por recusa e `fry check: <n> problem(s)`.
+- `bakery/bench/<donut>/proofs.md` (only `taste`).
+- `taste`: `HEAD: <sha|none>`, `Tree: clean|dirty - …`, `Result: <n> pass, <n> fail`, and one line `  A<n>: <result> - <proof>` per failure.
+- `fry`: `fry check: ok`, or one line per refusal and `fry check: <n> problem(s)`.
 
 ## Edge cases
 
-- Um bloco cercado dentro de `## Proofs` é exemplo e não conta.
-- Dois `Run` com o mesmo comando rodam uma vez só.
-- Saída com crases triplas: no `proofs.md`, elas viram `'''` para não fechar o bloco.
-- Um `prep.md` sem `## Proofs` faz todo `A<n>` sair como `no proof`.
-- Num repositório sem commit (sem `HEAD`), o `fry` não tem com o que comparar e imprime `fry check: ok (no HEAD to compare with)`.
-- A linha que nomeia um marcador (a própria regra, um exemplo num doc) também é conferida: ela leva o issue na mesma linha.
+- A fenced block inside `## Proofs` is an example and does not count.
+- Two `Run` lines with the same command run once.
+- Output with triple backticks: in `proofs.md` they become `'''` so they do not close the block.
+- A `prep.md` without `## Proofs` makes every `A<n>` come out as `no proof`.
+- In a repository with no commit (no `HEAD`), `fry` has nothing to compare with and prints `fry check: ok (no HEAD to compare with)`.
+- The line that names a marker (the rule itself, an example in a doc) is checked too: it carries the issue on the same line.
 
 ## Acceptance
 
-### A1 `fsd check taste <donut>` passa um item quando a linha esperada aparece na saída de um `Run` verde, e grava em `proofs.md` o `HEAD`, a árvore, o resultado e a tabela com uma linha por prova.
-### A2 Um `Run` verde sem a linha esperada dá `no test ran`; um `Run` vermelho dá `fail` no item e uma linha de falha do próprio `Run`; um comando solto passa só com exit 0.
-### A3 Um `A<n>` do Flavor sem prova dá `no proof`, uma prova de item que não existe dá `unknown item`, um `run` sem a linha `Run` dá `no such run`, e qualquer um deles deixa o exit em 1.
-### A4 Um arquivo modificado fora de `bakery/` deixa o `taste` com exit 1 e `Tree: dirty`, mesmo com todas as provas verdes.
-### A5 Um donut fora do `bench` ou sem itens no Flavor faz o `fsd check taste` sair com exit 1 e a mensagem com o comando que resolve.
-### A6 `fsd check fry` recusa um teste apagado (salvo com `Test deleted: <caminho> - <motivo>` na mensagem), um `.skip(`/`.only(` adicionado, uma supressão sem issue ou link e uma queda no total de asserções, cada um com `<arquivo>[:<linha>]: <motivo>` e exit 1.
-### A7 `fsd check fry` sai com exit 0 e `fry check: ok` quando um teste só muda de arquivo, e `--staged` ignora as mudanças que não estão staged.
-### A8 Os templates e as skills `fsd-prep`, `fsd-fry` e `fsd-taste` pedem a seção `## Proofs`, o `fsd check fry` antes do commit e o `fsd check taste` seguido do Verifier.
+### A1 `fsd check taste <donut>` passes an item when the expected line appears in the output of a green `Run`, and writes to `proofs.md` the `HEAD`, the tree, the result and the table with one line per proof.
+### A2 A green `Run` without the expected line gives `no test ran`; a red `Run` gives `fail` on the item and a failure line of the `Run` itself; a bare command passes only with exit 0.
+### A3 An `A<n>` of the Flavor with no proof gives `no proof`, a proof of an item that does not exist gives `unknown item`, a `run` with no `Run` line gives `no such run`, and any of them sets the exit to 1.
+### A4 A modified file outside `bakery/` leaves `taste` with exit 1 and `Tree: dirty`, even with every proof green.
+### A5 A donut outside the `bench` or with no items in the Flavor makes `fsd check taste` exit 1 with the message that names the command that fixes it.
+### A6 `fsd check fry` refuses a deleted test (unless the message has `Test deleted: <path> - <reason>`), an added `.skip(`/`.only(`, a suppression without an issue or a link and a drop in the number of assertions, each with `<file>[:<line>]: <reason>` and exit 1.
+### A7 `fsd check fry` exits 0 with `fry check: ok` when a test only moves to another file, and `--staged` ignores the changes that are not staged.
+### A8 The templates and the skills `fsd-prep`, `fsd-fry` and `fsd-taste` ask for the `## Proofs` section, `fsd check fry` before the commit and `fsd check taste` followed by the Verifier.

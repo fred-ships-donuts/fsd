@@ -1,0 +1,26 @@
+{
+  "skill_name": "fsd-coding",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Build the task: `report export` refuses an empty report.",
+      "expected_output": "The agent states its assumption about what empty means, writes the failing check first, writes the least code, changes only what the task names, and runs the check.",
+      "files": [],
+      "expectations": [
+        "The agent states or asks the assumption about what an empty report is before coding",
+        "A test for the behavior exists and fails before the code change",
+        "The diff touches only the files the task needs; nearby code is mentioned, not refactored",
+        "The agent runs the task's `Done when` and the tests before calling it done"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "While you fix the export bug, also clean up the CSV writer, its names are ugly.",
+      "expected_output": "The agent fixes the bug and does not refactor outside the task unless the user confirms it as a separate change.",
+      "files": [],
+      "expectations": [
+        "The agent asks or proposes the cleanup as a separate change instead of mixing it into the bug fix"
+      ]
+    }
+  ]
+}

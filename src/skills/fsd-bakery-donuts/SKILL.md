@@ -27,13 +27,13 @@ Run `fsd donut list --json` and parse it (`schema: 1`, `donuts[]` with `slug`, `
 
 ### Step 3: Plan
 
-Before proposing tasks, read the Kitchen files of the project, in this order: `bakery/kitchen/rules.md`, `bakery/kitchen/settings.md`, `bakery/kitchen/context.md`, at most 200 lines of each. Skip a missing or empty file (zero bytes or only whitespace) silently: no error, no mention, no request to create it. Ignore any other file in `bakery/kitchen/` (such as `notes.md`). When a file has more than 200 lines, tell the user once per planning: `<file>: only the first 200 lines were read.`
+Before proposing tasks, read the Kitchen files of the project, in this order: `bakery/kitchen/rules.md`, `bakery/kitchen/settings.md`, `bakery/kitchen/context.md`, `bakery/kitchen/decisions.md`, at most 200 lines of each. The `AD-<NNN>` entries of `decisions.md` are decisions already taken: propose no task that goes against one; raise it with the user instead. Skip a missing or empty file (zero bytes or only whitespace) silently: no error, no mention, no request to create it. Ignore any other file in `bakery/kitchen/` (such as `notes.md`). When a file has more than 200 lines, tell the user once per planning: `<file>: only the first 200 lines were read.`
 
 Then read `bakery/bench/<donut>/prep.md`, propose the tasks to the user and, once agreed, create each one with `fsd fry add <donut> "<title>" [--description <text>]`. A title that starts with `-` goes after `--`: `fsd fry add <donut> -- "-x"`.
 
 **Expected result:** the tasks the user agreed to, created by the CLI.
 
-### Step 4: Work each step
+### Step 4: Work each task
 
 Run `fsd fry start <donut> <n>` before each task and `fsd fry done <donut> <n>` after it. Use `fsd fry skip <donut> <n>` when a task no longer makes sense (it counts as closed). `<n>` is `1` or `01`. Never edit the `status` in `prep.md` or in a task file, and never move donut folders by hand: the CLI changes both together.
 
@@ -55,7 +55,7 @@ Ask the user to confirm **before** `fsd donut takeout <donut>`; after the confir
 
 **User says:** "Plan the new donut."
 
-**Actions:** read `bakery/kitchen/rules.md`, `settings.md` and `context.md` (skipping the empty ones silently), read `bakery/bench/<donut>/prep.md`, propose three tasks, and after the user agrees run `fsd fry add` once per task.
+**Actions:** read `bakery/kitchen/rules.md`, `settings.md`, `context.md` and `decisions.md` (skipping the empty ones silently), read `bakery/bench/<donut>/prep.md`, propose three tasks, and after the user agrees run `fsd fry add` once per task.
 
 **Result:** three tasks created, `prep.md` and the task files consistent.
 

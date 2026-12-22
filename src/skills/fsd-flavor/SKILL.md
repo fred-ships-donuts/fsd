@@ -31,7 +31,7 @@ Look at `templates/flavor.example.md` to see the expected size and tone. Copy `t
 
 - each acceptance item is `### A<n> <short title>`, and its first paragraph is one EARS criterion with `SHALL` and a concrete value (a message, an exit code, a bound). Edge cases are items too;
 - each `## Must never` row names the `A<n>` whose test fails if it happens;
-- each `## External behavior` row says how it is known; an `assumed` row is an open question marked `blocks`.
+- each `## External behavior` row says how it is known; an `assumed` row is an open question marked `blocks`; a `doc` or `test` row cites the `path:line` you read (or the link), and puts each key or value it copies from there in backticks, exactly as written at that line (a `|` inside a cell is written `\|`): the gate opens the line and checks it. A link is not opened, so prefer the `path:line` of the copy in this project when there is one.
 
 Keep to the size limit: 120 lines, counted without the header block.
 
