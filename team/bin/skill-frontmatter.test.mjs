@@ -8,7 +8,7 @@ import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const REPO_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dirsOf = (p) =>
   existsSync(p)
     ? readdirSync(p)
@@ -16,8 +16,8 @@ const dirsOf = (p) =>
         .filter((d) => statSync(d).isDirectory() && !basename(d).endsWith('-workspace'))
     : [];
 const skillDirs = [
-  ...dirsOf(join(ROOT, 'src', 'skills')),
-  ...dirsOf(join(ROOT, 'team', 'agents')).flatMap((role) => dirsOf(join(role, 'claude', 'skills'))),
+  ...dirsOf(join(REPO_DIR, 'src', 'skills')),
+  ...dirsOf(join(REPO_DIR, 'team', 'agents')).flatMap((role) => dirsOf(join(role, 'claude', 'skills'))),
 ].filter((d) => existsSync(join(d, 'SKILL.md')));
 
 test('every SKILL.md has a valid frontmatter: name = folder, description <= 1024 without <>, body <= 500 lines', () => {
@@ -25,7 +25,7 @@ test('every SKILL.md has a valid frontmatter: name = folder, description <= 1024
   const problems = [];
   for (const dir of skillDirs) {
     const file = join(dir, 'SKILL.md');
-    const rel = file.slice(ROOT.length + 1);
+    const rel = file.slice(REPO_DIR.length + 1);
     const m = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(readFileSync(file, 'utf8'));
     if (!m) {
       problems.push(`${rel}: no frontmatter between --- lines`);

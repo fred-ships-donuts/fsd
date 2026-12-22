@@ -61,7 +61,10 @@ export async function installSkillsCommand(
  * @param options `global` for the global scope.
  * @returns 0, 1 when any skill failed, 130 when cancelled.
  */
-export async function removeSkillsCommand(names: string[], options: SkillsCommandOptions & ScopeOption = {}): Promise<number> {
+export async function removeSkillsCommand(
+  names: string[],
+  options: SkillsCommandOptions & ScopeOption = {},
+): Promise<number> {
   const context = skillsContext(options);
   const scope = scopeOf(options);
   if (scope === 'project' && context.env.cwd === context.env.home) {
