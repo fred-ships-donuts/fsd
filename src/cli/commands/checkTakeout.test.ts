@@ -67,6 +67,18 @@ describe('fsd check takeout', () => {
     assert.deepEqual(err, []);
   });
 
+  it('A1 the fsd binary runs the gate as fsd check takeout <donut>', () => {
+    delivery();
+    commit();
+    // Through the registered command, not the function: the name the skills and the spec give must be the one wired.
+    const stdout = execFileSync(
+      process.execPath,
+      ['--import', import.meta.resolve('tsx'), join(repo, 'src/cli/fsd.ts'), 'check', 'takeout', 'export-report'],
+      { cwd: t.env.cwd, encoding: 'utf8' },
+    );
+    assert.equal(stdout, 'takeout check: ok\n');
+  });
+
   it('A3 a code commit after the proofs is refused; exit 1', () => {
     delivery();
     write('src/fix.ts', 'export const x = 1;\n');

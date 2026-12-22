@@ -176,7 +176,7 @@ function buildProgram(done: (code: number) => void): Command {
     .description('check the Prep against its approved Flavor before it is presented')
     .action((name: string) => done(checkPrepCommand(name)));
   check
-    .command('done')
+    .command('takeout')
     .argument('<donut>', 'the donut slug (bakery/bench)')
     .description('the closing gate: approvals, proofs at the last code commit, a clean tree, every finding closed')
     .action((name: string) => done(checkTakeoutCommand(name)));
