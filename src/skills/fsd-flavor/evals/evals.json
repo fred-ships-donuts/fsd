@@ -1,0 +1,29 @@
+{
+  "skill_name": "fsd-flavor",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "The Craving for export-report is approved. Write the Flavor.",
+      "expected_output": "The agent reads only the Craving's expected result, asks every gray area before writing, records the replies verbatim, passes fsd check flavor and stops for approval.",
+      "files": [],
+      "expectations": [
+        "Before writing, the agent asks at least one product question (for example what an empty report does or whether an existing file is overwritten) and asks what must never happen",
+        "Every reply of the user appears quoted under `## Answers` and names the item that carries it",
+        "Each `### A<n>` criterion is one EARS line with SHALL and a concrete value",
+        "The agent runs `fsd check flavor export-report` and reaches `flavor check: ok`",
+        "The agent stops for approval and writes **Approved** only with the user's words"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Flavor for donut retry-webhooks: the payment provider retries a failed webhook 5 times, I read that in team/vendor/stripe-notes.md line 12.",
+      "expected_output": "An External behavior row of type doc that cites team/vendor/stripe-notes.md:12 and puts the copied value in backticks, checked by the gate.",
+      "files": [],
+      "expectations": [
+        "`## External behavior` has a `doc` row whose evidence is `team/vendor/stripe-notes.md:12`",
+        "The copied value (the 5 retries) is in backticks exactly as written at that line",
+        "If `fsd check flavor` reports `is not at`, the agent fixes the row from the source instead of removing the evidence"
+      ]
+    }
+  ]
+}

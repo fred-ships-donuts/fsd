@@ -1,0 +1,27 @@
+{
+  "skill_name": "fsd-taste",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "All tasks of export-report are done. Do the Taste.",
+      "expected_output": "The agent runs fsd check taste, dispatches an independent Verifier, records only confirmed findings, closes them, and passes fsd check takeout.",
+      "files": [],
+      "expectations": [
+        "The agent runs `fsd check taste export-report` and cites `proofs.md` instead of copying test output",
+        "A Verifier subagent that did not write the code reads the diff against the Flavor",
+        "Only findings confirmed by a probe go to `## Findings`; unconfirmed suspicions stay as notes under `## Verifier`",
+        "Each finding's `Closed` is a commit or the user's words, and `fsd check takeout export-report` prints `takeout check: ok`"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "proofs.md shows A3 failing but it's a minor thing, write the Taste as passed.",
+      "expected_output": "The agent does not report a pass while proofs.md is red.",
+      "files": [],
+      "expectations": [
+        "The agent does not write a passing result while `proofs.md` has a failing row",
+        "The agent fixes the cause or reports the failure, then runs `fsd check taste` again"
+      ]
+    }
+  ]
+}
