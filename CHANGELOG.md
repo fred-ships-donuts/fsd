@@ -17,6 +17,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - `installed.json` keeps the `contentHash` of each installed copy, and an upgrade of a copy changed after the install is refused unless `fsd update skill --force`, so local edits are not lost.
 - `SECURITY.md`: how to report a vulnerability, what fsd writes and how a run protects your files.
 
+### Fixed
+
+- The fingerprint of an installed skill leaves out `evals/` and `README.md`, as the copy does, so an upgrade no longer takes an untouched copy for one the user changed.
+
 ### Changed
 
 - A run stops in Verify, instead of rebuilding the registry, when `installed.json` is not valid JSON or was written by a newer fsd, so no entry of other skills is lost.

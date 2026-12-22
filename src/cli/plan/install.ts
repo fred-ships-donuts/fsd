@@ -1,4 +1,4 @@
-import { findSkill, skillVersion } from '../core/catalog.js';
+import { copyFilter, findSkill, skillVersion } from '../core/catalog.js';
 import { claudeLinkPath, defaultSkillPath } from '../core/claudeLink.js';
 import { conflictPaths } from '../core/conflicts.js';
 import { contentHash } from '../core/contentHash.js';
@@ -110,7 +110,7 @@ export function planInstall(
       entry?.contentHash !== undefined &&
       !request.overwriteModified &&
       exists(destination)?.isDirectory() === true &&
-      contentHash(destination) !== entry.contentHash
+      contentHash(destination, copyFilter) !== entry.contentHash
     ) {
       plan.errors.push(
         `skill ${skill.name}: ${destination} was changed after it was installed (use --force to replace it)`,
