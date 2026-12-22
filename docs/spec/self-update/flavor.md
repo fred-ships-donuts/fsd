@@ -35,7 +35,34 @@ None
 
 None
 
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | fsd queries the network with `autoUpdate` off | A1 |
+
+## External behavior
+
+| Behavior | Verified by | Evidence |
+| --- | --- | --- |
+| the npm registry answers the latest version of a package at `https://registry.npmjs.org/<name>/latest` | doc | https://github.com/npm/registry/blob/main/docs/REGISTRY-API.md |
+
+## Assumptions
+
+None - the behavior was decided by the author, not assumed; the decisions are in `docs/DECISIONS.md` and in the issues.
+
+**Open questions:** none.
+
+## Answers
+
+none - this Flavor was written before the Answers section existed; the author's decisions are in `docs/DECISIONS.md` and in the issues, not copied here.
+
 ## Acceptance
 
 ### A1 12.15 With `autoUpdate: false`, `fsd init` makes no network query; `fsd update` keeps updating the CLI.
+
+WHILE `autoUpdate` is `false`, `fsd init` SHALL make no network query, and `fsd update` SHALL still update the CLI.
+
 ### A2 12.33 `fsd init` on opening, with `autoUpdate` on and the CLI installed globally, creates no file or directory.
+
+WHEN `fsd init` opens with `autoUpdate` on and the CLI installed globally THEN it SHALL create no file or directory.

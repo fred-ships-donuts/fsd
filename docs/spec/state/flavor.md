@@ -92,13 +92,57 @@ None
 
 None
 
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | the wizard writes outside the chosen scope | A3 |
+| N2 | `Uninstall` leaves a link to a removed skill folder | A7 |
+
+## External behavior
+
+| Behavior | Verified by | Evidence |
+| --- | --- | --- |
+| Claude Code loads a skill from `.claude/skills/<name>/SKILL.md`, in the project or in `~` | doc | https://code.claude.com/docs/en/skills |
+
+## Assumptions
+
+None - the behavior was decided by the author, not assumed; the decisions are in `docs/DECISIONS.md` and in the issues.
+
+**Open questions:** none.
+
+## Answers
+
+none - this Flavor was written before the Answers section existed; the author's decisions are in `docs/DECISIONS.md` and in the issues, not copied here.
+
 ## Acceptance
 
+Item 12.6 was removed (#404); `A2` is not reused.
+
 ### A1 12.4 Installing all skills in an empty `HOME` creates each one with a tree identical to the catalog's (minus `evals/` and `README.md`), in `<destino>/<name>/`, and registers them in `installed.json`.
-### A2 12.6 Removed (#404).
+
+WHEN all skills are installed in an empty `HOME` THEN the wizard SHALL create each one in `<destino>/<name>/` with a tree identical to the catalog's, minus `evals/` and `README.md`, and SHALL register each one in `installed.json`.
+
 ### A3 12.7 In the project scope, the wizard writes only in `./.fsd` (including `./.fsd/skills`), `./.claude/skills` (only the links) and `./bakery`, and does not touch `~/.claude`, `~/.fsd` or `~/bakery`, except `config.json` (8.2).
+
+WHILE the project scope is chosen, the wizard SHALL write only in `./.fsd` (including `./.fsd/skills`), `./.claude/skills` (only the links) and `./bakery`, and SHALL NOT touch `~/.claude`, `~/.fsd` or `~/bakery`, except `config.json` (8.2).
+
 ### A4 12.8 Installing a registered skill whose version is lower than the catalog's does an `upgrade` and keeps the registry consistent.
+
+WHEN the user installs a registered skill whose version is lower than the catalog's THEN the wizard SHALL upgrade it and SHALL keep the registry consistent.
+
 ### A5 12.11 Deleting a skill's folder by hand makes the wizard show `missing`; installing restores it and `Uninstall` clears the entry.
+
+IF a skill's folder is deleted by hand THEN the wizard SHALL show the skill as `missing`, installing SHALL restore it, and `Uninstall` SHALL clear its entry.
+
 ### A6 12.20 Confirming the Install flow creates `bakery/kitchen`, `bakery/bakers`, `.fsd/oven`, `.fsd/cache` and `.fsd/logs` in the chosen scope (in `~` for global); cancelling, `fsd init` when it opens and the Uninstall flow create nothing.
+
+WHEN the Install flow is confirmed THEN fsd SHALL create `bakery/kitchen`, `bakery/bakers`, `.fsd/oven`, `.fsd/cache` and `.fsd/logs` in the chosen scope (in `~` for global); cancelling, `fsd init` when it opens and the Uninstall flow SHALL create nothing.
+
 ### A7 12.21 Each installed skill has the link `.claude/skills/<nome>` → `.fsd/skills/<nome>`; `Uninstall` removes the link together with the folder.
+
+WHEN a skill is installed THEN fsd SHALL create the link `.claude/skills/<nome>` → `.fsd/skills/<nome>`, and `Uninstall` SHALL remove the link together with the folder.
+
 ### A8 12.38 When the Install flow is confirmed in the project scope, `.gitignore` gets `.fsd/cache/` and `.fsd/logs/` without duplicating lines or changing the rest; in the global scope, no `.gitignore` is touched.
+
+WHEN the Install flow is confirmed in the project scope THEN fsd SHALL append to `.gitignore` only the missing lines of `.fsd/cache/` and `.fsd/logs/`, with no duplicate and no other change; in the global scope it SHALL touch no `.gitignore`.

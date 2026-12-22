@@ -4,7 +4,7 @@ description: Writes the Flavor (SPEC) of an fsd delivery from its template, owne
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.3
+  version: 1.0.0-alpha.4
 ---
 
 # fsd-flavor — Flavor (SPEC)
@@ -27,7 +27,7 @@ Look up in the code and the docs whatever they can tell you. Ask the user only w
 
 ### Step 3: Fill the template
 
-Look at `templates/flavor.example.md` to see the expected size and tone. Copy `templates/flavor.md` to `bakery/kitchen/<donut>/flavor.md` (create the folder if it is missing; `<donut>` is the delivery slug, SPEC 4.5). Fill every heading (empty = `None`):
+Look at `templates/flavor.example.md` to see the expected size and tone. Copy `templates/flavor.md` to `bakery/kitchen/<donut>/flavor.md` (create the folder if it is missing; `<donut>` is the delivery slug). Fill every heading (empty = `None`):
 
 - each acceptance item is `### A<n> <short title>`, and its first paragraph is one EARS criterion with `SHALL` and a concrete value (a message, an exit code, a bound). Edge cases are items too;
 - each `## Must never` row names the `A<n>` whose test fails if it happens;

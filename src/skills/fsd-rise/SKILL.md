@@ -4,7 +4,7 @@ description: Writes the Rise (TECH REVIEW) of an fsd delivery from its template,
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.3
+  version: 1.0.0-alpha.4
 ---
 
 # fsd-rise — Rise (TECH REVIEW)
@@ -27,7 +27,7 @@ Look at `templates/rise.example.md` to see the expected size and tone.
 
 ### Step 3: Fill the template
 
-Copy `templates/rise.md` to `bakery/kitchen/<donut>/rise.md` (create the folder if it is missing; `<donut>` is the delivery slug, SPEC 4.5). Fill every heading (empty = `None - <why>`).
+Copy `templates/rise.md` to `bakery/kitchen/<donut>/rise.md` (create the folder if it is missing; `<donut>` is the delivery slug). Fill every heading (empty = `None - <why>`).
 
 - `## Feasible` starts with `Yes`, `Yes with changes` or `No`.
 - `## Risks` ends with a security pass. For each of these the change touches, one risk and how it is contained: untrusted input (a file, an argument, a network reply) reaching a shell command, a path or a parser; a secret or a token in output, logs or files; a write or a delete outside the project or the user's folder; a new dependency or a download; a permission or an access check. When it touches none, write `- Security: none - <why>`.

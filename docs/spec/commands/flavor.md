@@ -50,6 +50,28 @@ None
 
 None
 
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | an unknown command exits 0 | A1 |
+
+## External behavior
+
+None - the parsing is done by `commander`, a pinned dependency, and fsd's own tests cover it.
+
+## Assumptions
+
+None - the behavior was decided by the author, not assumed; the decisions are in `docs/DECISIONS.md` and in the issues.
+
+**Open questions:** none.
+
+## Answers
+
+none - this Flavor was written before the Answers section existed; the author's decisions are in `docs/DECISIONS.md` and in the issues, not copied here.
+
 ## Acceptance
 
 ### A1 12.1 `fsd -v` and `fsd --version` print the version from `package.json` and exit with 0; `fsd`, `fsd -h` and `fsd --help` show the same help and exit with 0; an unknown command exits with 1.
+
+WHEN the user runs `fsd -v` or `fsd --version` THEN fsd SHALL print the version from `package.json` and exit 0; `fsd`, `fsd -h` and `fsd --help` SHALL show the same help and exit 0, and an unknown command SHALL exit 1.

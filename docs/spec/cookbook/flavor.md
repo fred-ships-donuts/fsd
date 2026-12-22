@@ -73,32 +73,67 @@ There is no command, so there is no exit code. Texts, `<arquivo>` with `.md`:
 - A file that does not end in `.md`, and subfolders: ignored.
 - `outdated` skill: resolved without a warning.
 
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | a Recipe is followed with a step whose Baker is missing or invalid | A4, A5 |
+| N2 | fsd creates `bakery/cookbook/` or edits a Recipe | A7 |
+
+## External behavior
+
+None - no third party is relied on; a Recipe is a local file that the agent follows.
+
+## Assumptions
+
+None - the behavior was decided by the author, not assumed; the decisions are in `docs/DECISIONS.md` and in the issues.
+
+**Open questions:** none.
+
+## Answers
+
+none - this Flavor was written before the Answers section existed; the author's decisions are in `docs/DECISIONS.md` and in the issues, not copied here.
+
 ## Acceptance
 
 ### A1 A valid Recipe is accepted
 
-Create the `backend-engineer` Baker from the Bakers flavor and `bakery/cookbook/ship-feature.md` with the example, with the skills installed: no error and no warning.
+WHEN a Recipe has every required field, a `name` equal to its file name, valid Bakers and installed skills THEN the Recipe SHALL be accepted with no error and no warning.
+
+Check: Create the `backend-engineer` Baker from the Bakers flavor and `bakery/cookbook/ship-feature.md` with the example, with the skills installed: no error and no warning.
 
 ### A2 A `name` different from the file name invalidates the Recipe
 
-Change `name` to `ship` in the `ship-feature.md` file: it prints `Recipe ship-feature.md is invalid: name "ship" differs from the file name` and the Recipe is ignored.
+IF the `name` of a Recipe differs from its file name THEN the Recipe SHALL be reported as `Recipe <file> is invalid: name "<name>" differs from the file name` and ignored.
+
+Check: Change `name` to `ship` in the `ship-feature.md` file: it prints `Recipe ship-feature.md is invalid: name "ship" differs from the file name` and the Recipe is ignored.
 
 ### A3 Empty or missing `steps` invalidates the Recipe
 
-Remove `steps`: it prints `Recipe ship-feature.md is invalid: missing field steps`. With `steps: []`, it prints `field steps has the wrong type`.
+IF `steps` is missing or empty THEN the Recipe SHALL be reported as invalid, with `missing field steps` or `field steps has the wrong type`, and ignored.
+
+Check: Remove `steps`: it prints `Recipe ship-feature.md is invalid: missing field steps`. With `steps: []`, it prints `field steps has the wrong type`.
 
 ### A4 A step with a Baker that does not exist invalidates the whole Recipe
 
-Change the `baker` of step 2 to `nobody`: it prints `Recipe ship-feature.md is invalid: step 2: Baker nobody not found or invalid` and nothing is followed.
+IF the `baker` of a step names no Baker file THEN the whole Recipe SHALL be reported as `Recipe <file> is invalid: step <n>: Baker <baker> not found or invalid`, and none of its steps SHALL be followed.
+
+Check: Change the `baker` of step 2 to `nobody`: it prints `Recipe ship-feature.md is invalid: step 2: Baker nobody not found or invalid` and nothing is followed.
 
 ### A5 A Baker that exists but is invalid has the same result
 
-Change the `name` of `backend-engineer.md` to `backend`: step 1 reports `step 1: Baker backend-engineer not found or invalid`.
+IF the `baker` of a step names an invalid Baker THEN the Recipe SHALL be reported as for a missing Baker: `step <n>: Baker <baker> not found or invalid`.
+
+Check: Change the `name` of `backend-engineer.md` to `backend`: step 1 reports `step 1: Baker backend-engineer not found or invalid`.
 
 ### A6 A skill that is not installed is only a warning
 
-Remove `fsd-taste` from `installed.json`: it prints `Recipe ship-feature: skill fsd-taste is not installed (run fsd init, Install flow)` and the Recipe stays valid.
+IF a skill of a step is not installed THEN the Recipe SHALL stay valid and SHALL be reported as `Recipe <name>: skill <skill> is not installed (run fsd init, Install flow)`.
+
+Check: Remove `fsd-taste` from `installed.json`: it prints `Recipe ship-feature: skill fsd-taste is not installed (run fsd init, Install flow)` and the Recipe stays valid.
 
 ### A7 The Install flow does not create `bakery/cookbook/`
 
-Confirm the Install flow in an empty project and run `ls -A bakery`: it lists `kitchen` and `bakers`, and not `cookbook`.
+WHEN the user confirms the Install flow in an empty project THEN fsd SHALL NOT create `bakery/cookbook/`.
+
+Check: Confirm the Install flow in an empty project and run `ls -A bakery`: it lists `kitchen` and `bakers`, and not `cookbook`.

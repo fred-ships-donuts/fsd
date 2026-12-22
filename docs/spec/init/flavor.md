@@ -26,6 +26,28 @@ None
 
 None
 
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | `fsd init` writes anything when it runs without a TTY | A1 |
+
+## External behavior
+
+None - `fsd init` opens the wizard in the local terminal.
+
+## Assumptions
+
+None - the behavior was decided by the author, not assumed; the decisions are in `docs/DECISIONS.md` and in the issues.
+
+**Open questions:** none.
+
+## Answers
+
+none - this Flavor was written before the Answers section existed; the author's decisions are in `docs/DECISIONS.md` and in the issues, not copied here.
+
 ## Acceptance
 
 ### A1 12.2 `fsd init` with an argument exits with 1; without a TTY it exits with 1 and writes nothing.
+
+IF `fsd init` gets an argument, or runs without a TTY, THEN it SHALL exit 1, and without a TTY it SHALL write nothing.

@@ -13,9 +13,9 @@ A donut is a **folder** with a plan in Markdown and short tasks in YAML. Donuts 
 
 ```text
 bakery/bench/login-oauth/
-  prep.md            # spec e plano da donut; status da donut no frontmatter
-  01-schema.yaml     # passo curto, com status próprio
-  02-endpoint.yaml
+  prep.md                 # the donut plan; the donut status is in the frontmatter
+  fry-01-schema.yaml      # a short task, with its own status
+  fry-02-endpoint.yaml
 ```
 
 **Title.** Every control character (C0, `\x00`–`\x1f`, including `\t`, `\r` and `\n`, and DEL `\x7f`) in the title of a donut or of a task becomes a space, repeated spaces become one, and the ends are trimmed, before the slug and the write (`normalizeTitle` in `core/slug.ts`, used by `donut new` and `fry add`). This way, the `# <título>` of `prep.md` stays on a single line, and no terminal sequence reaches the files. On read, a `title` written by hand as a number or boolean (`title: 2026`) counts as text and is not rewritten.
@@ -45,7 +45,7 @@ updatedAt: 2026-11-07T12:00:00.000Z
 
 The folder and the `status` always match, and the CLI changes both together (5.5). A donut whose folder does not match its `status` shows as `invalid` in `fsd donut list`.
 
-**Task `fry-NN-<slug>.yaml`.** `NN` has at least two digits and is sequential from `01` (the next one is the highest existing plus one; free numbers are not reused; after `99` comes `100`). Tasks are ordered by number, not by name. The `<slug>` comes from the task title, by the rule above. Only files that match `^\d{2,}-[a-z0-9-]+\.yaml$` count as tasks; the other files in the folder (notes, `foo.yaml`, `1-x.yaml`, temporary files) are ignored. Two files with the same number (`01-a.yaml` and `01-b.yaml`, or `01-a.yaml` and `001-b.yaml`) make the donut `invalid` (`step number 01 is used by more than one file`), and so does a task numbered zero (`00-x.yaml`) (`step numbers start at 01`). A `prep.md` or task that is a symbolic link makes the donut `invalid` (`<arquivo>: is a symbolic link`, in the `<arquivo>: <motivo>` format of the others): the write replaces the file with a new one and would turn the link into a regular file. On rewrite, the new file gets the permission (mode) of the original. In `bench/`, `rack/` and `fridge/`, these count as a donut: every folder (a folder whose name is not a slug is `invalid`), every folder that is a symbolic link (`invalid`, `<slug>: is a symbolic link`) and every regular file **whose name is a slug** (`invalid`, `<slug>: is not a folder`). These entries show in `list`, are not read and, when the name is a slug, make `donut new` refuse the name (`already exists`). A loose file whose name is not a slug (`README.md`, `notas.txt`) is ignored, like the loose files inside the donut folder.
+**Task `fry-NN-<slug>.yaml`.** `NN` has at least two digits and is sequential from `01` (the next one is the highest existing plus one; free numbers are not reused; after `99` comes `100`). Tasks are ordered by number, not by name. The `<slug>` comes from the task title, by the rule above. Only files that match `^fry-(\d{2,})-[a-z0-9-]+\.yaml$` count as tasks; the other files in the folder (notes, `foo.yaml`, `fry-1-x.yaml`, `01-x.yaml`, temporary files) are ignored. Two files with the same number (`fry-01-a.yaml` and `fry-01-b.yaml`, or `fry-01-a.yaml` and `fry-001-b.yaml`) make the donut `invalid` (`task number 01 is used by more than one file`), and so does a task numbered zero (`fry-00-x.yaml`) (`task numbers start at 01`). A `prep.md` or task that is a symbolic link makes the donut `invalid` (`<arquivo>: is a symbolic link`, in the `<arquivo>: <motivo>` format of the others): the write replaces the file with a new one and would turn the link into a regular file. On rewrite, the new file gets the permission (mode) of the original. In `bench/`, `rack/` and `fridge/`, these count as a donut: every folder (a folder whose name is not a slug is `invalid`), every folder that is a symbolic link (`invalid`, `<slug>: is a symbolic link`) and every regular file **whose name is a slug** (`invalid`, `<slug>: is not a folder`). These entries show in `list`, are not read and, when the name is a slug, make `donut new` refuse the name (`already exists`). A loose file whose name is not a slug (`README.md`, `notas.txt`) is ignored, like the loose files inside the donut folder.
 
 ```yaml
 title: Criar o schema
@@ -77,6 +77,58 @@ None
 
 None
 
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | a name from the agent becomes a path outside `bakery/` | A2 |
+| N2 | the CLI loses a field, a comment or the body of a file it rewrites | A6, A7 |
+| N3 | `donut new` creates a `bakery/` in a subfolder by mistake | A8 |
+
+## External behavior
+
+None - the donuts are local files, read and written with Node's `fs`.
+
+## Assumptions
+
+None - the behavior was decided by the author, not assumed; the decisions are in `docs/DECISIONS.md` and in the issues.
+
+**Open questions:** none.
+
+## Answers
+
+none - this Flavor was written before the Answers section existed; the author's decisions are in `docs/DECISIONS.md` and in the issues, not copied here.
+
 ## Acceptance
 
-None
+### A1 Control characters leave the title
+
+WHEN a title is given to `donut new` or `fry add` THEN fsd SHALL turn each control character into a space, SHALL collapse repeated spaces and SHALL trim the ends, before the slug and the write.
+
+### A2 A name from the agent never becomes a path
+
+IF `<donut>` is not a slug (`^[a-z0-9]+(-[a-z0-9]+)*$`, up to 60 characters) THEN `core/` SHALL treat it as a donut that does not exist and SHALL NOT turn it into a path.
+
+### A3 The slug of the title
+
+WHEN `donut new` makes the slug of a title THEN `"Login OAuth"` SHALL become `login-oauth` and `"Straße"` `strasse`, and IF the slug is empty, a Windows reserved name, or already in `bench/`, `rack/` or `fridge/` THEN it SHALL exit 1 with a message that shows the slug.
+
+### A4 Folder and status match
+
+The folder of a donut SHALL match its `status` (`in_progress` in `bench/`, `done` in `rack/`, `archived` in `fridge/`), and a donut whose folder and `status` disagree SHALL show as `invalid` in `fsd donut list`.
+
+### A5 A broken numbering or a link makes the donut invalid
+
+IF two task files have the same number, a task is numbered zero, or a `prep.md` or a task is a symbolic link, THEN the donut SHALL be `invalid` with the reason: `task number <NN> is used by more than one file`, `task numbers start at 01` or `<file>: is a symbolic link`.
+
+### A6 A rewrite keeps what is not the CLI's
+
+WHEN the CLI rewrites a `prep.md` or a task THEN it SHALL change only its own fields and SHALL keep the other fields, the YAML comments, the line ending and the exact bytes of the `prep.md` body.
+
+### A7 A file that keeps changing is not overwritten
+
+IF the file changed again after one retry of the write THEN the CLI SHALL exit 1 with `<file> changed while writing, try again`.
+
+### A8 Donuts start from the project root
+
+IF the `cwd` has neither `bakery/` nor `.fsd/` THEN `fsd donut new` SHALL exit 1 with `no bakery/ or .fsd/ here: run from the project root`.

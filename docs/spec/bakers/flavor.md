@@ -63,28 +63,61 @@ There is no command, so there is no exit code. Texts, `<arquivo>` is the name wi
 - Skill in `skills` with state `outdated`: resolved normally, without a warning.
 - Two identical skills in the list: accepted, without error.
 
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | an invalid Baker is partly used | A2, A3 |
+| N2 | fsd creates or edits a Baker | A6 |
+
+## External behavior
+
+None - no third party is relied on; a Baker is a local file and its skills are looked up in `.fsd/installed.json`.
+
+## Assumptions
+
+None - the behavior was decided by the author, not assumed; the decisions are in `docs/DECISIONS.md` and in the issues.
+
+**Open questions:** none.
+
+## Answers
+
+none - this Flavor was written before the Answers section existed; the author's decisions are in `docs/DECISIONS.md` and in the issues, not copied here.
+
 ## Acceptance
 
 ### A1 A valid Baker is accepted
 
-Create `bakery/bakers/backend-engineer.md` with the example above and the two skills installed: no error, no skill note.
+WHEN `bakery/bakers/<name>.md` has every required field, a `name` equal to its file name and only installed skills THEN the Baker SHALL be accepted with no error and no skill note.
+
+Check: Create `bakery/bakers/backend-engineer.md` with the example above and the two skills installed: no error, no skill note.
 
 ### A2 A `name` different from the file name invalidates the Baker
 
-Change `name` to `backend` in the `backend-engineer.md` file: it prints `Baker backend-engineer.md is invalid: name "backend" differs from the file name` and the Baker is ignored.
+IF the `name` of a Baker differs from its file name THEN the Baker SHALL be reported as `Baker <file> is invalid: name "<name>" differs from the file name` and ignored.
+
+Check: Change `name` to `backend` in the `backend-engineer.md` file: it prints `Baker backend-engineer.md is invalid: name "backend" differs from the file name` and the Baker is ignored.
 
 ### A3 A missing required field invalidates the Baker
 
-Remove `craft`: it prints `Baker backend-engineer.md is invalid: missing field craft`.
+IF a required field of a Baker is missing THEN the Baker SHALL be reported as `Baker <file> is invalid: missing field <field>` and ignored.
+
+Check: Remove `craft`: it prints `Baker backend-engineer.md is invalid: missing field craft`.
 
 ### A4 An installed skill is resolved
 
-With `fsd-fry` in `.fsd/installed.json` (project or global), it is resolved without a note.
+WHEN a skill of a Baker is in `.fsd/installed.json`, of the project or the global scope, THEN the skill SHALL be resolved with no note.
+
+Check: With `fsd-fry` in `.fsd/installed.json` (project or global), it is resolved without a note.
 
 ### A5 A skill outside `installed.json` does not invalidate the Baker
 
-Remove `fsd-fry` from the registry: the Baker stays valid and it prints `Baker backend-engineer: skill fsd-fry is not installed (run fsd init, Install flow)`.
+IF a skill of a Baker is not in `.fsd/installed.json` THEN the Baker SHALL stay valid and SHALL be reported as `Baker <name>: skill <skill> is not installed (run fsd init, Install flow)`.
+
+Check: Remove `fsd-fry` from the registry: the Baker stays valid and it prints `Baker backend-engineer: skill fsd-fry is not installed (run fsd init, Install flow)`.
 
 ### A6 The Install flow does not create a Baker
 
-Confirm the Install flow in an empty project and run `ls -A bakery/bakers`: it lists nothing.
+WHEN the user confirms the Install flow in an empty project THEN fsd SHALL leave `bakery/bakers/` empty.
+
+Check: Confirm the Install flow in an empty project and run `ls -A bakery/bakers`: it lists nothing.

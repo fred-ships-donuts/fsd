@@ -73,10 +73,45 @@ None
 
 None
 
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | a donut is lost or left half moved after a failure | A3 |
+| N2 | the CLI loses a field, a YAML comment or another process's edit of a task | A2 |
+
+## External behavior
+
+None - the commands use only the local file system.
+
+## Assumptions
+
+None - the behavior was decided by the author, not assumed; the decisions are in `docs/DECISIONS.md` and in the issues.
+
+**Open questions:** none.
+
+## Answers
+
+none - this Flavor was written before the Answers section existed; the author's decisions are in `docs/DECISIONS.md` and in the issues, not copied here.
+
 ## Acceptance
 
 ### A1 12.34 `fsd donut new "Login OAuth"` creates `bakery/bench/login-oauth/prep.md` with `status: in_progress`; repeating the title (or a slug that already exists in the `rack` or the `fridge`) exits with exit 1 without changing anything.
+
+WHEN the user runs `fsd donut new "Login OAuth"` THEN fsd SHALL create `bakery/bench/login-oauth/prep.md` with `status: in_progress`, and IF the slug already exists in the `bench`, the `rack` or the `fridge` THEN it SHALL exit 1 and change nothing.
+
 ### A2 12.35 `fsd fry add` numbers the tasks `01`, `02`, … and never reuses a number; `start`, `done` and `skip` change only `status` and `updatedAt`, preserving the other fields and the YAML comments; an edit to the file by another process during the command is not lost.
+
+WHEN the user runs `fsd fry add` THEN fsd SHALL number the tasks `01`, `02`, … and SHALL never reuse a number; `start`, `done` and `skip` SHALL change only `status` and `updatedAt`, keeping the other fields and the YAML comments, and SHALL NOT lose an edit another process makes to the file during the command.
+
 ### A3 12.36 `fsd donut takeout` only moves to `bakery/rack/` with all tasks closed (`done` or `skipped`), and `fsd donut archive` only moves from the `rack` to the `fridge`; in both, the folder and the `status` always match, and a failure injected at any point (including after the move) leaves the donut where it was, whole and with its previous status.
+
+The commands `fsd donut takeout` and `fsd donut archive` SHALL move a donut only from the `bench` with every task closed to the `rack`, and only from the `rack` to the `fridge`, keeping folder and `status` matched, and IF a failure happens at any point THEN they SHALL leave the donut where it was, whole and with its previous status.
+
 ### A4 12.37 `fsd donut list` shows the donuts in the `bench` and the `rack` with their `done/total` tasks; with `--all`, also those in the `fridge`; an unreadable donut, or one whose folder and status disagree, appears as `invalid` and does not break the listing.
+
+WHEN the user runs `fsd donut list` THEN fsd SHALL show the donuts of the `bench` and the `rack` with their `done/total` tasks (with `--all`, also the `fridge`), and SHALL show an unreadable donut, or one whose folder and status disagree, as `invalid` without breaking the listing.
+
 ### A5 12.39 `fsd donut list --json` prints `{"schema": 1, "donuts": [...]}`, with `slug`, `status`, `dir`, `tasks` (`total`, `done`, `skipped`, `pending`, `inProgress`) and, for invalid ones, `invalid`; each `fsd donut` error ends with the command that fixes it, when there is one; repeating `donut takeout`, `donut archive` or a task change already made exits with exit 0 without writing anything.
+
+WHEN the user runs `fsd donut list --json` THEN fsd SHALL print `{"schema": 1, "donuts": [...]}` with `slug`, `status`, `dir`, `tasks` and, for an invalid donut, `invalid`; each `fsd donut` error SHALL end with the command that fixes it when there is one, and repeating a change already made SHALL exit 0 and write nothing.
