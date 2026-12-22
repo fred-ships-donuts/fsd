@@ -10,7 +10,7 @@ export type DonutMoveCommand = 'takeout' | 'archive';
 
 export const LIST_ALL = '(run: fsd donut list --all)';
 
-// Paths in messages are relative to the project, with `/` on every platform.
+/** A path under `bakery/` for messages: relative to the project, with `/` on every platform. */
 export const bakeryRel = (...parts: string[]): string => ['bakery', ...parts].join('/');
 
 /** The refusal for a donut that cannot be read. */
@@ -23,11 +23,14 @@ export function invalidMessage(donut: Donut): string {
   return `donut ${donut.slug} is invalid: ${invalidText(invalid)} (fix ${file} and run again)`;
 }
 
+/** The refusal for a donut that does not exist. */
 export const notFoundMessage = (name: string): string => `donut ${name} not found ${LIST_ALL}`;
 
+/** The refusal for a task command on a donut that is not on the bench. */
 export const notInBenchMessage = (donut: Donut): string =>
   `donut ${donut.slug} is not in bakery/bench: it is in ${bakeryRel(donut.dir)} (run: fsd donut new "<new title>")`;
 
+/** The refusal when a file changed between the read and the write. */
 export const changedMessage = (path: string): string => `${path} changed while writing, try again`;
 
 export type DonutMovePlan =

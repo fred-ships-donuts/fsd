@@ -159,6 +159,8 @@ function modeOf(file: string): number | undefined {
  * meanwhile; on any failure, removes the directories it created (so a failed `donut new` leaves no empty folder).
  * Not exclusive: a file created between the check and the rename is replaced. SPEC 5.5 accepts this window ("checar a
  * trava e depois gravar não é atômico").
+ *
+ * @throws {FileChangedError} When the file appeared meanwhile.
  */
 export function createTextFile(file: string, content: string): void {
   const created = missingAncestors(dirname(file));

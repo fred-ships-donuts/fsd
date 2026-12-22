@@ -7,6 +7,7 @@ export type Normalized = { args: string[] } | { error: string };
 const PASSTHROUGH = new Set(['-h', '--help', '-v', '--version']);
 const ORDER = ['-u', '-s', '-f'];
 
+/** Expands the shortcuts of `raw` (the arguments after `fsd`) into the long form, or returns the usage error. */
 export function normalizeArgs(raw: string[]): Normalized {
   // `donut` and `fry` take free text (titles, descriptions) where `-u`, `-f` or `-h` may appear: no shortcut applies there.
   if (raw[0] === 'donut' || raw[0] === 'fry') {

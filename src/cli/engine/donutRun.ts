@@ -14,6 +14,7 @@ export type DonutPhase = 'apply';
 export type DonutMove = Extract<DonutMovePlan, { kind: 'move' }>;
 export type DonutOutcome = TransactionOutcome<DonutPhase, string>;
 
+/** Runs a donut move as a transaction (see the comment at the top). */
 export function runDonutMove(
   env: Env,
   move: DonutMove,

@@ -199,15 +199,15 @@ The PR's verification belongs to QA (Bob):
 
 ### Code documentation
 
-Every exported symbol (function, class, method, interface, type, constant) has a JSDoc in the `@types/node` style:
+Every exported function, class and method has a JSDoc in the `@types/node` style:
 
 - **description**: what it does and when to use it, not the name repeated;
-- **`@param`** for each parameter, with what it means (the type alone is not enough);
-- **`@returns`** with what comes back, including the special cases (`undefined`, the same text when nothing changes);
+- **`@param`** with what a parameter means, when the name and the type do not say it;
+- **`@returns`** with what comes back, when the type does not say it (special cases: `undefined`, the same text when nothing changes);
 - **`@throws`** when it throws, with the class and when;
 - **`@example`** when the usage is not obvious, with the real output (run the example before writing the result).
 
-In TS the types come from the code and are not repeated in the JSDoc. In JS (`team/`), they go in the JSDoc (`@param {string} file`) and tsc checks them (`checkJs`, without `strict`). Comments are in English, in `src/` and in `team/`. The model is [`src/cli/core/donutFiles.ts`](src/cli/core/donutFiles.ts).
+In TS the types come from the code and are not repeated in the JSDoc: `@param` and `@returns` are optional (a `@param` that exists must name a real parameter and say something), and exported interfaces, types and constants that are not functions need no JSDoc. In JS (`team/`) there is no type in the code, so every exported symbol has a JSDoc with `@param` for each parameter and `@returns`, both with the type (`@param {string} file`), and tsc checks them (`checkJs`, without `strict`). Comments are in English, in `src/` and in `team/`. The model is [`src/cli/core/donutFiles.ts`](src/cli/core/donutFiles.ts).
 
 The rule applies to all the code, but it is enforced **only on what a donut touches**: an exported symbol with a line touched by the branch must be documented, and the rest of the file can wait its turn. `npm run check:docs` (`team/setup/check-docs`) checks this through `git blame`. Lines that came in by merge, formatting-only commits (`.git-blame-ignore-revs`) and the code older than the rule do not count. The same check runs in CI (`docs` job, required for the merge) and in Stuart's verification hook, right after each edit. Executables without an extension are left out: their usage header is already the documentation.
 

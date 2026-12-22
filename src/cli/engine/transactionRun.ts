@@ -67,6 +67,7 @@ export type TransactionOutcome<P extends string, R> =
 const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
+/** Runs the phases of `spec` under the lock and the run journal, and puts everything back on a failure or cancel before the commit. */
 export async function runTransaction<P extends string, R>(
   spec: TransactionSpec<P, R>,
   options: TransactionOptions<P> = {},

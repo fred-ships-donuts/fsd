@@ -1,6 +1,7 @@
-// ESLint só para a documentação do código (CONTRIBUTING.md, "Documentação do código"): todo símbolo exportado tem um
-// JSDoc com descrição, @param de cada parâmetro, @returns e @throws quando lança. Em TS os tipos vêm do código; em JS
-// vão no JSDoc e o tsc os confere. A regra é cobrada só no que uma tarefa mexe: team/setup/check-docs roda este config
+// ESLint só para a documentação do código (CONTRIBUTING.md, "Code documentation"). Em JS todo símbolo exportado tem um
+// JSDoc com descrição, @param de cada parâmetro com tipo, @returns e @throws quando lança, e o tsc confere os tipos. Em TS
+// os tipos já estão na assinatura: só a função, a classe e o método exportados precisam de JSDoc, com descrição e @throws
+// quando lança; @param e @returns são opcionais, e quando existem têm de estar certos. A regra é cobrada só no que uma tarefa mexe: team/setup/check-docs roda este config
 // nos arquivos tocados e guarda só as faltas dos exportados com linha tocada (CI, npm run check:docs e o hook do Stuart).
 // Rodar o ESLint direto num arquivo mostra todas as faltas dele, tocadas ou não.
 // O TS é lido pelo @babel/eslint-parser: o typescript-eslint ainda não aceita o TypeScript 7, que não tem API em JS.
@@ -38,6 +39,9 @@ const exported = {
   checkConstructors: false,
 };
 
+// Em TS, tipos, interfaces e constantes que não são função ficam sem JSDoc obrigatório: a declaração já os descreve.
+const exportedTs = { ...exported, contexts: [] };
+
 const common = {
   'jsdoc/require-jsdoc': ['error', exported],
   'jsdoc/require-description': ['error', { contexts: TARGETS }],
@@ -74,6 +78,9 @@ export default [
     settings: { jsdoc: { mode: 'typescript' } },
     rules: {
       ...common,
+      'jsdoc/require-jsdoc': ['error', exportedTs],
+      'jsdoc/require-param': 'off',
+      'jsdoc/require-returns': 'off',
       'jsdoc/no-types': 'error',
       'jsdoc/require-returns-check': 'error',
     },

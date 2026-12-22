@@ -30,6 +30,7 @@ export interface BakeryPaths {
   dirs: Record<DonutDir, string>;
 }
 
+/** The paths of `bakery/` in the project: its root, `bakers`, `cookbook` and the three donut folders. */
 export function bakeryPaths(env: Env): BakeryPaths {
   const root = scopePaths('project', env).bakery;
   return {
@@ -46,6 +47,7 @@ export function isProjectRoot(env: Env): boolean {
   return exists(paths.bakery)?.isDirectory() === true || exists(paths.fsd)?.isDirectory() === true;
 }
 
+/** Whether the project has a `bakery/` directory. */
 export const hasBakery = (env: Env): boolean => exists(bakeryPaths(env).root)?.isDirectory() === true;
 
 export interface Task {
@@ -81,6 +83,7 @@ export interface Donut {
   invalid?: Invalid;
 }
 
+/** Why a donut is invalid, as `<file>: <reason>`. */
 export const invalidText = (invalid: Invalid): string => `${invalid.file}: ${invalid.reason}`;
 
 const reasonOf = (error: unknown): string =>

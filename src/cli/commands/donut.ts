@@ -86,7 +86,11 @@ function guarded(io: Io, body: () => number): number {
   }
 }
 
-/** The slug of a title as typed, or the refusal (SPEC 4.5 and 5.5). */
+/**
+ * The slug of a title as typed, or the refusal (SPEC 4.5 and 5.5).
+ *
+ * @throws {DonutError} When the title produces an empty name or a reserved one.
+ */
 export function slugOf(rawTitle: string): { title: string; slug: string } {
   const title = normalizeTitle(rawTitle);
   const result = slug(title);
@@ -128,8 +132,10 @@ export interface DonutNewJson {
   path: string;
 }
 
+/** The `--json` output of `fsd donut new`. */
 export const donutNewJson = (donut: string, path: string): DonutNewJson => ({ schema: 1, donut, path });
 
+/** `fsd donut new <title>`: creates the donut in `bakery/bench` with its `prep.md`. Returns the exit code. */
 export function donutNewCommand(
   rawTitle: string,
   newOptions: DonutNewOptions = {},
@@ -177,6 +183,7 @@ export interface DonutListJson {
   donuts: Array<{ slug: string; status: string | null; dir: DonutDir; tasks: TaskCounts | null; invalid?: string }>;
 }
 
+/** The `--json` output of `fsd donut list`; an invalid donut also carries `invalid`, the reason. */
 export function donutListJson(donuts: Donut[]): DonutListJson {
   return {
     schema: 1,
@@ -210,6 +217,7 @@ function donutListText(donuts: Donut[]): string[] {
   );
 }
 
+/** `fsd donut list [--all] [--json]`: the donuts on the bench and the rack, or in every folder with `--all`. Returns the exit code. */
 export function donutListCommand(listOptions: DonutListOptions, options: DonutCommandOptions = {}): number {
   const { io, env } = contextOf(options);
   return guarded(io, () => {
@@ -235,7 +243,11 @@ const invalidError = (donut: Donut): DonutError => new DonutError(invalidMessage
 const changedError = (donut: Donut, file: string): DonutError =>
   new DonutError(changedMessage(bakeryRel(donut.dir, donut.slug, file)));
 
-/** The donut the task commands work on: it must exist, be readable and be on the bench (SPEC 4.5 "Ciclo"). */
+/**
+ * The donut the task commands work on: it must exist, be readable and be on the bench (SPEC 4.5 "Ciclo").
+ *
+ * @throws {DonutError} When there is no `bakery/`, or the donut is missing, invalid or not on the bench.
+ */
 function benchDonut(env: Env, name: string): Donut {
   if (!hasBakery(env)) {
     throw new DonutError(NOT_ROOT);
@@ -253,7 +265,11 @@ function benchDonut(env: Env, name: string): Donut {
   return donut;
 }
 
-/** `<n>`: a whole number from 1, compared by value (1 = 01). */
+/**
+ * `<n>`: a whole number from 1, compared by value (1 = 01).
+ *
+ * @throws {DonutError} When `raw` is not a whole number from 1.
+ */
 export function parseTaskNumber(raw: string): number {
   const n = /^\d+$/.test(raw) ? Number(raw) : NaN;
   if (!Number.isSafeInteger(n) || n < 1) {
@@ -275,6 +291,7 @@ export interface FryAddJson {
   path: string;
 }
 
+/** The `--json` output of `fsd fry add`. */
 export const fryAddJson = (donut: string, task: number, path: string): FryAddJson => ({
   schema: 1,
   donut,
@@ -282,6 +299,7 @@ export const fryAddJson = (donut: string, task: number, path: string): FryAddJso
   path,
 });
 
+/** `fsd fry add <donut> <title>`: creates the next task file of a donut on the bench. Returns the exit code. */
 export function fryAddCommand(
   name: string,
   rawTitle: string,
@@ -312,6 +330,10 @@ export function fryAddCommand(
   });
 }
 
+/**
+ * `fsd fry start|done|skip <donut> <n>`: sets the status of a task. Setting the status it already has is not an error.
+ * Returns the exit code.
+ */
 export function fryStatusCommand(
   name: string,
   rawNumber: string,
@@ -366,6 +388,10 @@ export interface DonutMoveCommandOptions extends DonutCommandOptions {
 
 const takeoutGate = (name: string, io: Io, env: Env): number => checkTakeoutCommand(name, { io, env });
 
+/**
+ * `fsd donut takeout|archive <donut>`: moves the donut to the next folder and sets its status. `takeout` moves only
+ * when the closing gate passes. Returns the exit code.
+ */
 export async function donutMoveCommand(
   command: DonutMoveCommand,
   name: string,

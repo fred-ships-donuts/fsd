@@ -30,6 +30,7 @@ export function scopeRoot(scope: Scope, env: Env): string {
   return scope === 'global' ? env.home : env.cwd;
 }
 
+/** The paths fsd uses in a scope: the root (home or cwd) and what lives under it. */
 export function scopePaths(scope: Scope, env: Env = realEnv()): ScopePaths {
   const root = scopeRoot(scope, env);
   const fsd = join(root, '.fsd');
