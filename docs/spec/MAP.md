@@ -2,7 +2,7 @@
 
 Where each heading of the old `SPEC.md` goes (#41). Old numbering stays in the first column: code and docs cite "SPEC 5.5", "4.5", "6.9", and this map is how those references resolve. Do not rewrite those citations.
 
-State: `moved` (in this repository now), `decision` (becomes an author decision). Every old heading is `moved`; `SPEC.md` was removed in #56. A row with no number in the old SPEC is `decision`.
+State: `moved` (in this repository now), `decision` (becomes an author decision), `removed` (superseded, no longer kept). Every old heading is `moved`, except 6.10, `removed` because 6.12 superseded it; `SPEC.md` was removed in #56. A row with no number in the old SPEC is `decision`.
 
 Notes:
 - Moved text was translated to English (#405) and sits under the template's English headings. The `## N.` heading lines of §1–§5 are replaced by the destination heading; the `### N.M` headings are kept inside `## Behavior`.
@@ -40,7 +40,7 @@ Notes:
 | 6.7 Pendências do layout | `docs/spec/wizard-screen/flavor.md#67-open-layout-items` | moved |
 | 6.8 Fluxo Apagar | `docs/spec/uninstall/flavor.md#68-uninstall-flow` | moved |
 | 6.9 Execução depois da confirmação (fases) | `docs/spec/run/flavor.md#69-run-after-confirmation-phases` | moved |
-| 6.10 A rosquinha e o nome no cabeçalho | `docs/spec/wizard-header/flavor.md#610-the-donut-and-the-name-in-the-header` | moved |
+| 6.10 A rosquinha e o nome no cabeçalho | none: superseded by 6.12 (`docs/spec/wizard-screen/flavor.md`) | removed |
 | 6.11 Redesenho e janelas pequenas | `docs/spec/wizard-screen/flavor.md#611-redraw-and-small-windows` | moved |
 | 6.12 O cabeçalho definitivo (2026-11-07) | `docs/spec/wizard-screen/flavor.md#612-the-final-header-2026-11-07` | moved |
 | 7. Atualização da CLI | `docs/spec/self-update/flavor.md#behavior` | moved |
