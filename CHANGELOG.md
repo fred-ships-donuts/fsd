@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- `fsd check takeout <donut>` runs the closing gate, as the spec and the `fsd-taste` skill say; the rename had left it registered as `fsd check done`.
 - The skills no longer cite "SPEC 4.5", a section of a document the user does not have, and the Fry template calls a `fry-NN-<slug>.yaml` a task, not a donut.
 - The fingerprint of an installed skill leaves out `evals/` and `README.md`, as the copy does, so an upgrade no longer takes an untouched copy for one the user changed.
 
