@@ -36,7 +36,7 @@ Each behavior of a third party this relies on, and how it is known: `sandbox`, `
 
 | Behavior relied on | Verified by | Evidence |
 | --- | --- | --- |
-| <what the third party does> | doc | <the link, the date, what ran> |
+| <what the third party does, `the exact key or value`> | doc | <path:line of the source in this project, or the link> |
 
 ## Assumptions
 
