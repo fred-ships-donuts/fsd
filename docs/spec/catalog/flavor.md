@@ -45,6 +45,40 @@ None
 
 None
 
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | an `evals/` folder or a `README.md` reaches an installed copy | A4 |
+
+## External behavior
+
+None - the catalog is a folder of the installed package.
+
+## Assumptions
+
+None - the behavior was decided by the author, not assumed; the decisions are in `docs/DECISIONS.md` and in the issues.
+
+**Open questions:** none.
+
+## Answers
+
+none - this Flavor was written before the Answers section existed; the author's decisions are in `docs/DECISIONS.md` and in the issues, not copied here.
+
 ## Acceptance
 
-None
+### A1 Only folders with a SKILL.md, read from the package
+
+The CLI SHALL take as the catalog only the folders of `src/skills/` that have a `SKILL.md`, read from the package itself (through `import.meta.url`), never from the `cwd`.
+
+### A2 The skill name is its folder name
+
+The `name` in the frontmatter of each `SKILL.md` SHALL equal the name of its folder, and the skill SHALL be installed as `<destino>/<nome>/`.
+
+### A3 A skill without a valid version is an error
+
+IF a `SKILL.md` has no valid `metadata.version` (semver 2.0.0, pre-release accepted) THEN the CLI SHALL print `skill <nome>: missing or invalid 'metadata.version' in SKILL.md` and exit 1.
+
+### A4 evals and README stay out of the copy
+
+WHEN a skill is installed THEN fsd SHALL copy it without `evals/` and `README.md`, at any level of the skill, and SHALL copy everything else as is.

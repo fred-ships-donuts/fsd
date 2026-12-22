@@ -55,31 +55,64 @@ The file name changes with the case (`settings.md`, `context.md`, `decisions.md`
 - `notes.md`, or any name outside the four, loose in `bakery/kitchen/`: ignored.
 - The `fsd donut` commands neither read nor change these files.
 
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | fsd creates, changes or deletes a Kitchen file the user wrote | A1, A6 |
+| N2 | the agent edits or removes an earlier `AD-<NNN>` entry of `decisions.md` | A7 |
+
+## External behavior
+
+None - no third party is relied on; the files are plain Markdown that the agent reads.
+
+## Assumptions
+
+None - the behavior was decided by the author, not assumed; the decisions are in `docs/DECISIONS.md` and in the issues.
+
+**Open questions:** none.
+
+## Answers
+
+none - this Flavor was written before the Answers section existed; the author's decisions are in `docs/DECISIONS.md` and in the issues, not copied here.
+
 ## Acceptance
 
 ### A1 `fsd init` in an empty project leaves `bakery/kitchen/` empty
 
-Confirm the Install flow in the project scope and run `ls -A bakery/kitchen`: it lists nothing.
+WHEN the user confirms the Install flow in the project scope of an empty project THEN fsd SHALL leave `bakery/kitchen/` empty.
+
+Check: Confirm the Install flow in the project scope and run `ls -A bakery/kitchen`: it lists nothing.
 
 ### A2 With the three files present, the skill reads them in order before proposing the tasks
 
-Create `rules.md`, `settings.md` and `context.md` with one distinct line each, ask the `fsd-bakery-donuts` skill to plan a donut: it reads `rules.md`, `settings.md` and `context.md`, in that order, before proposing the tasks.
+WHEN `rules.md`, `settings.md` and `context.md` exist and the user asks to plan a donut THEN the `fsd-bakery-donuts` skill SHALL read them in that order before it proposes the tasks.
+
+Check: Create `rules.md`, `settings.md` and `context.md` with one distinct line each, ask the `fsd-bakery-donuts` skill to plan a donut: it reads `rules.md`, `settings.md` and `context.md`, in that order, before proposing the tasks.
 
 ### A3 A 250-line `rules.md` is read up to line 200 and the user is warned
 
-Create `rules.md` with 250 numbered lines and ask for the planning of a donut: the skill uses up to line 200, not 201, and shows `rules.md: only the first 200 lines were read.` once.
+IF a Kitchen file has more than 200 lines THEN the `fsd-bakery-donuts` skill SHALL use only its first 200 lines and SHALL show `<file>: only the first 200 lines were read.` once per planning.
+
+Check: Create `rules.md` with 250 numbered lines and ask for the planning of a donut: the skill uses up to line 200, not 201, and shows `rules.md: only the first 200 lines were read.` once.
 
 ### A4 A missing or empty file produces no error and no message
 
-Leave `settings.md` missing and `context.md` with zero bytes, plan a donut: no error, no mention of these files, no request to create them.
+IF a Kitchen file is missing or empty THEN the `fsd-bakery-donuts` skill SHALL skip it with no error, no mention and no request to create it.
+
+Check: Leave `settings.md` missing and `context.md` with zero bytes, plan a donut: no error, no mention of these files, no request to create them.
 
 ### A5 A loose `notes.md` is ignored
 
-Create `bakery/kitchen/notes.md` with a single line and plan a donut: the skill does not use that line.
+The `fsd-bakery-donuts` skill SHALL ignore every file in `bakery/kitchen/` other than `rules.md`, `settings.md`, `context.md` and `decisions.md`.
+
+Check: Create `bakery/kitchen/notes.md` with a single line and plan a donut: the skill does not use that line.
 
 ### A6 `fsd donut list` and the other `fsd donut` commands do not touch these files
 
-Run `sha256sum bakery/kitchen/*.md` before and after `fsd donut list`, `fsd donut new` and `fsd donut takeout`: the sums are equal.
+The `fsd donut` commands SHALL neither read nor change the files of `bakery/kitchen/`.
+
+Check: Run `sha256sum bakery/kitchen/*.md` before and after `fsd donut list`, `fsd donut new` and `fsd donut takeout`: the sums are equal.
 
 ### A7 An accepted Rise adds its one-way decisions to `decisions.md`
 

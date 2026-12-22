@@ -77,6 +77,58 @@ None
 
 None
 
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | a name from the agent becomes a path outside `bakery/` | A2 |
+| N2 | the CLI loses a field, a comment or the body of a file it rewrites | A6, A7 |
+| N3 | `donut new` creates a `bakery/` in a subfolder by mistake | A8 |
+
+## External behavior
+
+None - the donuts are local files, read and written with Node's `fs`.
+
+## Assumptions
+
+None - the behavior was decided by the author, not assumed; the decisions are in `docs/DECISIONS.md` and in the issues.
+
+**Open questions:** none.
+
+## Answers
+
+none - this Flavor was written before the Answers section existed; the author's decisions are in `docs/DECISIONS.md` and in the issues, not copied here.
+
 ## Acceptance
 
-None
+### A1 Control characters leave the title
+
+WHEN a title is given to `donut new` or `fry add` THEN fsd SHALL turn each control character into a space, SHALL collapse repeated spaces and SHALL trim the ends, before the slug and the write.
+
+### A2 A name from the agent never becomes a path
+
+IF `<donut>` is not a slug (`^[a-z0-9]+(-[a-z0-9]+)*$`, up to 60 characters) THEN `core/` SHALL treat it as a donut that does not exist and SHALL NOT turn it into a path.
+
+### A3 The slug of the title
+
+WHEN `donut new` makes the slug of a title THEN `"Login OAuth"` SHALL become `login-oauth` and `"Straße"` `strasse`, and IF the slug is empty, a Windows reserved name, or already in `bench/`, `rack/` or `fridge/` THEN it SHALL exit 1 with a message that shows the slug.
+
+### A4 Folder and status match
+
+The folder of a donut SHALL match its `status` (`in_progress` in `bench/`, `done` in `rack/`, `archived` in `fridge/`), and a donut whose folder and `status` disagree SHALL show as `invalid` in `fsd donut list`.
+
+### A5 A broken numbering or a link makes the donut invalid
+
+IF two task files have the same number, a task is numbered zero, or a `prep.md` or a task is a symbolic link, THEN the donut SHALL be `invalid` with the reason: `task number <NN> is used by more than one file`, `task numbers start at 01` or `<file>: is a symbolic link`.
+
+### A6 A rewrite keeps what is not the CLI's
+
+WHEN the CLI rewrites a `prep.md` or a task THEN it SHALL change only its own fields and SHALL keep the other fields, the YAML comments, the line ending and the exact bytes of the `prep.md` body.
+
+### A7 A file that keeps changing is not overwritten
+
+IF the file changed again after one retry of the write THEN the CLI SHALL exit 1 with `<file> changed while writing, try again`.
+
+### A8 Donuts start from the project root
+
+IF the `cwd` has neither `bakery/` nor `.fsd/` THEN `fsd donut new` SHALL exit 1 with `no bakery/ or .fsd/ here: run from the project root`.

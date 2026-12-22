@@ -88,11 +88,50 @@ None
 
 None
 
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | a skill that is not ours is changed or removed without the user choosing `replace` | A2, A5, A6 |
+
+## External behavior
+
+| Behavior | Verified by | Evidence |
+| --- | --- | --- |
+| Claude Code loads a skill from `.claude/skills/<name>/SKILL.md`, so a same-name folder there is the one it loads | doc | https://code.claude.com/docs/en/skills |
+
+## Assumptions
+
+None - the behavior was decided by the author, not assumed; the decisions are in `docs/DECISIONS.md` and in the issues.
+
+**Open questions:** none.
+
+## Answers
+
+none - this Flavor was written before the Answers section existed; the author's decisions are in `docs/DECISIONS.md` and in the issues, not copied here.
+
 ## Acceptance
 
 ### A1 12.3 The wizard's Skills step shows exactly the skills in `src/skills/` that have a `SKILL.md`, with the state of each one.
+
+The wizard's Skills step SHALL show exactly the skills in `src/skills/` that have a `SKILL.md`, each with its state.
+
 ### A2 12.10 A skill with the same name that is not ours (a folder in `.fsd/skills` outside the registry, or anything in `.claude/skills/<nome>`) is never changed unless the user chooses to replace it in the summary, and is never removed by `Uninstall`.
+
+IF a skill with the same name is not ours (a folder in `.fsd/skills` outside the registry, or anything in `.claude/skills/<nome>`) THEN the wizard SHALL change it only when the user chooses to replace it in the summary, and `Uninstall` SHALL NOT remove it.
+
 ### A3 12.12 In the wizard, `ctrl+c` writes nothing to `~/.fsd`; `←` goes back to the previous step keeping the choices.
+
+WHEN the user presses `ctrl+c` in the wizard THEN it SHALL write nothing to `~/.fsd`, and WHEN the user presses `←` THEN it SHALL go back to the previous step keeping the choices.
+
 ### A4 12.19 The wizard menu has no "Update": `Install` updates the outdated skills.
+
+The wizard menu SHALL have no "Update": `Install` SHALL update the outdated skills.
+
 ### A5 12.23 In a same-name skill conflict, the Conflicts step offers `keep` (default), `unlinked` and `replace`; with `keep` nothing changes on disk; with `replace` the original disappears only after success and the link is ours.
+
+WHEN a same-name skill is in the way THEN the Conflicts step SHALL offer `keep` (default), `unlinked` and `replace`; `keep` SHALL change nothing on disk, and `replace` SHALL remove the original only after success and SHALL leave our link.
+
 ### A6 12.24 With `unlinked`, the original stays intact and loaded by Claude Code, ours exists in `.fsd/skills/<nome>` with `linked: false` and no link, and `Uninstall` of ours does not touch the original.
+
+WHEN the user chooses `unlinked` THEN the original SHALL stay intact and loaded by Claude Code, ours SHALL exist in `.fsd/skills/<nome>` with `linked: false` and no link, and `Uninstall` of ours SHALL NOT touch the original.

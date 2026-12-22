@@ -27,6 +27,28 @@ None
 
 None
 
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | an original skill is replaced without `--force` | A1 |
+
+## External behavior
+
+None - the command creates local links only.
+
+## Assumptions
+
+None - the behavior was decided by the author, not assumed; the decisions are in `docs/DECISIONS.md` and in the issues.
+
+**Open questions:** none.
+
+## Answers
+
+none - this Flavor was written before the Answers section existed; the author's decisions are in `docs/DECISIONS.md` and in the issues, not copied here.
+
 ## Acceptance
 
 ### A1 12.28 `fsd link skill [nome]` creates the link of skills without a link and writes `linked: true`; with an original in place, it only replaces it with `--force`/`-f` (exit 1 without it).
+
+WHEN the user runs `fsd link skill [nome]` THEN fsd SHALL create the link of each skill without one and write `linked: true`, and IF an original is in place THEN it SHALL replace it only with `--force`/`-f` (exit 1 without it).

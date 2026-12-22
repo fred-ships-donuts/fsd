@@ -104,6 +104,28 @@ None
 
 None
 
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | the header is built from this superseded section instead of 6.12 | A1 |
+
+## External behavior
+
+None - this section is history; the current header is in `docs/spec/wizard-screen/flavor.md`.
+
+## Assumptions
+
+None - the behavior was decided by the author, not assumed; the decisions are in `docs/DECISIONS.md` and in the issues.
+
+**Open questions:** none.
+
+## Answers
+
+none - this Flavor was written before the Answers section existed; the author's decisions are in `docs/DECISIONS.md` and in the issues, not copied here.
+
 ## Acceptance
 
-None
+### A1 The header follows 6.12
+
+WHEN the start screen is drawn THEN the header SHALL follow 6.12 in `docs/spec/wizard-screen/flavor.md`; this section is history and holds no current requirement.

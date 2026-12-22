@@ -42,11 +42,49 @@ None
 
 None
 
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | a failed run leaves part of an installation on disk | A2, A5 |
+| N2 | two runs at the same time corrupt each other | A6 |
+
+## External behavior
+
+None - the run uses only the local file system, through Node's `fs`.
+
+## Assumptions
+
+None - the behavior was decided by the author, not assumed; the decisions are in `docs/DECISIONS.md` and in the issues.
+
+**Open questions:** none.
+
+## Answers
+
+none - this Flavor was written before the Answers section existed; the author's decisions are in `docs/DECISIONS.md` and in the issues, not copied here.
+
 ## Acceptance
 
 ### A1 12.5 Installing again a skill that is already up to date changes nothing and ends with exit 0 (`skip (up to date)`).
+
+WHEN the user installs again a skill that is already up to date THEN the run SHALL change nothing, SHALL show `skip (up to date)` and SHALL exit 0.
+
 ### A2 12.22 If copying, creating the link or registering fails, nothing of the attempt remains: the new folder, the link and the entry disappear, and what was moved (previous version or original) goes back in place. Exit 1.
+
+IF copying, creating the link or registering fails THEN the run SHALL remove the new folder, the link and the entry, SHALL put back what it moved (the previous version or the original), and SHALL exit 1.
+
 ### A3 12.26 `ctrl+c` at any step before the summary is confirmed writes nothing, and an installation right after it ends without error, with no duplicated folder or link and no missing link.
+
+IF the user presses `ctrl+c` at any step before the summary is confirmed THEN the wizard SHALL write nothing, and the next installation SHALL end with no error, no duplicated folder or link and no missing link.
+
 ### A4 12.30 After a crash in the middle of the run (leftovers `*.fsd-new-*`/`*.fsd-old-*`), the next installation recovers without a false conflict.
+
+IF a crash left `*.fsd-new-*` or `*.fsd-old-*` in the middle of a run THEN the next installation SHALL recover with no false conflict.
+
 ### A5 12.31 After `enter` on the summary, the run goes through the phases Verify, Prepare, Apply, Register and Finish, visible on screen; a failure in any of the first four leaves the disk as it was before the confirmation, and the skills already applied in the same run are also undone.
+
+WHEN the user presses `enter` on the summary THEN the run SHALL go through Verify, Prepare, Apply, Register and Finish, visible on screen, and IF any of the first four fails THEN it SHALL leave the disk as it was before the confirmation, undoing the skills already applied in the same run.
+
 ### A6 12.32 `ctrl+c` during the phases undoes and exits with 130; a process that died in the middle is recovered through the journal in the next run; two runs at the same time do not collide.
+
+IF the user presses `ctrl+c` during the phases THEN the run SHALL undo and exit 130; a process that died in the middle SHALL be recovered through the journal in the next run, and two runs at the same time SHALL NOT collide.

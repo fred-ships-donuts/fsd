@@ -74,13 +74,57 @@ Refuses a commit that weakens tests. It checks what `git commit` would take: the
 - In a repository with no commit (no `HEAD`), `fry` has nothing to compare with and prints `fry check: ok (no HEAD to compare with)`.
 - The line that names a marker (the rule itself, an example in a doc) is checked too: it carries the issue on the same line.
 
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | a delivery passes `fsd check taste` with a proof that did not run or with a dirty tree | A2, A4 |
+| N2 | a commit deletes or disables a test without saying so | A6 |
+
+## External behavior
+
+None - fsd runs git and the project's own commands and relies only on their exit code and output.
+
+## Assumptions
+
+None - the behavior was decided by the author, not assumed; the decisions are in `docs/DECISIONS.md` and in the issues.
+
+**Open questions:** none.
+
+## Answers
+
+none - this Flavor was written before the Answers section existed; the author's decisions are in `docs/DECISIONS.md` and in the issues, not copied here.
+
 ## Acceptance
 
 ### A1 `fsd check taste <donut>` passes an item when the expected line appears in the output of a green `Run`, and writes to `proofs.md` the `HEAD`, the tree, the result and the table with one line per proof.
+
+WHEN every proof of the Prep prints its expected line in the output of a green `Run` THEN `fsd check taste <donut>` SHALL pass each item and SHALL write to `proofs.md` the `HEAD`, the tree, the result and one table row per proof.
+
 ### A2 A green `Run` without the expected line gives `no test ran`; a red `Run` gives `fail` on the item and a failure line of the `Run` itself; a bare command passes only with exit 0.
+
+IF a green `Run` does not print the expected line, or the `Run` is red, THEN `fsd check taste` SHALL mark the item `no test ran` or `fail`, with a failure line of the `Run`; a bare command SHALL pass only with exit 0.
+
 ### A3 An `A<n>` of the Flavor with no proof gives `no proof`, a proof of an item that does not exist gives `unknown item`, a `run` with no `Run` line gives `no such run`, and any of them sets the exit to 1.
+
+IF a Flavor `A<n>` has no proof, a proof names an item that does not exist, or a `run` names no `Run` line, THEN `fsd check taste` SHALL report `no proof`, `unknown item` or `no such run` and exit 1.
+
 ### A4 A modified file outside `bakery/` leaves `taste` with exit 1 and `Tree: dirty`, even with every proof green.
+
+IF a file outside `bakery/` is modified THEN `fsd check taste` SHALL write `Tree: dirty` and exit 1, even with every proof green.
+
 ### A5 A donut outside the `bench` or with no items in the Flavor makes `fsd check taste` exit 1 with the message that names the command that fixes it.
+
+IF the donut is outside the `bench` or its Flavor has no items THEN `fsd check taste` SHALL exit 1 with a message that names the command that fixes it.
+
 ### A6 `fsd check fry` refuses a deleted test (unless the message has `Test deleted: <path> - <reason>`), an added `.skip(`/`.only(`, a suppression without an issue or a link and a drop in the number of assertions, each with `<file>[:<line>]: <reason>` and exit 1.
+
+IF the change deletes a test with no `Test deleted: <path> - <reason>` line in the message, adds a `.skip(` or `.only(`, adds a suppression with no issue or link, or drops the number of assertions, THEN `fsd check fry` SHALL print `<file>[:<line>]: <reason>` for each and exit 1.
+
 ### A7 `fsd check fry` exits 0 with `fry check: ok` when a test only moves to another file, and `--staged` ignores the changes that are not staged.
+
+WHEN a test only moves to another file THEN `fsd check fry` SHALL print `fry check: ok` and exit 0, and with `--staged` it SHALL ignore the changes that are not staged.
+
 ### A8 The templates and the skills `fsd-prep`, `fsd-fry` and `fsd-taste` ask for the `## Proofs` section, `fsd check fry` before the commit and `fsd check taste` followed by the Verifier.
+
+The templates and the skills `fsd-prep`, `fsd-fry` and `fsd-taste` SHALL ask for the `## Proofs` section, `fsd check fry` before the commit, and `fsd check taste` followed by the Verifier.

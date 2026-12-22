@@ -64,8 +64,36 @@ None
 
 None
 
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | the progress bar shows 100% before the summary is completed | A1 |
+
+## External behavior
+
+None - the screen is drawn by fsd in the terminal.
+
+## Assumptions
+
+None - the behavior was decided by the author, not assumed; the decisions are in `docs/DECISIONS.md` and in the issues.
+
+**Open questions:** none.
+
+## Answers
+
+none - this Flavor was written before the Answers section existed; the author's decisions are in `docs/DECISIONS.md` and in the issues, not copied here.
+
 ## Acceptance
 
 ### A1 12.13 The progress bar reaches 100% only when the summary is completed, and uses 5 steps in the Install flow when conflicts do not apply (6 when they do).
+
+The progress bar SHALL reach 100% only when the summary is completed, and SHALL count 5 steps in the Install flow when there is no conflict (6 when there is).
+
 ### A2 12.14 The chosen theme and auto-update appear preselected and apply from the first screens on the next run.
+
+WHEN the wizard opens again THEN it SHALL show the chosen theme and auto-update preselected and SHALL apply them from the first screens.
+
 ### A3 12.29 The Conflicts step appears only when there is a conflict, and the total number of steps follows the scope and skill choices (7, 6 or 5).
+
+The wizard SHALL show the Conflicts step only when there is a conflict, and the total number of steps SHALL follow the scope and skill choices (7, 6 or 5).

@@ -36,9 +36,40 @@ None
 
 None
 
+## Must never
+
+| # | Must never | Criterion |
+| --- | --- | --- |
+| N1 | an original skill is replaced without `--force` | A4 |
+
+## External behavior
+
+None - the update of the skills copies from the catalog in the installed package; the update of the CLI is in `docs/spec/self-update/flavor.md`.
+
+## Assumptions
+
+None - the behavior was decided by the author, not assumed; the decisions are in `docs/DECISIONS.md` and in the issues.
+
+**Open questions:** none.
+
+## Answers
+
+none - this Flavor was written before the Answers section existed; the author's decisions are in `docs/DECISIONS.md` and in the issues, not copied here.
+
 ## Acceptance
 
 ### A1 12.16 `fsd -u` is equivalent to `fsd update`, and `fsd -u -s [nome]` to `fsd update skill [nome]`; `fsd -s` alone exits with 1.
+
+The shortcut `fsd -u` SHALL do what `fsd update` does and `fsd -u -s [nome]` what `fsd update skill [nome]` does, and `fsd -s` alone SHALL exit 1.
+
 ### A2 12.17 `fsd update skill` updates all outdated skills; `fsd update skill <nome>` updates only that one; both exit with 0 when everything is up to date.
+
+WHEN the user runs `fsd update skill` THEN fsd SHALL update every outdated skill, `fsd update skill <nome>` SHALL update only that one, and both SHALL exit 0 when everything is up to date.
+
 ### A3 12.18 With `updateSkills: true`, `fsd update` updates the CLI and then the skills using the new version of the CLI.
+
+WHILE `updateSkills` is `true`, `fsd update` SHALL update the CLI and then the skills, using the new version of the CLI.
+
 ### A4 12.25 `fsd update skill` does not replace an original without `--force`/`-f` (exit 1, original intact); with the option, it replaces and links; `-f` outside `update skill`/`link skill`, shortcuts out of order and grouped shortcuts exit with 1.
+
+IF `fsd update skill` finds an original in place THEN it SHALL replace it only with `--force`/`-f` (without it, exit 1 and the original intact), and `-f` outside `update skill`/`link skill`, shortcuts out of order and grouped shortcuts SHALL exit 1.
