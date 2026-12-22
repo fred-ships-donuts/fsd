@@ -13,6 +13,7 @@ Yes with changes: the report lines need a stable column order.
 
 - Values with commas or quotes break the CSV: quote every field.
 - A large report is held in memory: write line by line.
+- Security: `--out` is a path from the user; the file is created only inside the given folder, never through a link that points elsewhere.
 
 ## Must never
 

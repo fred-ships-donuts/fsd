@@ -24,7 +24,7 @@ my-project/
 
 | Directory | Function | Written by |
 |---|---|---|
-| `bakery/kitchen/` | Project rules, settings and context; per-delivery preparation documents | User |
+| `bakery/kitchen/` | Project rules, settings, context and decisions; per-delivery preparation documents | User; the agent writes the per-delivery documents and appends to `decisions.md` |
 | `bakery/bench/` | Donut folders being worked on | User |
 | `bakery/cookbook/` | Recipes (workflows; format: `docs/spec/cookbook/flavor.md`) | User |
 | `bakery/bakers/` | Baker definitions and craft metadata (format: `docs/spec/bakers/flavor.md`) | User |
@@ -68,7 +68,7 @@ The six documents of a delivery (names in `GLOSSARY.md`). `<donut>` is the deliv
 
 Craving, Flavor and Rise are preparation, so they live in `kitchen/`. Prep, task and Taste belong to the donut folder and move with it from `bench/` to `rack/` and `fridge/`.
 
-The three loose files directly under `kitchen/` (`rules.md`, `settings.md`, `context.md`) are defined in `docs/spec/kitchen/flavor.md`.
+The four loose files directly under `kitchen/` (`rules.md`, `settings.md`, `context.md` and `decisions.md`, the `AD-<NNN>` decisions the agent appends) are defined in `docs/spec/kitchen/flavor.md`.
 
 `kitchen/<donut>/` is created when the user writes a Craving, not by `fsd init`, and it is not part of the slug-uniqueness check of `fsd donut new` (bench, rack and fridge only).
 

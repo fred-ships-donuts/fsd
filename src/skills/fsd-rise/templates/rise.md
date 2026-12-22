@@ -14,7 +14,7 @@ One line that starts with Yes, Yes with changes or No, and why.
 
 ## Risks
 
-What can go wrong and how to contain it. The Prep links to this heading.
+What can go wrong and how to contain it. The Prep links to this heading. End with the security pass: untrusted input reaching a shell, a path or a parser; secrets in output or files; writes outside the project; new dependencies or downloads; permissions. Or `- Security: none - <why>`.
 
 ## Must never
 
