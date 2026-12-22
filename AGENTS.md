@@ -21,3 +21,8 @@ Se um trecho vier cortado ("+N more lines"), abra o arquivo exatamente naquele i
 Abra fontes só quando o mapa não tiver o detalhe, e na linha que ele indica. O mapa se
 atualiza sozinho a cada consulta; `fsd-map build` reconstrói. Cada checkout (worktree
 incluído) tem o próprio mapa, fora do repositório.
+
+## Evals das skills do produto
+
+Ao mudar uma skill em `src/skills/`, **sugira** rodar os evals dela (`evals/evals.json`), e
+rode só com permissão expressa do autor: cada execução chama o modelo e gasta tokens.

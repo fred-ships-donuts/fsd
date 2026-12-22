@@ -58,7 +58,7 @@ Every product skill (`src/skills/fsd-*`) follows our pattern, in fsd's terms (Cr
 
 - **Frontmatter:** `name` (the folder name), a single-line `description` (what it does, then "Use when …", then "Do NOT use for …"; up to 1024 characters, no angle brackets, no `>` or `|`), `license: Proprietary. See LICENSE`, `metadata.author` and `metadata.version` (semver, unquoted; bump it on every content change).
 - **Body:** one purpose line under the title; `## Instructions` with `### Task N: <name>`, each ending with its **Expected result**; `## Examples` (**User says** / **Actions** / **Result**); `## Troubleshooting` (**Error** / **Cause** / **Solution**). `references/`, `scripts/`, `templates/` and `assets/` only when needed.
-- **Tests:** deterministic `node --test` tests for scripts (scripts are Node), and `evals/evals.json` for the model's behavior where it matters.
+- **Tests:** deterministic `node --test` tests for scripts (scripts are Node), and `evals/evals.json` for the model's behavior where it matters. `npm test` checks only the shape of the evals; running them calls the model and costs tokens. Whoever changes a skill (an agent included) suggests running that skill's evals and runs them only when the author says so explicitly; never in CI.
 - **Validators:** each `SKILL.md` passes `quick_validate.py` of Anthropic's skill-creator, and the `score_skill.py` skill validator reports no `DESCRIPTION_MULTILINE` and no missing Instructions, Examples or Troubleshooting.
 
 A product skill based on a third-party skill follows our pattern, not the original's: the `fsd-` prefix, the same frontmatter and sections. We write the text; the files do not cite the source skill.
