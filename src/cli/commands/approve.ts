@@ -1,7 +1,20 @@
 import { join } from 'node:path';
-import { approvedLine, isUserWords, placeApproval, withoutApproval, type ApprovalStage } from '../core/approval.js';
-import { bakeryPaths } from '../core/bakery.js';
-import { flavorProblems, type FlavorProblem } from '../core/flavorCheck.js';
+import {
+  approvedLine,
+  isUserWords,
+  placeApproval,
+  VERDICTS,
+  verdictLine,
+  withoutApproval,
+  type ApprovalStage,
+  type Verdict,
+} from '../core/approval.js';
+import { bakeryPaths, findDonut } from '../core/bakery.js';
+import { cravingProblems, VERDICT } from '../core/cravingCheck.js';
+import { PLAN_FILE } from '../core/donutFiles.js';
+import { APPROVED, flavorProblems, type FlavorProblem } from '../core/flavorCheck.js';
+import { prepProblems } from '../core/prepCheck.js';
+import { invalidMessage, notFoundMessage, notInBenchMessage } from '../plan/donut.js';
 import { readTextOrNull, writeTextAtomic } from '../core/fs.js';
 import { realEnv, type Env } from '../core/scope.js';
 import { isSlug } from '../core/slug.js';
@@ -27,6 +40,9 @@ export interface ApproveOptions {
 }
 
 export const BAD_WORDS = "--user needs the user's words: one line, 3 characters or more, with no quotes";
+export const NO_VERDICT_FLAGS = 'craving needs --verdict <build|smaller|not now|do not build> and --why "<text>"';
+export const BAD_WHY = '--why needs one line of text';
+export const CRAVING_ONLY = '--verdict and --why go with craving only';
 
 class ApproveError extends Error {}
 
@@ -34,9 +50,37 @@ const today = (now: Date): string =>
   `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
 // The file of a stage and the structure check `fsd approve` runs on it, its own approval left out.
-function stageFile(env: Env, stage: ApprovalStage, name: string): { path: string; check: (text: string) => FlavorProblem[] } {
+function stageFile(
+  env: Env,
+  stage: ApprovalStage,
+  name: string,
+): { path: string; check: (text: string) => FlavorProblem[] } {
   const kitchen = join(bakeryPaths(env).root, 'kitchen', name);
   switch (stage) {
+    case 'craving': {
+      const path = join(kitchen, 'craving.md');
+      if (readTextOrNull(path) === null) {
+        throw new ApproveError(`no Craving at bakery/kitchen/${name}/craving.md (run: write the Craving first)`);
+      }
+      return { path, check: (text) => cravingProblems(withoutApproval(text)) };
+    }
+    case 'prep': {
+      const donut = findDonut(env, name);
+      if (donut === undefined) {
+        throw new ApproveError(notFoundMessage(name));
+      }
+      if (donut.invalid) {
+        throw new ApproveError(invalidMessage(donut));
+      }
+      if (donut.dir !== 'bench') {
+        throw new ApproveError(notInBenchMessage(donut));
+      }
+      const flavor = readTextOrNull(join(kitchen, 'flavor.md'));
+      if (flavor === null) {
+        throw new ApproveError(`no Flavor at bakery/kitchen/${name}/flavor.md (run: write the Flavor first)`);
+      }
+      return { path: join(donut.path, PLAN_FILE), check: (text) => prepProblems(withoutApproval(text), flavor) };
+    }
     case 'flavor': {
       const path = join(kitchen, 'flavor.md');
       if (readTextOrNull(path) === null) {
@@ -69,6 +113,20 @@ export function approveCommand(
     if (!isUserWords(flags.user)) {
       throw new ApproveError(BAD_WORDS);
     }
+    const words = flags.user.trim();
+    let line = (date: string): string => approvedLine(date, words);
+    if (stage === 'craving') {
+      if (!VERDICTS.includes(flags.verdict as Verdict) || flags.why === undefined) {
+        throw new ApproveError(NO_VERDICT_FLAGS);
+      }
+      const why = flags.why.trim();
+      if (why === '' || /[\r\n]/.test(why)) {
+        throw new ApproveError(BAD_WHY);
+      }
+      line = () => verdictLine(flags.verdict as Verdict, why, words);
+    } else if (flags.verdict !== undefined || flags.why !== undefined) {
+      throw new ApproveError(CRAVING_ONLY);
+    }
     if (!isSlug(name)) {
       throw new ApproveError(`invalid donut name: ${name}`);
     }
@@ -81,12 +139,20 @@ export function approveCommand(
       io.err(`${stage} not approved: fix the problems first`);
       return EXIT_FAILED;
     }
-    const placed = placeApproval(text, approvedLine(today(options.now ?? new Date()), flags.user.trim()));
+    const placed = placeApproval(text, line(today(options.now ?? new Date())));
+    const written = placed.text.split(/\r?\n/).find((candidate) => candidate.includes(`sha: ${placed.sha}`)) ?? '';
+    if (!(stage === 'craving' ? VERDICT : APPROVED).test(written)) {
+      throw new ApproveError(`error: the approval line would be malformed: ${written}`);
+    }
     writeTextAtomic(path, placed.text);
     io.out(`${stage} approved: sha ${placed.sha}`);
     return EXIT_OK;
   } catch (error) {
-    io.err(error instanceof ApproveError ? error.message : `error: ${error instanceof Error ? error.message : String(error)}`);
+    io.err(
+      error instanceof ApproveError
+        ? error.message
+        : `error: ${error instanceof Error ? error.message : String(error)}`,
+    );
     return EXIT_FAILED;
   }
 }

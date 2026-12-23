@@ -4,8 +4,8 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { approvalSha } from '../core/approval.js';
 import { tempEnv, type TempEnv } from '../engine/testkit.js';
-import { approveCommand, BAD_WORDS } from './approve.js';
-import { checkFlavorCommand } from './check.js';
+import { approveCommand, BAD_WHY, BAD_WORDS, NO_VERDICT_FLAGS } from './approve.js';
+import { checkCravingCommand, checkFlavorCommand, checkPrepCommand } from './check.js';
 import type { Io } from './io.js';
 
 // `fsd approve` and `fsd check <stage> --approved` (bakery/kitchen/expediter/flavor.md). Each test name starts with the
@@ -13,7 +13,21 @@ import type { Io } from './io.js';
 
 const repo = join(import.meta.dirname, '..', '..', '..');
 // A Flavor that passes its check, with its approval line taken out.
-const FLAVOR = readFileSync(join(repo, 'docs/templates/examples/flavor.md'), 'utf8').replace(/\n\*\*Approved\*\*.*\n/, '');
+const FLAVOR = readFileSync(join(repo, 'docs/templates/examples/flavor.md'), 'utf8').replace(
+  /\n\*\*Approved\*\*.*\n/,
+  '',
+);
+const CRAVING = readFileSync(join(repo, 'docs/templates/examples/craving.md'), 'utf8').replace(
+  /\n\*\*Verdict\*\*.*\n/,
+  '',
+);
+// A Prep as `fsd donut new` writes it (frontmatter and title, no header lines), then the example's sections.
+const PREP =
+  '---\ntitle: x\nstatus: in_progress\ncreatedAt: 2026-12-22T00:00:00.000Z\nupdatedAt: 2026-12-22T00:00:00.000Z\n---\n\n# Prep (PLAN): x\n\n' +
+  readFileSync(join(repo, 'docs/templates/examples/prep.md'), 'utf8').replace(
+    /^[\s\S]*?\n## Delivery order/,
+    '## Delivery order',
+  );
 const NOW = new Date(2026, 11, 22, 10);
 const FLAVOR_REL = 'bakery/kitchen/x/flavor.md';
 
@@ -26,8 +40,8 @@ const write = (rel: string, text: string): void => {
   writeFileSync(join(t.env.cwd, rel), text);
 };
 const read = (rel: string): string => readFileSync(join(t.env.cwd, rel), 'utf8');
-const approve = (user: string | undefined, stage: 'flavor' = 'flavor') =>
-  approveCommand(stage, 'x', user === undefined ? {} : { user }, { io, env: t.env, now: NOW });
+const approve = (user: string | undefined, stage: 'craving' | 'flavor' | 'prep' = 'flavor', more = {}) =>
+  approveCommand(stage, 'x', { ...(user === undefined ? {} : { user }), ...more }, { io, env: t.env, now: NOW });
 const checkFlavor = (approved: boolean) => checkFlavorCommand('x', { io, env: t.env, approved });
 
 beforeEach(() => {
@@ -58,7 +72,10 @@ describe('fsd approve flavor', () => {
     const text = read(FLAVOR_REL);
     assert.equal(text.match(/^\*\*Approved\*\*/gm)?.length, 1);
     assert.match(text, /user: "second words" - sha: [0-9a-f]{12}$/m);
-    assert.equal(text.replace(/\n\*\*Approved\*\*.*\n/, ''), FLAVOR.replace('## Behavior', '## Behavior\n\nOne more line.'));
+    assert.equal(
+      text.replace(/\n\*\*Approved\*\*.*\n/, ''),
+      FLAVOR.replace('## Behavior', '## Behavior\n\nOne more line.'),
+    );
   });
   for (const words of [undefined, 'ok', 'say "yes"', 'say “yes”', 'two\nlines']) {
     it(`A3 approve needs the user's words: ${JSON.stringify(words)}`, () => {
@@ -102,11 +119,75 @@ describe('fsd check flavor --approved', () => {
   });
 });
 
+describe('fsd approve craving and prep', () => {
+  it('A2 approve refuses a document that fails its check', () => {
+    const broken = FLAVOR.replace('## Inputs', '## Entradas');
+    write(FLAVOR_REL, broken);
+    assert.equal(approve('looks right'), 1);
+    assert.deepEqual(err, ['flavor.md: missing section: ## Inputs', 'flavor not approved: fix the problems first']);
+    assert.equal(read(FLAVOR_REL), broken);
+  });
+  it('A4 approve craving writes the verdict', () => {
+    write('bakery/kitchen/x/craving.md', CRAVING);
+    assert.equal(approve('go', 'craving', { verdict: 'build', why: 'worth it' }), 1);
+    assert.deepEqual(err, [BAD_WORDS]);
+    err = [];
+    assert.equal(approve('go on', 'craving', { verdict: 'build', why: 'worth it' }), 0);
+    const text = read('bakery/kitchen/x/craving.md');
+    assert.match(
+      text,
+      new RegExp(`^\\*\\*Verdict\\*\\*: build - worth it - user: "go on" - sha: ${approvalSha(text)}$`, 'm'),
+    );
+    assert.equal(checkCravingCommand('x', { io, env: t.env, approved: true }), 0);
+  });
+  it('A4 approve craving without --verdict or --why is refused', () => {
+    write('bakery/kitchen/x/craving.md', CRAVING);
+    for (const more of [{ why: 'worth it' }, { verdict: 'maybe', why: 'worth it' }, { verdict: 'build' }]) {
+      err = [];
+      assert.equal(approve('go on', 'craving', more), 1);
+      assert.deepEqual(err, [NO_VERDICT_FLAGS]);
+    }
+    err = [];
+    assert.equal(approve('go on', 'craving', { verdict: 'build', why: 'a\nb' }), 1);
+    assert.deepEqual(err, [BAD_WHY]);
+    assert.equal(read('bakery/kitchen/x/craving.md'), CRAVING);
+  });
+  it('A1 approve writes the line with its sha under the title of a Prep, the frontmatter kept', () => {
+    approve('looks right');
+    write('bakery/bench/x/prep.md', PREP);
+    assert.equal(approve('build it', 'prep'), 0);
+    const text = read('bakery/bench/x/prep.md');
+    assert.ok(text.startsWith(PREP.slice(0, PREP.indexOf('# Prep'))));
+    assert.match(
+      text,
+      new RegExp(
+        `# Prep \\(PLAN\\): x\n\n\\*\\*Approved\\*\\*: 2026-12-22 - user: "build it" - sha: ${approvalSha(text)}\n\n## Delivery order`,
+      ),
+    );
+    out = [];
+    assert.equal(checkPrepCommand('x', { io, env: t.env, approved: true }), 0);
+    assert.deepEqual(out, ['prep check: ok']);
+  });
+  it('A1 approve writes the line with its sha again on a Prep changed after approval', () => {
+    approve('looks right');
+    write('bakery/bench/x/prep.md', PREP);
+    approve('build it', 'prep');
+    write('bakery/bench/x/prep.md', read('bakery/bench/x/prep.md').replace('Other formats.', 'Other formats and XML.'));
+    assert.equal(checkPrepCommand('x', { io, env: t.env, approved: true }), 1);
+    assert.match(err[0] ?? '', /^prep\.md: changed after approval/);
+    assert.equal(approve('build it now', 'prep'), 0);
+    assert.equal(checkPrepCommand('x', { io, env: t.env, approved: true }), 0);
+  });
+});
+
 describe('approvalSha', () => {
   it('A1 the sha leaves out the frontmatter, the approval lines and CRLF, and is pinned', () => {
     const body = '# T\n\n- Stage: x\n\n## A\n\ntext\n';
     assert.equal(approvalSha(body), approvalSha(`---\nstatus: done\n---\n${body}`));
-    assert.equal(approvalSha(body), approvalSha(body.replace('\n## A', '\n**Approved**: 2026-12-22 - user: "abc"\n## A')));
+    assert.equal(
+      approvalSha(body),
+      approvalSha(body.replace('\n## A', '\n**Approved**: 2026-12-22 - user: "abc"\n## A')),
+    );
     assert.equal(approvalSha(body), approvalSha(body.replace(/\n/g, '\r\n')));
     assert.notEqual(approvalSha(body), approvalSha(body.replace('text', 'texts')));
     assert.equal(approvalSha(body), '5c0a70664d03');

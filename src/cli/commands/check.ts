@@ -149,7 +149,7 @@ export function checkCravingCommand(name: string, options: CheckCommandOptions =
     if (text === null) {
       throw new CheckError(`no Craving at bakery/kitchen/${name}/craving.md (run: write the Craving first)`);
     }
-    return report(io, 'craving', cravingProblems(text));
+    return report(io, 'craving', withApproval(cravingProblems(text), options.approved === true, 'craving', name, text));
   });
 }
 
@@ -300,7 +300,11 @@ export function checkPrepCommand(name: string, options: CheckCommandOptions = {}
       throw new CheckError(`no Flavor at bakery/kitchen/${donut.slug}/flavor.md (run: write the Flavor first)`);
     }
     const plan = readFileSync(join(bakery.dirs.bench, donut.slug, PLAN_FILE), 'utf8');
-    return report(io, 'prep', prepProblems(plan, flavor));
+    return report(
+      io,
+      'prep',
+      withApproval(prepProblems(plan, flavor), options.approved === true, 'prep', donut.slug, plan),
+    );
   });
 }
 

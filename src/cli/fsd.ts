@@ -12,6 +12,7 @@ import {
   checkPrepCommand,
 } from './commands/check.js';
 import { approveCommand } from './commands/approve.js';
+import type { ApprovalStage } from './core/approval.js';
 import { initCommand } from './commands/init.js';
 import { linkSkillsCommand } from './commands/link.js';
 import { installSkillsCommand, listSkillsCommand, removeSkillsCommand } from './commands/skills.js';
@@ -161,8 +162,10 @@ function buildProgram(done: (code: number) => void): Command {
     .argument('<donut>', 'the donut slug')
     .description("write the user's approval with the sha of the file, after the stage's structure check")
     .option('--user <words>', "the user's words, verbatim")
-    .action((stage: string, name: string, options: { user?: string }) =>
-      done(approveCommand(stage as 'flavor', name, options)),
+    .option('--verdict <verdict>', 'craving only: build, smaller, not now or do not build')
+    .option('--why <text>', 'craving only: why, in one line')
+    .action((stage: string, name: string, options: { user?: string; verdict?: string; why?: string }) =>
+      done(approveCommand(stage as ApprovalStage, name, options)),
     );
 
   const check = program.command('check').description('check a stage of the document chain with a script');
@@ -170,7 +173,10 @@ function buildProgram(done: (code: number) => void): Command {
     .command('craving')
     .argument('<donut>', 'the donut slug (bakery/kitchen)')
     .description("check the Craving: the evidence with its source, a measured success, the user's verdict")
-    .action((name: string) => done(checkCravingCommand(name)));
+    .option('--approved', "also require the user's verdict, with a sha equal to the file now")
+    .action((name: string, options: { approved?: boolean }) =>
+      done(checkCravingCommand(name, { approved: options.approved === true })),
+    );
   check
     .command('flavor')
     .argument('<donut>', 'the donut slug (bakery/kitchen)')
@@ -188,7 +194,10 @@ function buildProgram(done: (code: number) => void): Command {
     .command('prep')
     .argument('<donut>', 'the donut slug (bakery/bench)')
     .description('check the Prep against its approved Flavor before it is presented')
-    .action((name: string) => done(checkPrepCommand(name)));
+    .option('--approved', "also require the user's approval, with a sha equal to the file now")
+    .action((name: string, options: { approved?: boolean }) =>
+      done(checkPrepCommand(name, { approved: options.approved === true })),
+    );
   check
     .command('takeout')
     .argument('<donut>', 'the donut slug (bakery/bench)')

@@ -162,9 +162,7 @@ export function approvalMessage(
     case 'missing':
       return `not approved (run: present it, then fsd approve ${stage} ${donut} --user "<their words>")`;
     case 'unhashed':
-      return requireSha
-        ? `the approval has no sha (run: fsd approve ${stage} ${donut} --user "<their words>")`
-        : null;
+      return requireSha ? `the approval has no sha (run: fsd approve ${stage} ${donut} --user "<their words>")` : null;
     case 'changed':
       return `changed after approval, sha ${state.old} now ${state.now} (run: present it again, then fsd approve ${stage} ${donut})`;
     case 'approved':
