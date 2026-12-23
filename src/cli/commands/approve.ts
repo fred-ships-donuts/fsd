@@ -9,7 +9,7 @@ import {
   type ApprovalStage,
   type Verdict,
 } from '../core/approval.js';
-import { bakeryPaths, findDonut } from '../core/bakery.js';
+import { bakeryPaths, donutOrOnly, findDonut } from '../core/bakery.js';
 import { cravingProblems, VERDICT } from '../core/cravingCheck.js';
 import { PLAN_FILE } from '../core/donutFiles.js';
 import { APPROVED, flavorProblems, type FlavorProblem } from '../core/flavorCheck.js';
@@ -97,14 +97,14 @@ function stageFile(
  * `fsd approve <stage> <donut> --user "<words>"`: writes the user's approval with the sha of the file.
  *
  * @param stage `craving`, `flavor` or `prep`.
- * @param name The donut slug.
+ * @param typed The donut slug; omitted, the only donut in progress.
  * @param flags `--user`, and `--verdict` with `--why` for the Craving.
  * @param options Where to print, the project and the clock (for tests).
  * @returns 0 with `<stage> approved: sha <12 hex>`, 1 when the words or the structure are refused or on an error.
  */
 export function approveCommand(
   stage: ApprovalStage,
-  name: string,
+  typed: string | undefined,
   flags: ApproveFlags,
   options: ApproveOptions = {},
 ): number {
@@ -127,10 +127,15 @@ export function approveCommand(
     } else if (flags.verdict !== undefined || flags.why !== undefined) {
       throw new ApproveError(CRAVING_ONLY);
     }
+    const env = options.env ?? realEnv();
+    const picked = donutOrOnly(env, typed);
+    if ('error' in picked) {
+      throw new ApproveError(picked.error);
+    }
+    const name = picked.name;
     if (!isSlug(name)) {
       throw new ApproveError(`invalid donut name: ${name}`);
     }
-    const env = options.env ?? realEnv();
     const { path, check } = stageFile(env, stage, name);
     const text = readTextOrNull(path) ?? '';
     const problems = check(text);

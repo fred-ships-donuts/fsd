@@ -228,6 +228,40 @@ describe('the downstream gates and the sha', () => {
   });
 });
 
+describe('the optional donut', () => {
+  const flavorOf = (typed: string | undefined) => checkFlavorCommand(typed, { io, env: t.env });
+
+  it('A10 the donut is optional with one in progress', () => {
+    write('bakery/kitchen/rules.md', 'loose file, not a donut\n');
+    assert.equal(flavorOf(undefined), 0);
+    assert.deepEqual(out, ['flavor check: ok']);
+    assert.equal(approveCommand('flavor', undefined, { user: 'looks right' }, { io, env: t.env, now: NOW }), 0);
+    assert.match(read(FLAVOR_REL), /user: "looks right" - sha: /);
+  });
+  it('A10 the donut is optional with one in progress: a declined Craving and a donut in the rack do not count', () => {
+    write(
+      'bakery/kitchen/y/craving.md',
+      CRAVING.replace('\n## Problem', '\n**Verdict**: not now - later - user: "not now"\n\n## Problem'),
+    );
+    write('bakery/kitchen/z/craving.md', CRAVING);
+    write('bakery/rack/z/prep.md', PREP);
+    assert.equal(flavorOf(undefined), 0);
+  });
+  it('A11 the donut is required otherwise', () => {
+    write('bakery/bench/w/prep.md', PREP);
+    assert.equal(flavorOf(undefined), 1);
+    assert.deepEqual(err, ['more than one donut in progress (w, x): name one']);
+    err = [];
+    write('bakery/rack/w/prep.md', PREP);
+    write('bakery/fridge/x/prep.md', PREP);
+    assert.equal(flavorOf(undefined), 1);
+    assert.deepEqual(err, ['no donut in progress: name one']);
+    err = [];
+    assert.equal(approveCommand('flavor', undefined, { user: 'looks right' }, { io, env: t.env, now: NOW }), 1);
+    assert.deepEqual(err, ['no donut in progress: name one']);
+  });
+});
+
 describe('approvalSha', () => {
   it('A1 the sha leaves out the frontmatter, the approval lines and CRLF, and is pinned', () => {
     const body = '# T\n\n- Stage: x\n\n## A\n\ntext\n';

@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { exists } from './fs.js';
+import { VERDICT } from './cravingCheck.js';
+import { unfenced } from './flavorCheck.js';
+import { exists, readTextOrNull } from './fs.js';
 import { isSlug } from './slug.js';
 import { scopePaths, type Env } from './scope.js';
 import {
@@ -113,6 +115,64 @@ function donutFolders(dir: string): string[] {
   } catch {
     return [];
   }
+}
+
+// The real folders of a directory named like a donut; none when it does not exist or cannot be listed.
+function slugFolders(dir: string): string[] {
+  try {
+    return visibleEntries(dir)
+      .filter((entry) => entry.isDir && isSlug(entry.name))
+      .map((entry) => entry.name);
+  } catch {
+    return [];
+  }
+}
+
+// Whether the Craving of a Kitchen folder carries a `not now` or `do not build` verdict.
+function declined(kitchen: string): boolean {
+  const text = readTextOrNull(join(kitchen, 'craving.md')) ?? '';
+  const verdict = unfenced(text)
+    .map((line) => VERDICT.exec(line.text)?.[1])
+    .find((value) => value !== undefined);
+  return verdict !== undefined && /^(not now|do not build)$/i.test(verdict);
+}
+
+/**
+ * The donuts in progress (bakery/kitchen/expediter/flavor.md): a folder in `bakery/kitchen/` or `bakery/bench/`, none in
+ * `bakery/rack/` or `bakery/fridge/`, and no declined verdict in the Craving.
+ *
+ * @param env The project.
+ * @returns Their slugs, sorted.
+ */
+export function donutsInProgress(env: Env): string[] {
+  const paths = bakeryPaths(env);
+  const kitchen = join(paths.root, 'kitchen');
+  const done = new Set([...slugFolders(paths.dirs.rack), ...slugFolders(paths.dirs.fridge)]);
+  const names = new Set([...slugFolders(kitchen), ...slugFolders(paths.dirs.bench)]);
+  return [...names].filter((name) => !done.has(name) && !declined(join(kitchen, name))).sort();
+}
+
+/**
+ * The donut a command works on: the one named, or the only donut in progress when none is.
+ *
+ * @param env The project.
+ * @param name The donut as typed, or undefined when it was omitted.
+ * @returns The name, or the message that stops the command.
+ */
+export function donutOrOnly(env: Env, name: string | undefined): { name: string } | { error: string } {
+  if (name !== undefined) {
+    return { name };
+  }
+  const names = donutsInProgress(env);
+  if (names.length === 1) {
+    return { name: names[0]! };
+  }
+  return {
+    error:
+      names.length === 0
+        ? 'no donut in progress: name one'
+        : `more than one donut in progress (${names.join(', ')}): name one`,
+  };
 }
 
 // Throws when the donut folder cannot be listed: "no tasks" must never stand for "tasks not read".

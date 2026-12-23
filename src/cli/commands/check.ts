@@ -7,7 +7,7 @@ import { APPROVED, flavorProblems, type FlavorProblem, type ReadSource } from '.
 import { approvalMessage, approvalState, type ApprovalStage } from '../core/approval.js';
 import { takeoutProblems } from '../core/takeoutCheck.js';
 import { commitChanges, dirtyPaths, git, gitHead, gitRoot } from '../core/git.js';
-import { findDonut, bakeryPaths } from '../core/bakery.js';
+import { findDonut, bakeryPaths, donutOrOnly } from '../core/bakery.js';
 import {
   commandsToRun,
   failedRows,
@@ -63,6 +63,15 @@ export const shellRunner: CommandRunner = (command, cwd) => {
 
 class CheckError extends Error {}
 
+// The donut named, or the only one in progress when none is (bakery/kitchen/expediter/flavor.md).
+function pickDonut(env: Env, typed: string | undefined): string {
+  const picked = donutOrOnly(env, typed);
+  if ('error' in picked) {
+    throw new CheckError(picked.error);
+  }
+  return picked.name;
+}
+
 function guarded(io: Io, body: () => number): number {
   try {
     return body();
@@ -78,13 +87,14 @@ function guarded(io: Io, body: () => number): number {
  * `fsd check taste <donut>`: proves each acceptance item of `bakery/kitchen/<donut>/flavor.md` with the `## Proofs` of
  * `bakery/bench/<donut>/prep.md`, writes `bakery/bench/<donut>/proofs.md` and prints the summary and one line per failure.
  *
- * @param name The donut slug, as typed.
+ * @param typed The donut slug, as typed; omitted, the only donut in progress.
  * @param options Where to print, the project, the platform and how commands run (for tests).
  * @returns 0 when every proof passed on a clean tree, 1 otherwise or on an error.
  */
-export function checkTasteCommand(name: string, options: CheckCommandOptions = {}): number {
+export function checkTasteCommand(typed: string | undefined, options: CheckCommandOptions = {}): number {
   const io = options.io ?? consoleIo;
   return guarded(io, () => {
+    const name = pickDonut(options.env ?? realEnv(), typed);
     if ((options.platform ?? process.platform) === 'win32') {
       throw new CheckError(UNIX_ONLY);
     }
@@ -135,13 +145,14 @@ export function checkTasteCommand(name: string, options: CheckCommandOptions = {
  * `fsd check craving <donut>`: checks the structure of `bakery/kitchen/<donut>/craving.md` (docs/spec/check-craving/flavor.md)
  * and prints one line per problem, warnings included. Reads one file: no shell, no git, any platform.
  *
- * @param name The donut slug, as typed.
+ * @param typed The donut slug, as typed; omitted, the only donut in progress.
  * @param options Where to print and the project (for tests).
  * @returns 0 with `craving check: ok` (warnings alone do not fail), 1 with the problems or on an error.
  */
-export function checkCravingCommand(name: string, options: CheckCommandOptions = {}): number {
+export function checkCravingCommand(typed: string | undefined, options: CheckCommandOptions = {}): number {
   const io = options.io ?? consoleIo;
   return guarded(io, () => {
+    const name = pickDonut(options.env ?? realEnv(), typed);
     if (!isSlug(name)) {
       throw new CheckError(`invalid donut name: ${name}`);
     }
@@ -158,13 +169,14 @@ export function checkCravingCommand(name: string, options: CheckCommandOptions =
  * and prints one line per problem, warnings included. Reads the Flavor and the files its evidence cites: no shell, no git,
  * any platform.
  *
- * @param name The donut slug, as typed.
+ * @param typed The donut slug, as typed; omitted, the only donut in progress.
  * @param options Where to print and the project (for tests).
  * @returns 0 with `flavor check: ok` (warnings alone do not fail), 1 with the problems or on an error.
  */
-export function checkFlavorCommand(name: string, options: CheckCommandOptions = {}): number {
+export function checkFlavorCommand(typed: string | undefined, options: CheckCommandOptions = {}): number {
   const io = options.io ?? consoleIo;
   return guarded(io, () => {
+    const name = pickDonut(options.env ?? realEnv(), typed);
     if (!isSlug(name)) {
       throw new CheckError(`invalid donut name: ${name}`);
     }
@@ -249,13 +261,14 @@ function report(io: Io, stage: 'craving' | 'flavor' | 'rise' | 'prep', problems:
  * (docs/spec/check-rise/flavor.md) and prints one line per problem, warnings included. Reads two files: no shell, no
  * git, any platform.
  *
- * @param name The donut slug, as typed.
+ * @param typed The donut slug, as typed; omitted, the only donut in progress.
  * @param options Where to print and the project (for tests).
  * @returns 0 with `rise check: ok` (warnings alone do not fail), 1 with the problems or on an error.
  */
-export function checkRiseCommand(name: string, options: CheckCommandOptions = {}): number {
+export function checkRiseCommand(typed: string | undefined, options: CheckCommandOptions = {}): number {
   const io = options.io ?? consoleIo;
   return guarded(io, () => {
+    const name = pickDonut(options.env ?? realEnv(), typed);
     if (!isSlug(name)) {
       throw new CheckError(`invalid donut name: ${name}`);
     }
@@ -276,13 +289,14 @@ export function checkRiseCommand(name: string, options: CheckCommandOptions = {}
  * `fsd check prep <donut>`: checks `bakery/bench/<donut>/prep.md` against an approved `bakery/kitchen/<donut>/flavor.md`
  * (docs/spec/check-prep/flavor.md) and prints one line per problem. Reads two files: no shell, no git, any platform.
  *
- * @param name The donut slug, as typed.
+ * @param typed The donut slug, as typed; omitted, the only donut in progress.
  * @param options Where to print and the project (for tests).
  * @returns 0 with `prep check: ok`, 1 with the problems or on an error.
  */
-export function checkPrepCommand(name: string, options: CheckCommandOptions = {}): number {
+export function checkPrepCommand(typed: string | undefined, options: CheckCommandOptions = {}): number {
   const io = options.io ?? consoleIo;
   return guarded(io, () => {
+    const name = pickDonut(options.env ?? realEnv(), typed);
     const env = options.env ?? realEnv();
     const donut = findDonut(env, name);
     if (donut === undefined) {
@@ -312,13 +326,14 @@ export function checkPrepCommand(name: string, options: CheckCommandOptions = {}
  * `fsd check takeout <donut>`: the closing gate of a delivery (docs/spec/check-takeout/flavor.md). Reads the Flavor, the Prep,
  * `proofs.md` and `taste.md` and asks git; runs no project command.
  *
- * @param name The donut slug, as typed.
+ * @param typed The donut slug, as typed; omitted, the only donut in progress.
  * @param options Where to print and the project (for tests).
  * @returns 0 with `takeout check: ok`, 1 with one line per problem or on a stop.
  */
-export function checkTakeoutCommand(name: string, options: CheckCommandOptions = {}): number {
+export function checkTakeoutCommand(typed: string | undefined, options: CheckCommandOptions = {}): number {
   const io = options.io ?? consoleIo;
   return guarded(io, () => {
+    const name = pickDonut(options.env ?? realEnv(), typed);
     const env = options.env ?? realEnv();
     const donut = findDonut(env, name);
     if (donut === undefined) {
