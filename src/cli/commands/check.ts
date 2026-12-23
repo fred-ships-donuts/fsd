@@ -268,7 +268,7 @@ export function checkRiseCommand(name: string, options: CheckCommandOptions = {}
     if (rise === null) {
       throw new CheckError(`no Rise at bakery/kitchen/${name}/rise.md (run: write the Rise first)`);
     }
-    return report(io, 'rise', riseProblems(rise, flavor));
+    return report(io, 'rise', riseProblems(rise, flavor, name));
   });
 }
 
@@ -303,7 +303,7 @@ export function checkPrepCommand(name: string, options: CheckCommandOptions = {}
     return report(
       io,
       'prep',
-      withApproval(prepProblems(plan, flavor), options.approved === true, 'prep', donut.slug, plan),
+      withApproval(prepProblems(plan, flavor, donut.slug), options.approved === true, 'prep', donut.slug, plan),
     );
   });
 }

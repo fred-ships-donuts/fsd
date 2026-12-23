@@ -3,6 +3,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { approvalSha } from '../core/approval.js';
+import { riseProblems } from '../core/riseCheck.js';
+import { prepProblems } from '../core/prepCheck.js';
+import { takeoutProblems } from '../core/takeoutCheck.js';
 import { tempEnv, type TempEnv } from '../engine/testkit.js';
 import { approveCommand, BAD_WHY, BAD_WORDS, NO_VERDICT_FLAGS } from './approve.js';
 import { checkCravingCommand, checkFlavorCommand, checkPrepCommand } from './check.js';
@@ -177,6 +180,51 @@ describe('fsd approve craving and prep', () => {
     assert.match(err[0] ?? '', /^prep\.md: changed after approval/);
     assert.equal(approve('build it now', 'prep'), 0);
     assert.equal(checkPrepCommand('x', { io, env: t.env, approved: true }), 0);
+  });
+});
+
+describe('the downstream gates and the sha', () => {
+  const RISE = readFileSync(join(repo, 'docs/templates/examples/rise.md'), 'utf8');
+  const UNHASHED = FLAVOR.replace('\n## Behavior', '\n**Approved**: 2026-12-20 - user: "go ahead"\n\n## Behavior');
+  const changed = (): { text: string; old: string; now: string } => {
+    approve('looks right');
+    const old = approvalSha(read(FLAVOR_REL));
+    const text = read(FLAVOR_REL).replace('one row per report line', 'one row per line');
+    return { text, old, now: approvalSha(text) };
+  };
+
+  it('A8 approvals of before still count downstream', () => {
+    assert.deepEqual(riseProblems(RISE, UNHASHED, 'x'), []);
+    assert.deepEqual(prepProblems(PREP, UNHASHED, 'x'), []);
+  });
+  it('A9 downstream gates refuse a changed approved document: rise and prep', () => {
+    const { text, old, now } = changed();
+    const message = `changed after approval, sha ${old} now ${now} (run: present it again, then fsd approve flavor x)`;
+    for (const problems of [riseProblems(RISE, text, 'x'), prepProblems(PREP, text, 'x')]) {
+      assert.deepEqual(problems, [{ file: 'flavor.md', message, warning: false }]);
+    }
+    write(FLAVOR_REL, text);
+    write('bakery/bench/x/prep.md', PREP);
+    assert.equal(checkPrepCommand('x', { io, env: t.env }), 1);
+    assert.equal(err[0], `flavor.md: ${message}`);
+  });
+  it('A9 downstream gates refuse a changed approved document: takeout, and an approval with no sha', () => {
+    const { text, old, now } = changed();
+    const files = { flavor: text, plan: PREP, proofs: '', taste: '' };
+    const git = { lastCode: null, dirty: [], resolve: () => null };
+    const found = takeoutProblems('x', files, git).filter((problem) => /approv/.test(problem.message));
+    assert.deepEqual(found, [
+      {
+        file: 'flavor.md',
+        message: `changed after approval, sha ${old} now ${now} (run: present it again, then fsd approve flavor x)`,
+      },
+      {
+        file: 'prep.md',
+        message: "the Prep is not approved (run: present the Prep and write **Approved** with the user's words)",
+      },
+    ]);
+    const unhashed = takeoutProblems('x', { ...files, flavor: UNHASHED }, git).find((p) => p.file === 'flavor.md');
+    assert.equal(unhashed?.message, 'the approval has no sha (run: fsd approve flavor x --user "<their words>")');
   });
 });
 

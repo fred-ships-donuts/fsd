@@ -3,7 +3,8 @@
 
 import { rows, sections, unfenced } from './flavorCheck.js';
 import { parseItems } from './proofs.js';
-import { isApproved } from './prepCheck.js';
+import { approvalMessage, approvalState } from './approval.js';
+import { APPROVED } from './flavorCheck.js';
 
 /** One thing that keeps a delivery from being done: the file it is in, the 1-based line when there is one, the text. */
 export interface TakeoutProblem {
@@ -71,14 +72,27 @@ export function takeoutProblems(donut: string, files: TakeoutFiles, git: Takeout
     problems.push({ ...(file !== undefined ? { file } : {}), ...(line !== undefined ? { line } : {}), message });
   };
 
-  if (!isApproved(files.flavor)) {
-    add(
+  // The Flavor and the Prep count only when approved with a sha equal to the file now.
+  const approvals = [
+    [
+      'flavor',
       'flavor.md',
+      files.flavor,
       "the Flavor is not approved (run: present the Flavor and write **Approved** with the user's words)",
-    );
-  }
-  if (!isApproved(files.plan)) {
-    add('prep.md', "the Prep is not approved (run: present the Prep and write **Approved** with the user's words)");
+    ],
+    [
+      'prep',
+      'prep.md',
+      files.plan,
+      "the Prep is not approved (run: present the Prep and write **Approved** with the user's words)",
+    ],
+  ] as const;
+  for (const [stage, file, text, missing] of approvals) {
+    const state = approvalState(text, APPROVED);
+    const message = state.state === 'missing' ? missing : approvalMessage(stage, donut, state);
+    if (message !== null) {
+      add(file, message);
+    }
   }
 
   const proofLines = unfenced(files.proofs);

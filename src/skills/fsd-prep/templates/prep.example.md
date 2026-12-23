@@ -5,7 +5,7 @@
 - Size limit: 60 lines
 - Source: rise.md#risks — quote every field and write line by line
 
-**Approved**: 2026-12-20 - user: "ok, build it"
+**Approved**: 2026-12-20 - user: "ok, build it" - sha: 7f140ff03d71
 
 ## Delivery order
 

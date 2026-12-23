@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, it } from 'node:test';
 import { tempEnv, type TempEnv } from '../engine/testkit.js';
 import { checkTakeoutCommand, checkTasteCommand } from './check.js';
 import type { Io } from './io.js';
+import { approvedLine, placeApproval } from '../core/approval.js';
 
 // `fsd check takeout` on a delivery in a real git repository in a temporary folder, and the skill and templates that
 // drive it (docs/spec/check-takeout/flavor.md). Each test name starts with the acceptance item it proves.
@@ -33,10 +34,14 @@ const commit = (): void => {
 };
 
 const FRONT = '---\ntitle: Export report\nstatus: in_progress\ncreatedAt: x\nupdatedAt: x\n---\n\n';
+// The shipped Prep with this repository's proofs, approved again by `fsd approve` after the edit.
 const PREP = (): string =>
-  `${FRONT}${shipped('src/skills/fsd-prep/templates/prep.example.md')
-    .replace('Run unit: `npm test`', 'Run unit: `sh test.sh`')
-    .replace(/Build: .*/, 'Build: none - no build step')}`;
+  placeApproval(
+    `${FRONT}${shipped('src/skills/fsd-prep/templates/prep.example.md')
+      .replace('Run unit: `npm test`', 'Run unit: `sh test.sh`')
+      .replace(/Build: .*/, 'Build: none - no build step')}`,
+    approvedLine('2026-12-20', 'ok, build it'),
+  ).text;
 
 // A delivery whose proofs pass at HEAD: the shipped Flavor, Prep and Taste examples, and a test script.
 function delivery(): void {

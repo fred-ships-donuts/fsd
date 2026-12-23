@@ -1,6 +1,7 @@
 // `fsd check prep` (docs/spec/check-prep/flavor.md): the structure a Prep needs before it is presented, against its
 // Flavor. Pure: both texts come in, the problems go out as values.
 
+import { approvalMessage, approvalState } from './approval.js';
 import { APPROVED, sections, unfenced, type FlavorProblem } from './flavorCheck.js';
 import { parseItems, parseProofs } from './proofs.js';
 
@@ -16,12 +17,21 @@ const CLOSES = /^Closes\s*:\s*(.*)$/i;
 const RUN_PROOF = /^run\s+([\w.-]+)\s*\|/i;
 
 /**
- * Whether a Flavor carries a well-formed `**Approved**` line outside fenced blocks.
+ * Why the Flavor a later stage rests on does not count as approved, or null when it does: no approval, or an approval
+ * whose sha differs from the Flavor now. An approval with no sha still counts (Flavors approved before the sha).
  *
  * @param flavor The Flavor's text.
- * @returns true when the user's approval is written.
+ * @param donut The donut slug, for the command to run.
+ * @returns The problem, or null.
  */
-export const isApproved = (flavor: string): boolean => unfenced(flavor).some((line) => APPROVED.test(line.text));
+export function flavorApproval(flavor: string, donut: string): FlavorProblem | null {
+  const state = approvalState(flavor, APPROVED);
+  if (state.state === 'missing') {
+    return { message: FLAVOR_NOT_APPROVED, warning: false };
+  }
+  const message = approvalMessage('flavor', donut, state, false);
+  return message === null ? null : { file: 'flavor.md', message, warning: false };
+}
 
 /**
  * Everything `fsd check prep` refuses in a Prep, in the order the file shows it. An empty list means it passes. With an
@@ -29,11 +39,13 @@ export const isApproved = (flavor: string): boolean => unfenced(flavor).some((li
  *
  * @param plan The Prep's text (`prep.md`).
  * @param flavor The Flavor's text.
+ * @param donut The donut slug, for the command a problem names.
  * @returns The problems; none of them is a warning.
  */
-export function prepProblems(plan: string, flavor: string): FlavorProblem[] {
-  if (!isApproved(flavor)) {
-    return [{ message: FLAVOR_NOT_APPROVED, warning: false }];
+export function prepProblems(plan: string, flavor: string, donut = '<donut>'): FlavorProblem[] {
+  const unapproved = flavorApproval(flavor, donut);
+  if (unapproved !== null) {
+    return [unapproved];
   }
   const problems: FlavorProblem[] = [];
   const error = (message: string, line?: number): void => {
