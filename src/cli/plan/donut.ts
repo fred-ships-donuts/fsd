@@ -30,6 +30,12 @@ export const notFoundMessage = (name: string): string => `donut ${name} not foun
 export const notInBenchMessage = (donut: Donut): string =>
   `donut ${donut.slug} is not in bakery/bench: it is in ${bakeryRel(donut.dir)} (run: fsd donut new "<new title>")`;
 
+/** What a check prints for a donut already handed over (in the `rack` or the `fridge`): a fact, with no next step. */
+export const settledMessage = (donut: Donut): string =>
+  donut.dir === 'fridge'
+    ? `donut ${donut.slug} already archived: it is in bakery/fridge, nothing to check`
+    : `donut ${donut.slug} already done: it is in bakery/rack, nothing to check`;
+
 /** The refusal when a file changed between the read and the write. */
 export const changedMessage = (path: string): string => `${path} changed while writing, try again`;
 

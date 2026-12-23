@@ -100,15 +100,20 @@ describe('fsd check taste', () => {
     assert.equal(taste(), 0);
     assert.deepEqual(out, ['HEAD: none', 'Tree: clean', 'Result: 2 pass, 0 fail']);
   });
-  it('A5 a donut not on the bench, or a Flavor with no items, exits 1 with the command that fixes it', () => {
+  it('A5 a Flavor with no items exits 1 with the command that fixes it; a delivered donut is told, exit 0', () => {
     donut('A1: `true`');
     write('bakery/kitchen/login/flavor.md', '# Login\n\n## Acceptance\n\nNone\n');
     assert.equal(taste(), 1);
     assert.deepEqual(err, ['no acceptance items in bakery/kitchen/login/flavor.md (run: write the Flavor first)']);
     err = [];
     write('bakery/rack/old/prep.md', PLAN.replace('in_progress', 'done'));
-    assert.equal(taste('old'), 1);
-    assert.match(err[0] ?? '', /^donut old is not in bakery\/bench: .*\(run: .*\)$/);
+    assert.equal(taste('old'), 0);
+    assert.deepEqual(err, []);
+    assert.deepEqual(out, ['donut old already done: it is in bakery/rack, nothing to check']);
+    write('bakery/fridge/older/prep.md', PLAN.replace('in_progress', 'archived'));
+    out = [];
+    assert.equal(taste('older'), 0);
+    assert.deepEqual(out, ['donut older already archived: it is in bakery/fridge, nothing to check']);
     err = [];
     assert.equal(taste('ghost'), 1);
     assert.match(err[0] ?? '', /^donut ghost not found \(run: fsd donut list --all\)$/);

@@ -72,6 +72,13 @@ describe('fsd check takeout', () => {
     assert.deepEqual(err, []);
   });
 
+  it('a delivered donut, checked again on another day, is told with exit 0 and no next step', () => {
+    write('bakery/rack/export-report/prep.md', FRONT.replace('in_progress', 'done'));
+    assert.equal(done(), 0);
+    assert.deepEqual(out, ['donut export-report already done: it is in bakery/rack, nothing to check']);
+    assert.deepEqual(err, []);
+  });
+
   it('A1 the fsd binary runs the gate as fsd check takeout <donut>', () => {
     delivery();
     commit();

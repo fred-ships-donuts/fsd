@@ -25,7 +25,7 @@ import { riseProblems } from '../core/riseCheck.js';
 import { fryProblems } from '../core/fryCheck.js';
 import { prepProblems } from '../core/prepCheck.js';
 import { PLAN_FILE } from '../core/donutFiles.js';
-import { invalidMessage, notFoundMessage, notInBenchMessage } from '../plan/donut.js';
+import { invalidMessage, notFoundMessage, settledMessage } from '../plan/donut.js';
 import { EXIT_FAILED, EXIT_OK } from '../exitCodes.js';
 import { consoleIo, type Io } from './io.js';
 
@@ -107,7 +107,8 @@ export function checkTasteCommand(typed: string | undefined, options: CheckComma
       throw new CheckError(invalidMessage(donut));
     }
     if (donut.dir !== 'bench') {
-      throw new CheckError(notInBenchMessage(donut));
+      io.out(settledMessage(donut));
+      return EXIT_OK;
     }
     const bakery = bakeryPaths(env);
     const flavorRel = `bakery/kitchen/${donut.slug}/flavor.md`;
@@ -306,7 +307,8 @@ export function checkPrepCommand(typed: string | undefined, options: CheckComman
       throw new CheckError(invalidMessage(donut));
     }
     if (donut.dir !== 'bench') {
-      throw new CheckError(notInBenchMessage(donut));
+      io.out(settledMessage(donut));
+      return EXIT_OK;
     }
     const bakery = bakeryPaths(env);
     const flavor = readTextOrNull(join(bakery.root, 'kitchen', donut.slug, 'flavor.md'));
@@ -343,7 +345,8 @@ export function checkTakeoutCommand(typed: string | undefined, options: CheckCom
       throw new CheckError(invalidMessage(donut));
     }
     if (donut.dir !== 'bench') {
-      throw new CheckError(notInBenchMessage(donut));
+      io.out(settledMessage(donut));
+      return EXIT_OK;
     }
     const bakery = bakeryPaths(env);
     const folder = join(bakery.dirs.bench, donut.slug);

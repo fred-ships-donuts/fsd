@@ -32,7 +32,7 @@ The skill `fsd-prep` writes `Closes:` under each delivery item and the `Build:` 
 ## Outputs and messages
 
 - `prep check: ok`, exit 0, or one line per problem and `prep check: <n> problem(s)`, exit 1.
-- Donut missing, invalid or outside `bakery/bench`: the same messages as `fsd check taste` (`donut <donut> not found …`, `donut <donut> is not in bakery/bench: …`), exit 1.
+- Donut missing or invalid: the same messages as `fsd check taste` (`donut <donut> not found …`), exit 1. A donut in the `rack` or the `fridge`: the same `already done` / `already archived` line as `fsd check taste`, exit 0.
 - No Flavor: `no Flavor at bakery/kitchen/<donut>/flavor.md (run: write the Flavor first)`, exit 1.
 - `proofs.md` gains `| Build | <command> | pass |` or `| Build | <command> | **fail - exit <code>** |` per command.
 

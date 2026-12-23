@@ -74,7 +74,7 @@ describe('fsd check prep', () => {
     assert.ok(err.includes('prep.md: A2: closed by no delivery item'));
   });
 
-  it('A9 a missing donut, a donut outside the bench or a missing Flavor exits 1 with the message', () => {
+  it('A9 a missing donut or a missing Flavor exits 1 with the message; a delivered donut is told, exit 0', () => {
     assert.equal(prep('nope'), 1);
     assert.deepEqual(err, ['donut nope not found (run: fsd donut list --all)']);
     err = [];
@@ -83,8 +83,10 @@ describe('fsd check prep', () => {
     assert.deepEqual(err, ['no Flavor at bakery/kitchen/export-report/flavor.md (run: write the Flavor first)']);
     err = [];
     write('bakery/rack/done-donut/prep.md', FRONT.replace('in_progress', 'done'));
-    assert.equal(prep('done-donut'), 1);
-    assert.match(err[0] ?? '', /^donut done-donut is not in bakery\/bench/);
+    out = [];
+    assert.equal(prep('done-donut'), 0);
+    assert.deepEqual(err, []);
+    assert.deepEqual(out, ['donut done-donut already done: it is in bakery/rack, nothing to check']);
   });
 });
 
