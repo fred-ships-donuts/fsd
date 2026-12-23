@@ -80,7 +80,7 @@ function stageFile(
       if (flavor === null) {
         throw new ApproveError(`no Flavor at bakery/kitchen/${name}/flavor.md (run: write the Flavor first)`);
       }
-      return { path: join(donut.path, PLAN_FILE), check: (text) => prepProblems(withoutApproval(text), flavor) };
+      return { path: join(donut.path, PLAN_FILE), check: (text) => prepProblems(withoutApproval(text), flavor, name) };
     }
     case 'flavor': {
       const path = join(kitchen, 'flavor.md');

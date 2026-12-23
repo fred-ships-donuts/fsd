@@ -21,7 +21,7 @@ Run every command from the project root. Take the donut slug from the user. When
 
 ### Step 2: Find the first broken stage
 
-Read this table from the top. Run the check of each row in order; the current stage is the **first row whose condition fails**. Stop reading there: a later row is never run while an earlier one is broken, even when its files exist (a Flavor changed after approval sends the delivery back to the Flavor, wherever it was).
+First run `fsd donut list --json`: when the donut is in `bakery/rack/` or `bakery/fridge/`, the delivery is handed over; say so and run no stage. Otherwise read this table from the top. Run the check of each row in order; the current stage is the **first row whose condition fails**. Stop reading there: a later row is never run while an earlier one is broken, even when its files exist (a Flavor changed after approval sends the delivery back to the Flavor, wherever it was).
 
 | # | Stage | Closed when | Runs |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ Read this table from the top. Run the check of each row in order; the current st
 | 4 | Prep | `bakery/bench/<donut>/prep.md` exists and `fsd check prep <donut> --approved` prints `prep check: ok` | `fsd donut new <donut>` when the bench folder is missing, then `fsd-prep` |
 | 5 | Fry | `fsd donut list --json` shows one task per `### <n>` item of the Prep's `## Delivery order`, every one `done` or `skipped` | `fsd-fry`, for the next Prep item with no closed task |
 | 6 | Taste | `bakery/bench/<donut>/taste.md` exists and `fsd check takeout <donut>` prints `takeout check: ok` | `fsd-taste` |
-| 7 | Takeout | the donut is in `bakery/rack/` (`fsd donut list --json`) | ask the user, then `fsd donut takeout <donut>` |
+| 7 | Takeout | the donut is in `bakery/rack/` (checked first, before row 1) | ask the user, then `fsd donut takeout <donut>` |
 
 Only these commands read the stage: they write nothing. Never probe with `fsd check taste`: it writes `proofs.md`, and only `fsd-taste` runs it.
 

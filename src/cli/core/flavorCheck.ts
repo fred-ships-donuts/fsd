@@ -73,12 +73,14 @@ export interface Section {
  */
 export function unfenced(text: string): Line[] {
   const lines: Line[] = [];
-  let fenced = false;
+  // The fence that opened the block (``` or ~~~): only the same kind closes it.
+  let fence: string | undefined;
   text.split(/\r?\n/).forEach((raw, index) => {
     const line = raw.trim();
-    if (line.startsWith('```')) {
-      fenced = !fenced;
-    } else if (!fenced) {
+    const marker = line.startsWith('```') ? '```' : line.startsWith('~~~') ? '~~~' : undefined;
+    if (marker !== undefined && (fence === undefined || fence === marker)) {
+      fence = fence === undefined ? marker : undefined;
+    } else if (fence === undefined) {
       lines.push({ n: index + 1, text: line });
     }
   });

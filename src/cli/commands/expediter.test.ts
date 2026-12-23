@@ -72,6 +72,9 @@ describe('fsd-expediter', () => {
     assert.match(skill, /the current stage is the \*\*first row whose condition fails\*\*/);
     assert.match(skill, /a later row is never run while an earlier one is broken/);
     assert.match(skill, /Never probe with `fsd check taste`/);
+    // A delivered donut has no bench folder, so the rack is read before row 1, or row 4 would send it back to the Prep.
+    const rack = skill.indexOf('when the donut is in `bakery/rack/` or `bakery/fridge/`, the delivery is handed over');
+    assert.ok(rack !== -1 && rack < skill.indexOf('| 1 | Craving |'));
     assert.match(skill, /never runs `fsd donut archive`/);
   });
   it('A12 the expediter runs the first broken stage: a declined Craving stops the drive', () => {

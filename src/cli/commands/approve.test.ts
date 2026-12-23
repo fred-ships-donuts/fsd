@@ -275,6 +275,25 @@ describe('the optional donut', () => {
   });
 });
 
+describe('the findings of the Verifier', () => {
+  it('A9 downstream gates refuse a changed approved document: fsd approve prep names the donut in the hint', () => {
+    approve('looks right');
+    write(FLAVOR_REL, read(FLAVOR_REL).replace('one row per report line', 'one row per line'));
+    write('bakery/bench/x/prep.md', PREP);
+    assert.equal(approve('build it', 'prep'), 1);
+    assert.match(err[0] ?? '', /^flavor\.md: changed after approval, .* then fsd approve flavor x\)$/);
+  });
+  it('A1 approve writes the line with its sha, leaving a sample line inside a ~~~ fence alone', () => {
+    const sample = '~~~\n**Approved**: 2020-01-01 - user: "example" - sha: aaaaaaaaaaaa\n~~~';
+    write(FLAVOR_REL, FLAVOR.replace('## Inputs', `${sample}\n\n## Inputs`));
+    assert.equal(approve('tilde ok'), 0);
+    const text = read(FLAVOR_REL);
+    assert.ok(text.includes(sample));
+    assert.equal(text.match(/^\*\*Approved\*\*/gm)?.length, 2);
+    assert.equal(checkFlavor(true), 0);
+  });
+});
+
 describe('approvalSha', () => {
   it('A1 the sha leaves out the frontmatter, the approval lines and CRLF, and is pinned', () => {
     const body = '# T\n\n- Stage: x\n\n## A\n\ntext\n';
