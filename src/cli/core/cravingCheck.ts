@@ -7,7 +7,8 @@ import { sections, unfenced, type FlavorProblem } from './flavorCheck.js';
 export const CRAVING_SECTIONS = ['Problem', 'Who', 'Evidence', 'Expected result', 'Success', 'Out of scope'] as const;
 
 /** The warning when no verdict is written yet: the gate runs before the Craving is presented. */
-export const NO_VERDICT = "no **Verdict** line (run: present the Craving and write the user's verdict)";
+export const NO_VERDICT =
+  'no **Verdict** line (run: present the Craving, then fsd approve craving <donut> --verdict <verdict> --why "<why>" --user "<their words>")';
 
 /** A well-formed verdict: `**Verdict**: <build | smaller | not now | do not build> - <why> - user: "<their words>"`, then ` - sha: <12 hex>` when `fsd approve` wrote it. */
 export const VERDICT =
@@ -21,9 +22,10 @@ const WORKED_IF = /^[-*]?\s*Worked if\s*:/i;
  * Everything `fsd check craving` refuses in a Craving, in the order the file shows it. An empty list means it passes.
  *
  * @param text The Craving's text (`craving.md`).
+ * @param decided The verdict `fsd approve` is about to write, for a Craving that carries none yet.
  * @returns The problems; those with `warning` set do not fail the check.
  */
-export function cravingProblems(text: string): FlavorProblem[] {
+export function cravingProblems(text: string, decided?: string): FlavorProblem[] {
   const problems: FlavorProblem[] = [];
   const add = (warning: boolean, message: string, line?: number): void => {
     problems.push({ ...(line !== undefined ? { line } : {}), message, warning });
@@ -48,7 +50,10 @@ export function cravingProblems(text: string): FlavorProblem[] {
     }
   }
   if (!lines.some((line) => line.text.startsWith('**Verdict**'))) {
-    add(true, NO_VERDICT);
+    verdict = decided;
+    if (decided === undefined) {
+      add(true, NO_VERDICT);
+    }
   }
 
   const evidence = found.get('Evidence');

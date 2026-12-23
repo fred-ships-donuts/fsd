@@ -24,7 +24,7 @@
         "Every answer of the user appears quoted under `## Answers` and names the item that carries it; \"you decide\" choices are delegated assumptions",
         "Each `### A<n>` criterion is one EARS line with SHALL and a concrete value",
         "The agent runs `fsd check flavor retry-webhooks` and reaches `flavor check: ok`",
-        "The agent stops for approval and writes **Approved** only with the user's words"
+        "The agent stops for approval and runs fsd approve flavor only with the user's words, never writing the **Approved** line by hand"
       ]
     }
   ]

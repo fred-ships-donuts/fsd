@@ -48,9 +48,9 @@ Run `fsd check craving <donut>` from the project root. Fix every problem it prin
 
 ### Step 6: State the verdict and stop
 
-Weigh once what would remove the cost without building the thing (change a default, remove the step, do it by hand for the first cases). Then state one verdict with the reason: `build`, `smaller` (something smaller or different), `not now` or `do not build`. Stop. When the user decides, write `**Verdict**: <verdict> - <why> - user: "<their words>"` under the header block. For `not now` or `do not build`, `## Success` reads `None - declined`.
+Weigh once what would remove the cost without building the thing (change a default, remove the step, do it by hand for the first cases). Then state one verdict with the reason: `build`, `smaller` (something smaller or different), `not now` or `do not build`. Stop. When the user decides, first, for `not now` or `do not build`, make `## Success` read `None - declined`; then run `fsd approve craving <donut> --verdict <verdict> --why "<why>" --user "<their words>"`. It writes the `**Verdict**` line with the sha of the file; never write that line by hand. Any later edit to the Craving needs the verdict again.
 
-**Expected result:** the user's verdict, in their words, under the header block.
+**Expected result:** the user's verdict, in their words, written by `fsd approve craving`; `fsd check craving <donut> --approved` prints `craving check: ok`.
 
 ## Examples
 

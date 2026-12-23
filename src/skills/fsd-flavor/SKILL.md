@@ -51,9 +51,9 @@ Run `fsd check flavor <donut>` from the project root. Fix every problem it print
 
 ### Step 6: Present and stop for approval
 
-Present the Flavor: the open questions that block first, then the defaults you chose for the user to correct. Stop. Apply what the user changes and run Step 5 again. When the user approves, write `**Approved**: <YYYY-MM-DD> - user: "<their words>"` under the header block. Only this stage was written: no other stage of the chain, no edit to the Craving, no folder moved by hand.
+Present the Flavor: the open questions that block first, then the defaults you chose for the user to correct. Stop. Apply what the user changes and run Step 5 again. When the user approves, run `fsd approve flavor <donut> --user "<their words>"`: it writes the `**Approved**` line with the sha of the file; never write that line by hand. Any later edit to the Flavor needs the approval again. Only this stage was written: no other stage of the chain, no edit to the Craving, no folder moved by hand.
 
-**Expected result:** the user's approval, in their words, under the header block.
+**Expected result:** the user's approval, in their words, written by `fsd approve flavor`; `fsd check flavor <donut> --approved` prints `flavor check: ok`.
 
 ## Examples
 
@@ -61,7 +61,7 @@ Present the Flavor: the open questions that block first, then the defaults you c
 
 **Actions:** read only `craving.md#expected-result`; ask "is a report with only the header empty?" and "what if the file already exists? I recommend overwriting"; write the replies verbatim under `## Answers`; copy `templates/flavor.md` to `bakery/kitchen/export-report/flavor.md`, fill `### A1 Export writes a CSV file` and `### A2 Empty report is refused` with EARS criteria, `N1` tied to `A2`, `None` under External behavior; run `fsd check flavor export-report`; present and stop.
 
-**Result:** a Flavor of about 50 lines, `flavor check: ok`, and after the user says "looks right, go ahead", the line `**Approved**: 2026-12-20 - user: "looks right, go ahead"`.
+**Result:** a Flavor of about 50 lines, `flavor check: ok`, and after the user says "looks right, go ahead", `fsd approve flavor export-report --user "looks right, go ahead"` writes the line `**Approved**: 2026-12-20 - user: "looks right, go ahead" - sha: <12 hex>`.
 
 ## Troubleshooting
 
@@ -75,7 +75,7 @@ Present the Flavor: the open questions that block first, then the defaults you c
 
 **Error:** the user did not approve, but the work is urgent.
 **Cause:** approval is the one stop for a human.
-**Solution:** never write `**Approved**` without the user's words; present again with the blocking questions first.
+**Solution:** never run `fsd approve` without the user's words, and never write the line by hand; present again with the blocking questions first.
 
 **Error:** the expected result of the Craving is not enough to specify the behavior.
 **Cause:** the Craving is short on detail.

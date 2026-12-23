@@ -143,6 +143,19 @@ describe('fsd approve craving and prep', () => {
     );
     assert.equal(checkCravingCommand('x', { io, env: t.env, approved: true }), 0);
   });
+  it('A4 approve craving writes the verdict: a declined one, with Success None - declined', () => {
+    const declined = CRAVING.replace(
+      /## Success\n[\s\S]*?\n## Out of scope/,
+      '## Success\n\nNone - declined\n\n## Out of scope',
+    );
+    write('bakery/kitchen/x/craving.md', declined);
+    assert.equal(approve('not this month', 'craving', { verdict: 'not now', why: 'other work first' }), 0);
+    assert.match(
+      read('bakery/kitchen/x/craving.md'),
+      /^\*\*Verdict\*\*: not now - other work first - user: "not this month" - sha: /m,
+    );
+    assert.equal(checkCravingCommand('x', { io, env: t.env, approved: true }), 0);
+  });
   it('A4 approve craving without --verdict or --why is refused', () => {
     write('bakery/kitchen/x/craving.md', CRAVING);
     for (const more of [{ why: 'worth it' }, { verdict: 'maybe', why: 'worth it' }, { verdict: 'build' }]) {
@@ -220,7 +233,7 @@ describe('the downstream gates and the sha', () => {
       },
       {
         file: 'prep.md',
-        message: "the Prep is not approved (run: present the Prep and write **Approved** with the user's words)",
+        message: 'not approved (run: present it, then fsd approve prep x --user "<their words>")',
       },
     ]);
     const unhashed = takeoutProblems('x', { ...files, flavor: UNHASHED }, git).find((p) => p.file === 'flavor.md');

@@ -10,7 +10,7 @@ export const PREP_SECTIONS = ['Delivery order', 'Proofs', 'Files touched', 'Out 
 
 /** Why the Prep is not checked at all: its Flavor has no approval in the user's words. */
 export const FLAVOR_NOT_APPROVED =
-  "the Flavor is not approved (run: present the Flavor and write **Approved** with the user's words)";
+  'the Flavor is not approved (run: present the Flavor, then fsd approve flavor <donut> --user "<their words>")';
 
 const DELIVERY_ITEM = /^###\s+(\d+)\b/;
 const CLOSES = /^Closes\s*:\s*(.*)$/i;
@@ -27,7 +27,7 @@ const RUN_PROOF = /^run\s+([\w.-]+)\s*\|/i;
 export function flavorApproval(flavor: string, donut: string): FlavorProblem | null {
   const state = approvalState(flavor, APPROVED);
   if (state.state === 'missing') {
-    return { message: FLAVOR_NOT_APPROVED, warning: false };
+    return { file: 'flavor.md', message: FLAVOR_NOT_APPROVED.replace('<donut>', donut), warning: false };
   }
   const message = approvalMessage('flavor', donut, state, false);
   return message === null ? null : { file: 'flavor.md', message, warning: false };

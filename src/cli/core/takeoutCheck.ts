@@ -73,23 +73,11 @@ export function takeoutProblems(donut: string, files: TakeoutFiles, git: Takeout
   };
 
   // The Flavor and the Prep count only when approved with a sha equal to the file now.
-  const approvals = [
-    [
-      'flavor',
-      'flavor.md',
-      files.flavor,
-      "the Flavor is not approved (run: present the Flavor and write **Approved** with the user's words)",
-    ],
-    [
-      'prep',
-      'prep.md',
-      files.plan,
-      "the Prep is not approved (run: present the Prep and write **Approved** with the user's words)",
-    ],
-  ] as const;
-  for (const [stage, file, text, missing] of approvals) {
-    const state = approvalState(text, APPROVED);
-    const message = state.state === 'missing' ? missing : approvalMessage(stage, donut, state);
+  for (const [stage, file, text] of [
+    ['flavor', 'flavor.md', files.flavor],
+    ['prep', 'prep.md', files.plan],
+  ] as const) {
+    const message = approvalMessage(stage, donut, approvalState(text, APPROVED));
     if (message !== null) {
       add(file, message);
     }

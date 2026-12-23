@@ -5,7 +5,7 @@
 - Size limit: 40 lines
 - Source: none (start of the chain)
 
-**Verdict**: build - the copy by hand costs more than the command - user: "go, build it"
+**Verdict**: build - the copy by hand costs more than the command - user: "go, build it" - sha: 75623b0ebf3c
 
 ## Problem
 

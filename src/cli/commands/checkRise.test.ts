@@ -70,7 +70,7 @@ describe('fsd check rise', () => {
     donut(EXAMPLE_RISE(), EXAMPLE_FLAVOR().replace(/\*\*Approved\*\*.*\n/, ''));
     assert.equal(check(), 1);
     assert.deepEqual(err, [
-      "rise.md: the Flavor is not approved (run: present the Flavor and write **Approved** with the user's words)",
+      'flavor.md: the Flavor is not approved (run: present the Flavor, then fsd approve flavor export-report --user "<their words>")',
       'rise check: 1 problem(s)',
     ]);
   });

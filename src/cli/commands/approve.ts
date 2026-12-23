@@ -54,6 +54,7 @@ function stageFile(
   env: Env,
   stage: ApprovalStage,
   name: string,
+  verdict: string | undefined,
 ): { path: string; check: (text: string) => FlavorProblem[] } {
   const kitchen = join(bakeryPaths(env).root, 'kitchen', name);
   switch (stage) {
@@ -62,7 +63,7 @@ function stageFile(
       if (readTextOrNull(path) === null) {
         throw new ApproveError(`no Craving at bakery/kitchen/${name}/craving.md (run: write the Craving first)`);
       }
-      return { path, check: (text) => cravingProblems(withoutApproval(text)) };
+      return { path, check: (text) => cravingProblems(withoutApproval(text), verdict) };
     }
     case 'prep': {
       const donut = findDonut(env, name);
@@ -136,7 +137,7 @@ export function approveCommand(
     if (!isSlug(name)) {
       throw new ApproveError(`invalid donut name: ${name}`);
     }
-    const { path, check } = stageFile(env, stage, name);
+    const { path, check } = stageFile(env, stage, name, flags.verdict);
     const text = readTextOrNull(path) ?? '';
     const problems = check(text);
     if (problems.some((problem) => !problem.warning)) {

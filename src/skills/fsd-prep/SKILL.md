@@ -53,9 +53,9 @@ Run `fsd check prep <donut>` from the project root. Fix every problem it prints 
 
 ### Step 7: Present and stop for approval
 
-Present the delivery items in order with what each one closes, then the build. Stop. Apply what the user changes and run Step 6 again. When the user approves, write `**Approved**: <YYYY-MM-DD> - user: "<their words>"` under the Prep's title. Only this stage was written: no other stage of the chain, no edit to a previous document, no folder moved by hand.
+Present the delivery items in order with what each one closes, then the build. Stop. Apply what the user changes and run Step 6 again. When the user approves, run `fsd approve prep <donut> --user "<their words>"`: it writes the `**Approved**` line with the sha of the file under the Prep's title; never write that line by hand. Any later edit to the Prep needs the approval again. Only this stage was written: no other stage of the chain, no edit to a previous document, no folder moved by hand.
 
-**Expected result:** the user's approval, in their words, under the Prep's title.
+**Expected result:** the user's approval, in their words, written by `fsd approve prep` under the Prep's title; `fsd check prep <donut> --approved` prints `prep check: ok`.
 
 ## Examples
 
@@ -63,12 +63,12 @@ Present the delivery items in order with what each one closes, then the build. S
 
 **Actions:** read only `rise.md#risks` and the `### A<n>` headings of the Flavor, look at `templates/prep.example.md`, fill `### 1 Add the export command` with `Closes: A1` and `### 2 Write the CSV file` with `Closes: A2` in `bakery/bench/export-report/prep.md`, read `npm test` from `package.json` for `Run unit: \`npm test\``, write `A1: run unit | ✔ A1 export writes a CSV file` and the line for A2, write `Build: \`npm run build\`; \`npm run lint\`; \`npm test\``, list the files, write `Source: rise.md#risks — quote every field and write line by line`, run `fsd check prep export-report`, present and stop.
 
-**Result:** a Prep of two delivery items, two proofs and the build, `prep check: ok`, and after the user says "ok, build it", the line `**Approved**: 2026-12-20 - user: "ok, build it"`.
+**Result:** a Prep of two delivery items, two proofs and the build, `prep check: ok`, and after the user says "ok, build it", `fsd approve prep export-report --user "ok, build it"` writes the line `**Approved**: 2026-12-20 - user: "ok, build it" - sha: <12 hex>`.
 
 ## Troubleshooting
 
 **Error:** `fsd check prep` prints `the Flavor is not approved`.
-**Cause:** the Flavor has no `**Approved**` line in the user's words.
+**Cause:** the Flavor has no approval in the user's words, or it changed after the approval.
 **Solution:** present the Flavor (`fsd-flavor`) and wait for the approval; never write one the user did not give.
 
 **Error:** `fsd check prep` prints `A<n>: closed by no delivery item`.

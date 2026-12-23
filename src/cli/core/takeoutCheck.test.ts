@@ -46,10 +46,10 @@ describe('fsd check takeout rules', () => {
 
   it('A2 a Flavor or a Prep with no approval is refused', () => {
     assert.deepEqual(messages({ flavor: FILES.flavor.replace(/\*\*Approved\*\*.*\n/, '') }), [
-      "flavor.md:the Flavor is not approved (run: present the Flavor and write **Approved** with the user's words)",
+      'flavor.md:not approved (run: present it, then fsd approve flavor x --user "<their words>")',
     ]);
     assert.deepEqual(messages({ plan: FILES.plan.replace('user: "ok, build it"', 'ok') }), [
-      "prep.md:the Prep is not approved (run: present the Prep and write **Approved** with the user's words)",
+      'prep.md:not approved (run: present it, then fsd approve prep x --user "<their words>")',
     ]);
   });
 
