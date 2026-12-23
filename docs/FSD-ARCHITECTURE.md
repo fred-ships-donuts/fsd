@@ -286,6 +286,10 @@ Six product skills write the document chain (stage names in `GLOSSARY.md`, templ
 | `fsd-fry` | Fry (TASK) | Dev | one Prep item, `prep.md#<n>-<title-slug>` | a task, via `fsd fry add` |
 | `fsd-taste` | Taste (QA REVIEW) | QA | one Flavor item, `flavor.md#a<n>-<text-slug>` | `bakery/bench/<donut>/taste.md` |
 
+The user's decisions are written by `fsd approve <craving|flavor|prep> [donut] --user "<their words>"` (`--verdict` and `--why` for the Craving): the `**Verdict**` or `**Approved**` line ends with ` - sha: <12 hex>`, the sha of the file without its frontmatter and its approval lines. `fsd check <stage> [donut] --approved` requires that sha to match the file now, and `fsd check rise`, `prep` and `takeout` refuse an approval the file no longer matches.
+
+`fsd-expediter` drives the chain: it finds the first broken stage of a donut from its files and those gates, runs the skill of that stage and stops at each decision of the user (the Expediter in `GLOSSARY.md`).
+
 ---
 
 🍩 Bake small.  

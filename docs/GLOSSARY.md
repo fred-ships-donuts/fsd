@@ -23,7 +23,7 @@ For architecture details, see:
 | Kitchen | Conceptual project preparation layer; also holds the per-delivery preparation documents (`bakery/kitchen/<donut>/`) |
 | Bench | Active workspace directory for donut folders |
 | Oven | Execution environment where Recipes run; decides nothing |
-| Expo | Reads the Tickets and calls the Jobs in the order of the Recipe; applies written rules only, never judges |
+| Expediter (Expo) | Calls the work in order and never judges: in the team, reads the Tickets and calls the Jobs in the order of the Recipe; in the product, the `fsd-expediter` skill runs the first broken stage of a donut's chain |
 | Chef | Human owner of the project; outside the line except for Admission, PAUSE and resume |
 | Donut | One delivery: what is ordered in the Craving and handed over at the Takeout, with everything it produces |
 | Rack | Showcase layer for finished work |
@@ -156,9 +156,9 @@ The Oven is the execution environment where Recipes run. It decides nothing. Its
 
 ---
 
-### Expo
+### Expediter (Expo)
 
-The Expo reads the Tickets and calls the Jobs in the order of the Recipe. It applies written rules only and never judges.
+The Expediter, Expo for short (the kitchen's expediter at the pass), calls the work in order and applies written rules only; it never judges. The word has two senses in this project: in the team, the Expo reads the Tickets and calls the Jobs in the order of the Recipe; in the product, the `fsd-expediter` skill reads a donut's chain from its files and the `fsd check` gates, runs the skill of the first broken stage and stops at each decision of the user.
 
 ---
 

@@ -22,6 +22,8 @@ npx -p fred-ships-donuts fsd init      # or: npm i -g fred-ships-donuts && fsd i
 | `fsd donut list [--all] [--json]` | Lists the donuts of `bench` and `rack` (`--all` adds `fridge`): slug, status and closed/total tasks. `--json` prints one object for agents. |
 | `fsd fry add <donut> "<title>" [--description <text>]` | Adds the next task (`fry-NN-<slug>.yaml`, `status: pending`). |
 | `fsd fry start\|done\|skip <donut> <n>` | Sets a task to `in_progress`, `done` or `skipped`. |
+| `fsd approve <craving\|flavor\|prep> [donut] --user "<words>"` | Writes the user's approval (`--verdict` and `--why` for the Craving) with the sha of the file, after the stage's structure check. |
+| `fsd check <craving\|flavor\|prep> [donut] --approved` | Checks the stage and requires the user's approval with a sha equal to the file now. `[donut]` is optional in `fsd approve` and the stage checks when only one donut is in progress. |
 | `fsd donut takeout <donut>` | Needs every task closed; sets `status: done` and moves the folder to `bakery/rack/`. |
 | `fsd donut archive <donut>` | Only for a donut in `rack`; sets `status: archived` and moves the folder to `bakery/fridge/`. |
 | `fsd -h`, `--help` | Help (also shown when run with no arguments). |
@@ -42,7 +44,7 @@ bakery/bench/login-oauth/
   02-endpoint.yaml
 ```
 
-The skill `fsd-bakery-donuts` (installed by the wizard) is what lets Claude Code work a donut through these commands: the agent does the work, and the CLI only creates, reads, changes status and moves files. Only `fsd donut archive`, run by you, moves a donut from `rack` to `fridge`.
+The skill `fsd-bakery-donuts` (installed by the wizard) is what lets Claude Code work a donut through these commands: the agent does the work, and the CLI only creates, reads, changes status and moves files. Only `fsd donut archive`, run by you, moves a donut from `rack` to `fridge`. The skill `fsd-expediter` drives a whole delivery: it finds the first broken stage of the chain (Craving, Flavor, Rise, Prep, Fry, Taste, Takeout) from the files and the `fsd check` gates, runs the skill of that stage and stops at each of your decisions.
 
 The Install flow will also add `.fsd/cache/` and `.fsd/logs/` to the project `.gitignore`.
 
