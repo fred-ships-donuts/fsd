@@ -9,9 +9,9 @@ export const CRAVING_SECTIONS = ['Problem', 'Who', 'Evidence', 'Expected result'
 /** The warning when no verdict is written yet: the gate runs before the Craving is presented. */
 export const NO_VERDICT = "no **Verdict** line (run: present the Craving and write the user's verdict)";
 
-/** A well-formed verdict: `**Verdict**: <build | smaller | not now | do not build> - <why> - user: "<their words>"`. */
-const VERDICT =
-  /^\*\*Verdict\*\*:\s*(build|smaller|not now|do not build)\s+-\s+\S.*\s+-\s+user:\s*["“][^"”]{3,}["”]\s*$/i;
+/** A well-formed verdict: `**Verdict**: <build | smaller | not now | do not build> - <why> - user: "<their words>"`, then ` - sha: <12 hex>` when `fsd approve` wrote it. */
+export const VERDICT =
+  /^\*\*Verdict\*\*:\s*(build|smaller|not now|do not build)\s+-\s+\S.*\s+-\s+user:\s*["“][^"”]{3,}["”](?:\s+-\s+sha:\s*[0-9a-f]{12})?\s*$/i;
 const DECLINED = /^(not now|do not build)$/i;
 const NONE = /^None\s+-\s+\S/;
 const UNMEASURED = /^Unmeasured\s+-\s+\S/i;

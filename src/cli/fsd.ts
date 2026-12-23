@@ -11,6 +11,7 @@ import {
   checkTasteCommand,
   checkPrepCommand,
 } from './commands/check.js';
+import { approveCommand } from './commands/approve.js';
 import { initCommand } from './commands/init.js';
 import { linkSkillsCommand } from './commands/link.js';
 import { installSkillsCommand, listSkillsCommand, removeSkillsCommand } from './commands/skills.js';
@@ -154,6 +155,16 @@ function buildProgram(done: (code: number) => void): Command {
       .action((name: string, n: string) => done(fryStatusCommand(name, n, status)));
   }
 
+  program
+    .command('approve')
+    .argument('<stage>', 'craving, flavor or prep')
+    .argument('<donut>', 'the donut slug')
+    .description("write the user's approval with the sha of the file, after the stage's structure check")
+    .option('--user <words>', "the user's words, verbatim")
+    .action((stage: string, name: string, options: { user?: string }) =>
+      done(approveCommand(stage as 'flavor', name, options)),
+    );
+
   const check = program.command('check').description('check a stage of the document chain with a script');
   check
     .command('craving')
@@ -164,7 +175,10 @@ function buildProgram(done: (code: number) => void): Command {
     .command('flavor')
     .argument('<donut>', 'the donut slug (bakery/kitchen)')
     .description('check the structure of the Flavor before it is presented')
-    .action((name: string) => done(checkFlavorCommand(name)));
+    .option('--approved', "also require the user's approval, with a sha equal to the file now")
+    .action((name: string, options: { approved?: boolean }) =>
+      done(checkFlavorCommand(name, { approved: options.approved === true })),
+    );
   check
     .command('rise')
     .argument('<donut>', 'the donut slug (bakery/kitchen)')

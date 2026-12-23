@@ -2,8 +2,9 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { readTextOrNull, writeTextAtomic } from '../core/fs.js';
-import { cravingProblems } from '../core/cravingCheck.js';
-import { flavorProblems, type FlavorProblem } from '../core/flavorCheck.js';
+import { cravingProblems, VERDICT } from '../core/cravingCheck.js';
+import { APPROVED, flavorProblems, type FlavorProblem, type ReadSource } from '../core/flavorCheck.js';
+import { approvalMessage, approvalState, type ApprovalStage } from '../core/approval.js';
 import { takeoutProblems } from '../core/takeoutCheck.js';
 import { commitChanges, dirtyPaths, git, gitHead, gitRoot } from '../core/git.js';
 import { findDonut, bakeryPaths } from '../core/bakery.js';
@@ -37,6 +38,8 @@ export type CommandRunner = (command: string, cwd: string) => CommandResult;
 /** What a test can replace: where lines are printed, the project, the platform and how a command runs. */
 export interface CheckCommandOptions {
   io?: Io;
+  /** Also require the user's approval, with a sha equal to the file now (`--approved`). */
+  approved?: boolean;
   env?: Env;
   platform?: NodeJS.Platform;
   run?: CommandRunner;
@@ -171,31 +174,67 @@ export function checkFlavorCommand(name: string, options: CheckCommandOptions = 
     if (text === null) {
       throw new CheckError(`no Flavor at ${rel} (run: write the Flavor first)`);
     }
-    // The files a `doc` or `test` evidence cites, relative to the project root.
-    // A link may not lead outside the project, and only a regular file is read (a FIFO would block the gate).
-    const source = (path: string): string | 'missing' | 'outside' => {
-      try {
-        const root = realpathSync(env.cwd);
-        const file = realpathSync(join(env.cwd, path));
-        if (!file.startsWith(root + sep)) {
-          return 'outside';
-        }
-        return statSync(file).isFile() ? readFileSync(file, 'utf8') : 'missing';
-      } catch {
-        return 'missing';
-      }
-    };
-    return report(io, 'flavor', flavorProblems(text, source));
+    const problems = flavorProblems(text, sourceReader(env));
+    return report(io, 'flavor', withApproval(problems, options.approved === true, 'flavor', name, text));
   });
 }
 
-// One line per problem (`<file>:<line>: …`, warnings first marked), then `<stage> check: ok` or the count.
-function report(io: Io, stage: 'craving' | 'flavor' | 'rise' | 'prep', problems: FlavorProblem[]): number {
-  const file = stage === 'prep' ? PLAN_FILE : `${stage}.md`;
+/**
+ * The files a `doc` or `test` evidence cites, relative to the project root. A link may not lead outside the project, and
+ * only a regular file is read (a FIFO would block the gate).
+ *
+ * @param env The project.
+ * @returns The reader `flavorProblems` takes.
+ */
+export function sourceReader(env: Env): ReadSource {
+  return (path) => {
+    try {
+      const root = realpathSync(env.cwd);
+      const file = realpathSync(join(env.cwd, path));
+      if (!file.startsWith(root + sep)) {
+        return 'outside';
+      }
+      return statSync(file).isFile() ? readFileSync(file, 'utf8') : 'missing';
+    } catch {
+      return 'missing';
+    }
+  };
+}
+
+// With `--approved` and a structure with no error, the approval must hold with a sha equal to the file now.
+function withApproval(
+  problems: FlavorProblem[],
+  approved: boolean,
+  stage: ApprovalStage,
+  name: string,
+  text: string,
+): FlavorProblem[] {
+  if (!approved || problems.some((problem) => !problem.warning)) {
+    return problems;
+  }
+  const pattern = stage === 'craving' ? VERDICT : APPROVED;
+  const message = approvalMessage(stage, name, approvalState(text, pattern));
+  return message === null ? problems : [...problems, { message, warning: false }];
+}
+
+/**
+ * Prints one line per problem: `<file>:<line>: …`, warnings first marked; the file is the problem's own or `file`.
+ *
+ * @param io Where to print.
+ * @param file The file being checked.
+ * @param problems The problems.
+ */
+export function printProblems(io: Io, file: string, problems: FlavorProblem[]): void {
   for (const problem of problems) {
-    const where = problem.line === undefined ? `${file}:` : `${file}:${problem.line}:`;
+    const at = problem.file ?? file;
+    const where = problem.line === undefined ? `${at}:` : `${at}:${problem.line}:`;
     io.err(`${problem.warning ? 'warning: ' : ''}${where} ${problem.message}`);
   }
+}
+
+// One line per problem, then `<stage> check: ok` or the count.
+function report(io: Io, stage: 'craving' | 'flavor' | 'rise' | 'prep', problems: FlavorProblem[]): number {
+  printProblems(io, stage === 'prep' ? PLAN_FILE : `${stage}.md`, problems);
   const errors = problems.filter((problem) => !problem.warning).length;
   if (errors === 0) {
     io.out(`${stage} check: ok`);

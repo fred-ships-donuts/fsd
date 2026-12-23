@@ -3,6 +3,8 @@
 
 /** One thing wrong with a Flavor: the 1-based line it is on (none for the whole file), the text, and its weight. */
 export interface FlavorProblem {
+  /** The file the problem is in, when it is not the file being checked. */
+  file?: string;
   line?: number;
   message: string;
   warning: boolean;
@@ -45,8 +47,9 @@ const EARS_LEAD = /^(WHEN|WHILE|WHERE|IF|The)\b/;
 const QUOTE = /["“][^"”]+["”]/;
 const QUOTES = /["“][^"”]*["”]/g;
 const OPEN_QUESTIONS = /^\*\*Open questions:\*\*\s*(.*)$/;
-/** A well-formed approval: `**Approved**: <YYYY-MM-DD> - user: "<their words>"`. */
-export const APPROVED = /^\*\*Approved\*\*:\s*\d{4}-\d{2}-\d{2}\s+-\s+user:\s*["“][^"”]{3,}["”]\s*$/;
+/** A well-formed approval: `**Approved**: <YYYY-MM-DD> - user: "<their words>"`, then ` - sha: <12 hex>` when `fsd approve` wrote it. */
+export const APPROVED =
+  /^\*\*Approved\*\*:\s*\d{4}-\d{2}-\d{2}\s+-\s+user:\s*["“][^"”]{3,}["”](?:\s+-\s+sha:\s*[0-9a-f]{12})?\s*$/;
 const SEPARATOR = /^\|[\s:|-]+\|$/;
 
 /** A line outside fenced blocks: its 1-based number and its trimmed text. */
