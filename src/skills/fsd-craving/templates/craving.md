@@ -6,7 +6,7 @@
 - Source: none (start of the chain)
 
 Fixed sections. An empty section is written `None`; never delete a heading.
-When the user decides, run `fsd approve craving <donut> --verdict <build | smaller | not now | do not build> --why "<why>" --user "<their words>"`: it writes the `**Verdict**` line with the sha of the file under the header block. Never write the line by hand, and never run it without the user's words.
+When the user decides, run `fsd approve craving <donut> --verdict <bake | smaller | not now | do not build> --why "<why>" --user "<their words>"`: it writes the `**Verdict**` line with the sha of the file under the header block. Never write the line by hand, and never run it without the user's words.
 
 ## Problem
 

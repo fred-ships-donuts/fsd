@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
+import { VERDICTS } from '../core/approval.js';
 import { checkCravingCommand } from './check.js';
 import type { Io } from './io.js';
 
@@ -44,6 +45,16 @@ describe('fsd check craving', () => {
     assert.ok(skill.indexOf('fsd check craving <donut>') < skill.indexOf('### Step 6: State the verdict and stop'));
     assert.equal(shipped('docs/templates/craving.md'), shipped('src/skills/fsd-craving/templates/craving.md'));
     assert.equal(shipped('docs/templates/examples/craving.md'), EXAMPLE());
+  });
+
+  it('A11 the template offers the verdicts fsd approve craving takes, and the example uses one', () => {
+    const template = shipped('src/skills/fsd-craving/templates/craving.md');
+    assert.deepEqual(/--verdict <([^>]+)>/.exec(template)?.[1]?.split(' | '), [...VERDICTS]);
+    const used = /^\*\*Verdict\*\*: (.+?) - /m.exec(EXAMPLE())?.[1];
+    assert.ok(
+      VERDICTS.some((verdict) => verdict === used),
+      `the example says ${used}`,
+    );
   });
 
   it('A1 each missing section is one line with the file, then the count, exit 1', () => {
