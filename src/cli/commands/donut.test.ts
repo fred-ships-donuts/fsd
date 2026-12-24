@@ -30,7 +30,7 @@ beforeEach(() => {
 afterEach(() => t.cleanup());
 
 describe('fsd donut and fsd fry', () => {
-  it('A1 a delivery starts with fsd donut new', () => {
+  it('A1 donut new creates only donut.yaml in planning', () => {
     assert.equal(donutNewCommand('Export report', {}, { io, env: t.env, now }), 0);
     assert.deepEqual(out, ['created bakery/bench/export-report/donut.yaml']);
     assert.deepEqual(readdirSync(join(t.env.cwd, 'bakery/bench/export-report')), ['donut.yaml']);
