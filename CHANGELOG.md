@@ -19,6 +19,10 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - `fsd install skill [name...] [--global] [--force]`, `fsd remove skill <name...> [--global]` and `fsd list skill [--json]` do without the wizard what it does, for scripts and agents.
 - `installed.json` keeps the `contentHash` of each installed copy, and an upgrade of a copy changed after the install is refused unless `fsd update skill --force`, so local edits are not lost.
 - `SECURITY.md`: how to report a vulnerability, what fsd writes and how a run protects your files.
+- `fsd approve craving|flavor|prep [donut] --user "<words>"` writes the user's approval with the sha of the file, and `--approved` on `fsd check craving`, `flavor` and `prep` fails when the file changed after it. The donut can be left out when only one is in progress.
+- `fsd-expediter` skill: finds the first stage of a delivery that is not closed, runs only that one and stops at each decision of the user.
+- `fsd donut discard <donut> --yes` removes a donut of the bench; without `--yes` it only says what it would remove.
+- `fsd donut migrate` moves the donuts of the old layout to the new one, without overwriting a file.
 
 ### Fixed
 
@@ -26,6 +30,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - `fsd check takeout <donut>` runs the closing gate, as the spec and the `fsd-taste` skill say; the rename had left it registered as `fsd check done`.
 - The skills no longer cite "SPEC 4.5", a section of a document the user does not have, and the Fry template calls a `fry-NN-<slug>.yaml` a task, not a donut.
 - The fingerprint of an installed skill leaves out `evals/` and `README.md`, as the copy does, so an upgrade no longer takes an untouched copy for one the user changed.
+- A check of a donut already delivered says so and exits 0, instead of sending you to `fsd donut new`.
 
 ### Changed
 
@@ -35,6 +40,9 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - **BREAKING** fsd no longer installs `fsd-ui-approval`, a generic front-end validator outside the work chain. ([#402](https://github.com/fred-ships-donuts/fsd/issues/402))
 - The product skills follow one pattern: a single-line description, a purpose line, numbered Instructions with the expected result of each step, Examples and Troubleshooting. `CONTRIBUTING.md` describes it. ([#402](https://github.com/fred-ships-donuts/fsd/issues/402))
 - `fsd-fry` checks the tests of each task before the commit: the count, the `SPEC_DEVIATION` marker, no shallow test, each test traced to and named after a Flavor item, and a list of anti-patterns; `fsd-coding` points to it. ([#418](https://github.com/fred-ships-donuts/fsd/issues/418))
+- **BREAKING** Every document of a delivery lives in one folder, `bakery/<bench|rack|fridge>/<donut>/`: the status is in `donut.yaml`, the tasks in `fry/<NN>-<slug>.yaml`, and `bakery/kitchen/` keeps only the project files. `fsd donut new` is the first step and creates the donut in `planning`; approving the Prep starts it. The other commands refuse the old layout. Migration: run `fsd donut migrate`.
+- **BREAKING** `fsd donut list --json` is `schema: 2`: `status` can also be `planning` or `declined`.
+- **BREAKING** The Craving verdict `build` is now `bake`; a line already written with `build` is still read. A Craving declined with `not now` or `do not build` moves to `bakery/fridge/`.
 
 ## [1.0.0] - 2026-12-17
 
