@@ -27,7 +27,7 @@ Look up in the code and the docs whatever they can tell you. Ask the user only w
 
 ### Step 3: Fill the template
 
-Look at `templates/flavor.example.md` to see the expected size and tone. Copy `templates/flavor.md` to `bakery/kitchen/<donut>/flavor.md` (create the folder if it is missing; `<donut>` is the delivery slug). Fill every heading (empty = `None`):
+Look at `templates/flavor.example.md` to see the expected size and tone. Copy `templates/flavor.md` to `bakery/bench/<donut>/flavor.md`, next to its Craving (`<donut>` is the delivery slug; never create the folder by hand). Fill every heading (empty = `None`):
 
 - each acceptance item is `### A<n> <short title>`, and its first paragraph is one EARS criterion with `SHALL` and a concrete value (a message, an exit code, a bound). Edge cases are items too;
 - each `## Must never` row names the `A<n>` whose test fails if it happens;
@@ -35,7 +35,7 @@ Look at `templates/flavor.example.md` to see the expected size and tone. Copy `t
 
 Keep to the size limit: 120 lines, counted without the header block.
 
-**Expected result:** `bakery/kitchen/<donut>/flavor.md` with every heading filled.
+**Expected result:** `bakery/bench/<donut>/flavor.md` with every heading filled.
 
 ### Step 4: Write the Source
 
@@ -59,7 +59,7 @@ Present the Flavor: the open questions that block first, then the defaults you c
 
 **User says:** "The Craving for export-report is done. Write the spec."
 
-**Actions:** read only `craving.md#expected-result`; ask "is a report with only the header empty?" and "what if the file already exists? I recommend overwriting"; write the replies verbatim under `## Answers`; copy `templates/flavor.md` to `bakery/kitchen/export-report/flavor.md`, fill `### A1 Export writes a CSV file` and `### A2 Empty report is refused` with EARS criteria, `N1` tied to `A2`, `None` under External behavior; run `fsd check flavor export-report`; present and stop.
+**Actions:** read only `craving.md#expected-result`; ask "is a report with only the header empty?" and "what if the file already exists? I recommend overwriting"; write the replies verbatim under `## Answers`; copy `templates/flavor.md` to `bakery/bench/export-report/flavor.md`, fill `### A1 Export writes a CSV file` and `### A2 Empty report is refused` with EARS criteria, `N1` tied to `A2`, `None` under External behavior; run `fsd check flavor export-report`; present and stop.
 
 **Result:** a Flavor of about 50 lines, `flavor check: ok`, and after the user says "looks right, go ahead", `fsd approve flavor export-report --user "looks right, go ahead"` writes the line `**Approved**: 2026-12-20 - user: "looks right, go ahead" - sha: <12 hex>`.
 

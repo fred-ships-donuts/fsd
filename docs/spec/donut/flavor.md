@@ -5,6 +5,8 @@
 - Size limit: 120 lines (body, without this header block)
 - Source: docs/spec/product/craving.md#expected-result — the goal the CLI serves
 
+> Changed by the donut-folder delivery (its Flavor travels in its donut folder, `bakery/<dir>/donut-folder/flavor.md`): the status lives in `donut.yaml` (`planning`, `in_progress`, `done`, `archived`, `declined`), not in a `prep.md` frontmatter; `donut new` creates only `donut.yaml`, in `planning`; tasks are `fry/<NN>-<slug>.yaml`; `donut list --json` is `schema: 2`; `donut discard` and `donut migrate` are added. Where this spec says otherwise, that Flavor wins.
+
 ## Behavior
 
 ### 5.5 `fsd donut`

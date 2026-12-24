@@ -279,9 +279,9 @@ Six product skills write the document chain (stage names in `GLOSSARY.md`, templ
 
 | Skill | Stage | Role | Reads (only) | Writes |
 |---|---|---|---|---|
-| `fsd-craving` | Craving (PRD) | PM | the user's request | `bakery/kitchen/<donut>/craving.md` |
-| `fsd-flavor` | Flavor (SPEC) | PM + Architect | `craving.md#expected-result` | `bakery/kitchen/<donut>/flavor.md` |
-| `fsd-rise` | Rise (TECH REVIEW) | Architect | `flavor.md#acceptance` | `bakery/kitchen/<donut>/rise.md` |
+| `fsd-craving` | Craving (PRD) | PM | the user's request | `bakery/bench/<donut>/craving.md` |
+| `fsd-flavor` | Flavor (SPEC) | PM + Architect | `craving.md#expected-result` | `bakery/bench/<donut>/flavor.md` |
+| `fsd-rise` | Rise (TECH REVIEW) | Architect | `flavor.md#acceptance` | `bakery/bench/<donut>/rise.md` |
 | `fsd-prep` | Prep (PLAN) | Architect | `rise.md#risks` | `bakery/bench/<donut>/prep.md` |
 | `fsd-fry` | Fry (TASK) | Dev | one Prep item, `prep.md#<n>-<title-slug>` | a task, via `fsd fry add` |
 | `fsd-taste` | Taste (QA REVIEW) | QA | one Flavor item, `flavor.md#a<n>-<text-slug>` | `bakery/bench/<donut>/taste.md` |

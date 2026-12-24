@@ -397,3 +397,46 @@ describe('the old layout', () => {
     ]);
   });
 });
+
+describe('the stage skills', () => {
+  const skills = join(import.meta.dirname, '..', '..', 'skills');
+  const skill = (name: string): string => readFileSync(join(skills, name, 'SKILL.md'), 'utf8');
+
+  it('A5 the rise skill writes local and project decisions', () => {
+    const step =
+      /### Step 8: Record the accepted decisions\n([\s\S]*?)\n\*\*Expected result:\*\*/.exec(skill('fsd-rise'))?.[1] ??
+      '';
+    assert.match(step, /append each `## Landing` row to the donut's own `bakery\/bench\/<donut>\/decisions\.md`/);
+    assert.match(step, /- Donut: <donut>\/rise\.md#landing/);
+    assert.match(
+      step,
+      /A row marked `\(project\)` is also appended, only when the user accepts it as a project decision, to `bakery\/kitchen\/decisions\.md`/,
+    );
+    assert.match(step, /gains the line `- Project: AD-<NNN>`/);
+    assert.match(skill('fsd-rise'), /ends its Decision cell with `\(project\)`/);
+  });
+
+  it('A2 every stage reads and writes the donut folder: no stage skill names a Kitchen folder of a donut', () => {
+    const files: string[] = [];
+    for (const name of readdirSync(skills)) {
+      const templates = join(skills, name, 'templates');
+      const names = existsSync(templates) ? readdirSync(templates).map((file) => `templates/${file}`) : [];
+      for (const sub of ['SKILL.md', 'evals/evals.json', ...names]) {
+        if (existsSync(join(skills, name, sub))) {
+          files.push(join(name, sub));
+        }
+      }
+    }
+    assert.ok(files.length > 20);
+    for (const file of files) {
+      const text = readFileSync(join(skills, file), 'utf8');
+      assert.doesNotMatch(text, /bakery\/kitchen\/(<donut>|export-[a-z]+|[a-z-]+\/(craving|flavor|rise)\.md)/, file);
+      assert.doesNotMatch(text, /fry-NN|schema: 1\b/, file);
+    }
+    assert.match(
+      skill('fsd-expediter'),
+      /A brand-new delivery has no donut folder yet: run `fsd donut new "<title>"` with the user's title first/,
+    );
+    assert.match(skill('fsd-bakery-donuts'), /\(`schema: 2`, `donuts\[\]`/);
+  });
+});

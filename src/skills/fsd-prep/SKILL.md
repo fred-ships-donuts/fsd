@@ -1,6 +1,6 @@
 ---
 name: fsd-prep
-description: Writes the Prep (PLAN) of an fsd delivery inside the prep.md that fsd donut new created, owned by the Architect, giving the delivery items in order with the Flavor items each one closes, the files that change, and the Proofs and Build that fsd check taste runs, in at most 60 lines, checked by fsd check prep against the approved Flavor and approved by the user. Use when a Rise exists and the user asks for the Prep, the plan, the delivery order or the files touched. Do NOT use for the Rise (fsd-rise), the tasks (fsd-fry) or other stages, for editing a previous document or the plan status, or for moving donut folders by hand. Triggers on "prep", "PLAN", "delivery order", "files touched", "plan the delivery".
+description: Writes the Prep (PLAN) of an fsd delivery in the prep.md of its donut folder, owned by the Architect, giving the delivery items in order with the Flavor items each one closes, the files that change, and the Proofs and Build that fsd check taste runs, in at most 60 lines, checked by fsd check prep against the approved Flavor and approved by the user. Use when a Rise exists and the user asks for the Prep, the plan, the delivery order or the files touched. Do NOT use for the Rise (fsd-rise), the tasks (fsd-fry) or other stages, for editing a previous document or the plan status, or for moving donut folders by hand. Triggers on "prep", "PLAN", "delivery order", "files touched", "plan the delivery".
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
@@ -9,7 +9,7 @@ metadata:
 
 # fsd-prep — Prep (PLAN)
 
-Writes the fourth document of a delivery. Stage: **Prep** (PLAN). Owner: Architect. Question it answers: in what order do we deliver, and which files change? The `prep.md` already exists (created by `fsd donut new`). The Prep rests on an approved Flavor, and the user approves it before any task.
+Writes the fourth document of a delivery. Stage: **Prep** (PLAN). Owner: Architect. Question it answers: in what order do we deliver, and which files change? The Prep lives in `bakery/bench/<donut>/prep.md`, next to the Flavor and the Rise. The Prep rests on an approved Flavor, and the user approves it before any task.
 
 ## Instructions
 
@@ -25,13 +25,13 @@ Look at `templates/prep.example.md` to see the expected size and tone.
 
 **Expected result:** you know the shape of Delivery order, Proofs, Files touched and Out of scope.
 
-### Step 3: Fill the template inside prep.md
+### Step 3: Fill the template in prep.md
 
-Fill the sections of `templates/prep.md` inside the existing `prep.md`. Keep the `# <title>` and the frontmatter that `fsd donut new` created; never edit `status`. Fill every heading (empty = `None`).
+Copy `templates/prep.md` to `bakery/bench/<donut>/prep.md` (never create the folder by hand). Its title is `# Prep (PLAN): <title>`, the title of `donut.yaml`. Never edit `donut.yaml`: the status changes only through `fsd approve prep` and `fsd donut`. Fill every heading (empty = `None`).
 
 Each delivery item is `### <n> <title>`: one outcome someone can watch, never a layer, the first one the thinnest path through every layer the delivery touches. Its first line is `Closes: A<n>, A<n>` with the Flavor items it delivers; every Flavor item is closed by some item. The files under `## Files touched` are a forecast.
 
-**Expected result:** `prep.md` has every Prep section, each delivery item has its `Closes:` line, and the title, frontmatter and status are untouched.
+**Expected result:** `prep.md` has every Prep section, each delivery item has its `Closes:` line, and `donut.yaml` is untouched.
 
 ### Step 4: Fill ## Proofs
 

@@ -18,14 +18,16 @@ npx -p fred-ships-donuts fsd init      # or: npm i -g fred-ships-donuts && fsd i
 | `fsd remove skill <name...> [--global]` | Removes installed skills without the wizard. |
 | `fsd list skill [--json]` | Lists the catalog with each skill's state in the global and the project scope. |
 | `fsd link skill [name]`, `fsd link -s [name]` | Links installed skills that have no link in `.claude/skills` (for example, those installed with "keep the original"). Add `--force` / `-f` to replace the original that is in the way. |
-| `fsd donut new "<title>"` | Creates the donut folder `bakery/bench/<donut>/` with a `prep.md` (`status: in_progress`). |
+| `fsd donut new "<title>"` | The first step of a delivery: creates the donut folder `bakery/bench/<donut>/` with only a `donut.yaml` (`status: planning`). |
 | `fsd donut list [--all] [--json]` | Lists the donuts of `bench` and `rack` (`--all` adds `fridge`): slug, status and closed/total tasks. `--json` prints one object for agents. |
-| `fsd fry add <donut> "<title>" [--description <text>]` | Adds the next task (`fry-NN-<slug>.yaml`, `status: pending`). |
+| `fsd fry add <donut> "<title>" [--description <text>]` | Adds the next task (`fry/<NN>-<slug>.yaml`, `status: pending`). |
 | `fsd fry start\|done\|skip <donut> <n>` | Sets a task to `in_progress`, `done` or `skipped`. |
 | `fsd approve <craving\|flavor\|prep> [donut] --user "<words>"` | Writes the user's approval (`--verdict` and `--why` for the Craving) with the sha of the file, after the stage's structure check. |
 | `fsd check <craving\|flavor\|prep> [donut] --approved` | Checks the stage and requires the user's approval with a sha equal to the file now. `[donut]` is optional in `fsd approve` and the stage checks when only one donut is in progress. |
-| `fsd donut takeout <donut>` | Needs every task closed; sets `status: done` and moves the folder to `bakery/rack/`. |
+| `fsd donut takeout <donut>` | Needs the Prep approved and every task closed; sets `status: done` and moves the folder to `bakery/rack/`. |
 | `fsd donut archive <donut>` | Only for a donut in `rack`; sets `status: archived` and moves the folder to `bakery/fridge/`. |
+| `fsd donut discard <donut> [--yes]` | Removes a donut of `bench`, whole; without `--yes` it only says what it would remove. |
+| `fsd donut migrate` | Moves every donut of the old layout (Kitchen folders, a `prep.md` frontmatter, `fry-NN-<slug>.yaml` at the root) to one folder per donut; a donut that cannot move is undone and named. |
 | `fsd -h`, `--help` | Help (also shown when run with no arguments). |
 | `fsd -v`, `--version` | Version. |
 
@@ -39,9 +41,12 @@ Donuts live in the project only (`bakery/bench`, `bakery/rack`, `bakery/fridge`)
 
 ```text
 bakery/bench/login-oauth/
-  prep.md            # spec and plan; the donut `status` (in_progress|done|archived) is in its frontmatter
-  01-schema.yaml     # a task: title, status (pending|in_progress|done|skipped), optional description
-  02-endpoint.yaml
+  donut.yaml         # title and status (planning|in_progress|done|archived|declined)
+  craving.md         # the documents of the delivery: craving, flavor, rise, prep, taste
+  prep.md
+  fry/
+    01-schema.yaml   # a task: title, status (pending|in_progress|done|skipped), optional description
+    02-endpoint.yaml
 ```
 
 The skill `fsd-bakery-donuts` (installed by the wizard) is what lets Claude Code work a donut through these commands: the agent does the work, and the CLI only creates, reads, changes status and moves files. Only `fsd donut archive`, run by you, moves a donut from `rack` to `fridge`. The skill `fsd-expediter` drives a whole delivery: it finds the first broken stage of the chain (Craving, Flavor, Rise, Prep, Fry, Taste, Takeout) from the files and the `fsd check` gates, runs the skill of that stage and stops at each of your decisions.

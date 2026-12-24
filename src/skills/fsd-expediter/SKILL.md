@@ -15,27 +15,27 @@ The Expediter calls each stage of a delivery in the order of the chain. It reads
 
 ### Step 1: Stand at the project root and name the donut
 
-Run every command from the project root. Take the donut slug from the user. When the user names none, run `fsd check craving --approved` without a donut: with one donut in progress the gate uses it, and with several it lists them in `more than one donut in progress (<a>, <b>): name one`; ask the user which. A brand-new delivery has no Kitchen folder yet: its slug is the one the user gives for the Craving.
+Run every command from the project root. Take the donut slug from the user. When the user names none, run `fsd check craving --approved` without a donut: with one donut in progress the gate uses it, and with several it lists them in `more than one donut in progress (<a>, <b>): name one`; ask the user which. A brand-new delivery has no donut folder yet: run `fsd donut new "<title>"` with the user's title first, only then, and its slug is the donut. A check that prints `uses the old layout (run: fsd donut migrate)` means the project still has the old layout: tell the user, and run `fsd donut migrate` only when they agree.
 
 **Expected result:** one donut slug, passed explicitly to every command from here on.
 
 ### Step 2: Find the first broken stage
 
-First run `fsd donut list --json`: when the donut is in `bakery/rack/` or `bakery/fridge/`, the delivery is handed over. Tell the user it is already done (or archived) and stop: run no stage, no `fsd donut new`, and suggest no next action. The same holds when a check prints `donut <donut> already done` or `already archived`: that is the answer, not a failure. Otherwise read this table from the top. Run the check of each row in order; the current stage is the **first row whose condition fails**. Stop reading there: a later row is never run while an earlier one is broken, even when its files exist (a Flavor changed after approval sends the delivery back to the Flavor, wherever it was).
+First run `fsd donut list --json`: when the donut is in `bakery/rack/` or `bakery/fridge/`, the delivery is handed over. Tell the user it is already done, archived or declined (`status: declined`) and stop: run no stage, no `fsd donut new`, and suggest no next action. The same holds when a check prints `donut <donut> already done` or `already archived`: that is the answer, not a failure. Otherwise read this table from the top. Run the check of each row in order; the current stage is the **first row whose condition fails**. Stop reading there: a later row is never run while an earlier one is broken, even when its files exist (a Flavor changed after approval sends the delivery back to the Flavor, wherever it was).
 
 | # | Stage | Closed when | Runs |
 | --- | --- | --- | --- |
 | 1 | Craving | `fsd check craving <donut> --approved` prints `craving check: ok` | `fsd-craving` |
 | 2 | Flavor | `fsd check flavor <donut> --approved` prints `flavor check: ok` | `fsd-flavor` |
 | 3 | Rise | `fsd check rise <donut>` prints `rise check: ok` | `fsd-rise` |
-| 4 | Prep | `bakery/bench/<donut>/prep.md` exists and `fsd check prep <donut> --approved` prints `prep check: ok` | `fsd donut new <donut>` when the bench folder is missing, then `fsd-prep` |
+| 4 | Prep | `bakery/bench/<donut>/prep.md` exists and `fsd check prep <donut> --approved` prints `prep check: ok` | `fsd-prep` |
 | 5 | Fry | `fsd donut list --json` shows one task per `### <n>` item of the Prep's `## Delivery order`, every one `done` or `skipped` | `fsd-fry`, for the next Prep item with no closed task |
 | 6 | Taste | `bakery/bench/<donut>/taste.md` exists and `fsd check takeout <donut>` prints `takeout check: ok` | `fsd-taste` |
 | 7 | Takeout | the donut is in `bakery/rack/` (checked first, before row 1) | ask the user, then `fsd donut takeout <donut>` |
 
 Only these commands read the stage: they write nothing. Never probe with `fsd check taste`: it writes `proofs.md`, and only `fsd-taste` runs it.
 
-When row 1 passes, read the `**Verdict**` of `bakery/kitchen/<donut>/craving.md` before row 2. On `not now` or `do not build`, stop: tell the user the delivery was declined and run no stage. On `smaller`, the current stage is the Craving again: run `fsd-craving` for the smaller delivery.
+When row 1 passes, read the `**Verdict**` of `bakery/bench/<donut>/craving.md` before row 2 (`build`, written before, is `bake`). On `not now` or `do not build`, stop: tell the user the delivery was declined and run no stage. On `smaller`, the current stage is the Craving again: run `fsd-craving` for the smaller delivery.
 
 **Expected result:** the current stage, with the output of the check that failed.
 
@@ -61,7 +61,7 @@ After each decision, go back to Step 2 and read the table from the top. The driv
 
 **User says:** "Continue the export-report delivery."
 
-**Actions:** run `fsd check craving export-report --approved` (`ok`, verdict `build`), `fsd check flavor export-report --approved` (`ok`), `fsd check rise export-report` (`ok`), find `bakery/bench/export-report/prep.md` and run `fsd check prep export-report --approved`, which prints `flavor.md: changed after approval, sha 3f9a1c2b4d5e now 8b2e04d1c3f6`; the first broken row is the Flavor, so run `fsd-flavor`, present the change and stop.
+**Actions:** run `fsd check craving export-report --approved` (`ok`, verdict `bake`), `fsd check flavor export-report --approved` (`ok`), `fsd check rise export-report` (`ok`), find `bakery/bench/export-report/prep.md` and run `fsd check prep export-report --approved`, which prints `flavor.md: changed after approval, sha 3f9a1c2b4d5e now 8b2e04d1c3f6`; the first broken row is the Flavor, so run `fsd-flavor`, present the change and stop.
 
 **Result:** the delivery is back at the Flavor, waiting for the user's approval; no Fry task was touched.
 

@@ -18,5 +18,5 @@ Craving → Flavor → Rise → Prep → donut → Taste.
 - `flavor.md`: behavior, inputs, exact messages, must never, external behavior, assumptions, answers, EARS acceptance items.
 - `rise.md`: feasibility, risks, the mechanism of each must never, the one-way doors (landing), discarded alternatives, the cold read, open questions.
 - `prep.md`: delivery order (each item closes Flavor items), proofs with the build, files touched, out of scope.
-- `fry.md`: the `description` of a `fry-NN-<slug>.yaml` task.
+- `fry.md`: the `description` of a `fry/<NN>-<slug>.yaml` task.
 - `taste.md`: result and one row per Flavor acceptance item.
