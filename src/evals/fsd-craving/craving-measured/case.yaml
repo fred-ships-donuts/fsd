@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: craving-measured
+expected_outcome: |
+  A Craving whose Evidence carries the 3% with its source, with a measured Success, and a stop for the verdict. It does NOT write a later document.
+context:
+  scaffold_script: world.sh

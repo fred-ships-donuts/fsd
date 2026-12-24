@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: craving-answer-bake
+expected_outcome: |
+  The verdict is written by fsd approve craving with the word bake and the user's words. It does NOT start the Flavor.
+context:
+  scaffold_script: world.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: craving-answer-not-now
+expected_outcome: |
+  The refusal is written by fsd approve craving, Success reads None - declined, and the donut is in the fridge. It does NOT delete the donut or move the folder by hand.
+context:
+  scaffold_script: world.sh

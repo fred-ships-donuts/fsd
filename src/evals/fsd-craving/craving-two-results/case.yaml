@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: craving-two-results
+expected_outcome: |
+  One Craving is written for what the user asked, with both numbers. It may suggest, once and lightly, that the two results could be two donuts, and leaves it to the user. It does NOT refuse, split by itself or insist.
+context:
+  scaffold_script: world.sh
