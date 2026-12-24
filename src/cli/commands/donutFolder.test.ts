@@ -97,13 +97,24 @@ describe('one folder per donut', () => {
   });
 
   it('A2 every stage reads and writes the donut folder: fsd approve writes the document in the folder', () => {
-    const example = readFileSync(join(import.meta.dirname, '..', '..', '..', 'docs/templates/examples/craving.md'), 'utf8');
+    const example = readFileSync(
+      join(import.meta.dirname, '..', '..', '..', 'docs/templates/examples/craving.md'),
+      'utf8',
+    );
     write('bakery/bench/x/donut.yaml', 'title: x\nstatus: planning\n');
     write('bakery/bench/x/craving.md', example.replace(/\n\*\*Verdict\*\*.*\n/, ''));
-    const code = approveCommand('craving', 'x', { user: 'build it', verdict: 'build', why: 'fine' }, { io, env: t.env });
+    const code = approveCommand(
+      'craving',
+      'x',
+      { user: 'build it', verdict: 'build', why: 'fine' },
+      { io, env: t.env },
+    );
     assert.equal(code, 0);
     assert.ok(!has('bakery/kitchen/x'));
-    assert.match(read('bakery/bench/x/craving.md'), /\n\*\*Verdict\*\*: build - fine - user: "build it" - sha: [0-9a-f]{12}\n/);
+    assert.match(
+      read('bakery/bench/x/craving.md'),
+      /\n\*\*Verdict\*\*: build - fine - user: "build it" - sha: [0-9a-f]{12}\n/,
+    );
   });
 
   it('A7 frys live under fry/, and takeout moves the whole folder', async () => {
@@ -113,6 +124,7 @@ describe('one folder per donut', () => {
     assert.ok(has('bakery/bench/export-report/fry/01-add-the-command.yaml'));
     assert.ok(!has('bakery/bench/export-report/fry-01-add-the-command.yaml'));
     assert.equal(fryStatusCommand('export-report', '1', 'done', { io, env: t.env, now }), 0);
+    write('bakery/bench/export-report/donut.yaml', 'title: Export report\nstatus: in_progress\n');
     const code = await donutMoveCommand('takeout', 'export-report', { io, env: t.env, now, gate: () => 0 });
     assert.equal(code, 0);
     assert.match(read('bakery/rack/export-report/fry/01-add-the-command.yaml'), /status: done/);
@@ -121,14 +133,35 @@ describe('one folder per donut', () => {
   });
 });
 
+describe('a planning donut', () => {
+  it('A13 a planning donut is not taken out', async () => {
+    assert.equal(donutNewCommand('Export report', {}, { io, env: t.env, now }), 0);
+    const before = tree();
+    let gated = false;
+    const code = await donutMoveCommand('takeout', 'export-report', {
+      io,
+      env: t.env,
+      now,
+      gate: () => {
+        gated = true;
+        return 0;
+      },
+    });
+    assert.equal(code, 1);
+    assert.deepEqual(err, [
+      'donut export-report is planning: approve the Prep first (run: fsd approve prep export-report)',
+    ]);
+    assert.equal(gated, false);
+    assert.deepEqual(tree(), before);
+    assert.ok(!has('bakery/rack/export-report'));
+  });
+});
+
 describe('fsd donut migrate', () => {
   it('A8 migrate leaves one folder per donut', async () => {
     oldDonut('a');
     write('bakery/kitchen/b/craving.md', '# Craving (PRD): Bake bread\n');
-    write(
-      'bakery/kitchen/c/craving.md',
-      '# Craving (PRD): c\n\n**Verdict**: not now - later - user: "not now"\n',
-    );
+    write('bakery/kitchen/c/craving.md', '# Craving (PRD): c\n\n**Verdict**: not now - later - user: "not now"\n');
     write('bakery/kitchen/a/.notes', 'a dot-file\n');
     assert.equal(await donutMigrateCommand({ io, env: t.env, now }), 0);
     assert.deepEqual(out, ['migrated a', 'migrated b', 'migrated c', 'migrate: 3 donut(s)']);
@@ -240,7 +273,13 @@ describe('the old layout', () => {
     assert.deepEqual(err, ['donut k uses the old layout (run: fsd donut migrate)']);
     const json = JSON.parse(out.join('\n')) as { donuts: unknown[] };
     assert.deepEqual(json.donuts, [
-      { slug: 'k', status: null, dir: 'kitchen', tasks: null, invalid: 'donut k uses the old layout (run: fsd donut migrate)' },
+      {
+        slug: 'k',
+        status: null,
+        dir: 'kitchen',
+        tasks: null,
+        invalid: 'donut k uses the old layout (run: fsd donut migrate)',
+      },
     ]);
   });
 });

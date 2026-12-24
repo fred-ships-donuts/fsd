@@ -239,6 +239,32 @@ describe('the downstream gates and the sha', () => {
   });
 });
 
+describe('the Prep starts the execution', () => {
+  it('A3 approving the Prep starts the execution', () => {
+    write('bakery/bench/x/donut.yaml', 'title: x\nstatus: planning\n# kept\n');
+    approve('looks right');
+    write('bakery/bench/x/prep.md', PREP.replace(/^---[\s\S]*?---\n\n/, ''));
+    assert.equal(approve('build it', 'prep'), 0);
+    const meta = read('bakery/bench/x/donut.yaml');
+    assert.match(meta, /^title: x\nstatus: in_progress\nupdatedAt: 2026-12-22T\d\d:00:00\.000Z\n/);
+    assert.match(meta, /\n# kept\n/);
+    assert.match(read('bakery/bench/x/prep.md'), /\*\*Approved\*\*: 2026-12-22 - user: "build it" - sha: /);
+  });
+  it('A3 approving the Prep starts the execution: a donut already in_progress is left as it is', () => {
+    write('bakery/bench/x/donut.yaml', 'title: x\nstatus: in_progress\n');
+    approve('looks right');
+    write('bakery/bench/x/prep.md', PREP.replace(/^---[\s\S]*?---\n\n/, ''));
+    assert.equal(approve('build it', 'prep'), 0);
+    assert.equal(read('bakery/bench/x/donut.yaml'), 'title: x\nstatus: in_progress\n');
+  });
+  it('A3 approving the Prep starts the execution: a refused Prep leaves the donut planning', () => {
+    write('bakery/bench/x/donut.yaml', 'title: x\nstatus: planning\n');
+    write('bakery/bench/x/prep.md', PREP.replace(/^---[\s\S]*?---\n\n/, ''));
+    assert.equal(approve('build it', 'prep'), 1);
+    assert.equal(read('bakery/bench/x/donut.yaml'), 'title: x\nstatus: planning\n');
+  });
+});
+
 describe('the optional donut', () => {
   const flavorOf = (typed: string | undefined) => checkFlavorCommand(typed, { io, env: t.env });
 

@@ -9,9 +9,9 @@ import {
   type ApprovalStage,
   type Verdict,
 } from '../core/approval.js';
-import { donutOrOnly, findDonut } from '../core/bakery.js';
+import { donutOrOnly, findDonut, type Donut } from '../core/bakery.js';
 import { cravingProblems, VERDICT } from '../core/cravingCheck.js';
-import { PLAN_FILE } from '../core/donutFiles.js';
+import { PLAN_FILE, setDonutStatus } from '../core/donutFiles.js';
 import { APPROVED, flavorProblems, type FlavorProblem } from '../core/flavorCheck.js';
 import { prepProblems } from '../core/prepCheck.js';
 import { notInBenchMessage, stageRefusal, stageRel } from '../plan/donut.js';
@@ -58,7 +58,7 @@ function stageFile(
   stage: ApprovalStage,
   name: string,
   verdict: string | undefined,
-): { path: string; check: (text: string) => FlavorProblem[] } {
+): { donut: Donut; path: string; check: (text: string) => FlavorProblem[] } {
   const donut = findDonut(env, name);
   const refusal = stageRefusal(donut, name);
   if (refusal !== null || donut === undefined) {
@@ -76,18 +76,21 @@ function stageFile(
   switch (stage) {
     case 'craving':
       return {
+        donut,
         path: fileOf('craving.md', STAGE_NAMES.craving),
         check: (text) => cravingProblems(withoutApproval(text), verdict),
       };
     case 'prep': {
       const flavor = readTextOrNull(fileOf('flavor.md', STAGE_NAMES.flavor)) ?? '';
       return {
+        donut,
         path: fileOf(PLAN_FILE, STAGE_NAMES.prep),
         check: (text) => prepProblems(withoutApproval(text), flavor, name),
       };
     }
     case 'flavor':
       return {
+        donut,
         path: fileOf('flavor.md', STAGE_NAMES.flavor),
         check: (text) => flavorProblems(withoutApproval(text), sourceReader(env)),
       };
@@ -139,7 +142,7 @@ export function approveCommand(
     if (!isSlug(name)) {
       throw new ApproveError(`invalid donut name: ${name}`);
     }
-    const { path, check } = stageFile(env, stage, name, flags.verdict);
+    const { donut, path, check } = stageFile(env, stage, name, flags.verdict);
     const text = readTextOrNull(path) ?? '';
     const problems = check(text);
     if (problems.some((problem) => !problem.warning)) {
@@ -153,6 +156,12 @@ export function approveCommand(
       throw new ApproveError(`error: the approval line would be malformed: ${written}`);
     }
     writeTextAtomic(path, placed.text);
+    // Approving the Prep starts the execution (bakery/kitchen/donut-folder/flavor.md A3).
+    if (stage === 'prep' && donut.status === 'planning' && donut.metaText !== undefined) {
+      writeTextAtomic(donut.metaPath, setDonutStatus(donut.metaText, 'in_progress', options.now ?? new Date()), {
+        expected: donut.metaText,
+      });
+    }
     io.out(`${stage} approved: sha ${placed.sha}`);
     return EXIT_OK;
   } catch (error) {

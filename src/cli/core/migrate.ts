@@ -55,7 +55,10 @@ export type MigrateItem = { kind: 'plan'; plan: MigratePlan } | { kind: 'fail'; 
 class MigrateRefusal extends Error {}
 
 const rel = (paths: BakeryPaths, path: string): string =>
-  `bakery/${path.slice(paths.root.length + 1).split(/[\\/]/).join('/')}`;
+  `bakery/${path
+    .slice(paths.root.length + 1)
+    .split(/[\\/]/)
+    .join('/')}`;
 
 // The names in a folder, dot-files included; none when it does not exist.
 function namesIn(folder: string): string[] {

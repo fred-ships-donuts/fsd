@@ -234,16 +234,6 @@ export function splitOldPlan(text: string): { donut: string; plan: string } {
   return { donut: doc.toString(TO_STRING), plan: parts.body };
 }
 
-/**
- * Writes a new `prep.md`: the heading `# Prep (PLAN): <title>`, with no frontmatter. Line endings are LF.
- *
- * @param title The name of the donut, written as given.
- * @returns The content of the file.
- * @example
- * newPlan('Bake bread'); // '# Prep (PLAN): Bake bread\n'
- */
-export const newPlan = (title: string): string => `# Prep (PLAN): ${title}\n`;
-
 // ---------------------------------------------------------------------------------------------------------------
 // Tasks
 

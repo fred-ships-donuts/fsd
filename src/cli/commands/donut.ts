@@ -40,9 +40,7 @@ import {
   FRY_DIR,
   InvalidDonutFileError,
   newDonut,
-  newPlan,
   newTask,
-  PLAN_FILE,
   setTaskStatus,
   taskFileName,
   taskLabel,
@@ -143,7 +141,11 @@ export interface DonutNewJson {
 /** The `--json` output of `fsd donut new`. */
 export const donutNewJson = (donut: string, path: string): DonutNewJson => ({ schema: 1, donut, path });
 
-/** `fsd donut new <title>`: creates the donut in `bakery/bench` with its `donut.yaml` and `prep.md`. Returns the exit code. */
+/**
+ * `fsd donut new <title>`: the first step of a delivery (bakery/kitchen/donut-folder/flavor.md A1). Creates only
+ * `bakery/bench/<donut>/donut.yaml`, in `planning`; each stage skill writes its document in that folder. Returns the
+ * exit code.
+ */
 export function donutNewCommand(
   rawTitle: string,
   newOptions: DonutNewOptions = {},
@@ -165,8 +167,7 @@ export function donutNewCommand(
         throw alreadyExists(name, found);
       }
       try {
-        createTextFile(join(folder, DONUT_FILE), newDonut(title, 'in_progress', now()));
-        createTextFile(join(folder, PLAN_FILE), newPlan(title));
+        createTextFile(join(folder, DONUT_FILE), newDonut(title, 'planning', now()));
       } catch (error) {
         // Another process created it between the check and the write.
         if (error instanceof FileChangedError) {
@@ -175,7 +176,7 @@ export function donutNewCommand(
         throw error;
       }
     });
-    const path = bakeryRel('bench', name, PLAN_FILE);
+    const path = bakeryRel('bench', name, DONUT_FILE);
     io.out(newOptions.json ? JSON.stringify(donutNewJson(name, path), null, 2) : `created ${path}`);
     return EXIT_OK;
   });

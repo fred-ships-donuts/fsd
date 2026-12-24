@@ -104,7 +104,7 @@ function buildProgram(done: (code: number) => void): Command {
     .command('new')
     .argument('<title>', 'the donut title (after `--` when it starts with -)')
     .option('--json', 'print one JSON object (the format the agent reads)')
-    .description('create bakery/bench/<donut>/ with its donut.yaml and prep.md')
+    .description('create bakery/bench/<donut>/donut.yaml, the first step of a delivery')
     .action((title: string, options: { json?: boolean }) =>
       done(donutNewCommand(title, { json: options.json === true })),
     );

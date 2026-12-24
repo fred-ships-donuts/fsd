@@ -59,6 +59,10 @@ export const settledMessage = (donut: Donut): string =>
     ? `donut ${donut.slug} already archived: it is in bakery/fridge, nothing to check`
     : `donut ${donut.slug} already done: it is in bakery/rack, nothing to check`;
 
+/** The refusal for taking out a donut whose Prep is not approved yet (bakery/kitchen/donut-folder/flavor.md A13). */
+export const planningMessage = (slug: string): string =>
+  `donut ${slug} is planning: approve the Prep first (run: fsd approve prep ${slug})`;
+
 /** The refusal when a file changed between the read and the write. */
 export const changedMessage = (path: string): string => `${path} changed while writing, try again`;
 
@@ -85,7 +89,7 @@ const TARGET: Record<DonutMoveCommand, { from: DonutDir; to: DonutDir; status: D
   archive: { from: 'rack', to: 'fridge', status: 'archived' },
 };
 
-/** Order of the checks: not found, invalid, already, wrong folder, open tasks (`takeout` only). */
+/** Order of the checks: not found, invalid, already, wrong folder, then for `takeout` a `planning` donut and open tasks. */
 export function planDonutMove(
   env: Env,
   donut: Donut | undefined,
@@ -117,6 +121,9 @@ export function planDonutMove(
       kind: 'error',
       message: `donut ${donut.slug} is not in ${bakeryRel(target.from)}: it is in ${bakeryRel(donut.dir)} (${hint})`,
     };
+  }
+  if (command === 'takeout' && donut.status === 'planning') {
+    return { kind: 'error', message: planningMessage(donut.slug) };
   }
   if (command === 'takeout') {
     const open = openTasks(donut);
