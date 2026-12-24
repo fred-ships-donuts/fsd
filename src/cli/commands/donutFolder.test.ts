@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { approvalSha } from '../core/approval.js';
@@ -7,6 +7,7 @@ import { failingOps, tempEnv, type TempEnv } from '../engine/testkit.js';
 import { approveCommand } from './approve.js';
 import { checkCravingCommand, checkFlavorCommand, checkPrepCommand, checkRiseCommand } from './check.js';
 import {
+  donutDiscardCommand,
   donutListCommand,
   donutMigrateCommand,
   donutMoveCommand,
@@ -203,6 +204,48 @@ describe('the Craving verdict', () => {
   });
 });
 
+describe('fsd donut discard', () => {
+  it('A6 discard removes the bench folder only with --yes', () => {
+    write('bakery/bench/x/donut.yaml', 'title: x\nstatus: planning\n');
+    write('bakery/bench/x/craving.md', CRAVING);
+    write('bakery/bench/x/fry/01-a.yaml', '# Fry (TASK)\ntitle: a\nstatus: pending\n');
+    write('bakery/bench/y/donut.yaml', 'title: y\nstatus: planning\n');
+    write('bakery/kitchen/decisions.md', DECISIONS);
+    const before = tree();
+    assert.equal(donutDiscardCommand('x', false, { io, env: t.env }), 1);
+    assert.deepEqual(err, ['would remove bakery/bench/x/ (3 files) (run: fsd donut discard x --yes)']);
+    assert.deepEqual(tree(), before);
+    assert.equal(donutDiscardCommand('x', true, { io, env: t.env }), 0);
+    assert.deepEqual(out, ['removed x']);
+    assert.ok(!has('bakery/bench/x'));
+    const left = Object.fromEntries(Object.entries(before).filter(([file]) => !file.startsWith('bakery/bench/x/')));
+    assert.deepEqual(tree(), left);
+  });
+
+  it('A6 discard removes the bench folder only with --yes: a donut in the rack or the fridge is refused', () => {
+    write('bakery/rack/r/donut.yaml', 'title: r\nstatus: done\n');
+    write('bakery/fridge/f/donut.yaml', 'title: f\nstatus: archived\n');
+    const before = tree();
+    assert.equal(donutDiscardCommand('r', true, { io, env: t.env }), 1);
+    assert.equal(donutDiscardCommand('f', true, { io, env: t.env }), 1);
+    assert.deepEqual(err, [
+      'donut r is in bakery/rack: discard works only in bakery/bench',
+      'donut f is in bakery/fridge: discard works only in bakery/bench',
+    ]);
+    assert.deepEqual(tree(), before);
+  });
+
+  it('A6 discard removes the bench folder only with --yes: a linked folder is never followed', () => {
+    write('outside/keep.md', 'keep me\n');
+    mkdirSync(path('bakery/bench'), { recursive: true });
+    symlinkSync(path('outside'), path('bakery/bench/l'));
+    assert.equal(donutDiscardCommand('l', true, { io, env: t.env }), 1);
+    assert.deepEqual(err, ['bakery/bench/l is not a real folder of bakery/bench']);
+    assert.equal(read('outside/keep.md'), 'keep me\n');
+    assert.ok(has('bakery/bench/l'));
+  });
+});
+
 describe('a planning donut', () => {
   it('A13 a planning donut is not taken out', async () => {
     assert.equal(donutNewCommand('Export report', {}, { io, env: t.env, now }), 0);
@@ -325,6 +368,7 @@ describe('the old layout', () => {
       ['donut new', () => donutNewCommand('a', {}, { io, env: t.env, now })],
       ['donut takeout', () => donutMoveCommand('takeout', 'a', { io, env: t.env, now, gate: () => 0 })],
       ['donut archive', () => donutMoveCommand('archive', 'a', { io, env: t.env, now })],
+      ['donut discard', () => donutDiscardCommand('a', true, { io, env: t.env })],
     ];
     for (const [name, run] of runs) {
       err = [];

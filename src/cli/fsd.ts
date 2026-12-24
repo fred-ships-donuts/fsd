@@ -17,6 +17,7 @@ import { initCommand } from './commands/init.js';
 import { linkSkillsCommand } from './commands/link.js';
 import { installSkillsCommand, listSkillsCommand, removeSkillsCommand } from './commands/skills.js';
 import {
+  donutDiscardCommand,
   donutListCommand,
   donutMigrateCommand,
   donutMoveCommand,
@@ -127,6 +128,12 @@ function buildProgram(done: (code: number) => void): Command {
     .argument('<donut>', 'the donut slug')
     .description('move a donut of bakery/rack to bakery/fridge')
     .action(async (name: string) => done(await donutMoveCommand('archive', name)));
+  donut
+    .command('discard')
+    .argument('<donut>', 'the donut slug')
+    .option('--yes', 'remove it; without it, only say what would be removed')
+    .description('remove a donut of bakery/bench, whole')
+    .action((name: string, options: { yes?: boolean }) => done(donutDiscardCommand(name, options.yes === true)));
   donut
     .command('migrate')
     .description('move every donut of the old layout to one folder per donut (bakery/<dir>/<donut>/)')

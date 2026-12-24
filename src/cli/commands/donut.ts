@@ -1,5 +1,6 @@
-import { join } from 'node:path';
-import { createTextFile, FileChangedError, updateTextFile } from '../core/fs.js';
+import { readdirSync, realpathSync, rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { createTextFile, exists, FileChangedError, updateTextFile } from '../core/fs.js';
 import {
   findTask,
   findDonut,
@@ -532,4 +533,58 @@ export async function donutMigrateCommand(options: DonutMigrateCommandOptions = 
   }
   io.out(`migrate: ${migrated} donut(s)`);
   return failed > 0 ? EXIT_FAILED : EXIT_OK;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// donut discard
+
+// The files under a folder, at any depth.
+function countFiles(dir: string): number {
+  let n = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    n += entry.isDirectory() ? countFiles(join(dir, entry.name)) : 1;
+  }
+  return n;
+}
+
+/**
+ * `fsd donut discard <donut> [--yes]`: removes a donut of the bench, whole (bakery/kitchen/donut-folder/flavor.md A6).
+ * Without `--yes` it only says what it would remove. Nothing outside `bakery/bench/<donut>/` is ever removed: the folder
+ * must be a real folder whose real path is inside `bakery/bench/`.
+ *
+ * @returns 0 with `removed <donut>`, 1 without `--yes`, for a donut that is not on the bench or on an error.
+ */
+export function donutDiscardCommand(name: string, yes: boolean, options: DonutCommandOptions = {}): number {
+  const { io, env } = contextOf(options);
+  return guarded(io, () => {
+    if (!hasBakery(env)) {
+      throw new DonutError(NOT_ROOT);
+    }
+    return locked(env, () => {
+      const donut = findDonut(env, name);
+      if (donut === undefined) {
+        throw new DonutError(notFoundMessage(name));
+      }
+      if (donut.oldLayout) {
+        throw new DonutError(oldLayoutMessage(donut.slug));
+      }
+      if (donut.dir !== 'bench') {
+        throw new DonutError(`donut ${donut.slug} is in bakery/${donut.dir}: discard works only in bakery/bench`);
+      }
+      const bench = bakeryPaths(env).dirs.bench;
+      const entry = exists(donut.path);
+      const real = entry?.isDirectory() === true ? realpathSync(donut.path) : undefined;
+      if (real === undefined || dirname(real) !== realpathSync(bench)) {
+        throw new DonutError(`${bakeryRel('bench', donut.slug)} is not a real folder of bakery/bench`);
+      }
+      if (!yes) {
+        throw new DonutError(
+          `would remove ${bakeryRel('bench', donut.slug)}/ (${countFiles(real)} files) (run: fsd donut discard ${donut.slug} --yes)`,
+        );
+      }
+      rmSync(real, { recursive: true });
+      io.out(`removed ${donut.slug}`);
+      return EXIT_OK;
+    });
+  });
 }
