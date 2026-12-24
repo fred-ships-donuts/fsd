@@ -167,10 +167,11 @@ function buildProgram(done: (code: number) => void): Command {
     .argument('[donut]', 'the donut slug; omitted, the only donut in progress')
     .description("write the user's approval with the sha of the file, after the stage's structure check")
     .option('--user <words>', "the user's words, verbatim")
-    .option('--verdict <verdict>', 'craving only: build, smaller, not now or do not build')
+    .option('--verdict <verdict>', 'craving only: bake, smaller, not now or do not build')
     .option('--why <text>', 'craving only: why, in one line')
-    .action((stage: string, name: string | undefined, options: { user?: string; verdict?: string; why?: string }) =>
-      done(approveCommand(stage as ApprovalStage, name, options)),
+    .action(
+      async (stage: string, name: string | undefined, options: { user?: string; verdict?: string; why?: string }) =>
+        done(await approveCommand(stage as ApprovalStage, name, options)),
     );
 
   const check = program.command('check').description('check a stage of the document chain with a script');

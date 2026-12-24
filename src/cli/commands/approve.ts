@@ -14,9 +14,11 @@ import { cravingProblems, VERDICT } from '../core/cravingCheck.js';
 import { PLAN_FILE, setDonutStatus } from '../core/donutFiles.js';
 import { APPROVED, flavorProblems, type FlavorProblem } from '../core/flavorCheck.js';
 import { prepProblems } from '../core/prepCheck.js';
-import { notInBenchMessage, stageRefusal, stageRel } from '../plan/donut.js';
+import { inFridgeMessage, notInBenchMessage, planDecline, stageRefusal, stageRel } from '../plan/donut.js';
+import { runDonutMove } from '../engine/donutRun.js';
+import { recoverRuns } from '../engine/recovery.js';
 import { readTextOrNull, writeTextAtomic } from '../core/fs.js';
-import { realEnv, type Env } from '../core/scope.js';
+import { realEnv, scopePaths, type Env } from '../core/scope.js';
 import { isSlug } from '../core/slug.js';
 import { EXIT_FAILED, EXIT_OK } from '../exitCodes.js';
 import { printProblems, sourceReader } from './check.js';
@@ -32,15 +34,17 @@ export interface ApproveFlags {
   why?: string;
 }
 
-/** What a test can replace: where lines are printed, the project and the clock. */
+/** What a test can replace: where lines are printed, the project, the clock and the operations of a move. */
 export interface ApproveOptions {
   io?: Io;
   env?: Env;
   now?: Date;
+  run?: Parameters<typeof runDonutMove>[2];
 }
 
 export const BAD_WORDS = "--user needs the user's words: one line, 3 characters or more, with no quotes";
-export const NO_VERDICT_FLAGS = 'craving needs --verdict <build|smaller|not now|do not build> and --why "<text>"';
+export const NO_VERDICT_FLAGS = 'craving needs --verdict <bake|smaller|not now|do not build> and --why "<text>"';
+export const BAD_VERDICT = '--verdict needs bake, smaller, not now or do not build';
 export const BAD_WHY = '--why needs one line of text';
 export const CRAVING_ONLY = '--verdict and --why go with craving only';
 
@@ -63,6 +67,9 @@ function stageFile(
   const refusal = stageRefusal(donut, name);
   if (refusal !== null || donut === undefined) {
     throw new ApproveError(refusal ?? '');
+  }
+  if (stage === 'craving' && donut.dir === 'fridge') {
+    throw new ApproveError(inFridgeMessage(donut.slug));
   }
   if (donut.dir !== 'bench') {
     throw new ApproveError(notInBenchMessage(donut));
@@ -106,14 +113,17 @@ function stageFile(
  * @param typed The donut slug; omitted, the only donut in progress.
  * @param flags `--user`, and `--verdict` with `--why` for the Craving.
  * @param options Where to print, the project and the clock (for tests).
+ * A declined Craving (`not now`, `do not build`) is written, set `declined` and moved to `bakery/fridge/` in one
+ * transaction (bakery/kitchen/donut-folder/flavor.md A4).
+ *
  * @returns 0 with `<stage> approved: sha <12 hex>`, 1 when the words or the structure are refused or on an error.
  */
-export function approveCommand(
+export async function approveCommand(
   stage: ApprovalStage,
   typed: string | undefined,
   flags: ApproveFlags,
   options: ApproveOptions = {},
-): number {
+): Promise<number> {
   const io = options.io ?? consoleIo;
   try {
     if (!isUserWords(flags.user)) {
@@ -122,8 +132,11 @@ export function approveCommand(
     const words = flags.user.trim();
     let line = (date: string): string => approvedLine(date, words);
     if (stage === 'craving') {
-      if (!VERDICTS.includes(flags.verdict as Verdict) || flags.why === undefined) {
+      if (flags.verdict === undefined || flags.why === undefined) {
         throw new ApproveError(NO_VERDICT_FLAGS);
+      }
+      if (!VERDICTS.includes(flags.verdict as Verdict)) {
+        throw new ApproveError(BAD_VERDICT);
       }
       const why = flags.why.trim();
       if (why === '' || /[\r\n]/.test(why)) {
@@ -155,6 +168,9 @@ export function approveCommand(
     if (!(stage === 'craving' ? VERDICT : APPROVED).test(written)) {
       throw new ApproveError(`error: the approval line would be malformed: ${written}`);
     }
+    if (stage === 'craving' && /^(not now|do not build)$/.test(flags.verdict ?? '')) {
+      return await decline(env, donut, { path, content: placed.text, expected: text }, placed.sha, options);
+    }
     writeTextAtomic(path, placed.text);
     // Approving the Prep starts the execution (bakery/kitchen/donut-folder/flavor.md A3).
     if (stage === 'prep' && donut.status === 'planning' && donut.metaText !== undefined) {
@@ -172,4 +188,36 @@ export function approveCommand(
     );
     return EXIT_FAILED;
   }
+}
+
+// The declined Craving: the Verdict, `declined` and the move to the fridge as one transaction, so a failure leaves the
+// donut as it was.
+async function decline(
+  env: Env,
+  donut: Donut,
+  craving: { path: string; content: string; expected: string },
+  sha: string,
+  options: ApproveOptions,
+): Promise<number> {
+  const io = options.io ?? consoleIo;
+  const now = options.now ?? new Date();
+  const warnings: string[] = [];
+  try {
+    recoverRuns(scopePaths('project', env).cache, warnings);
+  } finally {
+    for (const warning of warnings) {
+      io.err(warning);
+    }
+  }
+  const outcome = await runDonutMove(env, planDecline(env, donut, craving, now), { now: () => now, ...options.run });
+  for (const warning of outcome.warnings) {
+    io.err(warning);
+  }
+  if (outcome.status !== 'done') {
+    io.err(outcome.message);
+    return EXIT_FAILED;
+  }
+  io.out(`craving approved: sha ${sha}`);
+  io.out(outcome.result);
+  return EXIT_OK;
 }

@@ -8,8 +8,8 @@ import { unfenced } from './flavorCheck.js';
 export const APPROVAL_FILES = { craving: 'craving.md', flavor: 'flavor.md', prep: 'prep.md' } as const;
 export type ApprovalStage = keyof typeof APPROVAL_FILES;
 
-/** The verdicts a Craving may carry. */
-export const VERDICTS = ['build', 'smaller', 'not now', 'do not build'] as const;
+/** The verdicts `fsd approve craving` writes (bakery/kitchen/donut-folder/flavor.md A11); `build`, written before, reads as `bake`. */
+export const VERDICTS = ['bake', 'smaller', 'not now', 'do not build'] as const;
 export type Verdict = (typeof VERDICTS)[number];
 
 const SHA_AT_END = /\s+-\s+sha:\s*([0-9a-f]{12})\s*$/;

@@ -73,7 +73,7 @@ beforeEach(() => {
 afterEach(() => t.cleanup());
 
 describe('one folder per donut', () => {
-  it('A2 every stage reads and writes the donut folder', () => {
+  it('A2 every stage reads and writes the donut folder', async () => {
     write('bakery/bench/x/donut.yaml', 'title: x\nstatus: planning\n');
     write('bakery/bench/x/craving.md', CRAVING);
     assert.equal(checkCravingCommand('x', { io, env: t.env }), 1);
@@ -96,24 +96,24 @@ describe('one folder per donut', () => {
     );
   });
 
-  it('A2 every stage reads and writes the donut folder: fsd approve writes the document in the folder', () => {
+  it('A2 every stage reads and writes the donut folder: fsd approve writes the document in the folder', async () => {
     const example = readFileSync(
       join(import.meta.dirname, '..', '..', '..', 'docs/templates/examples/craving.md'),
       'utf8',
     );
     write('bakery/bench/x/donut.yaml', 'title: x\nstatus: planning\n');
     write('bakery/bench/x/craving.md', example.replace(/\n\*\*Verdict\*\*.*\n/, ''));
-    const code = approveCommand(
+    const code = await approveCommand(
       'craving',
       'x',
-      { user: 'build it', verdict: 'build', why: 'fine' },
+      { user: 'build it', verdict: 'bake', why: 'fine' },
       { io, env: t.env },
     );
     assert.equal(code, 0);
     assert.ok(!has('bakery/kitchen/x'));
     assert.match(
       read('bakery/bench/x/craving.md'),
-      /\n\*\*Verdict\*\*: build - fine - user: "build it" - sha: [0-9a-f]{12}\n/,
+      /\n\*\*Verdict\*\*: bake - fine - user: "build it" - sha: [0-9a-f]{12}\n/,
     );
   });
 
@@ -130,6 +130,76 @@ describe('one folder per donut', () => {
     assert.match(read('bakery/rack/export-report/fry/01-add-the-command.yaml'), /status: done/);
     assert.match(read('bakery/rack/export-report/donut.yaml'), /status: done/);
     assert.ok(!has('bakery/bench/export-report'));
+  });
+});
+
+// The shipped Craving example with no verdict, ready for `fsd approve craving`.
+const EXAMPLE_CRAVING = (): string =>
+  readFileSync(join(import.meta.dirname, '..', '..', '..', 'docs/templates/examples/craving.md'), 'utf8').replace(
+    /\n\*\*Verdict\*\*.*\n/,
+    '',
+  );
+const declinable = (): string =>
+  EXAMPLE_CRAVING().replace(
+    /## Success\n[\s\S]*?\n## Out of scope/,
+    '## Success\n\nNone - declined\n\n## Out of scope',
+  );
+
+describe('the Craving verdict', () => {
+  it('A4 a declined Craving goes to the fridge', async () => {
+    write('bakery/bench/x/donut.yaml', 'title: x\nstatus: planning\n');
+    write('bakery/bench/x/craving.md', declinable());
+    const flags = { user: 'not this month', verdict: 'do not build', why: 'too costly' };
+    assert.equal(await approveCommand('craving', 'x', flags, { io, env: t.env }), 0);
+    assert.equal(out.length, 2);
+    assert.match(out[0] ?? '', /^craving approved: sha [0-9a-f]{12}$/);
+    assert.equal(out[1], 'moved x to bakery/fridge');
+    assert.ok(!has('bakery/bench/x'));
+    assert.match(read('bakery/fridge/x/donut.yaml'), /^title: x\nstatus: declined\n/);
+    assert.match(
+      read('bakery/fridge/x/craving.md'),
+      /^\*\*Verdict\*\*: do not build - too costly - user: "not this month"/m,
+    );
+    out = [];
+    assert.equal(donutListCommand({ all: true }, { io, env: t.env }), 0);
+    assert.deepEqual(out, ['x  declined  0/0']);
+  });
+
+  it('A4 a declined Craving goes to the fridge: a failure leaves the donut as it was', async () => {
+    write('bakery/bench/x/donut.yaml', 'title: x\nstatus: planning\n');
+    write('bakery/bench/x/craving.md', declinable());
+    const before = tree();
+    const flags = { user: 'not this month', verdict: 'not now', why: 'later' };
+    const code = await approveCommand('craving', 'x', flags, { io, env: t.env, run: { ops: failingOps(3) } });
+    assert.equal(code, 1);
+    assert.deepEqual(out, []);
+    assert.deepEqual(tree(), before);
+  });
+
+  it('A4 a declined Craving goes to the fridge: a donut already in the fridge is refused', async () => {
+    write('bakery/fridge/x/donut.yaml', 'title: x\nstatus: declined\n');
+    write('bakery/fridge/x/craving.md', declinable());
+    const before = tree();
+    const flags = { user: 'let us build it', verdict: 'bake', why: 'changed our mind' };
+    assert.equal(await approveCommand('craving', 'x', flags, { io, env: t.env }), 1);
+    assert.deepEqual(err, ['donut x is in bakery/fridge (run: fsd donut new "<new title>")']);
+    assert.deepEqual(tree(), before);
+  });
+
+  it('A11 the verdict is bake', async () => {
+    write('bakery/bench/x/donut.yaml', 'title: x\nstatus: planning\n');
+    write('bakery/bench/x/craving.md', EXAMPLE_CRAVING());
+    const flags = { user: 'build it', why: 'worth it' };
+    assert.equal(await approveCommand('craving', 'x', { ...flags, verdict: 'build' }, { io, env: t.env }), 1);
+    assert.deepEqual(err, ['--verdict needs bake, smaller, not now or do not build']);
+    assert.equal(read('bakery/bench/x/craving.md'), EXAMPLE_CRAVING());
+    assert.equal(await approveCommand('craving', 'x', { ...flags, verdict: 'bake' }, { io, env: t.env }), 0);
+    const written = read('bakery/bench/x/craving.md');
+    assert.match(written, /^\*\*Verdict\*\*: bake - worth it - user: "build it" - sha: /m);
+    write('bakery/bench/x/craving.md', written.replace('**Verdict**: bake -', '**Verdict**: build -'));
+    out = [];
+    assert.equal(checkCravingCommand('x', { io, env: t.env, approved: true }), 0);
+    assert.deepEqual(out, ['craving check: ok']);
   });
 });
 
@@ -264,7 +334,7 @@ describe('the old layout', () => {
     assert.deepEqual(tree(), before);
   });
 
-  it('A12 old layout stops the other commands: a donut only in the Kitchen, listed with the line on stderr', () => {
+  it('A12 old layout stops the other commands: a donut only in the Kitchen, listed with the line on stderr', async () => {
     write('bakery/kitchen/k/craving.md', CRAVING);
     assert.equal(checkCravingCommand('k', { io, env: t.env }), 1);
     assert.deepEqual(err, ['donut k uses the old layout (run: fsd donut migrate)']);

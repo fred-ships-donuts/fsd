@@ -54,7 +54,7 @@ export function runDonutMove(
         }
       },
       work: async (tx, ctx) => {
-        tx.writeTextFiles([{ path: move.metaPath, content: move.newMetaText, expected: move.snapshot }]);
+        tx.writeTextFiles([...move.also, { path: move.metaPath, content: move.newMetaText, expected: move.snapshot }]);
         await ctx.step();
         tx.ensureDirs(dirs[move.to]);
         await ctx.step();

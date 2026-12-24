@@ -10,10 +10,21 @@ export const CRAVING_SECTIONS = ['Problem', 'Who', 'Evidence', 'Expected result'
 export const NO_VERDICT =
   'no **Verdict** line (run: present the Craving, then fsd approve craving <donut> --verdict <verdict> --why "<why>" --user "<their words>")';
 
-/** A well-formed verdict: `**Verdict**: <build | smaller | not now | do not build> - <why> - user: "<their words>"`, then ` - sha: <12 hex>` when `fsd approve` wrote it. */
+/**
+ * A well-formed verdict: `**Verdict**: <bake | smaller | not now | do not build> - <why> - user: "<their words>"`, then
+ * ` - sha: <12 hex>` when `fsd approve` wrote it. `build`, the word of before, is still read (see {@link verdictOf}).
+ */
 export const VERDICT =
-  /^\*\*Verdict\*\*:\s*(build|smaller|not now|do not build)\s+-\s+\S.*\s+-\s+user:\s*["“][^"”]{3,}["”](?:\s+-\s+sha:\s*[0-9a-f]{12})?\s*$/i;
+  /^\*\*Verdict\*\*:\s*(bake|build|smaller|not now|do not build)\s+-\s+\S.*\s+-\s+user:\s*["“][^"”]{3,}["”](?:\s+-\s+sha:\s*[0-9a-f]{12})?\s*$/i;
 const DECLINED = /^(not now|do not build)$/i;
+
+/**
+ * The verdict a matched `**Verdict**` line carries, with `build` read as `bake` (bakery/kitchen/donut-folder/flavor.md A11).
+ *
+ * @param word The verdict as written.
+ * @returns The verdict in lowercase, `bake` for `build`.
+ */
+export const verdictOf = (word: string): string => (word.toLowerCase() === 'build' ? 'bake' : word.toLowerCase());
 const NONE = /^None\s+-\s+\S/;
 const UNMEASURED = /^Unmeasured\s+-\s+\S/i;
 const WORKED_IF = /^[-*]?\s*Worked if\s*:/i;
@@ -46,7 +57,7 @@ export function cravingProblems(text: string, decided?: string): FlavorProblem[]
     if (match === null) {
       error('malformed **Verdict** line', line.n);
     } else {
-      verdict ??= match[1];
+      verdict ??= verdictOf(match[1] as string);
     }
   }
   if (!lines.some((line) => line.text.startsWith('**Verdict**'))) {

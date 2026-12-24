@@ -7,6 +7,8 @@ import { setDonutStatus, type DonutStatus } from '../core/donutFiles.js';
 // messages of the refusals live here, one copy for the planner and for the task commands.
 
 export type DonutMoveCommand = 'takeout' | 'archive';
+/** Every move of a donut folder: the two commands, and `decline`, the move `fsd approve craving` makes. */
+export type DonutMoveKind = DonutMoveCommand | 'decline';
 
 export const LIST_ALL = '(run: fsd donut list --all)';
 
@@ -72,7 +74,7 @@ export type DonutMovePlan =
   | {
       kind: 'move';
       slug: string;
-      command: DonutMoveCommand;
+      command: DonutMoveKind;
       from: DonutDir;
       to: DonutDir;
       donutPath: string;
@@ -81,6 +83,8 @@ export type DonutMovePlan =
       // The donut.yaml as it was read, and as it will be written.
       snapshot: string;
       newMetaText: string;
+      // Other files written in the same transaction, before the move (the Craving of a declined donut).
+      also: Array<{ path: string; content: string; expected: string }>;
       label: string;
     };
 
@@ -148,6 +152,44 @@ export function planDonutMove(
     metaPath: donut.metaPath,
     snapshot,
     newMetaText: setDonutStatus(snapshot, target.status, now),
+    also: [],
+    label: `donut ${donut.slug}`,
+  };
+}
+
+/** The refusal for the Craving of a donut already in the fridge (bakery/kitchen/donut-folder/flavor.md A4). */
+export const inFridgeMessage = (slug: string): string =>
+  `donut ${slug} is in bakery/fridge (run: fsd donut new "<new title>")`;
+
+/**
+ * The move of a declined Craving (bakery/kitchen/donut-folder/flavor.md A4): the Verdict written, `declined` set and
+ * the folder moved from the bench to the fridge, in one transaction.
+ *
+ * @param env The project.
+ * @param donut A readable donut on the bench.
+ * @param craving The Craving's path, its text as read and its text with the Verdict.
+ * @param now The moment written to `updatedAt`.
+ * @returns The move for the engine.
+ */
+export function planDecline(
+  env: Env,
+  donut: Donut,
+  craving: { path: string; content: string; expected: string },
+  now: Date,
+): Extract<DonutMovePlan, { kind: 'move' }> {
+  const snapshot = donut.metaText as string;
+  return {
+    kind: 'move',
+    slug: donut.slug,
+    command: 'decline',
+    from: 'bench',
+    to: 'fridge',
+    donutPath: donut.path,
+    destination: join(bakeryPaths(env).dirs.fridge, donut.slug),
+    metaPath: donut.metaPath,
+    snapshot,
+    newMetaText: setDonutStatus(snapshot, 'declined', now),
+    also: [craving],
     label: `donut ${donut.slug}`,
   };
 }
