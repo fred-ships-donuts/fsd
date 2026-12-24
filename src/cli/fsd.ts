@@ -18,6 +18,7 @@ import { linkSkillsCommand } from './commands/link.js';
 import { installSkillsCommand, listSkillsCommand, removeSkillsCommand } from './commands/skills.js';
 import {
   donutListCommand,
+  donutMigrateCommand,
   donutMoveCommand,
   donutNewCommand,
   fryAddCommand,
@@ -103,7 +104,7 @@ function buildProgram(done: (code: number) => void): Command {
     .command('new')
     .argument('<title>', 'the donut title (after `--` when it starts with -)')
     .option('--json', 'print one JSON object (the format the agent reads)')
-    .description('create bakery/bench/<donut>/prep.md')
+    .description('create bakery/bench/<donut>/ with its donut.yaml and prep.md')
     .action((title: string, options: { json?: boolean }) =>
       done(donutNewCommand(title, { json: options.json === true })),
     );
@@ -126,6 +127,10 @@ function buildProgram(done: (code: number) => void): Command {
     .argument('<donut>', 'the donut slug')
     .description('move a donut of bakery/rack to bakery/fridge')
     .action(async (name: string) => done(await donutMoveCommand('archive', name)));
+  donut
+    .command('migrate')
+    .description('move every donut of the old layout to one folder per donut (bakery/<dir>/<donut>/)')
+    .action(async () => done(await donutMigrateCommand()));
 
   const fry = program.command('fry').description('add the tasks of a donut of bakery/bench and change their status');
   fry
@@ -171,7 +176,7 @@ function buildProgram(done: (code: number) => void): Command {
   const check = program.command('check').description('check a stage of the document chain with a script');
   check
     .command('craving')
-    .argument('[donut]', 'the donut slug (bakery/kitchen; omitted, the only donut in progress)')
+    .argument('[donut]', 'the donut slug (omitted, the only donut in progress)')
     .description("check the Craving: the evidence with its source, a measured success, the user's verdict")
     .option('--approved', "also require the user's verdict, with a sha equal to the file now")
     .action((name: string | undefined, options: { approved?: boolean }) =>
@@ -179,7 +184,7 @@ function buildProgram(done: (code: number) => void): Command {
     );
   check
     .command('flavor')
-    .argument('[donut]', 'the donut slug (bakery/kitchen; omitted, the only donut in progress)')
+    .argument('[donut]', 'the donut slug (omitted, the only donut in progress)')
     .description('check the structure of the Flavor before it is presented')
     .option('--approved', "also require the user's approval, with a sha equal to the file now")
     .action((name: string | undefined, options: { approved?: boolean }) =>
@@ -187,7 +192,7 @@ function buildProgram(done: (code: number) => void): Command {
     );
   check
     .command('rise')
-    .argument('[donut]', 'the donut slug (bakery/kitchen; omitted, the only donut in progress)')
+    .argument('[donut]', 'the donut slug (omitted, the only donut in progress)')
     .description('check the Rise against its approved Flavor: a mechanism per Must never, the Landing, the cold read')
     .action((name?: string) => done(checkRiseCommand(name)));
   check

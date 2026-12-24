@@ -1,20 +1,25 @@
 import { Document, isMap, isScalar, parseDocument, Scalar, type ToStringOptions } from 'yaml';
 
-// The formats of a donut's files (SPEC 4.5): `prep.md` (YAML frontmatter + free Markdown body) and the tasks
-// `fry-NN-<slug>.yaml`. Pure: text in, model or text out. The only module that imports `yaml`.
+// The formats of a donut's files (bakery/kitchen/donut-folder/flavor.md): `donut.yaml` (the title and the status),
+// `prep.md` (free Markdown) and the tasks `fry/<NN>-<slug>.yaml`. Pure: text in, model or text out. The only module
+// that imports `yaml`.
 
-/** Every value the `status` of a `prep.md` may take, in the order a donut goes through them. */
-export const DONUT_STATUSES = ['in_progress', 'done', 'archived'] as const;
-/** The status of a donut, read from the frontmatter of its `prep.md`. */
+/** Every value the `status` of a `donut.yaml` may take, in the order a donut goes through them. */
+export const DONUT_STATUSES = ['planning', 'in_progress', 'done', 'archived', 'declined'] as const;
+/** The status of a donut, read from its `donut.yaml`. */
 export type DonutStatus = (typeof DONUT_STATUSES)[number];
 
 /** Every value the `status` of a task file may take. A `skipped` task counts as finished. */
 export const TASK_STATUSES = ['pending', 'in_progress', 'done', 'skipped'] as const;
-/** The status of a task, read from its `fry-NN-<slug>.yaml`. */
+/** The status of a task, read from its `fry/<NN>-<slug>.yaml`. */
 export type TaskStatus = (typeof TASK_STATUSES)[number];
 
-/** The name of the file that describes a donut, at the root of the donut's folder. */
+/** The file that holds the title and the status of a donut, at the root of the donut's folder. */
+export const DONUT_FILE = 'donut.yaml';
+/** The Prep of a donut, at the root of the donut's folder. */
 export const PLAN_FILE = 'prep.md';
+/** The folder of a donut's tasks. */
+export const FRY_DIR = 'fry';
 
 /**
  * Thrown when a text cannot be read as a donut file: no frontmatter, invalid YAML, a field missing, empty or of
@@ -72,6 +77,9 @@ function splitFrontmatter(text: string): Frontmatter {
   const [whole, head = '', yaml = '', close = ''] = match;
   return { head, yaml, close, body: text.slice(whole.length) };
 }
+
+/** Whether a text opens with a YAML frontmatter, as a `prep.md` of the old layout does. */
+export const hasFrontmatter = (text: string): boolean => FRONTMATTER.test(text) || EMPTY_FRONTMATTER.test(text);
 
 // ---------------------------------------------------------------------------------------------------------------
 // YAML maps
@@ -145,10 +153,10 @@ export function parseFrontmatterMap(text: string): Record<string, unknown> {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// prep.md
+// donut.yaml
 
-/** The fields of a `prep.md` that the CLI reads; any other key of the frontmatter is kept but ignored. */
-export interface PlanFields {
+/** The fields of a `donut.yaml` that the CLI reads; any other key is kept but ignored. */
+export interface DonutFields {
   /** The name of the donut. A number or boolean written by hand (`title: 2026`) is read as its text. */
   title: string;
   /** Where the donut is in its life. */
@@ -156,67 +164,85 @@ export interface PlanFields {
 }
 
 /**
- * Reads and checks the frontmatter of a `prep.md`. The Markdown body is not read.
+ * Reads and checks a `donut.yaml`.
  *
- * @param text The whole content of the `prep.md`.
+ * @param text The whole content of the `donut.yaml`.
  * @returns The title and the status of the donut.
- * @throws {InvalidDonutFileError} When the frontmatter is missing or not a YAML map, the `title` is missing, empty or
- * not text, or the `status` is missing or not one of {@link DONUT_STATUSES}.
+ * @throws {InvalidDonutFileError} When the text is not a YAML map, the `title` is missing, empty or not text, or the
+ * `status` is missing or not one of {@link DONUT_STATUSES}.
  * @example
- * parsePlan('---\ntitle: Bake bread\nstatus: done\n---\n'); // { title: 'Bake bread', status: 'done' }
+ * parseDonut('title: Bake bread\nstatus: done\n'); // { title: 'Bake bread', status: 'done' }
  */
-export function parsePlan(text: string): PlanFields {
-  const doc = parseMap(splitFrontmatter(text).yaml, 'frontmatter');
+export function parseDonut(text: string): DonutFields {
+  const doc = parseMap(text, 'donut.yaml');
   return { title: readText(doc, 'title', true, true) as string, status: readStatus(doc, DONUT_STATUSES) };
 }
 
 /**
- * Changes the status of a `prep.md` and stamps `updatedAt`, changing nothing else: other keys, comments in the
- * frontmatter, the line endings and every byte of the Markdown body stay as they were. A missing `updatedAt` is
- * added at the end of the frontmatter.
+ * Changes the status of a `donut.yaml` and stamps `updatedAt`, keeping the other keys, the comments, the line endings
+ * and a BOM at the start. A missing `updatedAt` is added at the end.
  *
- * @param text The whole content of the `prep.md`.
+ * @param text The whole content of the `donut.yaml`.
  * @param status The new status.
  * @param now The moment written to `updatedAt`, in ISO 8601 (UTC).
  * @returns The new content of the file, or `text` itself when the status already is `status` (nothing to write).
- * @throws {InvalidDonutFileError} When the frontmatter is missing or not a YAML map, or its current `status` is
- * missing or unknown. The title is not checked.
+ * @throws {InvalidDonutFileError} When the text is not a YAML map or its current `status` is missing or unknown.
  */
-export function setPlanStatus(text: string, status: DonutStatus, now: Date): string {
-  const parts = splitFrontmatter(text);
-  const doc = parseMap(parts.yaml, 'frontmatter');
+export function setDonutStatus(text: string, status: DonutStatus, now: Date): string {
+  const doc = parseMap(text, 'donut.yaml');
   if (readStatus(doc, DONUT_STATUSES) === status) {
     return text;
   }
   setText(doc, 'status', status);
   setText(doc, 'updatedAt', now.toISOString());
-  const yaml = doc.toString(TO_STRING).replace(/\n$/, '');
-  return parts.head + withEol(yaml, eolOf(parts.head)) + parts.close + parts.body;
+  return (text.startsWith(BOM) ? BOM : '') + withEol(doc.toString(TO_STRING), eolOf(text));
 }
 
 /**
- * Writes a new `prep.md` for a donut that starts now: `in_progress`, with `createdAt` and `updatedAt` equal, and the
- * title repeated as the Markdown heading `# Prep (PLAN): <title>`. Line endings are LF.
+ * Writes a new `donut.yaml`, with the keys in the order `title`, `status`, `createdAt`, `updatedAt` and LF endings.
  *
  * @param title The name of the donut, written as given (it is not trimmed nor checked).
+ * @param status Where the donut starts.
  * @param now The moment written to `createdAt` and `updatedAt`, in ISO 8601 (UTC).
  * @returns The content of the file.
  * @example
- * newPlan('Bake bread', new Date('2026-11-29T12:00:00Z'));
- * // ---
+ * newDonut('Bake bread', 'in_progress', new Date('2026-11-29T12:00:00Z'));
  * // title: Bake bread
  * // status: in_progress
  * // createdAt: 2026-11-29T12:00:00.000Z
  * // updatedAt: 2026-11-29T12:00:00.000Z
- * // ---
- * //
- * // # Prep (PLAN): Bake bread
  */
-export function newPlan(title: string, now: Date): string {
+export function newDonut(title: string, status: DonutStatus, now: Date): string {
   const stamp = now.toISOString();
-  const doc = new Document({ title, status: 'in_progress' satisfies DonutStatus, createdAt: stamp, updatedAt: stamp });
-  return `---\n${doc.toString(TO_STRING)}---\n\n# Prep (PLAN): ${title}\n`;
+  return new Document({ title, status, createdAt: stamp, updatedAt: stamp }).toString(TO_STRING);
 }
+
+/**
+ * Splits the frontmatter of a `prep.md` of the old layout into a `donut.yaml` and the `prep.md` left: the frontmatter
+ * as a map, every key kept, and the text after it, byte for byte (`fsd donut migrate`).
+ *
+ * @param text The whole content of the old `prep.md`.
+ * @returns The `donut.yaml` text and the `prep.md` text with no frontmatter.
+ * @throws {InvalidDonutFileError} When there is no frontmatter, it is not a YAML map, or its `title` or `status` is
+ * missing or wrong.
+ */
+export function splitOldPlan(text: string): { donut: string; plan: string } {
+  const parts = splitFrontmatter(text);
+  const doc = parseMap(parts.yaml, 'frontmatter');
+  readText(doc, 'title', true, true);
+  readStatus(doc, DONUT_STATUSES);
+  return { donut: doc.toString(TO_STRING), plan: parts.body };
+}
+
+/**
+ * Writes a new `prep.md`: the heading `# Prep (PLAN): <title>`, with no frontmatter. Line endings are LF.
+ *
+ * @param title The name of the donut, written as given.
+ * @returns The content of the file.
+ * @example
+ * newPlan('Bake bread'); // '# Prep (PLAN): Bake bread\n'
+ */
+export const newPlan = (title: string): string => `# Prep (PLAN): ${title}\n`;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Tasks
@@ -234,26 +260,37 @@ export interface TaskFields {
 /** The first line of a task file: the stage and its technical name, so an agent that opens it knows what it is. */
 export const TASK_HEADER = '# Fry (TASK)';
 
-// Only these names are tasks; anything else in the folder (notes, temporaries, `1-x.yaml`) is ignored.
-const TASK_FILE = /^fry-(\d{2,})-[a-z0-9-]+\.yaml$/;
+// Only these names are tasks; anything else in `fry/` (notes, temporaries, `1-x.yaml`) is ignored.
+const TASK_FILE = /^(\d{2,})-[a-z0-9-]+\.yaml$/;
+// A task of the old layout, at the root of the donut's folder.
+const OLD_TASK_FILE = /^fry-(\d{2,}-[a-z0-9-]+\.yaml)$/;
 
 /**
- * Tells whether a file in a donut's folder is a task, and which one. A task is named `fry-NN-<slug>.yaml`: `fry-`, two
- * digits or more, a dash, then lowercase letters, digits and dashes.
+ * Tells whether a file in a donut's `fry/` is a task, and which one. A task is named `<NN>-<slug>.yaml`: two digits or
+ * more, a dash, then lowercase letters, digits and dashes.
  *
  * @param fileName The name of the file, without the folder.
  * @returns The number of the task, or `undefined` when the file is not a task (it is then ignored).
  * @example
- * taskNumber('fry-03-write-tests.yaml'); // 3
- * taskNumber('fry-120-ship.yaml'); // 120
- * taskNumber('fry-1-x.yaml'); // undefined: one digit
- * taskNumber('fry-03-Write.yaml'); // undefined: uppercase
- * taskNumber('03-write-tests.yaml'); // undefined: no fry- prefix
+ * taskNumber('03-write-tests.yaml'); // 3
+ * taskNumber('120-ship.yaml'); // 120
+ * taskNumber('1-x.yaml'); // undefined: one digit
+ * taskNumber('03-Write.yaml'); // undefined: uppercase
  */
 export function taskNumber(fileName: string): number | undefined {
   const digits = TASK_FILE.exec(fileName)?.[1];
   return digits === undefined ? undefined : Number(digits);
 }
+
+/**
+ * The name a task of the old layout (`fry-NN-<slug>.yaml` at the root of the donut) takes under `fry/`.
+ *
+ * @param fileName The name of the file, without the folder.
+ * @returns `<NN>-<slug>.yaml`, or `undefined` when the file is not an old task.
+ * @example
+ * oldTaskName('fry-03-write-tests.yaml'); // '03-write-tests.yaml'
+ */
+export const oldTaskName = (fileName: string): string | undefined => OLD_TASK_FILE.exec(fileName)?.[1];
 
 /**
  * The number of a task as written in its file name and in messages: at least two digits.
@@ -267,20 +304,45 @@ export function taskNumber(fileName: string): number | undefined {
 export const taskLabel = (n: number): string => String(n).padStart(2, '0');
 
 /**
- * The file name of a task, the inverse of {@link taskNumber}.
+ * The file name of a task in `fry/`, the inverse of {@link taskNumber}.
  *
  * @param n The number of the task.
  * @param slug The slug of the task's title; it is not checked, so pass one made by the slug rules.
- * @returns `fry-NN-<slug>.yaml`.
+ * @returns `<NN>-<slug>.yaml`.
  * @example
- * taskFileName(3, 'write-tests'); // 'fry-03-write-tests.yaml'
+ * taskFileName(3, 'write-tests'); // '03-write-tests.yaml'
  */
-export const taskFileName = (n: number, slug: string): string => `fry-${taskLabel(n)}-${slug}.yaml`;
+export const taskFileName = (n: number, slug: string): string => `${taskLabel(n)}-${slug}.yaml`;
+
+/**
+ * The first name for a file that is not taken: the name itself, or the suffix `-2`, `-3`, … before the extension
+ * (`fsd donut migrate` never overwrites, bakery/kitchen/donut-folder/flavor.md A9).
+ *
+ * @param name The file name wanted, without the folder.
+ * @param taken Whether a name is already used in the destination folder.
+ * @returns The name to write.
+ * @example
+ * freeName('flavor.md', (n) => n === 'flavor.md' || n === 'flavor-2.md'); // 'flavor-3.md'
+ * freeName('.notes', (n) => n === '.notes'); // '.notes-2'
+ */
+export function freeName(name: string, taken: (candidate: string) => boolean): string {
+  if (!taken(name)) {
+    return name;
+  }
+  const dot = name.lastIndexOf('.');
+  const [stem, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
+  for (let n = 2; ; n++) {
+    const candidate = `${stem}-${n}${ext}`;
+    if (!taken(candidate)) {
+      return candidate;
+    }
+  }
+}
 
 /**
  * Reads and checks a task file.
  *
- * @param text The whole content of the `fry-NN-<slug>.yaml`.
+ * @param text The whole content of the `fry/<NN>-<slug>.yaml`.
  * @returns The title, the status and, when there is one, the description.
  * @throws {InvalidDonutFileError} When the text is not a YAML map, the `title` is missing, empty or not text, the
  * `status` is missing or not one of {@link TASK_STATUSES}, or the `description` is present but not text.

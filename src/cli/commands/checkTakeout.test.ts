@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { tempEnv, type TempEnv } from '../engine/testkit.js';
+import { tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
 import { checkTakeoutCommand, checkTasteCommand } from './check.js';
 import type { Io } from './io.js';
 import { approvedLine, placeApproval } from '../core/approval.js';
@@ -24,10 +24,7 @@ const git = (...args: string[]): string =>
     cwd: t.env.cwd,
     encoding: 'utf8',
   });
-const write = (rel: string, text: string): void => {
-  mkdirSync(dirname(join(t.env.cwd, rel)), { recursive: true });
-  writeFileSync(join(t.env.cwd, rel), text);
-};
+const write = (rel: string, text: string): void => writeProjectFile(t.env.cwd, rel, text);
 const commit = (): void => {
   git('add', '-A');
   git('commit', '-q', '-m', 'x');
@@ -46,7 +43,7 @@ const PREP = (): string =>
 // A delivery whose proofs pass at HEAD: the shipped Flavor, Prep and Taste examples, and a test script.
 function delivery(): void {
   write('test.sh', 'echo "✔ A1 export writes a CSV file"; echo "✔ A2 empty report is refused"\n');
-  write('bakery/kitchen/export-report/flavor.md', shipped('src/skills/fsd-flavor/templates/flavor.example.md'));
+  write('bakery/bench/export-report/flavor.md', shipped('src/skills/fsd-flavor/templates/flavor.example.md'));
   write('bakery/bench/export-report/prep.md', PREP());
   write('bakery/bench/export-report/taste.md', shipped('src/skills/fsd-taste/templates/taste.example.md'));
   commit();
@@ -127,9 +124,9 @@ describe('fsd check takeout', () => {
     err = [];
     write('bakery/bench/export-report/prep.md', PREP());
     assert.equal(done(), 1);
-    assert.deepEqual(err, ['no Flavor at bakery/kitchen/export-report/flavor.md (run: write the Flavor first)']);
+    assert.deepEqual(err, ['no Flavor at bakery/bench/export-report/flavor.md (run: write the Flavor first)']);
     err = [];
-    write('bakery/kitchen/export-report/flavor.md', shipped('src/skills/fsd-flavor/templates/flavor.example.md'));
+    write('bakery/bench/export-report/flavor.md', shipped('src/skills/fsd-flavor/templates/flavor.example.md'));
     assert.equal(done(), 1);
     assert.deepEqual(err, ['no proofs.md (run: fsd check taste export-report)']);
     err = [];

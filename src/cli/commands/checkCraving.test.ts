@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { tempEnv, type TempEnv } from '../engine/testkit.js';
+import { tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
 import { checkCravingCommand } from './check.js';
 import type { Io } from './io.js';
 
@@ -17,14 +17,11 @@ let out: string[];
 let err: string[];
 const io: Io = { out: (line) => out.push(line), err: (line) => err.push(line) };
 
-const write = (rel: string, text: string): void => {
-  mkdirSync(dirname(join(t.env.cwd, rel)), { recursive: true });
-  writeFileSync(join(t.env.cwd, rel), text);
-};
+const write = (rel: string, text: string): void => writeProjectFile(t.env.cwd, rel, text);
 
 const EXAMPLE = (): string => shipped('src/skills/fsd-craving/templates/craving.example.md');
 const check = (name = 'export-report'): number => checkCravingCommand(name, { io, env: t.env });
-const donut = (text = EXAMPLE()): void => write('bakery/kitchen/export-report/craving.md', text);
+const donut = (text = EXAMPLE()): void => write('bakery/bench/export-report/craving.md', text);
 
 beforeEach(() => {
   t = tempEnv();
@@ -75,7 +72,8 @@ describe('fsd check craving', () => {
     assert.equal(check('Bad Name'), 1);
     assert.deepEqual(err, ['invalid donut name: Bad Name']);
     err = [];
+    write('bakery/bench/export-report/donut.yaml', 'title: Export report\nstatus: planning\n');
     assert.equal(check(), 1);
-    assert.deepEqual(err, ['no Craving at bakery/kitchen/export-report/craving.md (run: write the Craving first)']);
+    assert.deepEqual(err, ['no Craving at bakery/bench/export-report/craving.md (run: write the Craving first)']);
   });
 });

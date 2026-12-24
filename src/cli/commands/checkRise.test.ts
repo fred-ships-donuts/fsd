@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { tempEnv, type TempEnv } from '../engine/testkit.js';
+import { tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
 import { checkRiseCommand } from './check.js';
 import type { Io } from './io.js';
 
@@ -17,20 +17,17 @@ let out: string[];
 let err: string[];
 const io: Io = { out: (line) => out.push(line), err: (line) => err.push(line) };
 
-const write = (rel: string, text: string): void => {
-  mkdirSync(dirname(join(t.env.cwd, rel)), { recursive: true });
-  writeFileSync(join(t.env.cwd, rel), text);
-};
+const write = (rel: string, text: string): void => writeProjectFile(t.env.cwd, rel, text);
 
 const EXAMPLE_FLAVOR = (): string => shipped('src/skills/fsd-flavor/templates/flavor.example.md');
 const EXAMPLE_RISE = (): string => shipped('src/skills/fsd-rise/templates/rise.example.md');
 
 function donut(rise: string | null = EXAMPLE_RISE(), flavor: string | null = EXAMPLE_FLAVOR()): void {
   if (flavor !== null) {
-    write('bakery/kitchen/export-report/flavor.md', flavor);
+    write('bakery/bench/export-report/flavor.md', flavor);
   }
   if (rise !== null) {
-    write('bakery/kitchen/export-report/rise.md', rise);
+    write('bakery/bench/export-report/rise.md', rise);
   }
 }
 const check = (name = 'export-report'): number => checkRiseCommand(name, { io, env: t.env });
@@ -95,10 +92,10 @@ describe('fsd check rise', () => {
     err = [];
     donut(EXAMPLE_RISE(), null);
     assert.equal(check(), 1);
-    assert.deepEqual(err, ['no Flavor at bakery/kitchen/export-report/flavor.md (run: write the Flavor first)']);
+    assert.deepEqual(err, ['no Flavor at bakery/bench/export-report/flavor.md (run: write the Flavor first)']);
     err = [];
-    write('bakery/kitchen/other/flavor.md', EXAMPLE_FLAVOR());
+    write('bakery/bench/other/flavor.md', EXAMPLE_FLAVOR());
     assert.equal(check('other'), 1);
-    assert.deepEqual(err, ['no Rise at bakery/kitchen/other/rise.md (run: write the Rise first)']);
+    assert.deepEqual(err, ['no Rise at bakery/bench/other/rise.md (run: write the Rise first)']);
   });
 });

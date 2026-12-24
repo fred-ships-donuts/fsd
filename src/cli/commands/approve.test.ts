@@ -6,7 +6,7 @@ import { approvalSha } from '../core/approval.js';
 import { riseProblems } from '../core/riseCheck.js';
 import { prepProblems } from '../core/prepCheck.js';
 import { takeoutProblems } from '../core/takeoutCheck.js';
-import { tempEnv, type TempEnv } from '../engine/testkit.js';
+import { tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
 import { approveCommand, BAD_WHY, BAD_WORDS, NO_VERDICT_FLAGS } from './approve.js';
 import { checkCravingCommand, checkFlavorCommand, checkPrepCommand } from './check.js';
 import type { Io } from './io.js';
@@ -32,16 +32,13 @@ const PREP =
     '## Delivery order',
   );
 const NOW = new Date(2026, 11, 22, 10);
-const FLAVOR_REL = 'bakery/kitchen/x/flavor.md';
+const FLAVOR_REL = 'bakery/bench/x/flavor.md';
 
 let t: TempEnv;
 let out: string[];
 let err: string[];
 const io: Io = { out: (line) => out.push(line), err: (line) => err.push(line) };
-const write = (rel: string, text: string): void => {
-  mkdirSync(dirname(join(t.env.cwd, rel)), { recursive: true });
-  writeFileSync(join(t.env.cwd, rel), text);
-};
+const write = (rel: string, text: string): void => writeProjectFile(t.env.cwd, rel, text);
 const read = (rel: string): string => readFileSync(join(t.env.cwd, rel), 'utf8');
 const approve = (user: string | undefined, stage: 'craving' | 'flavor' | 'prep' = 'flavor', more = {}) =>
   approveCommand(stage, 'x', { ...(user === undefined ? {} : { user }), ...more }, { io, env: t.env, now: NOW });
@@ -131,12 +128,12 @@ describe('fsd approve craving and prep', () => {
     assert.equal(read(FLAVOR_REL), broken);
   });
   it('A4 approve craving writes the verdict', () => {
-    write('bakery/kitchen/x/craving.md', CRAVING);
+    write('bakery/bench/x/craving.md', CRAVING);
     assert.equal(approve('go', 'craving', { verdict: 'build', why: 'worth it' }), 1);
     assert.deepEqual(err, [BAD_WORDS]);
     err = [];
     assert.equal(approve('go on', 'craving', { verdict: 'build', why: 'worth it' }), 0);
-    const text = read('bakery/kitchen/x/craving.md');
+    const text = read('bakery/bench/x/craving.md');
     assert.match(
       text,
       new RegExp(`^\\*\\*Verdict\\*\\*: build - worth it - user: "go on" - sha: ${approvalSha(text)}$`, 'm'),
@@ -148,16 +145,16 @@ describe('fsd approve craving and prep', () => {
       /## Success\n[\s\S]*?\n## Out of scope/,
       '## Success\n\nNone - declined\n\n## Out of scope',
     );
-    write('bakery/kitchen/x/craving.md', declined);
+    write('bakery/bench/x/craving.md', declined);
     assert.equal(approve('not this month', 'craving', { verdict: 'not now', why: 'other work first' }), 0);
     assert.match(
-      read('bakery/kitchen/x/craving.md'),
+      read('bakery/bench/x/craving.md'),
       /^\*\*Verdict\*\*: not now - other work first - user: "not this month" - sha: /m,
     );
     assert.equal(checkCravingCommand('x', { io, env: t.env, approved: true }), 0);
   });
   it('A4 approve craving without --verdict or --why is refused', () => {
-    write('bakery/kitchen/x/craving.md', CRAVING);
+    write('bakery/bench/x/craving.md', CRAVING);
     for (const more of [{ why: 'worth it' }, { verdict: 'maybe', why: 'worth it' }, { verdict: 'build' }]) {
       err = [];
       assert.equal(approve('go on', 'craving', more), 1);
@@ -166,14 +163,15 @@ describe('fsd approve craving and prep', () => {
     err = [];
     assert.equal(approve('go on', 'craving', { verdict: 'build', why: 'a\nb' }), 1);
     assert.deepEqual(err, [BAD_WHY]);
-    assert.equal(read('bakery/kitchen/x/craving.md'), CRAVING);
+    assert.equal(read('bakery/bench/x/craving.md'), CRAVING);
   });
-  it('A1 approve writes the line with its sha under the title of a Prep, the frontmatter kept', () => {
+  it('A1 approve writes the line with its sha under the title of a Prep, the donut.yaml kept', () => {
     approve('looks right');
     write('bakery/bench/x/prep.md', PREP);
+    const meta = read('bakery/bench/x/donut.yaml');
     assert.equal(approve('build it', 'prep'), 0);
     const text = read('bakery/bench/x/prep.md');
-    assert.ok(text.startsWith(PREP.slice(0, PREP.indexOf('# Prep'))));
+    assert.equal(read('bakery/bench/x/donut.yaml'), meta);
     assert.match(
       text,
       new RegExp(
@@ -252,11 +250,12 @@ describe('the optional donut', () => {
     assert.match(read(FLAVOR_REL), /user: "looks right" - sha: /);
   });
   it('A10 the donut is optional with one in progress: a declined Craving and a donut in the rack do not count', () => {
+    write('bakery/fridge/y/donut.yaml', 'title: y\nstatus: declined\n');
     write(
-      'bakery/kitchen/y/craving.md',
+      'bakery/fridge/y/craving.md',
       CRAVING.replace('\n## Problem', '\n**Verdict**: not now - later - user: "not now"\n\n## Problem'),
     );
-    write('bakery/kitchen/z/craving.md', CRAVING);
+    write('bakery/rack/z/craving.md', CRAVING);
     write('bakery/rack/z/prep.md', PREP);
     assert.equal(flavorOf(undefined), 0);
   });

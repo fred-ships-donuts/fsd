@@ -9,12 +9,12 @@ import {
   type ApprovalStage,
   type Verdict,
 } from '../core/approval.js';
-import { bakeryPaths, donutOrOnly, findDonut } from '../core/bakery.js';
+import { donutOrOnly, findDonut } from '../core/bakery.js';
 import { cravingProblems, VERDICT } from '../core/cravingCheck.js';
 import { PLAN_FILE } from '../core/donutFiles.js';
 import { APPROVED, flavorProblems, type FlavorProblem } from '../core/flavorCheck.js';
 import { prepProblems } from '../core/prepCheck.js';
-import { invalidMessage, notFoundMessage, notInBenchMessage } from '../plan/donut.js';
+import { notInBenchMessage, stageRefusal, stageRel } from '../plan/donut.js';
 import { readTextOrNull, writeTextAtomic } from '../core/fs.js';
 import { realEnv, type Env } from '../core/scope.js';
 import { isSlug } from '../core/slug.js';
@@ -49,46 +49,48 @@ class ApproveError extends Error {}
 const today = (now: Date): string =>
   `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-// The file of a stage and the structure check `fsd approve` runs on it, its own approval left out.
+const STAGE_NAMES: Record<ApprovalStage, string> = { craving: 'Craving', flavor: 'Flavor', prep: 'Prep' };
+
+// The file of a stage and the structure check `fsd approve` runs on it, its own approval left out. The donut must be on
+// the bench: a document of a donut already handed over is not approved again.
 function stageFile(
   env: Env,
   stage: ApprovalStage,
   name: string,
   verdict: string | undefined,
 ): { path: string; check: (text: string) => FlavorProblem[] } {
-  const kitchen = join(bakeryPaths(env).root, 'kitchen', name);
+  const donut = findDonut(env, name);
+  const refusal = stageRefusal(donut, name);
+  if (refusal !== null || donut === undefined) {
+    throw new ApproveError(refusal ?? '');
+  }
+  if (donut.dir !== 'bench') {
+    throw new ApproveError(notInBenchMessage(donut));
+  }
+  const fileOf = (file: string, what: string): string => {
+    if (readTextOrNull(join(donut.path, file)) === null) {
+      throw new ApproveError(`no ${what} at ${stageRel(donut, file)} (run: write the ${what} first)`);
+    }
+    return join(donut.path, file);
+  };
   switch (stage) {
-    case 'craving': {
-      const path = join(kitchen, 'craving.md');
-      if (readTextOrNull(path) === null) {
-        throw new ApproveError(`no Craving at bakery/kitchen/${name}/craving.md (run: write the Craving first)`);
-      }
-      return { path, check: (text) => cravingProblems(withoutApproval(text), verdict) };
-    }
+    case 'craving':
+      return {
+        path: fileOf('craving.md', STAGE_NAMES.craving),
+        check: (text) => cravingProblems(withoutApproval(text), verdict),
+      };
     case 'prep': {
-      const donut = findDonut(env, name);
-      if (donut === undefined) {
-        throw new ApproveError(notFoundMessage(name));
-      }
-      if (donut.invalid) {
-        throw new ApproveError(invalidMessage(donut));
-      }
-      if (donut.dir !== 'bench') {
-        throw new ApproveError(notInBenchMessage(donut));
-      }
-      const flavor = readTextOrNull(join(kitchen, 'flavor.md'));
-      if (flavor === null) {
-        throw new ApproveError(`no Flavor at bakery/kitchen/${name}/flavor.md (run: write the Flavor first)`);
-      }
-      return { path: join(donut.path, PLAN_FILE), check: (text) => prepProblems(withoutApproval(text), flavor, name) };
+      const flavor = readTextOrNull(fileOf('flavor.md', STAGE_NAMES.flavor)) ?? '';
+      return {
+        path: fileOf(PLAN_FILE, STAGE_NAMES.prep),
+        check: (text) => prepProblems(withoutApproval(text), flavor, name),
+      };
     }
-    case 'flavor': {
-      const path = join(kitchen, 'flavor.md');
-      if (readTextOrNull(path) === null) {
-        throw new ApproveError(`no Flavor at bakery/kitchen/${name}/flavor.md (run: write the Flavor first)`);
-      }
-      return { path, check: (text) => flavorProblems(withoutApproval(text), sourceReader(env)) };
-    }
+    case 'flavor':
+      return {
+        path: fileOf('flavor.md', STAGE_NAMES.flavor),
+        check: (text) => flavorProblems(withoutApproval(text), sourceReader(env)),
+      };
     default:
       throw new ApproveError(`unknown stage: ${stage}`);
   }

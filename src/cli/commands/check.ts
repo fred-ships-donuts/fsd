@@ -7,7 +7,7 @@ import { APPROVED, flavorProblems, type FlavorProblem, type ReadSource } from '.
 import { approvalMessage, approvalState, type ApprovalStage } from '../core/approval.js';
 import { takeoutProblems } from '../core/takeoutCheck.js';
 import { commitChanges, dirtyPaths, git, gitHead, gitRoot } from '../core/git.js';
-import { findDonut, bakeryPaths, donutOrOnly } from '../core/bakery.js';
+import { findDonut, donutOrOnly, type Donut } from '../core/bakery.js';
 import {
   commandsToRun,
   failedRows,
@@ -25,7 +25,7 @@ import { riseProblems } from '../core/riseCheck.js';
 import { fryProblems } from '../core/fryCheck.js';
 import { prepProblems } from '../core/prepCheck.js';
 import { PLAN_FILE } from '../core/donutFiles.js';
-import { invalidMessage, notFoundMessage, settledMessage } from '../plan/donut.js';
+import { settledMessage, stageRefusal, stageRel } from '../plan/donut.js';
 import { EXIT_FAILED, EXIT_OK } from '../exitCodes.js';
 import { consoleIo, type Io } from './io.js';
 
@@ -72,6 +72,28 @@ function pickDonut(env: Env, typed: string | undefined): string {
   return picked.name;
 }
 
+// The donut whose documents a check reads: found and readable, the old layout refused.
+function stageDonut(env: Env, name: string): Donut {
+  const donut = findDonut(env, name);
+  const refusal = stageRefusal(donut, name);
+  if (refusal !== null) {
+    throw new CheckError(refusal);
+  }
+  return donut as Donut;
+}
+
+const WRITE_FIRST: Record<string, string> = { 'craving.md': 'Craving', 'flavor.md': 'Flavor', 'rise.md': 'Rise' };
+
+// A stage document of the donut, or the refusal that names the stage to write first.
+function stageText(donut: Donut, file: 'craving.md' | 'flavor.md' | 'rise.md'): string {
+  const text = readTextOrNull(join(donut.path, file));
+  if (text === null) {
+    const stage = WRITE_FIRST[file] as string;
+    throw new CheckError(`no ${stage} at ${stageRel(donut, file)} (run: write the ${stage} first)`);
+  }
+  return text;
+}
+
 function guarded(io: Io, body: () => number): number {
   try {
     return body();
@@ -84,7 +106,7 @@ function guarded(io: Io, body: () => number): number {
 }
 
 /**
- * `fsd check taste <donut>`: proves each acceptance item of `bakery/kitchen/<donut>/flavor.md` with the `## Proofs` of
+ * `fsd check taste <donut>`: proves each acceptance item of `bakery/bench/<donut>/flavor.md` with the `## Proofs` of
  * `bakery/bench/<donut>/prep.md`, writes `bakery/bench/<donut>/proofs.md` and prints the summary and one line per failure.
  *
  * @param typed The donut slug, as typed; omitted, the only donut in progress.
@@ -99,24 +121,16 @@ export function checkTasteCommand(typed: string | undefined, options: CheckComma
       throw new CheckError(UNIX_ONLY);
     }
     const env = options.env ?? realEnv();
-    const donut = findDonut(env, name);
-    if (donut === undefined) {
-      throw new CheckError(notFoundMessage(name));
-    }
-    if (donut.invalid) {
-      throw new CheckError(invalidMessage(donut));
-    }
+    const donut = stageDonut(env, name);
     if (donut.dir !== 'bench') {
       io.out(settledMessage(donut));
       return EXIT_OK;
     }
-    const bakery = bakeryPaths(env);
-    const flavorRel = `bakery/kitchen/${donut.slug}/flavor.md`;
-    const items = parseItems(readTextOrNull(join(bakery.root, 'kitchen', donut.slug, 'flavor.md')) ?? '');
+    const items = parseItems(readTextOrNull(join(donut.path, 'flavor.md')) ?? '');
     if (items.length === 0) {
-      throw new CheckError(`no acceptance items in ${flavorRel} (run: write the Flavor first)`);
+      throw new CheckError(`no acceptance items in ${stageRel(donut, 'flavor.md')} (run: write the Flavor first)`);
     }
-    const folder = join(bakery.dirs.bench, donut.slug);
+    const folder = donut.path;
     const section = parseProofs(readFileSync(join(folder, PLAN_FILE), 'utf8'));
     const run = options.run ?? shellRunner;
     const results = new Map<string, CommandResult>();
@@ -143,7 +157,7 @@ export function checkTasteCommand(typed: string | undefined, options: CheckComma
 }
 
 /**
- * `fsd check craving <donut>`: checks the structure of `bakery/kitchen/<donut>/craving.md` (docs/spec/check-craving/flavor.md)
+ * `fsd check craving <donut>`: checks the structure of `bakery/<dir>/<donut>/craving.md` (docs/spec/check-craving/flavor.md)
  * and prints one line per problem, warnings included. Reads one file: no shell, no git, any platform.
  *
  * @param typed The donut slug, as typed; omitted, the only donut in progress.
@@ -157,16 +171,13 @@ export function checkCravingCommand(typed: string | undefined, options: CheckCom
     if (!isSlug(name)) {
       throw new CheckError(`invalid donut name: ${name}`);
     }
-    const text = readTextOrNull(join(bakeryPaths(options.env ?? realEnv()).root, 'kitchen', name, 'craving.md'));
-    if (text === null) {
-      throw new CheckError(`no Craving at bakery/kitchen/${name}/craving.md (run: write the Craving first)`);
-    }
+    const text = stageText(stageDonut(options.env ?? realEnv(), name), 'craving.md');
     return report(io, 'craving', withApproval(cravingProblems(text), options.approved === true, 'craving', name, text));
   });
 }
 
 /**
- * `fsd check flavor <donut>`: checks the structure of `bakery/kitchen/<donut>/flavor.md` (docs/spec/check-flavor/flavor.md)
+ * `fsd check flavor <donut>`: checks the structure of `bakery/<dir>/<donut>/flavor.md` (docs/spec/check-flavor/flavor.md)
  * and prints one line per problem, warnings included. Reads the Flavor and the files its evidence cites: no shell, no git,
  * any platform.
  *
@@ -182,11 +193,7 @@ export function checkFlavorCommand(typed: string | undefined, options: CheckComm
       throw new CheckError(`invalid donut name: ${name}`);
     }
     const env = options.env ?? realEnv();
-    const rel = `bakery/kitchen/${name}/flavor.md`;
-    const text = readTextOrNull(join(bakeryPaths(env).root, 'kitchen', name, 'flavor.md'));
-    if (text === null) {
-      throw new CheckError(`no Flavor at ${rel} (run: write the Flavor first)`);
-    }
+    const text = stageText(stageDonut(env, name), 'flavor.md');
     const problems = flavorProblems(text, sourceReader(env));
     return report(io, 'flavor', withApproval(problems, options.approved === true, 'flavor', name, text));
   });
@@ -258,7 +265,7 @@ function report(io: Io, stage: 'craving' | 'flavor' | 'rise' | 'prep', problems:
 }
 
 /**
- * `fsd check rise <donut>`: checks `bakery/kitchen/<donut>/rise.md` against an approved `bakery/kitchen/<donut>/flavor.md`
+ * `fsd check rise <donut>`: checks `bakery/<dir>/<donut>/rise.md` against an approved `bakery/<dir>/<donut>/flavor.md`
  * (docs/spec/check-rise/flavor.md) and prints one line per problem, warnings included. Reads two files: no shell, no
  * git, any platform.
  *
@@ -273,21 +280,15 @@ export function checkRiseCommand(typed: string | undefined, options: CheckComman
     if (!isSlug(name)) {
       throw new CheckError(`invalid donut name: ${name}`);
     }
-    const kitchen = join(bakeryPaths(options.env ?? realEnv()).root, 'kitchen', name);
-    const flavor = readTextOrNull(join(kitchen, 'flavor.md'));
-    if (flavor === null) {
-      throw new CheckError(`no Flavor at bakery/kitchen/${name}/flavor.md (run: write the Flavor first)`);
-    }
-    const rise = readTextOrNull(join(kitchen, 'rise.md'));
-    if (rise === null) {
-      throw new CheckError(`no Rise at bakery/kitchen/${name}/rise.md (run: write the Rise first)`);
-    }
+    const donut = stageDonut(options.env ?? realEnv(), name);
+    const flavor = stageText(donut, 'flavor.md');
+    const rise = stageText(donut, 'rise.md');
     return report(io, 'rise', riseProblems(rise, flavor, name));
   });
 }
 
 /**
- * `fsd check prep <donut>`: checks `bakery/bench/<donut>/prep.md` against an approved `bakery/kitchen/<donut>/flavor.md`
+ * `fsd check prep <donut>`: checks `bakery/bench/<donut>/prep.md` against an approved `bakery/bench/<donut>/flavor.md`
  * (docs/spec/check-prep/flavor.md) and prints one line per problem. Reads two files: no shell, no git, any platform.
  *
  * @param typed The donut slug, as typed; omitted, the only donut in progress.
@@ -299,23 +300,16 @@ export function checkPrepCommand(typed: string | undefined, options: CheckComman
   return guarded(io, () => {
     const name = pickDonut(options.env ?? realEnv(), typed);
     const env = options.env ?? realEnv();
-    const donut = findDonut(env, name);
-    if (donut === undefined) {
-      throw new CheckError(notFoundMessage(name));
-    }
-    if (donut.invalid) {
-      throw new CheckError(invalidMessage(donut));
-    }
+    const donut = stageDonut(env, name);
     if (donut.dir !== 'bench') {
       io.out(settledMessage(donut));
       return EXIT_OK;
     }
-    const bakery = bakeryPaths(env);
-    const flavor = readTextOrNull(join(bakery.root, 'kitchen', donut.slug, 'flavor.md'));
-    if (flavor === null) {
-      throw new CheckError(`no Flavor at bakery/kitchen/${donut.slug}/flavor.md (run: write the Flavor first)`);
+    const flavor = stageText(donut, 'flavor.md');
+    const plan = readTextOrNull(join(donut.path, PLAN_FILE));
+    if (plan === null) {
+      throw new CheckError(`no Prep at ${stageRel(donut, PLAN_FILE)} (run: write the Prep first)`);
     }
-    const plan = readFileSync(join(bakery.dirs.bench, donut.slug, PLAN_FILE), 'utf8');
     return report(
       io,
       'prep',
@@ -337,23 +331,13 @@ export function checkTakeoutCommand(typed: string | undefined, options: CheckCom
   return guarded(io, () => {
     const name = pickDonut(options.env ?? realEnv(), typed);
     const env = options.env ?? realEnv();
-    const donut = findDonut(env, name);
-    if (donut === undefined) {
-      throw new CheckError(notFoundMessage(name));
-    }
-    if (donut.invalid) {
-      throw new CheckError(invalidMessage(donut));
-    }
+    const donut = stageDonut(env, name);
     if (donut.dir !== 'bench') {
       io.out(settledMessage(donut));
       return EXIT_OK;
     }
-    const bakery = bakeryPaths(env);
-    const folder = join(bakery.dirs.bench, donut.slug);
-    const flavor = readTextOrNull(join(bakery.root, 'kitchen', donut.slug, 'flavor.md'));
-    if (flavor === null) {
-      throw new CheckError(`no Flavor at bakery/kitchen/${donut.slug}/flavor.md (run: write the Flavor first)`);
-    }
+    const folder = donut.path;
+    const flavor = stageText(donut, 'flavor.md');
     const proofs = readTextOrNull(join(folder, 'proofs.md'));
     if (proofs === null) {
       throw new CheckError(`no proofs.md (run: fsd check taste ${donut.slug})`);

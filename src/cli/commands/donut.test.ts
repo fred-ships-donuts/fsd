@@ -6,8 +6,9 @@ import { tempEnv, type TempEnv } from '../engine/testkit.js';
 import { donutMoveCommand, donutNewCommand, fryAddCommand, fryStatusCommand } from './donut.js';
 import type { Io } from './io.js';
 
-// The bakery names on disk: `fsd donut new` writes `prep.md`, `fsd fry add` writes `fry-NN-<slug>.yaml`, each file
-// opens with its technical name, and `fsd donut takeout` moves the donut only when the closing gate passes.
+// The bakery names on disk: `fsd donut new` writes `donut.yaml` and `prep.md`, `fsd fry add` writes
+// `fry/<NN>-<slug>.yaml`, each document opens with its technical name, and `fsd donut takeout` moves the donut only when
+// the closing gate passes.
 
 let t: TempEnv;
 let out: string[];
@@ -27,13 +28,13 @@ afterEach(() => t.cleanup());
 describe('fsd donut and fsd fry', () => {
   it('donut new writes bakery/bench/<donut>/prep.md with the heading # Prep (PLAN): <title>', () => {
     assert.equal(donutNewCommand('Export report', {}, { io, env: t.env, now }), 0);
-    assert.match(read('bakery/bench/export-report/prep.md'), /\n# Prep \(PLAN\): Export report\n$/);
+    assert.match(read('bakery/bench/export-report/prep.md'), /^# Prep \(PLAN\): Export report\n$/);
   });
 
-  it('fry add writes fry-01-<slug>.yaml whose first line is # Fry (TASK), and fry done keeps it', () => {
+  it('fry add writes fry/01-<slug>.yaml whose first line is # Fry (TASK), and fry done keeps it', () => {
     donutNewCommand('Export report', {}, { io, env: t.env, now });
     assert.equal(fryAddCommand('export-report', 'Add the command', {}, { io, env: t.env, now }), 0);
-    const rel = 'bakery/bench/export-report/fry-01-add-the-command.yaml';
+    const rel = 'bakery/bench/export-report/fry/01-add-the-command.yaml';
     assert.equal(read(rel).split('\n')[0], '# Fry (TASK)');
     assert.equal(fryStatusCommand('export-report', '1', 'done', { io, env: t.env, now }), 0);
     assert.match(read(rel), /^# Fry \(TASK\)\n[\s\S]*status: done/);
@@ -43,7 +44,7 @@ describe('fsd donut and fsd fry', () => {
     donutNewCommand('Export report', {}, { io, env: t.env, now });
     const code = await donutMoveCommand('takeout', 'export-report', { io, env: t.env, now, gate: () => 1 });
     assert.equal(code, 1);
-    assert.ok(existsSync(join(t.env.cwd, 'bakery/bench/export-report/prep.md')));
+    assert.ok(existsSync(join(t.env.cwd, 'bakery/bench/export-report/donut.yaml')));
     assert.ok(!existsSync(join(t.env.cwd, 'bakery/rack/export-report')));
   });
 
@@ -61,6 +62,6 @@ describe('fsd donut and fsd fry', () => {
     });
     assert.equal(code, 0);
     assert.equal(gated, 'export-report');
-    assert.match(read('bakery/rack/export-report/prep.md'), /status: done/);
+    assert.match(read('bakery/rack/export-report/donut.yaml'), /status: done/);
   });
 });

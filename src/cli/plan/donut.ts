@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { invalidText, bakeryPaths, openTasks, type Donut, type DonutDir } from '../core/bakery.js';
 import type { Env } from '../core/scope.js';
-import { setPlanStatus, type DonutStatus } from '../core/donutFiles.js';
+import { setDonutStatus, type DonutStatus } from '../core/donutFiles.js';
 
 // What `fsd donut takeout|archive` decides after reading the disk (SPEC 5.5). Pure: reads nothing, writes nothing. The
 // messages of the refusals live here, one copy for the planner and for the task commands.
@@ -13,8 +13,14 @@ export const LIST_ALL = '(run: fsd donut list --all)';
 /** A path under `bakery/` for messages: relative to the project, with `/` on every platform. */
 export const bakeryRel = (...parts: string[]): string => ['bakery', ...parts].join('/');
 
-/** The refusal for a donut that cannot be read. */
+/** The refusal for a donut of the old layout (bakery/kitchen/donut-folder/flavor.md A12). */
+export const oldLayoutMessage = (slug: string): string => `donut ${slug} uses the old layout (run: fsd donut migrate)`;
+
+/** The refusal for a donut that cannot be read; a donut of the old layout gets {@link oldLayoutMessage}. */
 export function invalidMessage(donut: Donut): string {
+  if (donut.oldLayout) {
+    return oldLayoutMessage(donut.slug);
+  }
   const invalid = donut.invalid as NonNullable<Donut['invalid']>;
   const file =
     invalid.file === '.' || invalid.file === donut.slug
@@ -25,6 +31,23 @@ export function invalidMessage(donut: Donut): string {
 
 /** The refusal for a donut that does not exist. */
 export const notFoundMessage = (name: string): string => `donut ${name} not found ${LIST_ALL}`;
+
+/**
+ * The refusal for reading a stage document of a donut: not found, or invalid (the old layout included).
+ *
+ * @param donut The donut found by its slug, or undefined.
+ * @param name The donut as typed.
+ * @returns The message, or null when the donut's documents can be read.
+ */
+export function stageRefusal(donut: Donut | undefined, name: string): string | null {
+  if (donut === undefined) {
+    return notFoundMessage(name);
+  }
+  return donut.invalid ? invalidMessage(donut) : null;
+}
+
+/** The path of a stage document of a donut for messages, under `bakery/<dir>/<donut>/`. */
+export const stageRel = (donut: Donut, file: string): string => bakeryRel(donut.dir, donut.slug, file);
 
 /** The refusal for a task command on a donut that is not on the bench. */
 export const notInBenchMessage = (donut: Donut): string =>
@@ -50,10 +73,10 @@ export type DonutMovePlan =
       to: DonutDir;
       donutPath: string;
       destination: string;
-      planPath: string;
-      // The prep.md as it was read, and as it will be written.
+      metaPath: string;
+      // The donut.yaml as it was read, and as it will be written.
       snapshot: string;
-      newPlanText: string;
+      newMetaText: string;
       label: string;
     };
 
@@ -106,7 +129,7 @@ export function planDonutMove(
     }
   }
   const dirs = bakeryPaths(env).dirs;
-  const snapshot = donut.planText as string;
+  const snapshot = donut.metaText as string;
   return {
     kind: 'move',
     slug: donut.slug,
@@ -115,9 +138,9 @@ export function planDonutMove(
     to: target.to,
     donutPath: donut.path,
     destination: join(dirs[target.to], donut.slug),
-    planPath: donut.planPath,
+    metaPath: donut.metaPath,
     snapshot,
-    newPlanText: setPlanStatus(snapshot, target.status, now),
+    newMetaText: setDonutStatus(snapshot, target.status, now),
     label: `donut ${donut.slug}`,
   };
 }
