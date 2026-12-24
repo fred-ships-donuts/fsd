@@ -21,7 +21,7 @@ Run every command from the project root. Take the donut slug from the user. When
 
 ### Step 2: Find the first broken stage
 
-First run `fsd donut list --json`: when the donut is in `bakery/rack/` or `bakery/fridge/`, the delivery is handed over. Tell the user it is already done, archived or declined (`status: declined`) and stop: run no stage, no `fsd donut new`, and suggest no next action. The same holds when a check prints `donut <donut> already done` or `already archived`: that is the answer, not a failure. Otherwise read this table from the top. Run the check of each row in order; the current stage is the **first row whose condition fails**. Stop reading there: a later row is never run while an earlier one is broken, even when its files exist (a Flavor changed after approval sends the delivery back to the Flavor, wherever it was).
+First run `fsd donut list --all --json` (without `--all` it leaves out the rack and the fridge): when the donut is in `bakery/rack/` or `bakery/fridge/`, the delivery is handed over. Tell the user it is already done, archived or declined (`status: declined`) and stop: run no stage, no `fsd donut new`, and suggest no next action. The same holds when a check prints `donut <donut> already done` or `already archived`: that is the answer, not a failure. Otherwise read this table from the top. Run the check of each row in order; the current stage is the **first row whose condition fails**. Stop reading there: a later row is never run while an earlier one is broken, even when its files exist (a Flavor changed after approval sends the delivery back to the Flavor, wherever it was).
 
 | # | Stage | Closed when | Runs |
 | --- | --- | --- | --- |

@@ -299,6 +299,47 @@ describe('fsd donut migrate', () => {
     assert.deepEqual(out, ['a  in_progress  1/1', 'b  planning     0/0', 'c  declined     0/0']);
   });
 
+  it('A8 migrate leaves one folder per donut: a donut.yaml already there stays, and the frontmatter goes', async () => {
+    const meta = 'title: Mine\nstatus: planning\ncreatedAt: x\nupdatedAt: x\n';
+    write('bakery/bench/a/donut.yaml', meta);
+    write('bakery/bench/a/prep.md', OLD_PREP);
+    assert.equal(await donutMigrateCommand({ io, env: t.env, now }), 0);
+    assert.deepEqual(out, ['migrated a', 'migrate: 1 donut(s)']);
+    assert.equal(read('bakery/bench/a/donut.yaml'), meta);
+    assert.ok(read('bakery/bench/a/prep.md').startsWith('\n# Prep (PLAN): Export report\n'));
+    assert.equal(approvalSha(read('bakery/bench/a/prep.md')), approvalSha(OLD_PREP));
+    out = [];
+    assert.equal(await donutMigrateCommand({ io, env: t.env, now }), 0);
+    assert.deepEqual(out, ['migrate: nothing to do']);
+  });
+
+  it('A8 migrate leaves one folder per donut: a Prep and tasks in the Kitchen folder move in one run', async () => {
+    write('bakery/kitchen/a/prep.md', OLD_PREP);
+    write('bakery/kitchen/a/fry-01-add-the-command.yaml', '# Fry (TASK)\ntitle: Kitchen\nstatus: pending\n');
+    const before = tree();
+    assert.equal(await donutMigrateCommand({ io, env: t.env, now, run: { ops: failingOps(3) } }), 1);
+    assert.deepEqual(tree(), before);
+    write('bakery/bench/b/fry-01-x.yaml', '# Fry (TASK)\ntitle: Bench\nstatus: pending\n');
+    write('bakery/kitchen/b/fry-01-x.yaml', '# Fry (TASK)\ntitle: Kitchen\nstatus: pending\n');
+    out = [];
+    err = [];
+    assert.equal(await donutMigrateCommand({ io, env: t.env, now }), 0);
+    assert.deepEqual(out, [
+      'migrated a',
+      'migrated b',
+      'kept bakery/kitchen/b/fry-01-x.yaml as bakery/bench/b/fry/01-x-2.yaml',
+      'migrate: 2 donut(s)',
+    ]);
+    assert.match(read('bakery/bench/a/donut.yaml'), /^title: Export report\nstatus: in_progress\n/);
+    assert.ok(read('bakery/bench/a/prep.md').startsWith('\n# Prep (PLAN): Export report\n'));
+    assert.match(read('bakery/bench/a/fry/01-add-the-command.yaml'), /title: Kitchen/);
+    assert.match(read('bakery/bench/b/fry/01-x.yaml'), /title: Bench/);
+    assert.ok(!has('bakery/kitchen/a') && !has('bakery/kitchen/b'));
+    out = [];
+    assert.equal(await donutMigrateCommand({ io, env: t.env, now }), 0);
+    assert.deepEqual(out, ['migrate: nothing to do']);
+  });
+
   it('A9 migrate never overwrites', async () => {
     oldDonut('a');
     write('bakery/bench/a/flavor.md', 'already here\n');
@@ -414,6 +455,17 @@ describe('the stage skills', () => {
     );
     assert.match(step, /gains the line `- Project: AD-<NNN>`/);
     assert.match(skill('fsd-rise'), /ends its Decision cell with `\(project\)`/);
+  });
+
+  it('A4 a declined Craving goes to the fridge: the expediter lists the fridge before the first row', async () => {
+    write('bakery/fridge/a/donut.yaml', 'title: A\nstatus: declined\ncreatedAt: x\nupdatedAt: x\n');
+    assert.match(skill('fsd-expediter'), /First run `fsd donut list --all --json`/);
+    assert.equal(donutListCommand({ all: true, json: true }, { io, env: t.env }), 0);
+    const { donuts } = JSON.parse(out.join('\n')) as { donuts: Array<{ slug: string; status: string }> };
+    assert.deepEqual(
+      donuts.map((one) => [one.slug, one.status]),
+      [['a', 'declined']],
+    );
   });
 
   it('A2 every stage reads and writes the donut folder: no stage skill names a Kitchen folder of a donut', () => {

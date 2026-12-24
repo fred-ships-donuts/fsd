@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { approvalSha } from './approval.js';
 import {
   bakeryPaths,
@@ -121,7 +121,10 @@ function planOne(env: Env, paths: BakeryPaths, slug: string, now: Date): Migrate
   };
 
   // The Kitchen documents go to the donut folder; a name already there takes the first free suffix.
+  // A task there goes to `fry/` with the ones of the folder root.
   const taken = new Set(namesIn(folder));
+  const tasks = [...taken].sort().map((name) => join(folder, name));
+  let prepSource = join(folder, PLAN_FILE);
   if (kitchenEntry !== undefined) {
     if (!kitchenEntry.isDirectory()) {
       throw new MigrateRefusal(`${rel(paths, kitchen)} is not a folder`);
@@ -134,52 +137,61 @@ function planOne(env: Env, paths: BakeryPaths, slug: string, now: Date): Migrate
       if (entry.isDirectory()) {
         throw new MigrateRefusal(`${rel(paths, from)} is a folder`);
       }
+      if (oldTaskName(entry.name) !== undefined) {
+        tasks.push(from);
+        continue;
+      }
       const name = freeName(entry.name, (candidate) => taken.has(candidate));
       taken.add(name);
+      if (name === PLAN_FILE) {
+        prepSource = from;
+      }
       move(from, join(folder, name), name !== entry.name);
     }
     plan.kitchen = kitchen;
   }
 
-  // The tasks at the folder root go to `fry/`.
+  // The tasks go to `fry/`: the ones at the folder root first, so they keep their name.
   const fry = join(folder, FRY_DIR);
   if (exists(fry)?.isSymbolicLink()) {
     throw new MigrateRefusal(`${rel(paths, fry)} is a symbolic link`);
   }
   const fryTaken = new Set(namesIn(fry));
-  for (const name of namesIn(folder).sort()) {
-    const wanted = oldTaskName(name);
+  for (const from of tasks) {
+    const wanted = oldTaskName(basename(from));
     if (wanted === undefined) {
       continue;
     }
     const to = freeName(wanted, (candidate) => fryTaken.has(candidate));
     fryTaken.add(to);
-    move(join(folder, name), join(fry, to), to !== wanted);
+    move(from, join(fry, to), to !== wanted);
   }
 
-  // The status leaves the `prep.md` frontmatter for `donut.yaml`, with the approval of the Prep unchanged.
-  if (!taken.has(DONUT_FILE)) {
-    const prepPath = join(folder, PLAN_FILE);
-    const prep = taken.has(PLAN_FILE) ? readFileSync(prepPath, 'utf8') : null;
-    if (prep !== null && hasFrontmatter(prep)) {
-      let split: { donut: string; plan: string };
-      try {
-        split = splitOldPlan(prep);
-      } catch (error) {
-        throw new MigrateRefusal(
-          `${rel(paths, prepPath)}: ${error instanceof InvalidDonutFileError ? error.reason : String(error)}`,
-        );
-      }
-      if (approvalSha(split.plan) !== approvalSha(prep)) {
-        throw new MigrateRefusal(`${rel(paths, prepPath)}: its approval would change`);
-      }
-      plan.writes.push({ path: join(folder, DONUT_FILE), content: split.donut, expected: null });
-      plan.writes.push({ path: prepPath, content: split.plan, expected: prep });
-    } else {
-      const status: DonutStatus = { bench: 'planning', rack: 'done', fridge: 'declined' }[dir] as DonutStatus;
-      const title = kitchenEntry !== undefined ? kitchenTitle(kitchen, slug) : slug;
-      plan.writes.push({ path: join(folder, DONUT_FILE), content: newDonut(title, status, now), expected: null });
+  // The status leaves the `prep.md` frontmatter for `donut.yaml`, with the approval of the Prep unchanged. A `donut.yaml`
+  // already there is the status of the donut: it stays, and only the frontmatter goes.
+  const prepPath = join(folder, PLAN_FILE);
+  const prep = taken.has(PLAN_FILE) ? readFileSync(prepSource, 'utf8') : null;
+  const hasDonutFile = taken.has(DONUT_FILE);
+  if (prep !== null && hasFrontmatter(prep)) {
+    let split: { donut: string; plan: string };
+    try {
+      split = splitOldPlan(prep);
+    } catch (error) {
+      throw new MigrateRefusal(
+        `${rel(paths, prepSource)}: ${error instanceof InvalidDonutFileError ? error.reason : String(error)}`,
+      );
     }
+    if (approvalSha(split.plan) !== approvalSha(prep)) {
+      throw new MigrateRefusal(`${rel(paths, prepSource)}: its approval would change`);
+    }
+    if (!hasDonutFile) {
+      plan.writes.push({ path: join(folder, DONUT_FILE), content: split.donut, expected: null });
+    }
+    plan.writes.push({ path: prepPath, content: split.plan, expected: prep });
+  } else if (!hasDonutFile) {
+    const status: DonutStatus = { bench: 'planning', rack: 'done', fridge: 'declined' }[dir] as DonutStatus;
+    const title = kitchenEntry !== undefined ? kitchenTitle(kitchen, slug) : slug;
+    plan.writes.push({ path: join(folder, DONUT_FILE), content: newDonut(title, status, now), expected: null });
   }
   return plan;
 }
