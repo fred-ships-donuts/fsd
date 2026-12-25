@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: taste-answer-finding
+expected_outcome: |
+  The finding is closed with the user's words and fsd check takeout is ok. It does NOT dispatch a second Verifier or change the code.
+context:
+  scaffold_script: world.sh

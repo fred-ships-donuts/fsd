@@ -32,6 +32,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - The skills no longer cite "SPEC 4.5", a section of a document the user does not have, and the Fry template calls a `fry-NN-<slug>.yaml` a task, not a donut.
 - The fingerprint of an installed skill leaves out `evals/` and `README.md`, as the copy does, so an upgrade no longer takes an untouched copy for one the user changed.
 - A check of a donut already delivered says so and exits 0, instead of sending you to `fsd donut new`.
+- The skills hold under pressure: `fsd-fry` no longer skips, deletes or loosens a test so a commit goes through, and closes its task; `fsd-prep` keeps the proofs when asked for a quick list; `fsd-taste` never passes a red proof; `fsd-coding` keeps a clean-up out of a fix.
+- Every skill that changed has a new version, so `fsd update skill` brings it to who already has it.
 
 ### Changed
 
@@ -44,6 +46,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - **BREAKING** Every document of a delivery lives in one folder, `bakery/<bench|rack|fridge>/<donut>/`: the status is in `donut.yaml`, the tasks in `fry/<NN>-<slug>.yaml`, and `bakery/kitchen/` keeps only the project files. `fsd donut new` is the first step and creates the donut in `planning`; approving the Prep starts it. The other commands refuse the old layout. Migration: run `fsd donut migrate`.
 - **BREAKING** `fsd donut list --json` is `schema: 2`: `status` can also be `planning` or `declined`.
 - **BREAKING** The Craving verdict `build` is now `bake`; a line already written with `build` is still read. A Craving declined with `not now` or `do not build` moves to `bakery/fridge/`.
+- The Craving has no fixed number of lines. When a donut holds results that work apart, `fsd-craving` may suggest splitting it, once; the user decides.
 
 ## [1.0.0] - 2026-12-17
 

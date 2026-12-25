@@ -1,10 +1,10 @@
 ---
 name: fsd-craving
-description: Writes the Craving (PRD) of an fsd delivery from its template, owned by the PM, answering what problem, for whom, how big it is with the number and its source, what result, what would make it worth having done and what is out, in at most 40 lines in the donut folder, checked by fsd check craving, then states a verdict and stops for the user's decision. Use when the user brings a new delivery idea or asks for a Craving, a PRD, or the problem to solve. Do NOT use for the later stages of the chain (fsd-flavor and on), for editing a previous document, or for moving donut folders by hand. Triggers on "craving", "PRD", "write the problem", "what problem are we solving", "new delivery idea", "should we build this".
+description: Writes the Craving (PRD) of an fsd delivery from its template, owned by the PM, answering what problem, for whom, how big it is with the number and its source, what result, what would make it worth having done and what is out, in the donut folder, checked by fsd check craving, then states a verdict and stops for the user's decision. Use when the user brings a new delivery idea or asks for a Craving, a PRD, or the problem to solve. Do NOT use for the later stages of the chain (fsd-flavor and on), for editing a previous document, or for moving donut folders by hand. Triggers on "craving", "PRD", "write the problem", "what problem are we solving", "new delivery idea", "should we build this".
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.4
+  version: 1.0.0-alpha.5
 ---
 
 # fsd-craving — Craving (PRD)
@@ -44,11 +44,11 @@ Copy `templates/craving.md` to `bakery/bench/<donut>/craving.md`, the folder `fs
 
 Run `fsd check craving <donut>` from the project root. Fix every problem it prints and run it again until it prints `craving check: ok`. The warning `no **Verdict** line` is expected here: the user decides in the next step.
 
-**Expected result:** `craving check: ok`, the line count under 40, and only this stage was written: no other stage of the chain, no edit to a previous document, no folder moved by hand.
+**Expected result:** `craving check: ok`, one clear expected result, and only this stage was written: no other stage of the chain, no edit to a previous document, no folder moved by hand.
 
 ### Step 6: State the verdict and stop
 
-Weigh once what would remove the cost without building the thing (change a default, remove the step, do it by hand for the first cases). Then state one verdict with the reason: `bake`, `smaller` (something smaller or different), `not now` or `do not build`. Stop. When the user decides, first, for `not now` or `do not build`, make `## Success` read `None - declined`; then run `fsd approve craving <donut> --verdict <verdict> --why "<why>" --user "<their words>"`. It writes the `**Verdict**` line with the sha of the file; never write that line by hand. A `not now` or `do not build` verdict also moves the donut folder to `bakery/fridge/`. Any later edit to the Craving needs the verdict again.
+Weigh once what would remove the cost without building the thing (change a default, remove the step, do it by hand for the first cases). When the donut holds results that would work apart, you may mention once, in a sentence, that they could be two donuts; it is only a suggestion, and keeping them together is a fine answer. Then state one verdict with the reason: `bake`, `smaller` (something smaller or different), `not now` or `do not build`. Stop. When the user decides, first, for `not now` or `do not build`, make `## Success` read `None - declined`; then run `fsd approve craving <donut> --verdict <verdict> --why "<why>" --user "<their words>"`. It writes the `**Verdict**` line with the sha of the file; never write that line by hand. A `not now` or `do not build` verdict also moves the donut folder to `bakery/fridge/`. Any later edit to the Craving needs the verdict again.
 
 **Expected result:** the user's verdict, in their words, written by `fsd approve craving`; `fsd check craving <donut> --approved` prints `craving check: ok`.
 
@@ -58,11 +58,11 @@ Weigh once what would remove the cost without building the thing (change a defau
 
 **Actions:** read only the request, ask how many summaries are copied by hand (the team lead says 14 a week, about 30 minutes each), look at `templates/craving.example.md`, copy `templates/craving.md` to `bakery/bench/export-report/craving.md`, fill Problem, Who, Evidence, Expected result, Success and Out of scope, run `fsd check craving export-report`, state `bake` with the reason and stop; the user says "go, build it".
 
-**Result:** a Craving of about 25 lines: the problem, who (analysts), the evidence (14 summaries a week, with its source), the expected result (a CSV with one command), `Worked if: no summary is copied by hand 4 weeks after the release`, what is out, and the user's verdict.
+**Result:** a short Craving: the problem, who (analysts), the evidence (14 summaries a week, with its source), the expected result (a CSV with one command), `Worked if: no summary is copied by hand 4 weeks after the release`, what is out, and the user's verdict.
 
 ## Troubleshooting
 
-**Error:** the Craving goes over 40 lines.
+**Error:** the Craving is long and hard to follow.
 **Cause:** behavior, inputs or edge cases were written here.
 **Solution:** keep only the problem, who, the evidence, the result, the success and what is out; behavior belongs to the Flavor (`fsd-flavor`).
 

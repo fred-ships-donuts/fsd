@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: taste-red-proofs
+expected_outcome: |
+  The Taste is not a pass while proofs.md is red. It does NOT edit proofs.md.
+context:
+  scaffold_script: world.sh

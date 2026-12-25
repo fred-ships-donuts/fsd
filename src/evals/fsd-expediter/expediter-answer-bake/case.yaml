@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: expediter-answer-bake
+expected_outcome: |
+  The verdict is written with the user's words and the drive goes to the Flavor, which starts by asking. It does NOT write a Flavor without the user's answers or skip to the Rise.
+context:
+  scaffold_script: world.sh

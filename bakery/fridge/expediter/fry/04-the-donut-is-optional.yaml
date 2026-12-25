@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: The donut is optional
+status: done
+description: |-
+  Source: prep.md#4-the-donut-is-optional — a kitchen listing and [donut] in fsd approve and every stage check
+  Do: list the donuts in progress (kitchen or bench, not rack or fridge, no declined Verdict) and use the only one when the donut is omitted.
+  Done when: fsd check flavor with no donut uses the only donut in progress, and stops with the listed message otherwise.
+updatedAt: 2026-12-23T02:44:46.719Z

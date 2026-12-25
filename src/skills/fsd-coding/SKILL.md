@@ -1,10 +1,10 @@
 ---
 name: fsd-coding
-description: How the agent behaves while it writes or changes code in an fsd delivery, asking instead of assuming, writing the least code the task needs, changing only what the task names and turning the task into a check that runs before the work is called done. Use when writing, changing or fixing code for a task (fsd-fry), a bug fix or a refactor in a project that uses fsd. Do NOT use for writing the chain documents (fsd-craving to fsd-taste), for architecture or design decisions (the Rise), or for documentation-only changes. Triggers on "implement", "write the code", "fix the bug", "refactor", "build the task", "change the code".
+description: How the agent behaves while it writes or changes code in an fsd delivery, asking instead of assuming, writing the least code the task needs, changing only what the task names and turning the task into a check that runs before the work is called done. Use when writing, changing or fixing code for a task (fsd-fry), a bug fix or a refactor in a project that uses fsd. Do NOT use for writing the chain documents (fsd-craving to fsd-taste), for architecture or design decisions (the Rise), or for documentation-only changes. Triggers on "implement", "write the code", "fix the bug", "add a flag", "add a limit", "refactor", "clean up", "build the task", "change the code".
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.4
+  version: 1.0.0-alpha.5
 ---
 
 # fsd-coding — how to write code in a delivery
@@ -38,6 +38,7 @@ Four rules for the agent while it codes. They hold for every task; `fsd-fry` poi
 ### Step 4: Change only what the task names
 
 - Do not "improve" the code next to the change: not its names, comments, format or structure. Keep the file's style.
+- When the user asks for a fix and a clean-up in one breath, do the fix alone and offer the clean-up as the next change: a rename mixed into a fix hides the fix from whoever reviews it, and undoing one undoes both.
 - Remove what your change left unused (an import, a variable); leave the old dead code alone and mention it instead.
 
 **Expected result (check):** every line of the diff traces back to the task. `git diff` has no line you cannot explain by it.

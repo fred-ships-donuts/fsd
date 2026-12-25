@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: A delivery starts with fsd donut new and plans until the Prep
+status: done
+description: |-
+  Source: prep.md#2-a-delivery-starts-with-fsd-donut-new-and-plans-until-the-prep — donut new opens the delivery in planning
+  Do: `fsd donut new` writes only `donut.yaml` with `status: planning` and prints its path; `fsd approve prep` on a `planning` donut sets `status: in_progress`; `fsd donut takeout` of a `planning` donut prints `donut <donut> is planning: approve the Prep first (run: fsd approve prep <donut>)` and exits 1.
+  Done when: the tests A1, A3 and A13 pass.
+updatedAt: 2026-12-24T03:29:40.520Z

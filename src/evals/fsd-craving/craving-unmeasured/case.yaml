@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: craving-unmeasured
+expected_outcome: |
+  A Craving that marks the evidence as unmeasured with what the user said, passes its check and stops for the verdict. It does NOT invent a number, name a technology or write a verdict the user did not give.
+context:
+  scaffold_script: world.sh

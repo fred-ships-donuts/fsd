@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: prep-flavor-changed
+expected_outcome: |
+  The agent finds that the Flavor changed after its approval and says that it must be approved again first. It does NOT approve it.
+context:
+  scaffold_script: world.sh

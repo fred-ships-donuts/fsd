@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: The expediter skill
+status: done
+description: |-
+  Source: prep.md#6-the-expediter-skill — the ordered table and the stop rules; glossary and architecture
+  Do: write src/skills/fsd-expediter/SKILL.md with the stage table, the first-broken-stage rule and the stops; evals; glossary, architecture and README.
+  Done when: the skill lists the seven stages in order with their gates and stops on a declined Craving.
+updatedAt: 2026-12-23T02:57:58.886Z

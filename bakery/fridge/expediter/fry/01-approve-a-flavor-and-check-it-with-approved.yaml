@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: Approve a Flavor and check it with --approved
+status: done
+description: |-
+  Source: prep.md#1-approve-a-flavor-and-check-it-with---approved — approval.ts, fsd approve flavor, --approved
+  Do: add src/cli/core/approval.ts (approvalSha, parse, place the line), src/cli/commands/approve.ts for flavor, and --approved on fsd check flavor.
+  Done when: fsd approve flavor writes the hashed line and fsd check flavor --approved passes, then fails after an edit.
+updatedAt: 2026-12-23T02:31:43.942Z

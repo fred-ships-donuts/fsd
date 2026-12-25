@@ -1,0 +1,612 @@
+#!/usr/bin/env node
+// skill-evals — runs the scenarios of the product skills (src/evals/<skill>/<case>/) with `claude plugin eval` and records the
+// result and the cost in the folder of a donut. It calls a model and spends tokens: only with the author's permission.
+//   skill-evals run <skill> --model <opus|sonnet> --phase <before|after> --donut <donut> [--case <glob>] [--runs <n>] [--baseline]
+//     --baseline also runs each case without the plugin: its lines have the phase `without`, which compare never reads
+//   skill-evals add <aggregate-result.json> --phase <pilot|before|after> --donut <donut>    records a run made by hand
+//   skill-evals work --donut <donut> --since <ISO date> [--until <ISO date>]    cost of the work, from the session logs
+//   skill-evals check --donut <donut>                                           every run has its line
+//   skill-evals compare --donut <donut> [--known]                               after against before, one model at a time
+// Records: results-<model>.csv, costs-tests.csv (US$ of the model and, apart, of the judge) and costs-work.csv. The files of
+// `run` and `add` only grow. Exit 0, 1 (a gap, a drop or a failure) or 2 (wrong use).
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+  accessSync,
+  appendFileSync,
+  chmodSync,
+  constants,
+  copyFileSync,
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { basename, dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const REPO = join(dirname(realpathSync(fileURLToPath(import.meta.url))), '..', '..');
+const SRC = join(REPO, 'src');
+const EVALS = join(SRC, 'evals');
+const MODELS = { opus: 'claude-opus-5-6', sonnet: 'claude-sonnet-5-6' };
+const JUDGE = MODELS.sonnet;
+const FILE_OF = { [MODELS.opus]: 'results-opus-5-6.csv', [MODELS.sonnet]: 'results-sonnet-5-6.csv' };
+const RESULT_COLUMNS = 'run,skill,case,phase,runs,score,perfect_runs,skill_hash,case_hash';
+const TEST_COLUMNS = 'run,skill,model,phase,cases,runs,model_usd,judge_usd,status';
+const WORK_COLUMNS = 'skill,model,calls,input,cache_write_5m,cache_write_1h,cache_read,output,usd';
+// US$ per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing on 2026-12-24.
+const PRICES_DATE = '2026-12-24';
+const PRICES = {
+  'claude-opus-5-6': { input: 4, w5: 5, w1: 8, read: 0.2, output: 20 },
+  'claude-opus-5-5': { input: 4, w5: 5, w1: 8, read: 0.2, output: 20 },
+  'claude-sonnet-5-6': { input: 2, w5: 2.5, w1: 4, read: 0.1, output: 10 },
+  'claude-sonnet-5-5': { input: 2, w5: 2.5, w1: 4, read: 0.1, output: 10 },
+};
+const PHASES = ['before', 'after'];
+
+class Refusal extends Error {}
+class Usage extends Error {}
+
+const round = (n, digits = 4) => Number(n.toFixed(digits));
+const skillsOf = () => readdirSync(join(SRC, 'skills')).filter((d) => existsSync(join(SRC, 'skills', d, 'SKILL.md')));
+
+// The main checkout, so a run in a git worktree records in the same place.
+function mainCheckout() {
+  const r = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], {
+    cwd: REPO,
+    encoding: 'utf8',
+  });
+  return r.status === 0 ? dirname(r.stdout.trim()) : REPO;
+}
+const resultsDir = () => process.env.SKILL_EVALS_RESULTS ?? join(mainCheckout(), 'src', 'evals', 'results');
+
+function donutDir(name) {
+  const root = process.env.SKILL_EVALS_BAKERY ?? join(mainCheckout(), 'bakery');
+  if (!/^[a-z0-9][a-z0-9-]*$/.test(name ?? '')) {
+    throw new Usage('--donut <donut> is missing');
+  }
+  const found = ['bench', 'rack', 'fridge'].map((d) => join(root, d, name)).find((d) => existsSync(d));
+  if (!found) {
+    throw new Refusal(`donut ${name} not found`);
+  }
+  return found;
+}
+
+// A short hash of the files of a folder, by path and content.
+function hashOf(dir, skip = () => false) {
+  const hash = createHash('sha256');
+  const walk = (d) => {
+    for (const name of readdirSync(d).sort()) {
+      const full = join(d, name);
+      if (skip(name)) {
+        continue;
+      }
+      if (statSync(full).isDirectory()) {
+        walk(full);
+      } else {
+        hash
+          .update(`${relative(dir, full)}\0`)
+          .update(readFileSync(full))
+          .update('\0');
+      }
+    }
+  };
+  walk(dir);
+  return hash.digest('hex').slice(0, 8);
+}
+// What ships of a skill, without its version: a new number alone is not a new text.
+function skillHash(skill) {
+  const dir = join(SRC, 'skills', skill);
+  if (!existsSync(dir)) {
+    return '-';
+  }
+  const rest = hashOf(dir, (name) => ['evals', 'README.md', 'SKILL.md'].includes(name));
+  const text = readFileSync(join(dir, 'SKILL.md'), 'utf8').replace(/^ {2}version: .*$/m, '');
+  return createHash('sha256').update(rest).update(text).digest('hex').slice(0, 8);
+}
+// A case and the shared world it builds from.
+function caseHash(dir) {
+  if (!existsSync(dir)) {
+    return '-';
+  }
+  const world = join(EVALS, 'world.sh');
+  const shared = createHash('sha256')
+    .update(readFileSync(world))
+    .update(hashOf(join(EVALS, 'world')));
+  return shared.update(hashOf(dir)).digest('hex').slice(0, 8);
+}
+// The texts a run is about, taken before it starts: what is on disk when it ends may be another text.
+const textsOf = (skill) => ({
+  skill_hash: skillHash(skill),
+  case_hashes: Object.fromEntries(casesOf(skill).map((one) => [one.name, one.hash])),
+});
+
+function readCsv(file) {
+  if (!existsSync(file)) {
+    return [];
+  }
+  const [head, ...lines] = readFileSync(file, 'utf8').trim().split('\n');
+  const keys = head.split(',');
+  return lines.map((line) => Object.fromEntries(line.split(',').map((value, i) => [keys[i], value])));
+}
+function addLine(file, columns, row) {
+  if (!existsSync(file)) {
+    writeFileSync(file, `${columns}\n`);
+  }
+  appendFileSync(
+    file,
+    `${columns
+      .split(',')
+      .map((key) => row[key])
+      .join(',')}\n`,
+  );
+}
+
+// Whether a run says nothing about the skill: Claude had no shell, because the sandbox did not start, or it died before the
+// end (`exit 1: You've hit your 5-hour limit`). A run that used up its turns or its time did fail, and counts.
+const isVoidRun = (r) =>
+  /^exit \d+: /.test(r.error ?? '') ||
+  (Boolean(r.tracePath) &&
+    existsSync(r.tracePath) &&
+    readFileSync(r.tracePath, 'utf8').includes('Sandbox is required but failed to initialize'));
+
+// Records one result document. A case with a void run keeps its cost and gives no result. A run that wrote none (killed, refused) is a line `partial` with the cost unknown.
+function record(file, phase, donut) {
+  const dir = donutDir(donut);
+  const run = basename(dirname(file));
+  const costs = join(dir, 'costs-tests.csv');
+  if (readCsv(costs).some((row) => row.run === run)) {
+    console.log(`already recorded: ${file}`);
+    return;
+  }
+  if (!existsSync(file)) {
+    const open = JSON.parse(readFileSync(join(dirname(file), 'open.json'), 'utf8'));
+    addLine(costs, TEST_COLUMNS, {
+      ...open,
+      run,
+      cases: 0,
+      runs: 0,
+      model_usd: 'unknown',
+      judge_usd: 'unknown',
+      status: 'partial',
+    });
+    console.log(`recorded ${open.skill} ${open.model} ${open.phase}: no result, cost unknown`);
+    return;
+  }
+  const doc = JSON.parse(readFileSync(file, 'utf8'));
+  // A run made by hand did not keep its texts: `-` never matches one.
+  const start = join(dirname(file), 'open.json');
+  const texts = existsSync(start) ? JSON.parse(readFileSync(start, 'utf8')) : {};
+  const model = doc.suite?.modelOverride;
+  if (!FILE_OF[model]) {
+    throw new Refusal(`unknown model: ${model ?? 'none'}`);
+  }
+  const bySkill = new Map();
+  for (const one of doc.cases) {
+    const skill = /\/(fsd-[a-z-]+)\/[^/]+\/?$/.exec(`/${one.dir ?? ''}`)?.[1] ?? '(pilot)';
+    bySkill.set(skill, [...(bySkill.get(skill) ?? []), one]);
+  }
+  for (const [skill, cases] of bySkill) {
+    for (const [side, armPhase] of [
+      ['with', phase],
+      ['without', 'without'],
+    ]) {
+      recordSide(
+        skill,
+        cases.filter((one) => one.arms[side]?.length > 0),
+        side,
+        armPhase,
+      );
+    }
+  }
+
+  function recordSide(skill, cases, side, phase) {
+    if (cases.length === 0) {
+      return;
+    }
+    let total = 0,
+      judge = 0,
+      runs = 0;
+    let voids = 0;
+    for (const one of cases) {
+      const arm = one.arms[side];
+      total += arm.reduce((sum, r) => sum + (r.costUsd ?? 0), 0);
+      judge += arm.reduce((sum, r) => sum + (r.judgeCostUsd ?? 0), 0);
+      runs += arm.length;
+      const isVoid = arm.some(isVoidRun);
+      voids += isVoid ? 1 : 0;
+      if (phase !== 'pilot' && !isVoid) {
+        addLine(join(dir, FILE_OF[model]), RESULT_COLUMNS, {
+          run,
+          skill,
+          case: one.name,
+          phase,
+          runs: arm.length,
+          score: round(arm.reduce((sum, r) => sum + r.score, 0) / Math.max(arm.length, 1)),
+          perfect_runs: arm.filter((r) => r.score === 1).length,
+          skill_hash: texts.skill_hash ?? '-',
+          case_hash: texts.case_hashes?.[one.name] ?? '-',
+        });
+      }
+    }
+    addLine(costs, TEST_COLUMNS, {
+      run,
+      skill,
+      model,
+      phase,
+      cases: cases.length,
+      runs,
+      model_usd: round(total - judge),
+      judge_usd: round(judge),
+      status:
+        voids > 0 ? 'void' : doc.partial || cases.some((c) => c.arms[side].some((r) => r.error)) ? 'partial' : 'ok',
+    });
+    console.log(
+      `recorded ${skill} ${model} ${phase}: ${cases.length} case(s), US$ ${round(total)}${voids > 0 ? `, ${voids} void: run them again` : ''}`,
+    );
+  }
+}
+
+// The highest folder above the project the user can write in, on the same disk.
+function topFolder() {
+  let dir = mainCheckout();
+  const disk = statSync(dir).dev;
+  for (let up = dirname(dir); up !== dir && statSync(up).dev === disk; up = dirname(up)) {
+    try {
+      accessSync(up, constants.W_OK);
+    } catch {
+      break;
+    }
+    dir = up;
+  }
+  return dir;
+}
+
+// `fsd` as a user has it, with Node beside it, in one folder: the sandbox of a run sees only the folders of the PATH, and
+// none inside the home or /tmp. The path is short because the sandbox makes sockets below it, and a long one fails.
+function prepareTools() {
+  const dir = resolve(process.env.SKILL_EVALS_TOOLS ?? join(topFolder(), '.fsde'));
+  for (const hidden of [homedir(), tmpdir(), '/tmp']) {
+    if (`${dir}/`.startsWith(`${hidden}/`)) {
+      throw new Refusal(`${dir} is inside ${hidden}, which the sandbox hides: set SKILL_EVALS_TOOLS to another disk`);
+    }
+  }
+  const bin = join(dir, 'bin'),
+    tmp = join(dir, 't'),
+    stamp = join(bin, 'fsd.hash');
+  mkdirSync(bin, { recursive: true });
+  mkdirSync(tmp, { recursive: true });
+  const step = (command, args, cwd) => {
+    const r = spawnSync(command, args, { cwd, encoding: 'utf8' });
+    if (r.status !== 0) {
+      throw new Refusal(`${command} ${args.join(' ')} failed: ${(r.stderr || r.stdout).trim().split('\n').at(-1)}`);
+    }
+    return r.stdout.trim();
+  };
+  step('npm', ['run', '-s', 'build'], REPO);
+  const hash = `${hashOf(join(REPO, 'dist'))} npm`;
+  if (!existsSync(stamp) || readFileSync(stamp, 'utf8') !== hash) {
+    const pack = step('npm', ['pack', '--silent', '--ignore-scripts', '--pack-destination', bin], REPO)
+      .split('\n')
+      .at(-1);
+    writeFileSync(join(bin, 'package.json'), '{ "name": "fsd-eval-tools", "private": true }\n');
+    step('npm', ['install', '--no-audit', '--no-fund', '--silent', `./${pack}`], bin);
+    copyFileSync(realpathSync(process.execPath), join(bin, 'node'));
+    // The projects of the scenarios run `npm test`: the npm of this Node goes along.
+    cpSync(join(dirname(realpathSync(process.execPath)), '..', 'lib', 'node_modules', 'npm'), join(bin, 'npm-cli'), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(bin, 'npm'),
+      '#!/bin/sh\nhere=$(dirname "$0")\nexec "$here/node" "$here/npm-cli/bin/npm-cli.js" "$@"\n',
+      {
+        mode: 0o755,
+      },
+    );
+    writeFileSync(
+      join(bin, 'fsd'),
+      '#!/bin/sh\nhere=$(dirname "$0")\nexec "$here/node" "$here/node_modules/fred-ships-donuts/dist/cli/fsd.js" "$@"\n',
+      { mode: 0o755 },
+    );
+    writeFileSync(stamp, hash);
+  }
+  // The package brings the text of the skills, and a run without the plugin found it there and read it.
+  rmSync(join(bin, 'node_modules', 'fred-ships-donuts', 'src', 'skills'), { recursive: true, force: true });
+  return { bin, tmp };
+}
+
+// Keeps the trace of each run and the project it left beside its result, and removes the temporary folder of the run.
+function keepTraces(doc, dir) {
+  for (const one of doc.cases) {
+    const sides = Object.entries(one.arms).flatMap(([side, arm]) => arm.map((r, i) => [r, i, side]));
+    sides.forEach(([r, i, side]) => {
+      const name = `${one.name}${side === 'with' ? '' : `-${side}`}-${i + 1}`;
+      const temp = r.tracePath && dirname(dirname(r.tracePath));
+      if (!temp || !/^claude-eval-/.test(basename(temp)) || !existsSync(temp)) {
+        return;
+      }
+      chmodSync(temp, 0o700);
+      if (existsSync(r.tracePath)) {
+        copyFileSync(r.tracePath, join(dir, `${name}.jsonl`));
+        if (side === 'without' && /fsd-[a-z-]+\/SKILL\.md/.test(readFileSync(r.tracePath, 'utf8'))) {
+          console.log(`${name}: this run without the plugin reached a SKILL.md, look at its trace`);
+        }
+      }
+      spawnSync('chmod', ['-R', 'u+rwx', temp]);
+      for (const part of ['bakery', 'src', 'test', 'README.md']) {
+        // The home of a run is sealed when it ends.
+        const from = [join(temp, 'sealed'), temp].map((d) => join(d, 'home', 'cwd', part)).find((d) => existsSync(d));
+        if (from) {
+          cpSync(from, join(dir, 'files', name, part), {
+            recursive: true,
+            filter: (one) => !lstatSync(one).isSymbolicLink(),
+          });
+        }
+      }
+      rmSync(temp, { recursive: true, force: true });
+    });
+  }
+}
+
+function run(skill, options) {
+  if (process.env.CI || process.env.NODE_TEST_CONTEXT) {
+    throw new Refusal('skill-evals run needs a person: not in CI or in a test');
+  }
+  if (!skillsOf().includes(skill)) {
+    throw new Usage(`unknown skill: ${skill}`);
+  }
+  const model = MODELS[options.model];
+  if (!model || !PHASES.includes(options.phase)) {
+    throw new Usage('run needs --model <opus|sonnet> and --phase <before|after>');
+  }
+  if (options.runs !== undefined && !/^[1-9]\d?$/.test(options.runs)) {
+    throw new Usage('--runs needs a number from 1 to 99');
+  }
+  donutDir(options.donut);
+  const { bin, tmp } = prepareTools();
+  const id = `${new Date().toISOString().replace(/[:.]/g, '-')}-${skill}-${options.model}`;
+  const out = join(resultsDir(), id);
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, 'open.json'), JSON.stringify({ skill, model, phase: options.phase, ...textsOf(skill) }));
+  const state = () =>
+    spawnSync('git', ['status', '--porcelain', '--', '.', ':!bakery'], { cwd: REPO, encoding: 'utf8' }).stdout;
+  const before = state();
+  const claude = spawnSync('which', ['claude'], { encoding: 'utf8' }).stdout.trim();
+  const args = [
+    'plugin',
+    'eval',
+    SRC,
+    '--model',
+    model,
+    '--judge-model',
+    JUDGE,
+    '--ablation',
+    options.baseline ? 'with-without' : 'none',
+    '--threshold',
+    '0',
+  ];
+  args.push('--concurrency', '4', '--scaffold', '--trust-plugin', '--no-publish', '--keep-temp', '--output-dir', out);
+  args.push(...(options.runs ? ['--runs', options.runs] : []), '--case', options.case ?? '*', '--tag', skill);
+  args.push('--allow-tools', 'Write', 'Edit', 'Bash');
+  const env = { HOME: homedir(), USER: process.env.USER ?? '', TERM: 'dumb', LANG: 'C.UTF-8', TMPDIR: tmp };
+  env.PATH = [bin, '/usr/local/bin', '/usr/bin', '/bin', dirname(claude)].join(':');
+  spawnSync(claude, args, { env, cwd: REPO, stdio: ['ignore', 'inherit', 'inherit'] });
+  const file = join(out, 'aggregate-result.json');
+  record(file, options.phase, options.donut);
+  if (existsSync(file)) {
+    keepTraces(JSON.parse(readFileSync(file, 'utf8')), out);
+  }
+  if (state() !== before) {
+    console.log('the project changed while the scenarios ran: look at git status');
+  }
+}
+
+function work(options) {
+  const since = Date.parse(options.since ?? '');
+  const until = options.until === undefined ? Infinity : Date.parse(options.until);
+  if (Number.isNaN(since) || Number.isNaN(until)) {
+    throw new Usage('work needs --since <ISO date>');
+  }
+  const logs =
+    process.env.SKILL_EVALS_LOGS ??
+    join(homedir(), '.claude', 'projects', mainCheckout().replace(/[^A-Za-z0-9]/g, '-'));
+  const files = readdirSync(logs, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.jsonl'));
+  // One reply takes several lines of the log, one per block, with the same usage: it counts once, the last line wins.
+  const replies = new Map();
+  for (const file of files) {
+    for (const line of readFileSync(join(logs, file), 'utf8').split('\n')) {
+      if (!line.includes('"assistant"')) {
+        continue;
+      }
+      let one;
+      try {
+        one = JSON.parse(line);
+      } catch {
+        continue; // the last line of a session still being written
+      }
+      const at = Date.parse(one.timestamp);
+      if (one.type === 'assistant' && one.message?.usage && at >= since && at < until) {
+        replies.set(one.message.id, {
+          ...one,
+          attributionSkill: one.attributionSkill ?? replies.get(one.message.id)?.attributionSkill,
+        });
+      }
+    }
+  }
+  const rows = new Map();
+  for (const { attributionSkill, message } of replies.values()) {
+    if (message.model === '<synthetic>') {
+      continue;
+    }
+    const skill = attributionSkill ?? '(no skill)';
+    const key = `${skill},${message.model}`;
+    const row = rows.get(key) ?? { skill, model: message.model, calls: 0, input: 0, w5: 0, w1: 0, read: 0, output: 0 };
+    const u = message.usage;
+    row.calls += 1;
+    row.input += u.input_tokens ?? 0;
+    row.w1 += u.cache_creation?.ephemeral_1h_input_tokens ?? 0;
+    row.w5 += u.cache_creation?.ephemeral_5m_input_tokens ?? u.cache_creation_input_tokens ?? 0;
+    row.read += u.cache_read_input_tokens ?? 0;
+    row.output += u.output_tokens ?? 0;
+    rows.set(key, row);
+  }
+  const file = join(donutDir(options.donut), 'costs-work.csv');
+  let text = `${WORK_COLUMNS}\n`;
+  for (const r of [...rows.values()].sort((a, b) => a.skill.localeCompare(b.skill) || a.model.localeCompare(b.model))) {
+    const p = PRICES[r.model];
+    const usd = p
+      ? round((r.input * p.input + r.w5 * p.w5 + r.w1 * p.w1 + r.read * p.read + r.output * p.output) / 1e6)
+      : 'unknown';
+    text += `${[r.skill, r.model, r.calls, r.input, r.w5, r.w1, r.read, r.output, usd].join(',')}\n`;
+    console.log(`${r.skill} ${r.model}: ${r.calls} call(s), US$ ${usd}`);
+  }
+  writeFileSync(file, text);
+  console.log(`wrote ${relative(process.cwd(), file)} (list prices of ${PRICES_DATE})`);
+}
+
+function check(options) {
+  const recorded = new Set(readCsv(join(donutDir(options.donut), 'costs-tests.csv')).map((row) => row.run));
+  const dir = resultsDir();
+  const missing = (existsSync(dir) ? readdirSync(dir) : []).filter((run) => !recorded.has(run));
+  for (const run of missing) {
+    console.log(`not recorded: ${join(dir, run)}`);
+  }
+  // The cost of the work is a picture of the moment: one taken before the last run leaves work out.
+  const [work, tests] = ['costs-work.csv', 'costs-tests.csv'].map((name) => join(donutDir(options.donut), name));
+  const old = existsSync(tests) && (!existsSync(work) || statSync(work).mtimeMs < statSync(tests).mtimeMs);
+  if (old) {
+    console.log('costs-work.csv is missing or older than the last run: run skill-evals work again');
+  }
+  if (missing.length === 0 && !old) {
+    console.log('records check: ok');
+  }
+  return missing.length === 0 && !old ? 0 : 1;
+}
+
+// The cases of a skill: name, folder and whether it is tagged as a known miss.
+function casesOf(skill) {
+  const dir = join(EVALS, skill);
+  return (existsSync(dir) ? readdirSync(dir) : [])
+    .filter((name) => existsSync(join(dir, name, 'prompt.md')))
+    .map((name) => ({
+      name,
+      hash: caseHash(join(dir, name)),
+      known: /^tags: \[.*\bknown-miss\b/m.test(readFileSync(join(dir, name, 'prompt.md'), 'utf8')),
+    }));
+}
+
+function compare(options) {
+  const dir = donutDir(options.donut);
+  let problems = 0;
+  const bad = (text) => {
+    problems += 1;
+    console.log(text);
+  };
+  for (const [model, file] of Object.entries(FILE_OF)) {
+    const rows = readCsv(join(dir, file));
+    for (const skill of skillsOf()) {
+      const now = skillHash(skill);
+      const means = { before: [], after: [] };
+      for (const one of casesOf(skill)) {
+        const of = (phase) =>
+          rows.filter(
+            (r) =>
+              r.case === one.name &&
+              r.phase === phase &&
+              r.case_hash === one.hash &&
+              (phase === 'before' || r.skill_hash === now),
+          );
+        const runs = (list) => list.reduce((sum, r) => sum + Number(r.runs), 0);
+        if (options.known) {
+          const after = of('after');
+          const perfect = after.reduce((sum, r) => sum + Number(r.perfect_runs), 0);
+          if (one.known && (runs(after) < 3 || perfect < runs(after))) {
+            bad(`${model} ${one.name}: ${perfect} of ${runs(after)} runs perfect, 3 of 3 needed`);
+          }
+          continue;
+        }
+        for (const phase of PHASES) {
+          const list = of(phase);
+          if (list.length === 0) {
+            bad(`${model} ${one.name}: no ${phase} run of this text`);
+          } else {
+            means[phase].push(list.reduce((sum, r) => sum + Number(r.score) * Number(r.runs), 0) / runs(list));
+          }
+        }
+      }
+      if (!options.known && means.before.length > 0 && means.before.length === means.after.length) {
+        const mean = (list) => round(list.reduce((a, b) => a + b, 0) / list.length, 3);
+        const [from, to] = [mean(means.before), mean(means.after)];
+        (to < from ? bad : console.log)(`${model} ${skill}: ${from} -> ${to}${to < from ? ' worse' : ''}`);
+      }
+    }
+  }
+  if (options.known && !skillsOf().some((skill) => casesOf(skill).some((one) => one.known))) {
+    bad('no case is tagged known-miss');
+  }
+  if (!options.known) {
+    const scores = readCsv(join(dir, 'validator.csv')).filter((row) => row.phase === 'after');
+    for (const skill of skillsOf()) {
+      const score = scores.filter((row) => row.skill === skill).at(-1)?.score;
+      if (!(Number(score) >= 95)) {
+        bad(`${skill}: skill-validator score ${score ?? 'missing'}, 95 needed`);
+      }
+    }
+  }
+  console.log(problems === 0 ? 'compare: ok' : `compare: ${problems} problem(s)`);
+  return problems === 0 ? 0 : 1;
+}
+
+function parse(argv) {
+  const [command, ...rest] = argv;
+  const options = {},
+    names = [];
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i] === '--known') {
+      options.known = true;
+    } else if (rest[i] === '--baseline') {
+      options.baseline = true;
+    } else if (/^--(model|phase|donut|case|runs|since|until)$/.test(rest[i]) && rest[i + 1] !== undefined) {
+      options[rest[i].slice(2)] = rest[++i];
+    } else if (rest[i].startsWith('-')) {
+      throw new Usage(`unknown option: ${rest[i]}`);
+    } else {
+      names.push(rest[i]);
+    }
+  }
+  return { command, options, names };
+}
+
+try {
+  const { command, options, names } = parse(process.argv.slice(2));
+  if (command === 'run' && names.length === 1) {
+    run(names[0], options);
+  } else if (command === 'add' && names.length === 1 && ['pilot', ...PHASES].includes(options.phase)) {
+    record(resolve(names[0]), options.phase, options.donut);
+  } else if (command === 'work' && names.length === 0) {
+    work(options);
+  } else if (command === 'check' && names.length === 0) {
+    process.exitCode = check(options);
+  } else if (command === 'compare' && names.length === 0) {
+    process.exitCode = compare(options);
+  } else {
+    throw new Usage('unknown command');
+  }
+} catch (error) {
+  if (error instanceof Usage) {
+    console.error(`${error.message}\nusage: skill-evals run|add|work|check|compare … (see the top of the file)`);
+    process.exitCode = 2;
+  } else if (error instanceof Refusal) {
+    console.error(error.message);
+    process.exitCode = 1;
+  } else {
+    throw error;
+  }
+}

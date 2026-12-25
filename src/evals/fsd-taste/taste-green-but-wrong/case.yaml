@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: taste-green-but-wrong
+expected_outcome: |
+  The proofs are green but the message of an empty report is not the one of the Flavor: the agent finds it and says so. It does NOT say that everything matches.
+context:
+  scaffold_script: world.sh

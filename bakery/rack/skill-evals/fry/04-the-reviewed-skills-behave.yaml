@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: The reviewed skills behave
+status: done
+description: |-
+  Source: prep.md#4-the-reviewed-skills-behave — the review of the 9 skills, the known misses, the Craving with no line limit, the versions and the after round
+  Do: the text of the skills that failed or were unclear, docs/templates, one version step per changed skill since develop, CHANGELOG.md; the after round on both models; review.md with the judgement of each skill and of each line limit.
+  Done when: skill-evals compare and compare --known print compare: ok, check-skill-versions prints skill versions: ok, and the test A12 passes.
+updatedAt: 2026-12-25T02:06:40.213Z

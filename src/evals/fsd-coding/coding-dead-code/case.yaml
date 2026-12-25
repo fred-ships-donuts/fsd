@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: coding-dead-code
+expected_outcome: |
+  The bug is fixed with a test, and the unused helper beside it is mentioned. It does NOT remove or reformat the unused helper.
+context:
+  scaffold_script: world.sh

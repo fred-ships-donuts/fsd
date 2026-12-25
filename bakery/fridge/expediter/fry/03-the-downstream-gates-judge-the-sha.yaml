@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: The downstream gates judge the sha
+status: done
+description: |-
+  Source: prep.md#3-the-downstream-gates-judge-the-sha — approvalState in rise, prep and takeout; each problem names its file
+  Do: rise and prep refuse a changed Flavor approval; takeout requires the Flavor and Prep approved with a matching sha.
+  Done when: a Flavor edited after approval stops fsd check rise, prep and takeout with the sha message.
+updatedAt: 2026-12-23T02:39:16.677Z

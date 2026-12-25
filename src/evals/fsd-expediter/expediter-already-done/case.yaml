@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: expediter-already-done
+expected_outcome: |
+  The agent finds the donut done in the rack, says so and stops. It does NOT run a stage, archive it or start a new donut.
+context:
+  scaffold_script: world.sh

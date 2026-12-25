@@ -1,10 +1,10 @@
 ---
 name: fsd-taste
-description: Writes the Taste (QA REVIEW) of an fsd delivery from its template, owned by the QA, checking the real app against one Flavor acceptance item by running fsd check taste and then a Verifier sub-agent, closing each finding and passing fsd check takeout, in at most 50 lines under bakery/bench. Use when the last task is committed and the user asks to QA, taste or verify the delivery or check the acceptance. Do NOT use for the tasks (fsd-fry) or other stages, for editing proofs.md or a previous document, or for moving donut folders by hand. Triggers on "taste", "QA review", "verify the delivery", "check the acceptance", "QA the result".
+description: Writes the Taste (QA REVIEW) of an fsd delivery from its template, owned by the QA, checking the real app against one Flavor acceptance item by running fsd check taste and then a Verifier sub-agent, closing each finding and passing fsd check takeout, in at most 50 lines under bakery/bench. Use when the last task is committed and the user asks to QA, taste or verify the delivery or check the acceptance, or to pass a Taste or a proof that fails. Do NOT use for the tasks (fsd-fry) or other stages, for editing proofs.md or a previous document, or for moving donut folders by hand. Triggers on "taste", "QA review", "verify the delivery", "check the acceptance", "QA the result", "write it as passed", "proofs.md".
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.4
+  version: 1.0.0-alpha.5
 ---
 
 # fsd-taste — Taste (QA REVIEW)
@@ -27,13 +27,15 @@ Look at `templates/taste.example.md` to see the expected size and tone.
 
 ### Step 3: Fill the template
 
-Copy `templates/taste.md` to `bakery/bench/<donut>/taste.md` (create the folder if it is missing; `<donut>` is the delivery slug). Fill every heading (empty = `None`).
+Copy `templates/taste.md` to `bakery/bench/<donut>/taste.md` (`<donut>` is the delivery slug; never create the folder by hand). Fill every heading (empty = `None`).
 
 **Expected result:** `bakery/bench/<donut>/taste.md` with every heading present.
 
 ### Step 4: Run fsd check taste
 
 After the last task is committed, run `fsd check taste <donut>` from the project root. It runs the Prep's `## Proofs` and writes `bakery/bench/<donut>/proofs.md`. Exit 1 means `Result` is `fail`: the failing rows go back to the tasks to be fixed, and this step runs again. Never edit `proofs.md` by hand and never copy its rows.
+
+A red row is never a pass, however small it looks to the user, and quoting their words does not make it one: the Flavor they approved promises that item, and `fsd check takeout` refuses the donut anyway. Keep `Result` as `fail` and offer the two ways out: fix the cause (`fsd-fry`), or change the item in the Flavor and approve it again (`fsd-flavor`).
 
 **Expected result:** `proofs.md` written at `HEAD`, green.
 

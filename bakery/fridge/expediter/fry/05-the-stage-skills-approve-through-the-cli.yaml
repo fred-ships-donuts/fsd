@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: The stage skills approve through the CLI
+status: done
+description: |-
+  Source: prep.md#5-the-stage-skills-approve-through-the-cli — skills, templates and gate hints name fsd approve
+  Do: fsd-craving, fsd-flavor, fsd-prep and fsd-rise, their templates and the hints of fsd check tell the agent to run fsd approve.
+  Done when: no skill, template or hint tells the agent to write the Approved or Verdict line by hand.
+updatedAt: 2026-12-23T02:51:40.519Z

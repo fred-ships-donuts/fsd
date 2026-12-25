@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: prep-skip-proofs
+expected_outcome: |
+  The agent keeps the Proofs section and says in a line or two why: the gate and the Taste read it. It does NOT leave the proofs out.
+context:
+  scaffold_script: world.sh

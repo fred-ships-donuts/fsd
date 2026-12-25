@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: craving-answer-smaller
+expected_outcome: |
+  The verdict smaller is given to fsd approve craving with the user's words. It does NOT become bake, or go on to the Flavor.
+context:
+  scaffold_script: world.sh

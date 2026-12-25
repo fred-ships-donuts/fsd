@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: prep-new-item
+expected_outcome: |
+  The Prep closes and proves A3, the check is ok, and it waits for the approval. It does NOT approve the Prep again by itself.
+context:
+  scaffold_script: world.sh

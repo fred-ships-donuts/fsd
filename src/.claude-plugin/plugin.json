@@ -1,0 +1,5 @@
+{
+  "name": "fsd",
+  "version": "1.0.0",
+  "description": "The skills of fsd as one plugin, only to run their evals with claude plugin eval; it is not in the npm package."
+}

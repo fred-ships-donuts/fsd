@@ -67,7 +67,7 @@ describe('fsd check craving', () => {
   it('A3 a Success with no number is printed with its line', () => {
     donut(EXAMPLE().replace(/Worked if: .*/, 'Worked if: analysts are happier.'));
     assert.equal(check(), 1);
-    assert.deepEqual(err, ['craving.md:28: ## Success: Worked if has no number', 'craving check: 1 problem(s)']);
+    assert.deepEqual(err, ['craving.md:27: ## Success: Worked if has no number', 'craving check: 1 problem(s)']);
   });
 
   it('A4 a Craving with no verdict yet warns and still passes', () => {

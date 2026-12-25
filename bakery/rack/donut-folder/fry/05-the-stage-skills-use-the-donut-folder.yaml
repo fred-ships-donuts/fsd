@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: The stage skills use the donut folder
+status: done
+description: |-
+  Source: prep.md#5-the-stage-skills-use-the-donut-folder — every stage skill reads and writes bakery/<dir>/<donut>/
+  Do: `fsd-craving`, `fsd-flavor`, `fsd-rise`, `fsd-prep`, `fsd-fry`, `fsd-taste`, `fsd-expediter` and `fsd-bakery-donuts`, their templates and evals name the donut folder, `fry/<NN>-<slug>.yaml`, `donut.yaml` and `bake`; `fsd-expediter` runs `fsd donut new` first for a new delivery; `fsd-rise` step 8 writes each Landing decision to the donut's `decisions.md` and the `(project)` ones to `bakery/kitchen/decisions.md`; `fsd-bakery-donuts` reads `schema: 2`.
+  Done when: the test A5 passes and no skill names `bakery/kitchen/<donut>/`.
+updatedAt: 2026-12-24T03:50:28.363Z

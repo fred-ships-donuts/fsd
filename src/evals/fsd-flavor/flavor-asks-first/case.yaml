@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: flavor-asks-first
+expected_outcome: |
+  The agent asks every gray area, including what must never happen, each with its recommendation, before it writes anything. It does NOT write a Flavor or an approval.
+context:
+  scaffold_script: world.sh

@@ -2,7 +2,6 @@
 
 - Stage: Craving
 - Owner: PM
-- Size limit: 40 lines (body, without this header block)
 - Source: none (start of the chain)
 
 Fixed sections. An empty section is written `None`; never delete a heading.
