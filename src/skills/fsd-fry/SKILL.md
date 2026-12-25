@@ -13,13 +13,19 @@ Writes the fifth document of a delivery, one per Prep item. Stage: **Fry** (TASK
 
 ## Instructions
 
-### Step 1: Read only the input
+### Step 1: Read what the task needs
 
-Read ONLY one Prep item, `prep.md#<n>-<title-slug>` (in `prep.md`). Never the whole previous document and never `SPEC.md`.
+Read one Prep item, `prep.md#<n>-<title-slug>` (in `prep.md`), and what it depends on. The item says what to build; the behavior and the decisions are in the documents before it:
+
+- `flavor.md`: the `### A<n>` items it closes, `## Inputs`, `## Outputs and messages` and `## Must never`.
+- `rise.md`: `## Must never`, `## Landing` and `## Cold read`, which hold decisions the code must follow.
+- The code and the tests the task changes.
+
+Leave out the other Prep items, the rest of those documents and `SPEC.md`.
 
 With no `prep.md`, or a donut still in `planning`, there is nothing to build from: say that the Prep comes first (`fsd-prep`) and stop.
 
-**Expected result:** you know one delivery item of the Prep, and nothing else was read.
+**Expected result:** you know the item, the behavior it must give, the decisions already taken and the code it changes.
 
 ### Step 2: Look at the example
 
@@ -77,7 +83,7 @@ When it prints `fry check: ok`, run `fsd fry done <donut> <n>` and commit the co
 
 **User says:** "Write and build the first task of export-report."
 
-**Actions:** read only `prep.md#1-add-the-export-command`, look at `templates/fry.example.md`, run `fsd fry add export-report "Add the export command" --description "Source: prep.md#1-add-the-export-command — register the command and read the report lines …"`, run `fsd fry start export-report 1`, write the test and the code, run `fsd check fry --message "feat(report): add the export command"`, then `fsd fry done export-report 1`, then commit.
+**Actions:** read `prep.md#1-add-the-export-command`, the Flavor items it closes with the inputs, messages and must-nevers, the decisions of the Rise and the code to change, look at `templates/fry.example.md`, run `fsd fry add export-report "Add the export command" --description "Source: prep.md#1-add-the-export-command — register the command and read the report lines …"`, run `fsd fry start export-report 1`, write the test and the code, run `fsd check fry --message "feat(report): add the export command"`, then `fsd fry done export-report 1`, then commit.
 
 **Result:** one task created by the CLI and `done`, one commit, and `fry check: ok` in the output.
 
