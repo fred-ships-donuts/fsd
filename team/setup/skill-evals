@@ -109,7 +109,22 @@ function skillHash(skill) {
   const text = readFileSync(join(dir, 'SKILL.md'), 'utf8').replace(/^ {2}version: .*$/m, '');
   return createHash('sha256').update(rest).update(text).digest('hex').slice(0, 8);
 }
-const caseHash = (dir) => (existsSync(dir) ? hashOf(dir) : '-');
+// A case and the shared world it builds from.
+function caseHash(dir) {
+  if (!existsSync(dir)) {
+    return '-';
+  }
+  const world = join(EVALS, 'world.sh');
+  const shared = createHash('sha256')
+    .update(readFileSync(world))
+    .update(hashOf(join(EVALS, 'world')));
+  return shared.update(hashOf(dir)).digest('hex').slice(0, 8);
+}
+// The texts a run is about, taken before it starts: what is on disk when it ends may be another text.
+const textsOf = (skill) => ({
+  skill_hash: skillHash(skill),
+  case_hashes: Object.fromEntries(casesOf(skill).map((one) => [one.name, one.hash])),
+});
 
 function readCsv(file) {
   if (!existsSync(file)) {
@@ -164,6 +179,9 @@ function record(file, phase, donut) {
     return;
   }
   const doc = JSON.parse(readFileSync(file, 'utf8'));
+  // A run made by hand did not keep its texts: `-` never matches one.
+  const start = join(dirname(file), 'open.json');
+  const texts = existsSync(start) ? JSON.parse(readFileSync(start, 'utf8')) : {};
   const model = doc.suite?.modelOverride;
   if (!FILE_OF[model]) {
     throw new Refusal(`unknown model: ${model ?? 'none'}`);
@@ -194,8 +212,8 @@ function record(file, phase, donut) {
           runs: arm.length,
           score: round(arm.reduce((sum, r) => sum + r.score, 0) / Math.max(arm.length, 1)),
           perfect_runs: arm.filter((r) => r.score === 1).length,
-          skill_hash: skillHash(skill),
-          case_hash: caseHash(join(EVALS, skill, one.name)),
+          skill_hash: texts.skill_hash ?? '-',
+          case_hash: texts.case_hashes?.[one.name] ?? '-',
         });
       }
     }
@@ -320,7 +338,7 @@ function run(skill, options) {
   const id = `${new Date().toISOString().replace(/[:.]/g, '-')}-${skill}-${options.model}`;
   const out = join(resultsDir(), id);
   mkdirSync(out, { recursive: true });
-  writeFileSync(join(out, 'open.json'), JSON.stringify({ skill, model, phase: options.phase }));
+  writeFileSync(join(out, 'open.json'), JSON.stringify({ skill, model, phase: options.phase, ...textsOf(skill) }));
   const state = () =>
     spawnSync('git', ['status', '--porcelain', '--', '.', ':!bakery'], { cwd: REPO, encoding: 'utf8' }).stdout;
   const before = state();
@@ -424,10 +442,16 @@ function check(options) {
   for (const run of missing) {
     console.log(`not recorded: ${join(dir, run)}`);
   }
-  if (missing.length === 0) {
+  // The cost of the work is a picture of the moment: one taken before the last run leaves work out.
+  const [work, tests] = ['costs-work.csv', 'costs-tests.csv'].map((name) => join(donutDir(options.donut), name));
+  const old = existsSync(tests) && (!existsSync(work) || statSync(work).mtimeMs < statSync(tests).mtimeMs);
+  if (old) {
+    console.log('costs-work.csv is missing or older than the last run: run skill-evals work again');
+  }
+  if (missing.length === 0 && !old) {
     console.log('records check: ok');
   }
-  return missing.length === 0 ? 0 : 1;
+  return missing.length === 0 && !old ? 0 : 1;
 }
 
 // The cases of a skill: name, folder and whether it is tagged as a known miss.
@@ -487,6 +511,9 @@ function compare(options) {
         (to < from ? bad : console.log)(`${model} ${skill}: ${from} -> ${to}${to < from ? ' worse' : ''}`);
       }
     }
+  }
+  if (options.known && !skillsOf().some((skill) => casesOf(skill).some((one) => one.known))) {
+    bad('no case is tagged known-miss');
   }
   if (!options.known) {
     const scores = readCsv(join(dir, 'validator.csv')).filter((row) => row.phase === 'after');

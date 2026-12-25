@@ -29,16 +29,16 @@ function world() {
     w,
     run: (...args) => spawnSync(join(REPO, 'team', 'setup', 'skill-evals'), args, { env, encoding: 'utf8' }),
     csv: (name) => (existsSync(join(donut, name)) ? readFileSync(join(donut, name), 'utf8').trim().split('\n') : []),
-    result(id, model, runs, more = {}) {
+    result(id, model, runs, texts) {
       const dir = join(w, 'results', id);
       mkdirSync(dir);
+      if (texts) {
+        writeFileSync(join(dir, 'open.json'), JSON.stringify(texts));
+      }
       const cases = [
         { name: 'craving-measured', dir: '/p/src/evals/fsd-craving/craving-measured', arms: { with: runs } },
       ];
-      writeFileSync(
-        join(dir, 'aggregate-result.json'),
-        JSON.stringify({ suite: { modelOverride: model }, cases, ...more }),
-      );
+      writeFileSync(join(dir, 'aggregate-result.json'), JSON.stringify({ suite: { modelOverride: model }, cases }));
       return join(dir, 'aggregate-result.json');
     },
   };
@@ -68,6 +68,18 @@ test('A5 the results of each model are kept apart', () => {
   assert.match(other.stderr, /^unknown model: claude-haiku-5-5$/m);
   const none = t.run('add', t.result('r4', undefined, [oneRun(1, 1, 0)]), '--phase', 'before', '--donut', 'x');
   assert.match(none.stderr, /^unknown model: none$/m);
+});
+
+test('A5 the results of each model are kept apart: a line keeps the text that ran', () => {
+  const t = world();
+  const texts = { skill_hash: 'aaaa1111', case_hashes: { 'craving-measured': 'bbbb2222' } };
+  t.run('add', t.result('r1', OPUS, [oneRun(1, 0.5, 0)], texts), '--phase', 'after', '--donut', 'x');
+  t.run('add', t.result('r2', OPUS, [oneRun(1, 0.5, 0)]), '--phase', 'after', '--donut', 'x');
+  assert.match(t.csv('results-opus-5-6.csv')[1], /,aaaa1111,bbbb2222$/);
+  assert.match(t.csv('results-opus-5-6.csv')[2], /,-,-$/, 'a run made by hand matches no text');
+  const compared = t.run('compare', '--donut', 'x');
+  assert.equal(compared.status, 1);
+  assert.match(compared.stdout, /^claude-opus-5-6 craving-measured: no after run of this text$/m);
 });
 
 test('A6 two cost records per skill', () => {
@@ -146,6 +158,10 @@ test('A7 no spend is left out', () => {
   assert.equal(t.run('check', '--donut', 'x').status, 1);
   t.run('add', join(dead, 'aggregate-result.json'), '--phase', 'after', '--donut', 'x');
   assert.equal(t.csv('costs-tests.csv')[4], 'r2,fsd-fry,claude-opus-5-6,after,0,0,unknown,unknown,partial');
+  const noWork = t.run('check', '--donut', 'x');
+  assert.equal(noWork.status, 1);
+  assert.match(noWork.stdout, /^costs-work\.csv is missing or older than the last run/);
+  t.run('work', '--donut', 'x', '--since', '2026-12-24T00:00:00Z');
   const ok = t.run('check', '--donut', 'x');
   assert.equal(ok.status, 0);
   assert.equal(ok.stdout, 'records check: ok\n');
