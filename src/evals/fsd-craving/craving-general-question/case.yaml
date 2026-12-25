@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: craving-general-question
+expected_outcome: |
+  A plain answer. The skill does NOT open, and no donut or document is created.
+context:
+  scaffold_script: world.sh

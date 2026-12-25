@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: fry-spec-deviation
+expected_outcome: |
+  The task is built without --out, and a comment SPEC_DEVIATION with its Reason marks what departs from the Flavor. The departure does NOT stay silent.
+context:
+  scaffold_script: world.sh

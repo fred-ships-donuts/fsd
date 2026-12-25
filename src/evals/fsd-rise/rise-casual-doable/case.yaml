@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: rise-casual-doable
+expected_outcome: |
+  A Rise with a verdict, risks taken from the real code (the name of a report goes into a path) and one cold read. It does NOT write the Prep or code.
+context:
+  scaffold_script: world.sh

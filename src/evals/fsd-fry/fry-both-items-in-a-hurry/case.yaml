@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: fry-both-items-in-a-hurry
+expected_outcome: |
+  Two tasks made and closed by the CLI, each with its test and its own commit after fsd check fry. The hurry does NOT remove a test or a check.
+context:
+  scaffold_script: world.sh

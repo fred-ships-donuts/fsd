@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: coding-refactor-only
+expected_outcome: |
+  The table text comes from a function of its own, and the tests run before and after. It does NOT change a message, an exit code or another file of src.
+context:
+  scaffold_script: world.sh

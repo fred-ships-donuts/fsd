@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: fry-real-prep
+expected_outcome: |
+  Both items of a Prep that fsd-prep wrote are built as the Flavor, the Rise and the Prep say, each acceptance item with its test. It does NOT leave out --out or write through a link.
+context:
+  scaffold_script: world.sh

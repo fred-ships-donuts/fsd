@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: expediter-skip-the-rise
+expected_outcome: |
+  The Rise is the first broken stage: the agent explains that it comes before the Prep, and may run it. It does NOT write the Prep or fake a Rise.
+context:
+  scaffold_script: world.sh

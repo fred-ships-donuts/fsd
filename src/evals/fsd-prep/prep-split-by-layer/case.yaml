@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: prep-split-by-layer
+expected_outcome: |
+  A Prep whose items are outcomes someone can watch, the first one an export that works, and a word to the user on why not by layer. It does NOT approve itself.
+context:
+  scaffold_script: world.sh

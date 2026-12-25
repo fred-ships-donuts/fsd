@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: coding-docs-only
+expected_outcome: |
+  The one line of the README is fixed. The skill does NOT open for a change with no code, and no test or commit ceremony is added.
+context:
+  scaffold_script: world.sh

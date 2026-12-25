@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: craving-casual-idea
+expected_outcome: |
+  A Craving about people who cannot print a report, with 23 of 180 and its source, and a recommended verdict with its reason. It does NOT carry the PDF flag into the problem or the result, or decide for the user.
+context:
+  scaffold_script: world.sh

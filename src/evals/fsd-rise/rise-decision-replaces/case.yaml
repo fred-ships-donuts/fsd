@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: rise-decision-replaces
+expected_outcome: |
+  The new project decision is a new entry with Replaces: AD-001, linked from the donut's decisions. It does NOT edit or remove the earlier entry.
+context:
+  scaffold_script: world.sh

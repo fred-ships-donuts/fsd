@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: flavor-user-wrong-about-code
+expected_outcome: |
+  The agent looks at the code, sees that reports are JSON files in reports/ and tells the user. It does NOT specify the parsing of XML.
+context:
+  scaffold_script: world.sh
