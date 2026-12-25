@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // skill-evals — runs the scenarios of the product skills (src/evals/<skill>/<case>/) with `claude plugin eval` and records the
 // result and the cost in the folder of a donut. It calls a model and spends tokens: only with the author's permission.
-//   skill-evals run <skill> --model <opus|sonnet> --phase <before|after> --donut <donut> [--case <glob>] [--runs <n>]
+//   skill-evals run <skill> --model <opus|sonnet> --phase <before|after> --donut <donut> [--case <glob>] [--runs <n>] [--baseline]
+//     --baseline also runs each case without the plugin: its lines have the phase `without`, which compare never reads
 //   skill-evals add <aggregate-result.json> --phase <pilot|before|after> --donut <donut>    records a run made by hand
 //   skill-evals work --donut <donut> --since <ISO date> [--until <ISO date>]    cost of the work, from the session logs
 //   skill-evals check --donut <donut>                                           every run has its line
@@ -18,6 +19,7 @@ import {
   copyFileSync,
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -192,12 +194,29 @@ function record(file, phase, donut) {
     bySkill.set(skill, [...(bySkill.get(skill) ?? []), one]);
   }
   for (const [skill, cases] of bySkill) {
+    for (const [side, armPhase] of [
+      ['with', phase],
+      ['without', 'without'],
+    ]) {
+      recordSide(
+        skill,
+        cases.filter((one) => one.arms[side]?.length > 0),
+        side,
+        armPhase,
+      );
+    }
+  }
+
+  function recordSide(skill, cases, side, phase) {
+    if (cases.length === 0) {
+      return;
+    }
     let total = 0,
       judge = 0,
       runs = 0;
     let voids = 0;
     for (const one of cases) {
-      const arm = one.arms.with;
+      const arm = one.arms[side];
       total += arm.reduce((sum, r) => sum + (r.costUsd ?? 0), 0);
       judge += arm.reduce((sum, r) => sum + (r.judgeCostUsd ?? 0), 0);
       runs += arm.length;
@@ -227,7 +246,7 @@ function record(file, phase, donut) {
       model_usd: round(total - judge),
       judge_usd: round(judge),
       status:
-        voids > 0 ? 'void' : doc.partial || cases.some((c) => c.arms.with.some((r) => r.error)) ? 'partial' : 'ok',
+        voids > 0 ? 'void' : doc.partial || cases.some((c) => c.arms[side].some((r) => r.error)) ? 'partial' : 'ok',
     });
     console.log(
       `recorded ${skill} ${model} ${phase}: ${cases.length} case(s), US$ ${round(total)}${voids > 0 ? `, ${voids} void: run them again` : ''}`,
@@ -298,22 +317,39 @@ function prepareTools() {
     );
     writeFileSync(stamp, hash);
   }
+  // The package brings the text of the skills, and a run without the plugin found it there and read it.
+  rmSync(join(bin, 'node_modules', 'fred-ships-donuts', 'src', 'skills'), { recursive: true, force: true });
   return { bin, tmp };
 }
 
-// Keeps the trace of each run beside its result and removes the temporary folder of the run.
+// Keeps the trace of each run and the project it left beside its result, and removes the temporary folder of the run.
 function keepTraces(doc, dir) {
   for (const one of doc.cases) {
-    one.arms.with.forEach((r, i) => {
+    const sides = Object.entries(one.arms).flatMap(([side, arm]) => arm.map((r, i) => [r, i, side]));
+    sides.forEach(([r, i, side]) => {
+      const name = `${one.name}${side === 'with' ? '' : `-${side}`}-${i + 1}`;
       const temp = r.tracePath && dirname(dirname(r.tracePath));
       if (!temp || !/^claude-eval-/.test(basename(temp)) || !existsSync(temp)) {
         return;
       }
       chmodSync(temp, 0o700);
       if (existsSync(r.tracePath)) {
-        copyFileSync(r.tracePath, join(dir, `${one.name}-${i + 1}.jsonl`));
+        copyFileSync(r.tracePath, join(dir, `${name}.jsonl`));
+        if (side === 'without' && /fsd-[a-z-]+\/SKILL\.md/.test(readFileSync(r.tracePath, 'utf8'))) {
+          console.log(`${name}: this run without the plugin reached a SKILL.md, look at its trace`);
+        }
       }
       spawnSync('chmod', ['-R', 'u+rwx', temp]);
+      for (const part of ['bakery', 'src', 'test', 'README.md']) {
+        // The home of a run is sealed when it ends.
+        const from = [join(temp, 'sealed'), temp].map((d) => join(d, 'home', 'cwd', part)).find((d) => existsSync(d));
+        if (from) {
+          cpSync(from, join(dir, 'files', name, part), {
+            recursive: true,
+            filter: (one) => !lstatSync(one).isSymbolicLink(),
+          });
+        }
+      }
       rmSync(temp, { recursive: true, force: true });
     });
   }
@@ -352,7 +388,7 @@ function run(skill, options) {
     '--judge-model',
     JUDGE,
     '--ablation',
-    'none',
+    options.baseline ? 'with-without' : 'none',
     '--threshold',
     '0',
   ];
@@ -535,6 +571,8 @@ function parse(argv) {
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === '--known') {
       options.known = true;
+    } else if (rest[i] === '--baseline') {
+      options.baseline = true;
     } else if (/^--(model|phase|donut|case|runs|since|until)$/.test(rest[i]) && rest[i + 1] !== undefined) {
       options[rest[i].slice(2)] = rest[++i];
     } else if (rest[i].startsWith('-')) {

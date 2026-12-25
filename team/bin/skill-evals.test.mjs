@@ -82,6 +82,19 @@ test('A5 the results of each model are kept apart: a line keeps the text that ra
   assert.match(compared.stdout, /^claude-opus-5-6 craving-measured: no after run of this text$/m);
 });
 
+test('A5 a run without the skill has its own lines, and compare does not read them', () => {
+  const t = world();
+  const file = t.result('r1', SONNET, [oneRun(1, 0.5, 0.1)]);
+  const doc = JSON.parse(readFileSync(file, 'utf8'));
+  doc.cases[0].arms.without = [oneRun(0, 0.3, 0.1)];
+  writeFileSync(file, JSON.stringify(doc));
+  t.run('add', file, '--phase', 'before', '--donut', 'x');
+  assert.match(t.csv('results-sonnet-5-6.csv')[1], /,before,1,1,1,/);
+  assert.match(t.csv('results-sonnet-5-6.csv')[2], /,without,1,0,0,/);
+  assert.match(t.csv('costs-tests.csv')[1], /,before,1,1,0\.4,0\.1,ok$/);
+  assert.match(t.csv('costs-tests.csv')[2], /,without,1,1,0\.2,0\.1,ok$/);
+});
+
 test('A6 two cost records per skill', () => {
   const t = world();
   const added = t.run('add', t.result('r1', OPUS, [oneRun(1, 0.5, 0.1)]), '--phase', 'after', '--donut', 'x');
