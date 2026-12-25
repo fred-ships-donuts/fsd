@@ -1,0 +1,65 @@
+#!/usr/bin/env node
+// check-skill-versions [<base>]   the version of a product skill (src/skills/) grows soberly.
+// A skill whose shipped files differ from the base (default origin/develop) has a new version, one step above the old one:
+//   1.0.0-alpha.4 → 1.0.0-alpha.5 or 1.0.0;   1.0.0 → 1.0.1, 1.1.0 or 2.0.0
+// A major needs the author: a commit since the base with the line `Major-approved: <skill>`. evals/ and README.md do not
+// ship, so they ask for no version; a new skill may start at any. The base is the point where the branch left it.
+// Exits 0 with no problem, 1 with any, 2 when there is no such base.
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const git = (...args) => spawnSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const root = git('rev-parse', '--show-toplevel').stdout.trim();
+const wanted = process.argv[2] ?? 'origin/develop';
+const base = git('merge-base', wanted, 'HEAD').stdout.trim();
+if (base === '') {
+  console.error(`check-skill-versions: ${wanted} has no common base with HEAD`);
+  process.exit(2);
+}
+
+const versionOf = (text) => /^ {2}version: ["']?([^\s"']+)["']?$/m.exec(text)?.[1] ?? 'none';
+
+// The versions one step above another.
+function nextOf(version) {
+  const m = /^(\d+)\.(\d+)\.(\d+)(?:-([a-z]+)\.(\d+))?$/.exec(version);
+  if (!m) {
+    return [];
+  }
+  const [major, minor, patch] = m.slice(1, 4).map(Number);
+  if (m[4]) {
+    return [`${major}.${minor}.${patch}-${m[4]}.${Number(m[5]) + 1}`, `${major}.${minor}.${patch}`];
+  }
+  return [`${major}.${minor}.${patch + 1}`, `${major}.${minor + 1}.0`, `${major + 1}.0.0`];
+}
+
+const problems = [];
+const skills = join(root, 'src', 'skills');
+for (const skill of readdirSync(skills)) {
+  const file = `src/skills/${skill}/SKILL.md`;
+  const old = git('-C', root, 'show', `${base}:${file}`);
+  if (!existsSync(join(root, file)) || old.status !== 0) {
+    continue;
+  }
+  const paths = ['--', `src/skills/${skill}`, `:!src/skills/${skill}/evals`, `:!src/skills/${skill}/README.md`];
+  const changed =
+    git('-C', root, 'diff', '--name-only', base, ...paths).stdout +
+    git('-C', root, 'ls-files', '--others', '--exclude-standard', ...paths).stdout;
+  const from = versionOf(old.stdout),
+    to = versionOf(readFileSync(join(root, file), 'utf8'));
+  if (changed === '') {
+    continue;
+  }
+  if (from === to) {
+    problems.push(`${skill}: changed, still ${from}`);
+  } else if (!nextOf(from).includes(to)) {
+    problems.push(`${skill}: ${from} -> ${to} skips a version`);
+  } else if (to.split('.')[0] !== from.split('.')[0]) {
+    const messages = git('-C', root, 'log', '--format=%B', `${base}..HEAD`).stdout.split('\n');
+    if (!messages.includes(`Major-approved: ${skill}`)) {
+      problems.push(`${skill}: major needs the author`);
+    }
+  }
+}
+console.log(problems.length === 0 ? 'skill versions: ok' : problems.join('\n'));
+process.exitCode = problems.length === 0 ? 0 : 1;

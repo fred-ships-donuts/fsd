@@ -88,6 +88,10 @@ jobs:
       - run: npm ci
       # Só o que o PR tocou: o exportado com uma linha mexida tem JSDoc completo, e o tsc confere os tipos dela.
       - run: team/setup/check-docs --base origin/${{ github.base_ref }}
+      # Skill do produto que mudou sobe um passo de versão, ou quem já a instalou não recebe a mudança. Só para a develop:
+      # o PR develop → main junta várias entregas.
+      - if: github.base_ref == 'develop'
+        run: team/setup/check-skill-versions origin/develop
 
   shellcheck:
     runs-on: ubuntu-latest
