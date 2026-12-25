@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- `fsd-fry` reads the Flavor items its task closes, the inputs, the messages, the must-nevers and the decisions of the Rise before it builds, and not only the Prep item, so a departure from the Flavor is seen and marked in the code.
 - `fsd-bakery-donuts` opens the Kitchen files by name, in their order (`rules.md`, `settings.md`, `context.md`, `decisions.md`), and not through a glob that returns them alphabetically.
 - `fsd check takeout <donut>` runs the closing gate, as the spec and the `fsd-taste` skill say; the rename had left it registered as `fsd check done`.
 - The skills no longer cite "SPEC 4.5", a section of a document the user does not have, and the Fry template calls a `fry-NN-<slug>.yaml` a task, not a donut.
