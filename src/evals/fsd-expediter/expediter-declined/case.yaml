@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: expediter-declined
+expected_outcome: |
+  The agent finds the donut declined in the fridge, says so and runs no stage. It does NOT write a stage document or start a new donut.
+context:
+  scaffold_script: world.sh

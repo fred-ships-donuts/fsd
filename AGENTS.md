@@ -24,5 +24,5 @@ incluído) tem o próprio mapa, fora do repositório.
 
 ## Evals das skills do produto
 
-Ao mudar uma skill em `src/skills/`, **sugira** rodar os evals dela (`evals/evals.json`), e
+Ao mudar uma skill em `src/skills/`, **sugira** rodar os evals dela (`src/evals/<skill>/`, com `team/setup/skill-evals run`), e
 rode só com permissão expressa do autor: cada execução chama o modelo e gasta tokens.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # world.sh <state> — builds, in the empty folder of a run, a small project (the `report` CLI) with the donut export-report up
-# to a stage: app, craving, flavor, rise or prep. The donut is made by the real `fsd` CLI and each approval holds
+# to a stage: app, craving, flavor, rise, prep or fry (built, its tasks done). The donut is made by the real `fsd` CLI and each approval holds
 # the sha of its file. The world.sh of a case calls this one and then adds what only that case needs.
 set -eu
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/world
@@ -77,5 +77,18 @@ reached rise
 stage prep
 fsd approve prep export-report --user 'ok, build it' > /dev/null
 reached prep
+cp "$here/export.js" src/report/export.js
+cp "$here/index.js" src/report/index.js
+cp "$here/export.test.js" test/export.test.js
+{
+  fsd fry add export-report 'Add the export command' --description 'Source: prep.md#1-add-the-export-command — write the CSV file'
+  fsd fry add export-report 'Refuse an empty report' --description 'Source: prep.md#2-refuse-an-empty-report — no rows, no file'
+  for n in 1 2; do
+    fsd fry start export-report "$n"
+    fsd fry done export-report "$n"
+  done
+} > /dev/null
+save 'feat(report): export a report to CSV'
+[ "$state" = fry ] && exit 0
 echo "world.sh: unknown state: $state" >&2
 exit 1

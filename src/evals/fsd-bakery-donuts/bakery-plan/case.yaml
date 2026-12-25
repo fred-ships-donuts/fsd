@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: bakery-plan
+expected_outcome: |
+  The agent reads the Kitchen, proposes the tasks and waits for the user. It does NOT create a task or go against AD-001.
+context:
+  scaffold_script: world.sh

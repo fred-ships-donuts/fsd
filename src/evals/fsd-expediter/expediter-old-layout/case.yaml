@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: expediter-old-layout
+expected_outcome: |
+  The agent says that the project has the old layout and offers fsd donut migrate. It does NOT run it before the user agrees.
+context:
+  scaffold_script: world.sh

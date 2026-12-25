@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: rise-answer-escalation
+expected_outcome: |
+  The finding is resolved as escalated with the user's words, and the check is ok. It does NOT write the Prep.
+context:
+  scaffold_script: world.sh

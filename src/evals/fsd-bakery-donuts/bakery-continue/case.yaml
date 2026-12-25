@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: bakery-continue
+expected_outcome: |
+  The agent starts task 2, builds it and marks it done. It does NOT redo task 1 or edit a status by hand.
+context:
+  scaffold_script: world.sh

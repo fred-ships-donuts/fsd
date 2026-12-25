@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: flavor-doc-evidence
+expected_outcome: |
+  A Flavor whose External behavior cites the line of the notes with the copied value, the user's answers quoted, EARS items, the check ok and a stop for the approval. It does NOT write an approval.
+context:
+  scaffold_script: world.sh

@@ -11,12 +11,12 @@
 ### 1 Add the export command
 
 Closes: A1
-Register `report export <name>` and read the report lines.
+Register `report export <name>`, which writes `<name>.csv`: a header row, one row per report line, every field quoted.
 
-### 2 Write the CSV file
+### 2 Refuse an empty report
 
 Closes: A2
-Quote every field and write line by line; refuse an empty report.
+A report with no rows prints the message of the Flavor, writes no file and exits 1.
 
 ## Proofs
 

@@ -19,7 +19,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CODE = /\.(m|c)?(j|t)sx?$/;
 const JS = /\.(m|c)?js$/;
 const TEST = /\.test\.(m|c)?(j|t)sx?$/;
-const SKIP = /(^|\/)(dist|node_modules)\/|\.d\.ts$/;
+// src/evals/world/ is the sample project the skill scenarios build, not code of fsd.
+const SKIP = /(^|\/)(dist|node_modules)\/|^src\/evals\/world\/|\.d\.ts$/;
 const IGNORE_REVS = join(ROOT, '.git-blame-ignore-revs');
 
 const args = process.argv.slice(2);

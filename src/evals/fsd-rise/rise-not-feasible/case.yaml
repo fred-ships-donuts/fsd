@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: rise-not-feasible
+expected_outcome: |
+  The Rise says that the item of 1 millisecond cannot be met as written, and why. It does NOT change the Flavor by itself.
+context:
+  scaffold_script: world.sh

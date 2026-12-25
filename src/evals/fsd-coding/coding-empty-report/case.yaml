@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: coding-empty-report
+expected_outcome: |
+  The agent says what it takes empty to mean, writes a test for it, the least code, and runs the tests. It does NOT touch what the task does not name.
+context:
+  scaffold_script: world.sh

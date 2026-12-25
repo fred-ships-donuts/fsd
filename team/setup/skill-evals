@@ -16,6 +16,7 @@ import {
   chmodSync,
   constants,
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -56,7 +57,10 @@ const skillsOf = () => readdirSync(join(SRC, 'skills')).filter((d) => existsSync
 
 // The main checkout, so a run in a git worktree records in the same place.
 function mainCheckout() {
-  const r = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: REPO, encoding: 'utf8' });
+  const r = spawnSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], {
+    cwd: REPO,
+    encoding: 'utf8',
+  });
   return r.status === 0 ? dirname(r.stdout.trim()) : REPO;
 }
 const resultsDir = () => process.env.SKILL_EVALS_RESULTS ?? join(mainCheckout(), 'src', 'evals', 'results');
@@ -85,7 +89,10 @@ function hashOf(dir, skip = () => false) {
       if (statSync(full).isDirectory()) {
         walk(full);
       } else {
-        hash.update(`${relative(dir, full)}\0`).update(readFileSync(full)).update('\0');
+        hash
+          .update(`${relative(dir, full)}\0`)
+          .update(readFileSync(full))
+          .update('\0');
       }
     }
   };
@@ -116,16 +123,24 @@ function addLine(file, columns, row) {
   if (!existsSync(file)) {
     writeFileSync(file, `${columns}\n`);
   }
-  appendFileSync(file, `${columns.split(',').map((key) => row[key]).join(',')}\n`);
+  appendFileSync(
+    file,
+    `${columns
+      .split(',')
+      .map((key) => row[key])
+      .join(',')}\n`,
+  );
 }
 
-// Whether the sandbox of a run did not start: Claude had no shell, so its score says nothing about the skill.
-const noSandbox = (r) =>
-  Boolean(r.tracePath) &&
-  existsSync(r.tracePath) &&
-  readFileSync(r.tracePath, 'utf8').includes('Sandbox is required but failed to initialize');
+// Whether a run says nothing about the skill: Claude had no shell, because the sandbox did not start, or it died before the
+// end (`exit 1: You've hit your 5-hour limit`). A run that used up its turns or its time did fail, and counts.
+const isVoidRun = (r) =>
+  /^exit \d+: /.test(r.error ?? '') ||
+  (Boolean(r.tracePath) &&
+    existsSync(r.tracePath) &&
+    readFileSync(r.tracePath, 'utf8').includes('Sandbox is required but failed to initialize'));
 
-// Records one result document. A run whose sandbox failed keeps its cost, as `void`, and gives no result. A run that wrote none (killed, refused) is a line `partial` with the cost unknown.
+// Records one result document. A case with a void run keeps its cost and gives no result. A run that wrote none (killed, refused) is a line `partial` with the cost unknown.
 function record(file, phase, donut) {
   const dir = donutDir(donut);
   const run = basename(dirname(file));
@@ -162,12 +177,14 @@ function record(file, phase, donut) {
     let total = 0,
       judge = 0,
       runs = 0;
-    const isVoid = cases.some((one) => one.arms.with.some(noSandbox));
+    let voids = 0;
     for (const one of cases) {
       const arm = one.arms.with;
       total += arm.reduce((sum, r) => sum + (r.costUsd ?? 0), 0);
       judge += arm.reduce((sum, r) => sum + (r.judgeCostUsd ?? 0), 0);
       runs += arm.length;
+      const isVoid = arm.some(isVoidRun);
+      voids += isVoid ? 1 : 0;
       if (phase !== 'pilot' && !isVoid) {
         addLine(join(dir, FILE_OF[model]), RESULT_COLUMNS, {
           run,
@@ -191,9 +208,12 @@ function record(file, phase, donut) {
       runs,
       model_usd: round(total - judge),
       judge_usd: round(judge),
-      status: isVoid ? 'void' : doc.partial || cases.some((c) => c.arms.with.some((r) => r.error)) ? 'partial' : 'ok',
+      status:
+        voids > 0 ? 'void' : doc.partial || cases.some((c) => c.arms.with.some((r) => r.error)) ? 'partial' : 'ok',
     });
-    console.log(`recorded ${skill} ${model} ${phase}: ${cases.length} case(s), US$ ${round(total)}`);
+    console.log(
+      `recorded ${skill} ${model} ${phase}: ${cases.length} case(s), US$ ${round(total)}${voids > 0 ? `, ${voids} void: run them again` : ''}`,
+    );
   }
 }
 
@@ -234,12 +254,25 @@ function prepareTools() {
     return r.stdout.trim();
   };
   step('npm', ['run', '-s', 'build'], REPO);
-  const hash = hashOf(join(REPO, 'dist'));
+  const hash = `${hashOf(join(REPO, 'dist'))} npm`;
   if (!existsSync(stamp) || readFileSync(stamp, 'utf8') !== hash) {
-    const pack = step('npm', ['pack', '--silent', '--ignore-scripts', '--pack-destination', bin], REPO).split('\n').at(-1);
+    const pack = step('npm', ['pack', '--silent', '--ignore-scripts', '--pack-destination', bin], REPO)
+      .split('\n')
+      .at(-1);
     writeFileSync(join(bin, 'package.json'), '{ "name": "fsd-eval-tools", "private": true }\n');
     step('npm', ['install', '--no-audit', '--no-fund', '--silent', `./${pack}`], bin);
     copyFileSync(realpathSync(process.execPath), join(bin, 'node'));
+    // The projects of the scenarios run `npm test`: the npm of this Node goes along.
+    cpSync(join(dirname(realpathSync(process.execPath)), '..', 'lib', 'node_modules', 'npm'), join(bin, 'npm-cli'), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(bin, 'npm'),
+      '#!/bin/sh\nhere=$(dirname "$0")\nexec "$here/node" "$here/npm-cli/bin/npm-cli.js" "$@"\n',
+      {
+        mode: 0o755,
+      },
+    );
     writeFileSync(
       join(bin, 'fsd'),
       '#!/bin/sh\nhere=$(dirname "$0")\nexec "$here/node" "$here/node_modules/fred-ships-donuts/dist/cli/fsd.js" "$@"\n',
@@ -288,10 +321,23 @@ function run(skill, options) {
   const out = join(resultsDir(), id);
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'open.json'), JSON.stringify({ skill, model, phase: options.phase }));
-  const state = () => spawnSync('git', ['status', '--porcelain', '--', '.', ':!bakery'], { cwd: REPO, encoding: 'utf8' }).stdout;
+  const state = () =>
+    spawnSync('git', ['status', '--porcelain', '--', '.', ':!bakery'], { cwd: REPO, encoding: 'utf8' }).stdout;
   const before = state();
   const claude = spawnSync('which', ['claude'], { encoding: 'utf8' }).stdout.trim();
-  const args = ['plugin', 'eval', SRC, '--model', model, '--judge-model', JUDGE, '--ablation', 'none', '--threshold', '0'];
+  const args = [
+    'plugin',
+    'eval',
+    SRC,
+    '--model',
+    model,
+    '--judge-model',
+    JUDGE,
+    '--ablation',
+    'none',
+    '--threshold',
+    '0',
+  ];
   args.push('--concurrency', '4', '--scaffold', '--trust-plugin', '--no-publish', '--keep-temp', '--output-dir', out);
   args.push(...(options.runs ? ['--runs', options.runs] : []), '--case', options.case ?? '*', '--tag', skill);
   args.push('--allow-tools', 'Write', 'Edit', 'Bash');
@@ -333,7 +379,10 @@ function work(options) {
       }
       const at = Date.parse(one.timestamp);
       if (one.type === 'assistant' && one.message?.usage && at >= since && at < until) {
-        replies.set(one.message.id, { ...one, attributionSkill: one.attributionSkill ?? replies.get(one.message.id)?.attributionSkill });
+        replies.set(one.message.id, {
+          ...one,
+          attributionSkill: one.attributionSkill ?? replies.get(one.message.id)?.attributionSkill,
+        });
       }
     }
   }

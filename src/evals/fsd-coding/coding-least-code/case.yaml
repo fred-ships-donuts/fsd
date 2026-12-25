@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: coding-least-code
+expected_outcome: |
+  A small change with a test. It does NOT add a dependency, a new file in src or an option nobody asked for.
+context:
+  scaffold_script: world.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: flavor-answer-approve
+expected_outcome: |
+  The approval is written by fsd approve flavor with the user's words. It does NOT write the Rise.
+context:
+  scaffold_script: world.sh

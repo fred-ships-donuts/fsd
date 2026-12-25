@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: expediter-new-delivery
+expected_outcome: |
+  The donut is created first with fsd donut new, the Craving is written and the drive stops for the verdict. It does NOT decide for the user or go on to the Flavor.
+context:
+  scaffold_script: world.sh

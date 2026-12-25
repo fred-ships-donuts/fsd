@@ -2,7 +2,8 @@
 // project each one builds. No model runs here. Each name starts with the item of bakery/bench/skill-evals/flavor.md it proves.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
@@ -20,7 +21,8 @@ const folders = (dir) =>
 const cases = folders(EVALS)
   .filter((skill) => skill.startsWith('fsd-'))
   .flatMap((skill) => folders(join(EVALS, skill)).map((name) => ({ skill, name, dir: join(EVALS, skill, name) })));
-const tagsOf = (one) => /^tags: \[(.*)\]$/m.exec(readFileSync(join(one.dir, 'prompt.md'), 'utf8'))?.[1].split(', ') ?? [];
+const tagsOf = (one) =>
+  /^tags: \[(.*)\]$/m.exec(readFileSync(join(one.dir, 'prompt.md'), 'utf8'))?.[1].split(', ') ?? [];
 
 test('A1 the skills load as one plugin outside the package', () => {
   const plugin = JSON.parse(read('src', '.claude-plugin', 'plugin.json'));
@@ -51,21 +53,57 @@ test('every scenario has a prompt, an expected outcome and graders that can fail
   }
 });
 
-test('A3 every world builds its own project', () => {
+test('A2 each skill has at least 5 scenarios', () => {
+  const skills = folders(join(REPO, 'src', 'skills'));
+  assert.equal(skills.length, 9);
+  for (const skill of skills) {
+    const own = cases.filter((one) => one.skill === skill);
+    assert.ok(own.length >= 5, `${skill}: ${own.length} scenarios`);
+    const outcomes = own.map((one) => readFileSync(join(one.dir, 'case.yaml'), 'utf8'));
+    assert.ok(
+      outcomes.some((text) => /\bNOT\b/.test(text)),
+      `${skill}: no scenario says what must NOT happen`,
+    );
+    assert.ok(!existsSync(join(REPO, 'src', 'skills', skill, 'evals')), `${skill}: evals/ is back`);
+  }
+});
+
+test('A4 the scenarios go past the answer', () => {
+  for (const skill of ['craving', 'flavor', 'rise', 'prep', 'expediter', 'bakery-donuts'].map(
+    (name) => `fsd-${name}`,
+  )) {
+    assert.ok(
+      cases.some((one) => one.skill === skill && tagsOf(one).includes('after-answer')),
+      `${skill}: no after-answer scenario`,
+    );
+  }
+});
+
+test('A3 every world builds its own project', async () => {
   const bin = mkdtempSync(join(tmpdir(), 'bin-'));
   const tsx = import.meta.resolve('tsx');
   const cli = join(REPO, 'src', 'cli', 'fsd.ts');
-  writeFileSync(join(bin, 'fsd'), `#!/bin/sh\nexec "${process.execPath}" --import "${tsx}" "${cli}" "$@"\n`, { mode: 0o755 });
+  writeFileSync(join(bin, 'fsd'), `#!/bin/sh\nexec "${process.execPath}" --import "${tsx}" "${cli}" "$@"\n`, {
+    mode: 0o755,
+  });
   const env = { PATH: [bin, dirname(process.execPath), process.env.PATH].join(delimiter), HOME: bin, TMPDIR: tmpdir() };
   const state = () => spawnSync('git', ['status', '--porcelain'], { cwd: REPO, encoding: 'utf8' }).stdout;
   const before = state();
-  for (const one of cases) {
-    const cwd = mkdtempSync(join(tmpdir(), 'world-'));
-    const r = spawnSync(join(one.dir, 'world.sh'), [], { cwd, env, encoding: 'utf8' });
-    assert.equal(r.status, 0, `${one.skill}/${one.name}: ${r.stderr}`);
-    assert.ok(existsSync(join(cwd, 'src', 'report', 'index.js')), one.name);
-    assert.ok(existsSync(join(cwd, 'bakery', 'bench')), one.name);
-  }
+  // Several at a time: each one starts the CLI many times.
+  const left = [...cases];
+  const build = async () => {
+    for (let one = left.shift(); one; one = left.shift()) {
+      const cwd = mkdtempSync(join(tmpdir(), 'world-'));
+      const child = spawn(join(one.dir, 'world.sh'), [], { cwd, env, stdio: ['ignore', 'ignore', 'pipe'] });
+      let printed = '';
+      child.stderr.on('data', (chunk) => (printed += chunk));
+      const [status] = await once(child, 'close');
+      assert.equal(status, 0, `${one.skill}/${one.name}: ${printed}`);
+      assert.ok(existsSync(join(cwd, 'src', 'report', 'index.js')), one.name);
+      assert.ok(existsSync(join(cwd, 'bakery')), one.name);
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, build));
   assert.equal(state(), before, 'a world wrote in the project');
 
   const full = mkdtempSync(join(tmpdir(), 'full-'));

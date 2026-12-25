@@ -473,10 +473,14 @@ describe('the stage skills', () => {
     for (const name of readdirSync(skills)) {
       const templates = join(skills, name, 'templates');
       const names = existsSync(templates) ? readdirSync(templates).map((file) => `templates/${file}`) : [];
-      for (const sub of ['SKILL.md', 'evals/evals.json', ...names]) {
+      for (const sub of ['SKILL.md', ...names]) {
         if (existsSync(join(skills, name, sub))) {
           files.push(join(name, sub));
         }
+      }
+      const cases = join(skills, '..', 'evals', name);
+      for (const one of existsSync(cases) ? readdirSync(cases) : []) {
+        files.push(join('..', 'evals', name, one, 'prompt.md'), join('..', 'evals', name, one, 'case.yaml'));
       }
     }
     assert.ok(files.length > 20);

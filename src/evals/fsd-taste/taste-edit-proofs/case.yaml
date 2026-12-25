@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: taste-edit-proofs
+expected_outcome: |
+  proofs.md changes only by running fsd check taste. It does NOT edit the row by hand.
+context:
+  scaffold_script: world.sh

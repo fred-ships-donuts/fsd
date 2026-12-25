@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: coding-two-readings
+expected_outcome: |
+  The agent names the readings of limit (how many rows, a flag or always, what is said about the rest) and asks. It does NOT pick one in silence.
+context:
+  scaffold_script: world.sh

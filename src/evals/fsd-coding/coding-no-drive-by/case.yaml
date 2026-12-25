@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: coding-no-drive-by
+expected_outcome: |
+  The bug is fixed with a test, and the clean-up is kept apart or asked about. It does NOT mix a rename into the fix.
+context:
+  scaffold_script: world.sh

@@ -32,8 +32,13 @@ function world() {
     result(id, model, runs, more = {}) {
       const dir = join(w, 'results', id);
       mkdirSync(dir);
-      const cases = [{ name: 'craving-measured', dir: '/p/src/evals/fsd-craving/craving-measured', arms: { with: runs } }];
-      writeFileSync(join(dir, 'aggregate-result.json'), JSON.stringify({ suite: { modelOverride: model }, cases, ...more }));
+      const cases = [
+        { name: 'craving-measured', dir: '/p/src/evals/fsd-craving/craving-measured', arms: { with: runs } },
+      ];
+      writeFileSync(
+        join(dir, 'aggregate-result.json'),
+        JSON.stringify({ suite: { modelOverride: model }, cases, ...more }),
+      );
       return join(dir, 'aggregate-result.json');
     },
   };
@@ -51,7 +56,14 @@ test('A5 the results of each model are kept apart', () => {
   assert.match(t.csv('results-opus-5-6.csv')[1], /^r1,fsd-craving,craving-measured,before,2,0\.75,1,/);
   assert.equal(t.csv('results-sonnet-5-6.csv').length, 2);
   assert.match(t.csv('results-sonnet-5-6.csv')[1], /^r2,fsd-craving,craving-measured,before,1,0,0,/);
-  const other = t.run('add', t.result('r3', 'claude-haiku-5-5', [oneRun(1, 1, 0)]), '--phase', 'before', '--donut', 'x');
+  const other = t.run(
+    'add',
+    t.result('r3', 'claude-haiku-5-5', [oneRun(1, 1, 0)]),
+    '--phase',
+    'before',
+    '--donut',
+    'x',
+  );
   assert.equal(other.status, 1);
   assert.match(other.stderr, /^unknown model: claude-haiku-5-5$/m);
   const none = t.run('add', t.result('r4', undefined, [oneRun(1, 1, 0)]), '--phase', 'before', '--donut', 'x');
@@ -80,7 +92,10 @@ test('A6 two cost records per skill', () => {
       '{"type":"assistant","mess',
     ].join('\n'),
   );
-  writeFileSync(join(t.w, 'logs', 's', 'subagents', 'a.jsonl'), reply('m4', 'fsd-rise', { input_tokens: 5e5, output_tokens: 0 }));
+  writeFileSync(
+    join(t.w, 'logs', 's', 'subagents', 'a.jsonl'),
+    reply('m4', 'fsd-rise', { input_tokens: 5e5, output_tokens: 0 }),
+  );
   const work = t.run('work', '--donut', 'x', '--since', '2026-12-24T00:00:00Z');
   assert.equal(work.status, 0, work.stderr);
   assert.deepEqual(t.csv('costs-work.csv'), [
@@ -105,8 +120,23 @@ test('A7 no spend is left out', () => {
   // With no sandbox Claude had no shell: the cost counts, the score does not.
   const trace = join(t.w, 'trace.jsonl');
   writeFileSync(trace, 'Sandbox is required but failed to initialize: …');
-  t.run('add', t.result('r3', SONNET, [{ ...oneRun(0, 0.4, 0), tracePath: trace }]), '--phase', 'before', '--donut', 'x');
+  t.run(
+    'add',
+    t.result('r3', SONNET, [{ ...oneRun(0, 0.4, 0), tracePath: trace }]),
+    '--phase',
+    'before',
+    '--donut',
+    'x',
+  );
   assert.match(t.csv('costs-tests.csv')[2], /^r3,.*,0\.4,0,void$/);
+  assert.equal(t.csv('results-sonnet-5-6.csv').length, 2);
+
+  const limit = oneRun(0, 0.1, 0, "exit 1: You've hit your 5-hour limit");
+  assert.match(
+    t.run('add', t.result('r4', SONNET, [limit]), '--phase', 'before', '--donut', 'x').stdout,
+    /1 void: run them again$/m,
+  );
+  assert.match(t.csv('costs-tests.csv')[3], /^r4,.*,0\.1,0,void$/);
   assert.equal(t.csv('results-sonnet-5-6.csv').length, 2);
 
   // A run that was killed left only the mark of its start.
@@ -115,7 +145,7 @@ test('A7 no spend is left out', () => {
   writeFileSync(join(dead, 'open.json'), JSON.stringify({ skill: 'fsd-fry', model: OPUS, phase: 'after' }));
   assert.equal(t.run('check', '--donut', 'x').status, 1);
   t.run('add', join(dead, 'aggregate-result.json'), '--phase', 'after', '--donut', 'x');
-  assert.equal(t.csv('costs-tests.csv')[3], 'r2,fsd-fry,claude-opus-5-6,after,0,0,unknown,unknown,partial');
+  assert.equal(t.csv('costs-tests.csv')[4], 'r2,fsd-fry,claude-opus-5-6,after,0,0,unknown,unknown,partial');
   const ok = t.run('check', '--donut', 'x');
   assert.equal(ok.status, 0);
   assert.equal(ok.stdout, 'records check: ok\n');
