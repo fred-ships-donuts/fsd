@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: One skill is measured and its cost recorded
+status: done
+description: |-
+  Source: prep.md#1-one-skill-is-measured-and-its-cost-recorded — the plugin, the world script, skill-evals and the 5 scenarios of fsd-craving
+  Do: src/.claude-plugin/plugin.json; src/evals/world.sh with frozen documents in src/evals/world/; team/setup/skill-evals with run, add, work, check and compare; 5 cases of fsd-craving; the pilot recorded.
+  Done when: the tests A1, A3, A5, A6, A7 and A9 pass, and one run of fsd-craving on each model is in the records.
+updatedAt: 2026-12-24T23:51:19.422Z

@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: The 9 skills have their starting result on the two models
+status: done
+description: |-
+  Source: prep.md#2-the-9-skills-have-their-starting-result-on-the-two-models — the other scenarios, the old evals.json gone, the before round recorded
+  Do: at least 5 cases for each of the other 8 skills, the after-answer cases of A4, evals.json removed and its readers moved to src/evals, CONTRIBUTING.md and AGENTS.md on the new format.
+  Done when: the tests A2 and A4 pass and skill-evals check prints records check: ok with the 9 skills measured on both models.
+updatedAt: 2026-12-25T01:47:37.434Z

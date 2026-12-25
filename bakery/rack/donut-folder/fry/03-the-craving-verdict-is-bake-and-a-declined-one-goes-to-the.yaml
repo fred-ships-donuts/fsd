@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: The Craving verdict is bake, and a declined one goes to the fridge
+status: done
+description: |-
+  Source: prep.md#3-the-craving-verdict-is-bake-and-a-declined-one-goes-to-the-fridge — bake written, build read as bake, the declined move in one transaction
+  Do: `VERDICTS` writes `bake` and `--verdict build` is refused; `VERDICT` reads `build` as `bake`; `fsd approve craving` with `not now` or `do not build` writes the Verdict, sets `declined` and moves the folder to `bakery/fridge/` in one engine transaction; on a fridge donut it prints `donut <donut> is in bakery/fridge (run: fsd donut new "<new title>")`.
+  Done when: the tests A4 and A11 pass.
+updatedAt: 2026-12-24T03:37:01.858Z

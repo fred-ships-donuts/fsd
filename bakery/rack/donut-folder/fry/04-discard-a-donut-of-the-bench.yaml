@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: Discard a donut of the bench
+status: done
+description: |-
+  Source: prep.md#4-discard-a-donut-of-the-bench — fsd donut discard removes one real folder of bakery/bench, only with --yes
+  Do: `fsd donut discard <donut> [--yes]` in `src/cli/commands/donut.ts`: without `--yes` print `would remove bakery/bench/<donut>/ (<n> files) (run: fsd donut discard <donut> --yes)` and exit 1; with it remove only that folder after checking it is a real folder inside `bakery/bench/`, and print `removed <donut>`; a donut in the rack or the fridge is refused.
+  Done when: the test A6 passes.
+updatedAt: 2026-12-24T03:42:17.921Z

@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: One folder per donut, and migrate to it
+status: done
+description: |-
+  Source: prep.md#1-one-folder-per-donut-and-migrate-to-it — the new reader, A12 and migrate land together
+  Do: `donut.yaml` model and `freeName` in `src/cli/core/donutFiles.ts`; `stagePath`, `oldLayout` first, statuses per folder, kitchen in `locateDonut` and `listDonuts` in `src/cli/core/bakery.ts`; Frys read from `fry/<NN>-<slug>.yaml`; `approve.ts` and `check.ts` read stage files through `stagePath`; `fsd donut migrate` as one transaction per donut, `not migrated <donut>: <reason>` on failure; `donut list --json` `schema: 2`.
+  Done when: the tests A2, A7, A8, A9, A10, A12 and A14 pass, and `fsd donut migrate` moves this donut to `bakery/bench/donut-folder/` with every check of its chain still ok.
+updatedAt: 2026-12-24T03:23:16.232Z

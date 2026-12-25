@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: A version that does not grow by one step is refused
+status: done
+description: |-
+  Source: prep.md#3-a-version-that-does-not-grow-by-one-step-is-refused — check-skill-versions and its step in the docs job
+  Do: team/setup/check-skill-versions, its test, and the step in the docs job of regression.yml for a PR into develop.
+  Done when: the test A8 passes.
+updatedAt: 2026-12-25T01:47:43.527Z

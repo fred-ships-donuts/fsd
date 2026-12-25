@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: Approve the Craving and the Prep
+status: done
+description: |-
+  Source: prep.md#2-approve-the-craving-and-the-prep — fsd approve craving and prep, --approved on both checks
+  Do: approve craving with --verdict and --why, approve prep under the title, --approved on fsd check craving and fsd check prep.
+  Done when: both stages get a hashed line and --approved passes, then fails after an edit.
+updatedAt: 2026-12-23T02:32:56.528Z
