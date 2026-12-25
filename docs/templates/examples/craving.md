@@ -2,7 +2,6 @@
 
 - Stage: Craving
 - Owner: PM
-- Size limit: 40 lines
 - Source: none (start of the chain)
 
 **Verdict**: bake - the copy by hand costs more than the command - user: "go, bake it" - sha: 75623b0ebf3c

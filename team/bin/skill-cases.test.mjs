@@ -113,3 +113,18 @@ test('A3 every world builds its own project', async () => {
   assert.match(refused.stderr, /the folder is not empty/);
   assert.deepEqual(readdirSync(full), ['mine']);
 });
+
+test('A12 the Craving has no fixed number of lines', () => {
+  const skill = read('src', 'skills', 'fsd-craving', 'SKILL.md');
+  for (const [name, copy] of [
+    ['craving.md', 'craving.md'],
+    ['craving.example.md', join('examples', 'craving.md')],
+  ]) {
+    const template = read('src', 'skills', 'fsd-craving', 'templates', name);
+    assert.doesNotMatch(template, /size limit|\b\d+ lines\b/i, name);
+    assert.equal(read('docs', 'templates', copy), template, `docs/templates/${copy} differs`);
+  }
+  assert.doesNotMatch(skill, /size limit|\b\d+ lines\b|line count/i);
+  assert.match(skill, /you may mention once, in a sentence, that they could be two donuts; it is only a suggestion/);
+  assert.match(skill, /keeping them together is a fine answer/);
+});

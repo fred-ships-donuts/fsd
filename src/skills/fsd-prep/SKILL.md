@@ -1,10 +1,10 @@
 ---
 name: fsd-prep
-description: Writes the Prep (PLAN) of an fsd delivery in the prep.md of its donut folder, owned by the Architect, giving the delivery items in order with the Flavor items each one closes, the files that change, and the Proofs and Build that fsd check taste runs, in at most 60 lines, checked by fsd check prep against the approved Flavor and approved by the user. Use when a Rise exists and the user asks for the Prep, the plan, the delivery order or the files touched. Do NOT use for the Rise (fsd-rise), the tasks (fsd-fry) or other stages, for editing a previous document or the plan status, or for moving donut folders by hand. Triggers on "prep", "PLAN", "delivery order", "files touched", "plan the delivery".
+description: Writes the Prep (PLAN) of an fsd delivery in the prep.md of its donut folder, owned by the Architect, giving the delivery items in order with the Flavor items each one closes, the files that change, and the Proofs and Build that fsd check taste runs, in at most 60 lines, checked by fsd check prep against the approved Flavor and approved by the user. Use when a Rise exists and the user asks for the Prep, the plan, the delivery order, the list of tasks or the files touched, even quickly or without the proofs. Do NOT use for the Rise (fsd-rise), the tasks (fsd-fry) or other stages, for editing a previous document or the plan status, or for moving donut folders by hand. Triggers on "prep", "PLAN", "delivery order", "files touched", "plan the delivery", "list the tasks", "skip the proofs", "just the tasks".
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.3
+  version: 1.0.0-alpha.4
 ---
 
 # fsd-prep — Prep (PLAN)
@@ -37,7 +37,9 @@ Each delivery item is `### <n> <title>`: one outcome someone can watch, never a 
 
 Fill `## Proofs`: the project's real test command (read it from `package.json` or the project's docs; never guess one) on a `Run <name>:` line, and at least one `A<n>:` line for every acceptance item of the Flavor. A test that proves an item is named after it (`A1 …`). Then one `Build:` line with the project's whole build, type check, lint and full test suite, each command between backticks and separated by `;`, or `Build: none - <why>` when the project has none.
 
-**Expected result:** one `Run <name>:` line, one `A<n>:` line per acceptance item and one `Build:` line.
+When the user asks to skip the proofs or wants only the list of tasks, still write the short Prep with them and say why in a line: `fsd check prep` refuses a Prep with no proofs, and `fsd check taste` runs them to know that the delivery works. It is one line per item, so it costs the user almost nothing.
+
+**Expected result:** one `Run <name>:` line, one `A<n>:` line per acceptance item and one `Build:` line, whatever the hurry.
 
 ### Step 5: Write the Source
 

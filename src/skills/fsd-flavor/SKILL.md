@@ -4,7 +4,7 @@ description: Writes the Flavor (SPEC) of an fsd delivery from its template, owne
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.4
+  version: 1.0.0-alpha.5
 ---
 
 # fsd-flavor — Flavor (SPEC)
