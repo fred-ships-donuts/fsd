@@ -1,6 +1,6 @@
 ---
 name: fsd-craving
-description: Writes the Craving (PRD) of an fsd delivery from its template, owned by the PM, answering what problem, for whom, how big it is with the number and its source, what result, what would make it worth having done and what is out, in at most 40 lines under bakery/kitchen, checked by fsd check craving, then states a verdict and stops for the user's decision. Use when the user brings a new delivery idea or asks for a Craving, a PRD, or the problem to solve. Do NOT use for the later stages of the chain (fsd-flavor and on), for editing a previous document, or for moving donut folders by hand. Triggers on "craving", "PRD", "write the problem", "what problem are we solving", "new delivery idea", "should we build this".
+description: Writes the Craving (PRD) of an fsd delivery from its template, owned by the PM, answering what problem, for whom, how big it is with the number and its source, what result, what would make it worth having done and what is out, in at most 40 lines in the donut folder, checked by fsd check craving, then states a verdict and stops for the user's decision. Use when the user brings a new delivery idea or asks for a Craving, a PRD, or the problem to solve. Do NOT use for the later stages of the chain (fsd-flavor and on), for editing a previous document, or for moving donut folders by hand. Triggers on "craving", "PRD", "write the problem", "what problem are we solving", "new delivery idea", "should we build this".
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
@@ -33,12 +33,12 @@ Look at `templates/craving.example.md` to see the expected size and tone.
 
 ### Step 4: Fill the template
 
-Copy `templates/craving.md` to `bakery/kitchen/<donut>/craving.md` (create the folder if it is missing; `<donut>` is the delivery slug). Fill every heading (empty = `None`). Keep the `Source` line as the template has it: none, the Craving starts the chain.
+Copy `templates/craving.md` to `bakery/bench/<donut>/craving.md`, the folder `fsd donut new "<title>"` created (`<donut>` is the delivery slug; when the folder is missing, run `fsd donut new` with the user's title first, never create it by hand). Fill every heading (empty = `None`). Keep the `Source` line as the template has it: none, the Craving starts the chain.
 
 - `## Evidence`: one `- <the number> - source: <where it came from>` line each, or `Unmeasured - …`.
 - `## Success`: `Worked if:` in the problem's own unit, with a number and roughly by when. "It shipped" is not success. `Going wrong:` and `Review:` only when much is at stake.
 
-**Expected result:** `bakery/kitchen/<donut>/craving.md` with every template heading filled.
+**Expected result:** `bakery/bench/<donut>/craving.md` with every template heading filled.
 
 ### Step 5: Run fsd check craving
 
@@ -48,15 +48,15 @@ Run `fsd check craving <donut>` from the project root. Fix every problem it prin
 
 ### Step 6: State the verdict and stop
 
-Weigh once what would remove the cost without building the thing (change a default, remove the step, do it by hand for the first cases). Then state one verdict with the reason: `build`, `smaller` (something smaller or different), `not now` or `do not build`. Stop. When the user decides, write `**Verdict**: <verdict> - <why> - user: "<their words>"` under the header block. For `not now` or `do not build`, `## Success` reads `None - declined`.
+Weigh once what would remove the cost without building the thing (change a default, remove the step, do it by hand for the first cases). Then state one verdict with the reason: `bake`, `smaller` (something smaller or different), `not now` or `do not build`. Stop. When the user decides, first, for `not now` or `do not build`, make `## Success` read `None - declined`; then run `fsd approve craving <donut> --verdict <verdict> --why "<why>" --user "<their words>"`. It writes the `**Verdict**` line with the sha of the file; never write that line by hand. A `not now` or `do not build` verdict also moves the donut folder to `bakery/fridge/`. Any later edit to the Craving needs the verdict again.
 
-**Expected result:** the user's verdict, in their words, under the header block.
+**Expected result:** the user's verdict, in their words, written by `fsd approve craving`; `fsd check craving <donut> --approved` prints `craving check: ok`.
 
 ## Examples
 
 **User says:** "Analysts can't take the report to a spreadsheet. Let's start a delivery for that."
 
-**Actions:** read only the request, ask how many summaries are copied by hand (the team lead says 14 a week, about 30 minutes each), look at `templates/craving.example.md`, copy `templates/craving.md` to `bakery/kitchen/export-report/craving.md`, fill Problem, Who, Evidence, Expected result, Success and Out of scope, run `fsd check craving export-report`, state `build` with the reason and stop; the user says "go, build it".
+**Actions:** read only the request, ask how many summaries are copied by hand (the team lead says 14 a week, about 30 minutes each), look at `templates/craving.example.md`, copy `templates/craving.md` to `bakery/bench/export-report/craving.md`, fill Problem, Who, Evidence, Expected result, Success and Out of scope, run `fsd check craving export-report`, state `bake` with the reason and stop; the user says "go, build it".
 
 **Result:** a Craving of about 25 lines: the problem, who (analysts), the evidence (14 summaries a week, with its source), the expected result (a CSV with one command), `Worked if: no summary is copied by hand 4 weeks after the release`, what is out, and the user's verdict.
 

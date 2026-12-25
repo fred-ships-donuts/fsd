@@ -2,7 +2,7 @@
 // Flavor. Pure: both texts come in, the problems go out as values.
 
 import { rows, sections, unfenced, type FlavorProblem, type Section } from './flavorCheck.js';
-import { FLAVOR_NOT_APPROVED, isApproved } from './prepCheck.js';
+import { flavorApproval } from './prepCheck.js';
 
 /** The sections every Rise has, in the order the template writes them. */
 export const RISE_SECTIONS = [
@@ -33,9 +33,10 @@ const bodyText = (section: Section): string => section.body.map((line) => line.t
  * @param flavor The Flavor's text.
  * @returns The problems; those with `warning` set do not fail the check.
  */
-export function riseProblems(rise: string, flavor: string): FlavorProblem[] {
-  if (!isApproved(flavor)) {
-    return [{ message: FLAVOR_NOT_APPROVED, warning: false }];
+export function riseProblems(rise: string, flavor: string, donut = '<donut>'): FlavorProblem[] {
+  const unapproved = flavorApproval(flavor, donut);
+  if (unapproved !== null) {
+    return [unapproved];
   }
   const problems: FlavorProblem[] = [];
   const add = (warning: boolean, message: string, line?: number): void => {

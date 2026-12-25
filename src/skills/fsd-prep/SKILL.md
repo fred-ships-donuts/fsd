@@ -1,6 +1,6 @@
 ---
 name: fsd-prep
-description: Writes the Prep (PLAN) of an fsd delivery inside the prep.md that fsd donut new created, owned by the Architect, giving the delivery items in order with the Flavor items each one closes, the files that change, and the Proofs and Build that fsd check taste runs, in at most 60 lines, checked by fsd check prep against the approved Flavor and approved by the user. Use when a Rise exists and the user asks for the Prep, the plan, the delivery order or the files touched. Do NOT use for the Rise (fsd-rise), the tasks (fsd-fry) or other stages, for editing a previous document or the plan status, or for moving donut folders by hand. Triggers on "prep", "PLAN", "delivery order", "files touched", "plan the delivery".
+description: Writes the Prep (PLAN) of an fsd delivery in the prep.md of its donut folder, owned by the Architect, giving the delivery items in order with the Flavor items each one closes, the files that change, and the Proofs and Build that fsd check taste runs, in at most 60 lines, checked by fsd check prep against the approved Flavor and approved by the user. Use when a Rise exists and the user asks for the Prep, the plan, the delivery order or the files touched. Do NOT use for the Rise (fsd-rise), the tasks (fsd-fry) or other stages, for editing a previous document or the plan status, or for moving donut folders by hand. Triggers on "prep", "PLAN", "delivery order", "files touched", "plan the delivery".
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
@@ -9,7 +9,7 @@ metadata:
 
 # fsd-prep — Prep (PLAN)
 
-Writes the fourth document of a delivery. Stage: **Prep** (PLAN). Owner: Architect. Question it answers: in what order do we deliver, and which files change? The `prep.md` already exists (created by `fsd donut new`). The Prep rests on an approved Flavor, and the user approves it before any task.
+Writes the fourth document of a delivery. Stage: **Prep** (PLAN). Owner: Architect. Question it answers: in what order do we deliver, and which files change? The Prep lives in `bakery/bench/<donut>/prep.md`, next to the Flavor and the Rise. The Prep rests on an approved Flavor, and the user approves it before any task.
 
 ## Instructions
 
@@ -25,13 +25,13 @@ Look at `templates/prep.example.md` to see the expected size and tone.
 
 **Expected result:** you know the shape of Delivery order, Proofs, Files touched and Out of scope.
 
-### Step 3: Fill the template inside prep.md
+### Step 3: Fill the template in prep.md
 
-Fill the sections of `templates/prep.md` inside the existing `prep.md`. Keep the `# <title>` and the frontmatter that `fsd donut new` created; never edit `status`. Fill every heading (empty = `None`).
+Copy `templates/prep.md` to `bakery/bench/<donut>/prep.md` (never create the folder by hand). Its title is `# Prep (PLAN): <title>`, the title of `donut.yaml`. Never edit `donut.yaml`: the status changes only through `fsd approve prep` and `fsd donut`. Fill every heading (empty = `None`).
 
 Each delivery item is `### <n> <title>`: one outcome someone can watch, never a layer, the first one the thinnest path through every layer the delivery touches. Its first line is `Closes: A<n>, A<n>` with the Flavor items it delivers; every Flavor item is closed by some item. The files under `## Files touched` are a forecast.
 
-**Expected result:** `prep.md` has every Prep section, each delivery item has its `Closes:` line, and the title, frontmatter and status are untouched.
+**Expected result:** `prep.md` has every Prep section, each delivery item has its `Closes:` line, and `donut.yaml` is untouched.
 
 ### Step 4: Fill ## Proofs
 
@@ -53,9 +53,9 @@ Run `fsd check prep <donut>` from the project root. Fix every problem it prints 
 
 ### Step 7: Present and stop for approval
 
-Present the delivery items in order with what each one closes, then the build. Stop. Apply what the user changes and run Step 6 again. When the user approves, write `**Approved**: <YYYY-MM-DD> - user: "<their words>"` under the Prep's title. Only this stage was written: no other stage of the chain, no edit to a previous document, no folder moved by hand.
+Present the delivery items in order with what each one closes, then the build. Stop. Apply what the user changes and run Step 6 again. When the user approves, run `fsd approve prep <donut> --user "<their words>"`: it writes the `**Approved**` line with the sha of the file under the Prep's title; never write that line by hand. Any later edit to the Prep needs the approval again. Only this stage was written: no other stage of the chain, no edit to a previous document, no folder moved by hand.
 
-**Expected result:** the user's approval, in their words, under the Prep's title.
+**Expected result:** the user's approval, in their words, written by `fsd approve prep` under the Prep's title; `fsd check prep <donut> --approved` prints `prep check: ok`.
 
 ## Examples
 
@@ -63,12 +63,12 @@ Present the delivery items in order with what each one closes, then the build. S
 
 **Actions:** read only `rise.md#risks` and the `### A<n>` headings of the Flavor, look at `templates/prep.example.md`, fill `### 1 Add the export command` with `Closes: A1` and `### 2 Write the CSV file` with `Closes: A2` in `bakery/bench/export-report/prep.md`, read `npm test` from `package.json` for `Run unit: \`npm test\``, write `A1: run unit | ✔ A1 export writes a CSV file` and the line for A2, write `Build: \`npm run build\`; \`npm run lint\`; \`npm test\``, list the files, write `Source: rise.md#risks — quote every field and write line by line`, run `fsd check prep export-report`, present and stop.
 
-**Result:** a Prep of two delivery items, two proofs and the build, `prep check: ok`, and after the user says "ok, build it", the line `**Approved**: 2026-12-20 - user: "ok, build it"`.
+**Result:** a Prep of two delivery items, two proofs and the build, `prep check: ok`, and after the user says "ok, build it", `fsd approve prep export-report --user "ok, build it"` writes the line `**Approved**: 2026-12-20 - user: "ok, build it" - sha: <12 hex>`.
 
 ## Troubleshooting
 
 **Error:** `fsd check prep` prints `the Flavor is not approved`.
-**Cause:** the Flavor has no `**Approved**` line in the user's words.
+**Cause:** the Flavor has no approval in the user's words, or it changed after the approval.
 **Solution:** present the Flavor (`fsd-flavor`) and wait for the approval; never write one the user did not give.
 
 **Error:** `fsd check prep` prints `A<n>: closed by no delivery item`.

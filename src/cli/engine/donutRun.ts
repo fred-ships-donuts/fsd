@@ -7,7 +7,7 @@ import { Stop } from './recovery.js';
 import { runTransaction, type TransactionOptions, type TransactionOutcome } from './transactionRun.js';
 
 // SPEC 5.5 and 6.9: `donut takeout|archive` as a client of the transaction core. One phase of its own, `apply`: rewrite
-// prep.md with the new status, create bakery/<to> when missing and move the folder. A failure or a cancel before the
+// donut.yaml with the new status, create bakery/<to> when missing and move the folder. A failure or a cancel before the
 // commit puts everything back; installed.json is neither read nor written.
 
 export type DonutPhase = 'apply';
@@ -21,7 +21,7 @@ export function runDonutMove(
   options: TransactionOptions<DonutPhase> = {},
 ): Promise<DonutOutcome> {
   const dirs = bakeryPaths(env).dirs;
-  const planRel = bakeryRel(move.from, move.slug, 'prep.md');
+  const metaRel = bakeryRel(move.from, move.slug, 'donut.yaml');
   return runTransaction<DonutPhase, string>(
     {
       scope: 'project',
@@ -32,11 +32,11 @@ export function runDonutMove(
       verify: () => {
         // The donut must be exactly as it was planned.
         const donut = findDonut(env, move.slug);
-        if (!donut || donut.invalid || donut.dir !== move.from || donut.planText !== move.snapshot) {
-          throw new Stop('changed', changedMessage(planRel));
+        if (!donut || donut.invalid || donut.dir !== move.from || donut.metaText !== move.snapshot) {
+          throw new Stop('changed', changedMessage(metaRel));
         }
         if (move.command === 'takeout' && openTasks(donut).length > 0) {
-          throw new Stop('changed', changedMessage(planRel));
+          throw new Stop('changed', changedMessage(metaRel));
         }
         // The destination must be free, and every folder involved writable.
         if (exists(move.destination) !== undefined) {
@@ -54,7 +54,7 @@ export function runDonutMove(
         }
       },
       work: async (tx, ctx) => {
-        tx.writeTextFiles([{ path: move.planPath, content: move.newPlanText, expected: move.snapshot }]);
+        tx.writeTextFiles([...move.also, { path: move.metaPath, content: move.newMetaText, expected: move.snapshot }]);
         await ctx.step();
         tx.ensureDirs(dirs[move.to]);
         await ctx.step();

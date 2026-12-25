@@ -3,9 +3,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { tempEnv, type TempEnv } from '../engine/testkit.js';
+import { tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
 import { checkTakeoutCommand, checkTasteCommand } from './check.js';
 import type { Io } from './io.js';
+import { approvedLine, placeApproval } from '../core/approval.js';
 
 // `fsd check takeout` on a delivery in a real git repository in a temporary folder, and the skill and templates that
 // drive it (docs/spec/check-takeout/flavor.md). Each test name starts with the acceptance item it proves.
@@ -23,25 +24,26 @@ const git = (...args: string[]): string =>
     cwd: t.env.cwd,
     encoding: 'utf8',
   });
-const write = (rel: string, text: string): void => {
-  mkdirSync(dirname(join(t.env.cwd, rel)), { recursive: true });
-  writeFileSync(join(t.env.cwd, rel), text);
-};
+const write = (rel: string, text: string): void => writeProjectFile(t.env.cwd, rel, text);
 const commit = (): void => {
   git('add', '-A');
   git('commit', '-q', '-m', 'x');
 };
 
 const FRONT = '---\ntitle: Export report\nstatus: in_progress\ncreatedAt: x\nupdatedAt: x\n---\n\n';
+// The shipped Prep with this repository's proofs, approved again by `fsd approve` after the edit.
 const PREP = (): string =>
-  `${FRONT}${shipped('src/skills/fsd-prep/templates/prep.example.md')
-    .replace('Run unit: `npm test`', 'Run unit: `sh test.sh`')
-    .replace(/Build: .*/, 'Build: none - no build step')}`;
+  placeApproval(
+    `${FRONT}${shipped('src/skills/fsd-prep/templates/prep.example.md')
+      .replace('Run unit: `npm test`', 'Run unit: `sh test.sh`')
+      .replace(/Build: .*/, 'Build: none - no build step')}`,
+    approvedLine('2026-12-20', 'ok, build it'),
+  ).text;
 
 // A delivery whose proofs pass at HEAD: the shipped Flavor, Prep and Taste examples, and a test script.
 function delivery(): void {
   write('test.sh', 'echo "✔ A1 export writes a CSV file"; echo "✔ A2 empty report is refused"\n');
-  write('bakery/kitchen/export-report/flavor.md', shipped('src/skills/fsd-flavor/templates/flavor.example.md'));
+  write('bakery/bench/export-report/flavor.md', shipped('src/skills/fsd-flavor/templates/flavor.example.md'));
   write('bakery/bench/export-report/prep.md', PREP());
   write('bakery/bench/export-report/taste.md', shipped('src/skills/fsd-taste/templates/taste.example.md'));
   commit();
@@ -64,6 +66,13 @@ describe('fsd check takeout', () => {
     commit(); // proofs.md, under bakery/
     assert.equal(done(), 0);
     assert.deepEqual(out, ['takeout check: ok']);
+    assert.deepEqual(err, []);
+  });
+
+  it('a delivered donut, checked again on another day, is told with exit 0 and no next step', () => {
+    write('bakery/rack/export-report/prep.md', FRONT.replace('in_progress', 'done'));
+    assert.equal(done(), 0);
+    assert.deepEqual(out, ['donut export-report already done: it is in bakery/rack, nothing to check']);
     assert.deepEqual(err, []);
   });
 
@@ -115,9 +124,9 @@ describe('fsd check takeout', () => {
     err = [];
     write('bakery/bench/export-report/prep.md', PREP());
     assert.equal(done(), 1);
-    assert.deepEqual(err, ['no Flavor at bakery/kitchen/export-report/flavor.md (run: write the Flavor first)']);
+    assert.deepEqual(err, ['no Flavor at bakery/bench/export-report/flavor.md (run: write the Flavor first)']);
     err = [];
-    write('bakery/kitchen/export-report/flavor.md', shipped('src/skills/fsd-flavor/templates/flavor.example.md'));
+    write('bakery/bench/export-report/flavor.md', shipped('src/skills/fsd-flavor/templates/flavor.example.md'));
     assert.equal(done(), 1);
     assert.deepEqual(err, ['no proofs.md (run: fsd check taste export-report)']);
     err = [];

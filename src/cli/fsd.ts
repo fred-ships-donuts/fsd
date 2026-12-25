@@ -11,11 +11,15 @@ import {
   checkTasteCommand,
   checkPrepCommand,
 } from './commands/check.js';
+import { approveCommand } from './commands/approve.js';
+import type { ApprovalStage } from './core/approval.js';
 import { initCommand } from './commands/init.js';
 import { linkSkillsCommand } from './commands/link.js';
 import { installSkillsCommand, listSkillsCommand, removeSkillsCommand } from './commands/skills.js';
 import {
+  donutDiscardCommand,
   donutListCommand,
+  donutMigrateCommand,
   donutMoveCommand,
   donutNewCommand,
   fryAddCommand,
@@ -101,7 +105,7 @@ function buildProgram(done: (code: number) => void): Command {
     .command('new')
     .argument('<title>', 'the donut title (after `--` when it starts with -)')
     .option('--json', 'print one JSON object (the format the agent reads)')
-    .description('create bakery/bench/<donut>/prep.md')
+    .description('create bakery/bench/<donut>/donut.yaml, the first step of a delivery')
     .action((title: string, options: { json?: boolean }) =>
       done(donutNewCommand(title, { json: options.json === true })),
     );
@@ -124,6 +128,16 @@ function buildProgram(done: (code: number) => void): Command {
     .argument('<donut>', 'the donut slug')
     .description('move a donut of bakery/rack to bakery/fridge')
     .action(async (name: string) => done(await donutMoveCommand('archive', name)));
+  donut
+    .command('discard')
+    .argument('<donut>', 'the donut slug')
+    .option('--yes', 'remove it; without it, only say what would be removed')
+    .description('remove a donut of bakery/bench, whole')
+    .action((name: string, options: { yes?: boolean }) => done(donutDiscardCommand(name, options.yes === true)));
+  donut
+    .command('migrate')
+    .description('move every donut of the old layout to one folder per donut (bakery/<dir>/<donut>/)')
+    .action(async () => done(await donutMigrateCommand()));
 
   const fry = program.command('fry').description('add the tasks of a donut of bakery/bench and change their status');
   fry
@@ -154,37 +168,59 @@ function buildProgram(done: (code: number) => void): Command {
       .action((name: string, n: string) => done(fryStatusCommand(name, n, status)));
   }
 
+  program
+    .command('approve')
+    .argument('<stage>', 'craving, flavor or prep')
+    .argument('[donut]', 'the donut slug; omitted, the only donut in progress')
+    .description("write the user's approval with the sha of the file, after the stage's structure check")
+    .option('--user <words>', "the user's words, verbatim")
+    .option('--verdict <verdict>', 'craving only: bake, smaller, not now or do not build')
+    .option('--why <text>', 'craving only: why, in one line')
+    .action(
+      async (stage: string, name: string | undefined, options: { user?: string; verdict?: string; why?: string }) =>
+        done(await approveCommand(stage as ApprovalStage, name, options)),
+    );
+
   const check = program.command('check').description('check a stage of the document chain with a script');
   check
     .command('craving')
-    .argument('<donut>', 'the donut slug (bakery/kitchen)')
+    .argument('[donut]', 'the donut slug (omitted, the only donut in progress)')
     .description("check the Craving: the evidence with its source, a measured success, the user's verdict")
-    .action((name: string) => done(checkCravingCommand(name)));
+    .option('--approved', "also require the user's verdict, with a sha equal to the file now")
+    .action((name: string | undefined, options: { approved?: boolean }) =>
+      done(checkCravingCommand(name, { approved: options.approved === true })),
+    );
   check
     .command('flavor')
-    .argument('<donut>', 'the donut slug (bakery/kitchen)')
+    .argument('[donut]', 'the donut slug (omitted, the only donut in progress)')
     .description('check the structure of the Flavor before it is presented')
-    .action((name: string) => done(checkFlavorCommand(name)));
+    .option('--approved', "also require the user's approval, with a sha equal to the file now")
+    .action((name: string | undefined, options: { approved?: boolean }) =>
+      done(checkFlavorCommand(name, { approved: options.approved === true })),
+    );
   check
     .command('rise')
-    .argument('<donut>', 'the donut slug (bakery/kitchen)')
+    .argument('[donut]', 'the donut slug (omitted, the only donut in progress)')
     .description('check the Rise against its approved Flavor: a mechanism per Must never, the Landing, the cold read')
-    .action((name: string) => done(checkRiseCommand(name)));
+    .action((name?: string) => done(checkRiseCommand(name)));
   check
     .command('prep')
-    .argument('<donut>', 'the donut slug (bakery/bench)')
+    .argument('[donut]', 'the donut slug (bakery/bench; omitted, the only donut in progress)')
     .description('check the Prep against its approved Flavor before it is presented')
-    .action((name: string) => done(checkPrepCommand(name)));
+    .option('--approved', "also require the user's approval, with a sha equal to the file now")
+    .action((name: string | undefined, options: { approved?: boolean }) =>
+      done(checkPrepCommand(name, { approved: options.approved === true })),
+    );
   check
     .command('takeout')
-    .argument('<donut>', 'the donut slug (bakery/bench)')
+    .argument('[donut]', 'the donut slug (bakery/bench; omitted, the only donut in progress)')
     .description('the closing gate: approvals, proofs at the last code commit, a clean tree, every finding closed')
-    .action((name: string) => done(checkTakeoutCommand(name)));
+    .action((name?: string) => done(checkTakeoutCommand(name)));
   check
     .command('taste')
-    .argument('<donut>', 'the donut slug (bakery/bench)')
+    .argument('[donut]', 'the donut slug (bakery/bench; omitted, the only donut in progress)')
     .description('(Unix only) run the proofs of prep.md against the acceptance items of the Flavor and write proofs.md')
-    .action((name: string) => done(checkTasteCommand(name)));
+    .action((name?: string) => done(checkTasteCommand(name)));
   check
     .command('fry')
     .description('(Unix only) refuse a commit that deletes, skips or weakens a test, against HEAD')

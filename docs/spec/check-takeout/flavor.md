@@ -13,7 +13,7 @@
 
 The Taste's `## Failures` becomes `## Findings`: a table `| Finding | Probe | Fix | Closed |` with one row per Major problem a Verifier probe confirmed, or `None - <the probes run>`. `Closed` is the commit of the fix or the user's decision `user: "<their words>"`. Failing rows of `proofs.md` are no longer copied: the gate reads `proofs.md`. Suspicions no probe confirmed stay as notes under `## Verifier`. One Verifier runs per delivery; a fix is proven by running `fsd check taste` again (a rule of the `fsd-taste` skill, not of the gate).
 
-- **Donut and files:** a donut missing, invalid or outside `bakery/bench` gives the same messages as `fsd check taste`. No Flavor: `no Flavor at bakery/kitchen/<donut>/flavor.md (run: write the Flavor first)`. No `proofs.md`: `no proofs.md (run: fsd check taste <donut>)`. No `taste.md`: `no taste.md (run: write the Taste)`. Outside a git repository: `not a git repository (run: git init)`. Each of these stops the check.
+- **Donut and files:** a donut missing, invalid or outside `bakery/bench` gives the same messages as `fsd check taste` (a delivered one: `already done`, exit 0). No Flavor: `no Flavor at bakery/kitchen/<donut>/flavor.md (run: write the Flavor first)`. No `proofs.md`: `no proofs.md (run: fsd check taste <donut>)`. No `taste.md`: `no taste.md (run: write the Taste)`. Outside a git repository: `not a git repository (run: git init)`. Each of these stops the check.
 - **Approvals:** `flavor.md: the Flavor is not approved (run: present the Flavor and write **Approved** with the user's words)` and `prep.md: the Prep is not approved (run: present the Prep and write **Approved** with the user's words)` when the well-formed `**Approved**` line is missing.
 - **Proofs at the last code commit:** the `**HEAD**` of `proofs.md` must be the last commit that changed anything outside the project's `bakery/`; commits after it that touch only `bakery/` owe no rerun. Otherwise `proofs.md: written at <sha>, code changed since at <sha> (run: fsd check taste <donut>)`; with `HEAD` `none`, `proofs.md: no HEAD (run: commit, then fsd check taste <donut>)`.
 - **Proofs green:** `**Tree**` not `clean` is `proofs.md: the tree was dirty`; each row whose result is not `pass` is `proofs.md: <item>: <result>`; a Flavor item with no row is `proofs.md: A<n>: no row (run: fsd check taste <donut>)`.
@@ -86,7 +86,9 @@ IF a `## Findings` row has an empty `Closed`, or a `Closed` that is neither a co
 
 ### A6 Missing pieces stop the check
 
-IF the donut is missing or outside `bakery/bench`, or the Flavor, `proofs.md` or `taste.md` does not exist, or the project is not a git repository, THEN `fsd check takeout` SHALL print the matching stop message alone and exit 1.
+IF the donut is in `bakery/rack` or `bakery/fridge`, THEN `fsd check takeout` SHALL print `donut <donut> already done: it is in bakery/rack, nothing to check` (or `already archived: it is in bakery/fridge`) alone, with no next step, and exit 0.
+
+IF the donut is missing, or the Flavor, `proofs.md` or `taste.md` does not exist, or the project is not a git repository, THEN `fsd check takeout` SHALL print the matching stop message alone and exit 1.
 
 ### A7 The skill and templates use Findings and run the gate
 

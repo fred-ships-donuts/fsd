@@ -32,7 +32,7 @@ Proves each acceptance item of the Flavor by running the project's tests, and wr
 
   The Taste (`taste.md`) cites this file without copying it.
 - **Output:** on screen, the `HEAD`, the tree, the result and one line per failure. The full record is `proofs.md`, which the skill reads.
-- The donut must be in the `bench`. Outside it, missing or invalid, the command exits with the same messages as `fsd donut` (`donut <donut> is not in bakery/bench: …`, `donut <donut> not found …`).
+- The donut must be in the `bench`. Missing or invalid, the command exits 1 with the same messages as `fsd donut` (`donut <donut> not found …`). A donut already handed over is not an error: in the `rack` it prints `donut <donut> already done: it is in bakery/rack, nothing to check`, in the `fridge` `donut <donut> already archived: it is in bakery/fridge, nothing to check`, with exit 0, no next step and nothing written. A session that resumes on another day checks the donut again, and a closed delivery must not send it to any action.
 
 ### `fsd check fry`
 

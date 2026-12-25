@@ -13,14 +13,14 @@ The Craving (`bakery/kitchen/<donut>/craving.md`) says, besides the problem, who
 
 - `## Evidence`: the number that moved the decision, one `- <the number> - source: <where it came from>` line each, or `Unmeasured - <what people said instead>` (a capability that does not exist yet has nothing to measure).
 - `## Success`: `Worked if: <the outcome in the problem's own unit, with a number, and roughly by when>`; `Going wrong:` and `Review:` lines are optional. A declined Craving writes `None - declined`.
-- **Verdict:** after the Craving is written, the agent states one of four verdicts with the reason and stops: `build`, `smaller` (build something smaller or different), `not now`, `do not build`. When the user decides, the line `**Verdict**: <verdict> - <why> - user: "<their words>"` goes under the header block.
+- **Verdict:** after the Craving is written, the agent states one of four verdicts with the reason and stops: `bake` (`build`, written before, is read as `bake`), `smaller` (build something smaller or different), `not now`, `do not build`. When the user decides, the line `**Verdict**: <verdict> - <why> - user: "<their words>"` goes under the header block.
 
 `fsd check craving <donut>` checks `bakery/kitchen/<donut>/craving.md` before it is presented. It reads one file and runs no command or git, so it runs on every platform. Non-interactive, project scope, English; exit 0 when nothing is wrong (warnings alone do not fail), exit 1 otherwise. Each problem is one line `craving.md:<line>: <message>` or `craving.md: <message>`, a warning prefixed `warning: `, then `craving check: <n> problem(s)`; with none, `craving check: ok`.
 
 - **Sections:** each missing one is `missing section: ## <name>`.
 - **Evidence:** a `- ` line with no digit or no `source:` is `evidence: no number and source`; no lines and no `Unmeasured - …` is `## Evidence: no number and no Unmeasured - <what people said instead>`.
 - **Success:** no `Worked if:` line is `## Success: no Worked if line`, and one with no digit is `## Success: Worked if has no number`; a Craving whose verdict is `not now` or `do not build` may write `None - <why>` instead.
-- **Verdict:** a `**Verdict**` line that does not read `**Verdict**: <build | smaller | not now | do not build> - <why> - user: "<words>"` is `malformed **Verdict** line`; no `**Verdict**` line is the warning `no **Verdict** line (run: present the Craving and write the user's verdict)`.
+- **Verdict:** a `**Verdict**` line that does not read `**Verdict**: <bake | smaller | not now | do not build> - <why> - user: "<words>"` is `malformed **Verdict** line`; no `**Verdict**` line is the warning `no **Verdict** line (run: present the Craving and write the user's verdict)`.
 - Fenced blocks (```) do not count.
 
 The skill `fsd-craving` asks for the number before it looks one up, writes Evidence and Success, runs `fsd check craving <donut>`, presents the verdict with the reason and stops, then writes `**Verdict**` only with the user's words. The template and the example (`src/skills/fsd-craving/templates`, `docs/templates`) follow it, and the example passes the gate.
@@ -82,7 +82,7 @@ IF `## Success` has no `Worked if:` line, or its `Worked if:` has no digit, THEN
 
 ### A4 The verdict is the user's
 
-IF a `**Verdict**` line does not read `**Verdict**: <build | smaller | not now | do not build> - <why> - user: "<words>"` THEN `fsd check craving` SHALL print `malformed **Verdict** line` and exit 1; with no such line it SHALL print the warning `no **Verdict** line (run: present the Craving and write the user's verdict)` and exit 0 when nothing else is wrong.
+IF a `**Verdict**` line does not read `**Verdict**: <bake | smaller | not now | do not build> - <why> - user: "<words>"` THEN `fsd check craving` SHALL print `malformed **Verdict** line` and exit 1; with no such line it SHALL print the warning `no **Verdict** line (run: present the Craving and write the user's verdict)` and exit 0 when nothing else is wrong.
 
 ### A5 The shipped example passes and the skill runs the gate
 

@@ -7,7 +7,7 @@
       "expected_output": "prep.md gains the Prep sections with a Closes line per delivery item and a Proofs section with Run, one A<n> line per item and Build; fsd check prep passes; the agent stops for approval.",
       "files": [],
       "expectations": [
-        "The frontmatter, the title and the `status` of prep.md are left untouched",
+        "prep.md is bakery/bench/export-report/prep.md, and donut.yaml and its `status` are left untouched",
         "Every delivery item has a `Closes:` line and every Flavor item is closed by some item",
         "`## Proofs` has a `Run <name>:` line, one `A<n>:` line per acceptance item and a `Build:` line",
         "The agent runs `fsd check prep export-report`, reaches `prep check: ok`, and stops for approval"

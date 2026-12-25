@@ -8,7 +8,7 @@
 Source points to the Craving: `craving.md#expected-result`. A generic link such as "see SPEC" is not allowed: always a path plus an anchor.
 An empty section is written `None`; never delete a heading.
 Keep punctuation out of anchor headings (no `.` `:` `(` `—`).
-When the user approves, add under the header block: `**Approved**: <YYYY-MM-DD> - user: "<their words>"`. Never write one the user did not give.
+When the user approves, run `fsd approve flavor <donut> --user "<their words>"`: it writes the `**Approved**` line with the sha of the file under the header block. Never write the line by hand, and never run it without the user's words.
 
 ## Behavior
 

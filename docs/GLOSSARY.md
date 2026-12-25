@@ -20,14 +20,14 @@ For architecture details, see:
 | Recipe | Workflow definition |
 | Cookbook | Collection of Recipes (`bakery/cookbook/`) |
 | Dough | FSD principles and foundation (see `FSD-DOUGH.md`) |
-| Kitchen | Conceptual project preparation layer; also holds the per-delivery preparation documents (`bakery/kitchen/<donut>/`) |
+| Kitchen | Conceptual project preparation layer: the project rules, settings, context and decisions (`bakery/kitchen/`); the documents of a delivery live in its donut folder |
 | Bench | Active workspace directory for donut folders |
 | Oven | Execution environment where Recipes run; decides nothing |
-| Expo | Reads the Tickets and calls the Jobs in the order of the Recipe; applies written rules only, never judges |
+| Expediter (Expo) | Calls the work in order and never judges: in the team, reads the Tickets and calls the Jobs in the order of the Recipe; in the product, the `fsd-expediter` skill runs the first broken stage of a donut's chain |
 | Chef | Human owner of the project; outside the line except for Admission, PAUSE and resume |
 | Donut | One delivery: what is ordered in the Craving and handed over at the Takeout, with everything it produces |
 | Rack | Showcase layer for finished work |
-| Task | A `fry-NN-<slug>.yaml` in a donut folder; the unit the agent starts and finishes |
+| Task | A `fry/<NN>-<slug>.yaml` in a donut folder; the unit the agent starts and finishes |
 | Fridge | Archiving and long-term storage layer |
 | Craft | Baker specialization description |
 | Context | Information provided during execution |
@@ -50,7 +50,7 @@ Each donut moves through six documents and a closing gate. Each one answers one 
 | Taste | QA REVIEW | QA | Does the real app meet the acceptance criteria? |
 | Takeout | closing gate | Dev + QA | Is the donut done and checked, ready to hand over? |
 
-The Fry is made of tasks, one `fry-NN-<slug>.yaml` per Prep item. Each document keeps its Donut name as the file name and starts with the plain name (`# Craving (PRD): <title>`), so an agent that opens it knows the stage. Paths are in `FSD-DIRECTORY-STRUCTURE.md`.
+The Fry is made of tasks, one `fry/<NN>-<slug>.yaml` per Prep item. Each document keeps its Donut name as the file name and starts with the plain name (`# Craving (PRD): <title>`), so an agent that opens it knows the stage. Paths are in `FSD-DIRECTORY-STRUCTURE.md`.
 
 ---
 
@@ -146,7 +146,7 @@ The Dough is the set of principles that guide FSD decisions. See `FSD-DOUGH.md`.
 
 ### Task
 
-A task is a `fry-NN-<slug>.yaml` file in a donut folder. It has a `title`, a `status` (`pending`, `in_progress`, `done` or `skipped`) and an optional `description`. It is the unit the agent starts and finishes (`fsd fry start|done|skip`).
+A task is a `fry/<NN>-<slug>.yaml` file in a donut folder. It has a `title`, a `status` (`pending`, `in_progress`, `done` or `skipped`) and an optional `description`. It is the unit the agent starts and finishes (`fsd fry start|done|skip`).
 
 ---
 
@@ -156,9 +156,9 @@ The Oven is the execution environment where Recipes run. It decides nothing. Its
 
 ---
 
-### Expo
+### Expediter (Expo)
 
-The Expo reads the Tickets and calls the Jobs in the order of the Recipe. It applies written rules only and never judges.
+The Expediter, Expo for short (the kitchen's expediter at the pass), calls the work in order and applies written rules only; it never judges. The word has two senses in this project: in the team, the Expo reads the Tickets and calls the Jobs in the order of the Recipe; in the product, the `fsd-expediter` skill reads a donut's chain from its files and the `fsd check` gates, runs the skill of the first broken stage and stops at each decision of the user.
 
 ---
 

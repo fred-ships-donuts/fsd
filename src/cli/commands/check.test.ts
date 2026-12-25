@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { tempEnv, type TempEnv } from '../engine/testkit.js';
+import { tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
 import { checkFryCommand, checkTasteCommand, UNIX_ONLY } from './check.js';
 import type { Io } from './io.js';
 
@@ -20,10 +20,7 @@ const git = (...args: string[]): string =>
     cwd: t.env.cwd,
     encoding: 'utf8',
   });
-const write = (rel: string, text: string): void => {
-  mkdirSync(dirname(join(t.env.cwd, rel)), { recursive: true });
-  writeFileSync(join(t.env.cwd, rel), text);
-};
+const write = (rel: string, text: string): void => writeProjectFile(t.env.cwd, rel, text);
 const read = (rel: string): string => readFileSync(join(t.env.cwd, rel), 'utf8');
 const commit = (): void => {
   git('add', '-A');
@@ -34,7 +31,7 @@ const PLAN = '---\ntitle: Login\nstatus: in_progress\ncreatedAt: x\nupdatedAt: x
 const FLAVOR = '# Login\n\n## Acceptance\n\n### A1 says hello\n### A2 says bye\n';
 
 function donut(proofs: string): void {
-  write('bakery/kitchen/login/flavor.md', FLAVOR);
+  write('bakery/bench/login/flavor.md', FLAVOR);
   write('bakery/bench/login/prep.md', `${PLAN}\n## Proofs\n\n${proofs}\n`);
 }
 
@@ -100,15 +97,20 @@ describe('fsd check taste', () => {
     assert.equal(taste(), 0);
     assert.deepEqual(out, ['HEAD: none', 'Tree: clean', 'Result: 2 pass, 0 fail']);
   });
-  it('A5 a donut not on the bench, or a Flavor with no items, exits 1 with the command that fixes it', () => {
+  it('A5 a Flavor with no items exits 1 with the command that fixes it; a delivered donut is told, exit 0', () => {
     donut('A1: `true`');
-    write('bakery/kitchen/login/flavor.md', '# Login\n\n## Acceptance\n\nNone\n');
+    write('bakery/bench/login/flavor.md', '# Login\n\n## Acceptance\n\nNone\n');
     assert.equal(taste(), 1);
-    assert.deepEqual(err, ['no acceptance items in bakery/kitchen/login/flavor.md (run: write the Flavor first)']);
+    assert.deepEqual(err, ['no acceptance items in bakery/bench/login/flavor.md (run: write the Flavor first)']);
     err = [];
     write('bakery/rack/old/prep.md', PLAN.replace('in_progress', 'done'));
-    assert.equal(taste('old'), 1);
-    assert.match(err[0] ?? '', /^donut old is not in bakery\/bench: .*\(run: .*\)$/);
+    assert.equal(taste('old'), 0);
+    assert.deepEqual(err, []);
+    assert.deepEqual(out, ['donut old already done: it is in bakery/rack, nothing to check']);
+    write('bakery/fridge/older/prep.md', PLAN.replace('in_progress', 'archived'));
+    out = [];
+    assert.equal(taste('older'), 0);
+    assert.deepEqual(out, ['donut older already archived: it is in bakery/fridge, nothing to check']);
     err = [];
     assert.equal(taste('ghost'), 1);
     assert.match(err[0] ?? '', /^donut ghost not found \(run: fsd donut list --all\)$/);

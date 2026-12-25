@@ -1,6 +1,7 @@
 // `fsd check prep` (docs/spec/check-prep/flavor.md): the structure a Prep needs before it is presented, against its
 // Flavor. Pure: both texts come in, the problems go out as values.
 
+import { approvalMessage, approvalState } from './approval.js';
 import { APPROVED, sections, unfenced, type FlavorProblem } from './flavorCheck.js';
 import { parseItems, parseProofs } from './proofs.js';
 
@@ -9,19 +10,28 @@ export const PREP_SECTIONS = ['Delivery order', 'Proofs', 'Files touched', 'Out 
 
 /** Why the Prep is not checked at all: its Flavor has no approval in the user's words. */
 export const FLAVOR_NOT_APPROVED =
-  "the Flavor is not approved (run: present the Flavor and write **Approved** with the user's words)";
+  'the Flavor is not approved (run: present the Flavor, then fsd approve flavor <donut> --user "<their words>")';
 
 const DELIVERY_ITEM = /^###\s+(\d+)\b/;
 const CLOSES = /^Closes\s*:\s*(.*)$/i;
 const RUN_PROOF = /^run\s+([\w.-]+)\s*\|/i;
 
 /**
- * Whether a Flavor carries a well-formed `**Approved**` line outside fenced blocks.
+ * Why the Flavor a later stage rests on does not count as approved, or null when it does: no approval, or an approval
+ * whose sha differs from the Flavor now. An approval with no sha still counts (Flavors approved before the sha).
  *
  * @param flavor The Flavor's text.
- * @returns true when the user's approval is written.
+ * @param donut The donut slug, for the command to run.
+ * @returns The problem, or null.
  */
-export const isApproved = (flavor: string): boolean => unfenced(flavor).some((line) => APPROVED.test(line.text));
+export function flavorApproval(flavor: string, donut: string): FlavorProblem | null {
+  const state = approvalState(flavor, APPROVED);
+  if (state.state === 'missing') {
+    return { file: 'flavor.md', message: FLAVOR_NOT_APPROVED.replace('<donut>', donut), warning: false };
+  }
+  const message = approvalMessage('flavor', donut, state, false);
+  return message === null ? null : { file: 'flavor.md', message, warning: false };
+}
 
 /**
  * Everything `fsd check prep` refuses in a Prep, in the order the file shows it. An empty list means it passes. With an
@@ -29,11 +39,13 @@ export const isApproved = (flavor: string): boolean => unfenced(flavor).some((li
  *
  * @param plan The Prep's text (`prep.md`).
  * @param flavor The Flavor's text.
+ * @param donut The donut slug, for the command a problem names.
  * @returns The problems; none of them is a warning.
  */
-export function prepProblems(plan: string, flavor: string): FlavorProblem[] {
-  if (!isApproved(flavor)) {
-    return [{ message: FLAVOR_NOT_APPROVED, warning: false }];
+export function prepProblems(plan: string, flavor: string, donut = '<donut>'): FlavorProblem[] {
+  const unapproved = flavorApproval(flavor, donut);
+  if (unapproved !== null) {
+    return [unapproved];
   }
   const problems: FlavorProblem[] = [];
   const error = (message: string, line?: number): void => {

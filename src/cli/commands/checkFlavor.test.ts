@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { tempEnv, type TempEnv } from '../engine/testkit.js';
+import { tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
 import { checkFlavorCommand } from './check.js';
 import type { Io } from './io.js';
 
@@ -18,10 +18,7 @@ let out: string[];
 let err: string[];
 const io: Io = { out: (line) => out.push(line), err: (line) => err.push(line) };
 
-const write = (rel: string, text: string): void => {
-  mkdirSync(dirname(join(t.env.cwd, rel)), { recursive: true });
-  writeFileSync(join(t.env.cwd, rel), text);
-};
+const write = (rel: string, text: string): void => writeProjectFile(t.env.cwd, rel, text);
 const check = (name = 'export-report'): number => checkFlavorCommand(name, { io, env: t.env });
 
 beforeEach(() => {
@@ -33,7 +30,7 @@ afterEach(() => t.cleanup());
 
 describe('fsd check flavor', () => {
   it('A8 the shipped example passes with flavor check: ok', () => {
-    write('bakery/kitchen/export-report/flavor.md', shipped('src/skills/fsd-flavor/templates/flavor.example.md'));
+    write('bakery/bench/export-report/flavor.md', shipped('src/skills/fsd-flavor/templates/flavor.example.md'));
     assert.equal(check(), 0);
     assert.deepEqual(out, ['flavor check: ok']);
     assert.deepEqual(err, []);
@@ -46,7 +43,7 @@ describe('fsd check flavor', () => {
       '| the timer key is `call.fireMin` | doc | config/timing.json:2 |\n';
     const flavorText = example.replace(/## External behavior\n[\s\S]*?(?=\n## )/, external);
     assert.notEqual(flavorText, example);
-    write('bakery/kitchen/export-report/flavor.md', flavorText);
+    write('bakery/bench/export-report/flavor.md', flavorText);
     write('config/timing.json', '{\n  "message.prepMin": 5\n}\n');
     assert.equal(check(), 1);
     assert.match(
@@ -73,13 +70,13 @@ describe('fsd check flavor', () => {
       writeFileSync(outside, 'secret-token-abc\n');
       mkdirSync(join(t.env.cwd, 'sub'), { recursive: true });
       symlinkSync(outside, join(t.env.cwd, 'sub', 'link.txt'));
-      write('bakery/kitchen/export-report/flavor.md', withRow('| token `secret-token-abc` | doc | sub/link.txt:1 |'));
+      write('bakery/bench/export-report/flavor.md', withRow('| token `secret-token-abc` | doc | sub/link.txt:1 |'));
       assert.equal(check(), 1);
       assert.match([...out, ...err].join('\n'), /external behavior: sub\/link\.txt is outside the project/);
       out = [];
       err = [];
       execFileSync('mkfifo', [join(t.env.cwd, 'sub', 'pipe.txt')]);
-      write('bakery/kitchen/export-report/flavor.md', withRow('| x | doc | sub/pipe.txt:1 |'));
+      write('bakery/bench/export-report/flavor.md', withRow('| x | doc | sub/pipe.txt:1 |'));
       assert.equal(check(), 1);
       assert.match([...out, ...err].join('\n'), /external behavior: sub\/pipe\.txt not found/);
     },
@@ -97,7 +94,7 @@ describe('fsd check flavor', () => {
   });
 
   it('A1 prints one line per problem and the count; exit 1', () => {
-    write('bakery/kitchen/export-report/flavor.md', '# Flavor: x\n\n## Acceptance\n\n### A1 x\n\nIt works.\n');
+    write('bakery/bench/export-report/flavor.md', '# Flavor: x\n\n## Acceptance\n\n### A1 x\n\nIt works.\n');
     assert.equal(check(), 1);
     assert.deepEqual(out, []);
     assert.ok(err.includes('flavor.md: missing section: ## Behavior'));
@@ -110,7 +107,7 @@ describe('fsd check flavor', () => {
       'WHEN the analyst runs `report export sales` THEN the CLI SHALL',
       'Running `report export sales` SHALL',
     );
-    write('bakery/kitchen/export-report/flavor.md', text);
+    write('bakery/bench/export-report/flavor.md', text);
     assert.equal(check(), 0);
     assert.equal(err.length, 1);
     assert.match(err[0]!, /^warning: flavor\.md:\d+: A1: no EARS keyword$/);
@@ -121,7 +118,8 @@ describe('fsd check flavor', () => {
     assert.equal(check('Bad_Name'), 1);
     assert.deepEqual(err, ['invalid donut name: Bad_Name']);
     err = [];
+    write('bakery/bench/export-report/donut.yaml', 'title: Export report\nstatus: planning\n');
     assert.equal(check(), 1);
-    assert.deepEqual(err, ['no Flavor at bakery/kitchen/export-report/flavor.md (run: write the Flavor first)']);
+    assert.deepEqual(err, ['no Flavor at bakery/bench/export-report/flavor.md (run: write the Flavor first)']);
   });
 });

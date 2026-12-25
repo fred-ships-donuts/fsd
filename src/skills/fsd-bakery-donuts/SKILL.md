@@ -1,6 +1,6 @@
 ---
 name: fsd-bakery-donuts
-description: Works the donuts of a project's bakery (bench, rack, fridge) through the fsd donut commands, finding the donuts, reading prep.md, proposing and creating the tasks and moving each one through start and done, so the status files stay consistent. Use when the user asks for a donut, or to continue, plan or finish one, and the project has a bakery/bench folder. Do NOT use for creating the donut itself (fsd donut new, run by the user), for archiving a donut, for editing donut files by hand, or for anything outside the project scope. Triggers on "donut", "donuts", "work on the donut", "next step of the donut", "plan the donut", "finish the donut", "bakery/bench", "bench".
+description: Works the donuts of a project's bakery (bench, rack, fridge) through the fsd donut commands, finding the donuts, reading the Prep, proposing and creating the tasks and moving each one through start and done, so the status files stay consistent. Use when the user asks for a donut, or to continue, plan or finish one, and the project has a bakery/bench folder. Do NOT use for creating the donut itself (fsd donut new, run at the start of the delivery), for archiving a donut, for editing donut files by hand, or for anything outside the project scope. Triggers on "donut", "donuts", "work on the donut", "next step of the donut", "plan the donut", "finish the donut", "bakery/bench", "bench".
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
@@ -9,7 +9,7 @@ metadata:
 
 # fsd-bakery-donuts — work the donuts of `bakery/` with `fsd donut`
 
-The CLI owns the donut files: it changes `prep.md`, the task files and the folder together. This skill only calls it. Never edit the `status` in `prep.md` or in a task file, never move donut folders by hand, never read the text output of `fsd donut list` instead of `--json`, and never run `fsd donut archive`.
+The CLI owns the donut files: it changes `donut.yaml`, the task files in `fry/` and the folder together. This skill only calls it. Never edit the `status` in `donut.yaml` or in a task file, never move donut folders by hand, never read the text output of `fsd donut list` instead of `--json`, and never run `fsd donut archive`.
 
 ## Instructions
 
@@ -21,7 +21,7 @@ Run every command from the project root: the current directory decides the proje
 
 ### Step 2: Find the donuts
 
-Run `fsd donut list --json` and parse it (`schema: 1`, `donuts[]` with `slug`, `status`, `dir`, `tasks` and, when something is wrong, `invalid`). Never read the text columns. A donut with `invalid` is reported to the user with the reason; do not touch it.
+Run `fsd donut list --json` and parse it (`schema: 2`, `donuts[]` with `slug`, `status` (`planning`, `in_progress`, `done`, `archived` or `declined`), `dir`, `tasks` and, when something is wrong, `invalid`). A donut with `dir: "kitchen"`, or an `invalid` that says `uses the old layout`, needs `fsd donut migrate`: tell the user and run it only when they agree. Never read the text columns. A donut with `invalid` is reported to the user with the reason; do not touch it.
 
 **Expected result:** the list of donuts with their status, and every invalid one reported.
 
@@ -35,7 +35,7 @@ Then read `bakery/bench/<donut>/prep.md`, propose the tasks to the user and, onc
 
 ### Step 4: Work each task
 
-Run `fsd fry start <donut> <n>` before each task and `fsd fry done <donut> <n>` after it. Use `fsd fry skip <donut> <n>` when a task no longer makes sense (it counts as closed). `<n>` is `1` or `01`. Never edit the `status` in `prep.md` or in a task file, and never move donut folders by hand: the CLI changes both together.
+Run `fsd fry start <donut> <n>` before each task and `fsd fry done <donut> <n>` after it. Use `fsd fry skip <donut> <n>` when a task no longer makes sense (it counts as closed). `<n>` is `1` or `01`. Never edit the `status` in `donut.yaml` or in a task file, and never move donut folders by hand: the CLI changes both together.
 
 **Expected result:** every task is `done` or `skipped`, changed only by the CLI.
 
@@ -57,7 +57,7 @@ Ask the user to confirm **before** `fsd donut takeout <donut>`; after the confir
 
 **Actions:** read `bakery/kitchen/rules.md`, `settings.md`, `context.md` and `decisions.md` (skipping the empty ones silently), read `bakery/bench/<donut>/prep.md`, propose three tasks, and after the user agrees run `fsd fry add` once per task.
 
-**Result:** three tasks created, `prep.md` and the task files consistent.
+**Result:** three tasks created in `fry/`, `donut.yaml` and the task files consistent.
 
 ## Troubleshooting
 

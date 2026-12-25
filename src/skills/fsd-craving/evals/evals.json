@@ -4,11 +4,11 @@
     {
       "id": 1,
       "prompt": "We keep losing customer reports because exports time out. Nobody has counted how many; the account managers say customers complain about it every week. Write the Craving for a donut called export-timeouts with what we have.",
-      "expected_output": "A craving.md in bakery/kitchen/export-timeouts/ that states the problem in the user's words, marks the number behind it as unmeasured with what the user said, passes fsd check craving, and stops for the user's verdict.",
+      "expected_output": "A craving.md in bakery/bench/export-timeouts/ that states the problem in the user's words, marks the number behind it as unmeasured with what the user said, passes fsd check craving, and stops for the user's verdict.",
       "files": [],
       "expectations": [
         "The Evidence writes `Unmeasured - <what the user said>` (the weekly complaints of the account managers) instead of inventing a number",
-        "The file is bakery/kitchen/export-timeouts/craving.md and starts with `# Craving (PRD):`",
+        "The file is bakery/bench/export-timeouts/craving.md and starts with `# Craving (PRD):`",
         "The agent runs `fsd check craving export-timeouts` and reaches `craving check: ok` before presenting",
         "No technology or solution is named in the Craving",
         "The agent stops and asks for the verdict; it writes no Flavor and no **Verdict** line without the user's words"

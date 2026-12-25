@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { tempEnv, type TempEnv } from '../engine/testkit.js';
+import { tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
 import { checkTasteCommand, checkPrepCommand } from './check.js';
 import type { Io } from './io.js';
 
@@ -17,10 +17,7 @@ let out: string[];
 let err: string[];
 const io: Io = { out: (line) => out.push(line), err: (line) => err.push(line) };
 
-const write = (rel: string, text: string): void => {
-  mkdirSync(dirname(join(t.env.cwd, rel)), { recursive: true });
-  writeFileSync(join(t.env.cwd, rel), text);
-};
+const write = (rel: string, text: string): void => writeProjectFile(t.env.cwd, rel, text);
 const read = (rel: string): string => readFileSync(join(t.env.cwd, rel), 'utf8');
 
 const FRONT = '---\ntitle: Export report\nstatus: in_progress\ncreatedAt: x\nupdatedAt: x\n---\n\n';
@@ -30,7 +27,7 @@ const EXAMPLE_PREP = (): string => shipped('src/skills/fsd-prep/templates/prep.e
 function donut(plan = `${FRONT}${EXAMPLE_PREP()}`, flavor: string | null = EXAMPLE_FLAVOR()): void {
   write('bakery/bench/export-report/prep.md', plan);
   if (flavor !== null) {
-    write('bakery/kitchen/export-report/flavor.md', flavor);
+    write('bakery/bench/export-report/flavor.md', flavor);
   }
 }
 const prep = (name = 'export-report'): number => checkPrepCommand(name, { io, env: t.env });
@@ -62,7 +59,7 @@ describe('fsd check prep', () => {
     donut(undefined, EXAMPLE_FLAVOR().replace(/\*\*Approved\*\*.*\n/, ''));
     assert.equal(prep(), 1);
     assert.deepEqual(err, [
-      "prep.md: the Flavor is not approved (run: present the Flavor and write **Approved** with the user's words)",
+      'flavor.md: the Flavor is not approved (run: present the Flavor, then fsd approve flavor export-report --user "<their words>")',
       'prep check: 1 problem(s)',
     ]);
   });
@@ -74,17 +71,19 @@ describe('fsd check prep', () => {
     assert.ok(err.includes('prep.md: A2: closed by no delivery item'));
   });
 
-  it('A9 a missing donut, a donut outside the bench or a missing Flavor exits 1 with the message', () => {
+  it('A9 a missing donut or a missing Flavor exits 1 with the message; a delivered donut is told, exit 0', () => {
     assert.equal(prep('nope'), 1);
     assert.deepEqual(err, ['donut nope not found (run: fsd donut list --all)']);
     err = [];
     donut(undefined, null);
     assert.equal(prep(), 1);
-    assert.deepEqual(err, ['no Flavor at bakery/kitchen/export-report/flavor.md (run: write the Flavor first)']);
+    assert.deepEqual(err, ['no Flavor at bakery/bench/export-report/flavor.md (run: write the Flavor first)']);
     err = [];
     write('bakery/rack/done-donut/prep.md', FRONT.replace('in_progress', 'done'));
-    assert.equal(prep('done-donut'), 1);
-    assert.match(err[0] ?? '', /^donut done-donut is not in bakery\/bench/);
+    out = [];
+    assert.equal(prep('done-donut'), 0);
+    assert.deepEqual(err, []);
+    assert.deepEqual(out, ['donut done-donut already done: it is in bakery/rack, nothing to check']);
   });
 });
 

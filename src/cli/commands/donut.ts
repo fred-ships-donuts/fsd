@@ -1,5 +1,6 @@
-import { join } from 'node:path';
-import { createTextFile, FileChangedError, updateTextFile } from '../core/fs.js';
+import { readdirSync, realpathSync, rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { createTextFile, exists, FileChangedError, updateTextFile } from '../core/fs.js';
 import {
   findTask,
   findDonut,
@@ -9,12 +10,14 @@ import {
   listDonuts,
   locateDonut,
   nextTaskNumber,
+  oldLayout,
   bakeryPaths,
   taskCounts,
   DONUT_DIRS,
   type TaskCounts,
   type Donut,
   type DonutDir,
+  type DonutPlace,
 } from '../core/bakery.js';
 import {
   changedMessage,
@@ -23,18 +26,22 @@ import {
   bakeryRel,
   notFoundMessage,
   notInBenchMessage,
+  oldLayoutMessage,
   planDonutMove,
   type DonutMoveCommand,
 } from '../plan/donut.js';
 import { runDonutMove, type DonutMove } from '../engine/donutRun.js';
+import { runDonutMigrate } from '../engine/donutMigrate.js';
+import { planMigrate, type MigrateItem } from '../core/migrate.js';
 import { recoverRuns, Stop } from '../engine/recovery.js';
 import { realEnv, scopePaths, type Env } from '../core/scope.js';
 import { normalizeTitle, slug } from '../core/slug.js';
 import {
+  DONUT_FILE,
+  FRY_DIR,
   InvalidDonutFileError,
-  newPlan,
+  newDonut,
   newTask,
-  PLAN_FILE,
   setTaskStatus,
   taskFileName,
   taskLabel,
@@ -135,7 +142,11 @@ export interface DonutNewJson {
 /** The `--json` output of `fsd donut new`. */
 export const donutNewJson = (donut: string, path: string): DonutNewJson => ({ schema: 1, donut, path });
 
-/** `fsd donut new <title>`: creates the donut in `bakery/bench` with its `prep.md`. Returns the exit code. */
+/**
+ * `fsd donut new <title>`: the first step of a delivery (bakery/kitchen/donut-folder/flavor.md A1). Creates only
+ * `bakery/bench/<donut>/donut.yaml`, in `planning`; each stage skill writes its document in that folder. Returns the
+ * exit code.
+ */
 export function donutNewCommand(
   rawTitle: string,
   newOptions: DonutNewOptions = {},
@@ -147,14 +158,17 @@ export function donutNewCommand(
     if (!isProjectRoot(env)) {
       throw new DonutError(NOT_ROOT);
     }
-    const file = join(bakeryPaths(env).dirs.bench, name, PLAN_FILE);
+    const folder = join(bakeryPaths(env).dirs.bench, name);
     locked(env, () => {
+      if (oldLayout(env, name)) {
+        throw new DonutError(oldLayoutMessage(name));
+      }
       const found = locateDonut(env, name)[0];
       if (found) {
         throw alreadyExists(name, found);
       }
       try {
-        createTextFile(file, newPlan(title, now()));
+        createTextFile(join(folder, DONUT_FILE), newDonut(title, 'planning', now()));
       } catch (error) {
         // Another process created it between the check and the write.
         if (error instanceof FileChangedError) {
@@ -163,7 +177,7 @@ export function donutNewCommand(
         throw error;
       }
     });
-    const path = bakeryRel('bench', name, PLAN_FILE);
+    const path = bakeryRel('bench', name, DONUT_FILE);
     io.out(newOptions.json ? JSON.stringify(donutNewJson(name, path), null, 2) : `created ${path}`);
     return EXIT_OK;
   });
@@ -177,22 +191,27 @@ export interface DonutListOptions {
   json?: boolean;
 }
 
-// The `--json` contract with the agent (SPEC 5.5): within schema 1, fields are only ever added.
+// The `--json` contract with the agent (SPEC 5.5): within schema 2, fields are only ever added. Schema 2 added the
+// statuses `planning` and `declined`, and `dir: "kitchen"` for a donut of the old layout.
 export interface DonutListJson {
-  schema: 1;
-  donuts: Array<{ slug: string; status: string | null; dir: DonutDir; tasks: TaskCounts | null; invalid?: string }>;
+  schema: 2;
+  donuts: Array<{ slug: string; status: string | null; dir: DonutPlace; tasks: TaskCounts | null; invalid?: string }>;
 }
+
+// Why a donut is invalid, as the list shows it: the old layout names the command that fixes it.
+const reasonText = (donut: Donut): string =>
+  donut.oldLayout ? oldLayoutMessage(donut.slug) : invalidText(donut.invalid as NonNullable<Donut['invalid']>);
 
 /** The `--json` output of `fsd donut list`; an invalid donut also carries `invalid`, the reason. */
 export function donutListJson(donuts: Donut[]): DonutListJson {
   return {
-    schema: 1,
+    schema: 2,
     donuts: donuts.map((donut) => ({
       slug: donut.slug,
       status: donut.status ?? null,
       dir: donut.dir,
       tasks: taskCounts(donut),
-      ...(donut.invalid ? { invalid: invalidText(donut.invalid) } : {}),
+      ...(donut.invalid ? { invalid: reasonText(donut) } : {}),
     })),
   };
 }
@@ -205,7 +224,7 @@ function donutListText(donuts: Donut[]): string[] {
       donut.slug,
       donut.invalid ? 'invalid' : (donut.status as string),
       counts ? `${counts.done + counts.skipped}/${counts.total}` : '-',
-      donut.invalid ? invalidText(donut.invalid) : '',
+      donut.invalid ? reasonText(donut) : '',
     ];
   });
   const widths = [0, 1, 2].map((column) => Math.max(0, ...rows.map((row) => (row[column] as string).length)));
@@ -224,6 +243,9 @@ export function donutListCommand(listOptions: DonutListOptions, options: DonutCo
     const dirs: readonly DonutDir[] = listOptions.all ? DONUT_DIRS : ['bench', 'rack'];
     // Without bakery/ the list is empty (exit 0); listDonuts already returns nothing then.
     const donuts = listDonuts(env, dirs);
+    for (const donut of donuts.filter((one) => one.oldLayout)) {
+      io.err(oldLayoutMessage(donut.slug));
+    }
     if (listOptions.json) {
       io.out(JSON.stringify(donutListJson(donuts), null, 2));
     } else {
@@ -315,16 +337,16 @@ export function fryAddCommand(
       const number = nextTaskNumber(donut);
       const file = taskFileName(number, taskSlug);
       try {
-        createTextFile(join(donut.path, file), newTask(title, addOptions.description, now()));
+        createTextFile(join(donut.path, FRY_DIR, file), newTask(title, addOptions.description, now()));
       } catch (error) {
         if (error instanceof FileChangedError) {
-          throw changedError(donut, file);
+          throw changedError(donut, `${FRY_DIR}/${file}`);
         }
         throw error;
       }
       return { donut, number, file };
     });
-    const path = bakeryRel('bench', donut.slug, file);
+    const path = bakeryRel('bench', donut.slug, FRY_DIR, file);
     io.out(addOptions.json ? JSON.stringify(fryAddJson(donut.slug, number, path), null, 2) : `created ${path}`);
     return EXIT_OK;
   });
@@ -443,4 +465,126 @@ export async function donutMoveCommand(
   }
   io.err(outcome.message);
   return outcome.status === 'cancelled' ? EXIT_CANCELLED : EXIT_FAILED;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// donut migrate
+
+export interface DonutMigrateCommandOptions extends DonutCommandOptions {
+  run?: Parameters<typeof runDonutMigrate>[2];
+}
+
+/**
+ * `fsd donut migrate`: moves every donut of the old layout to one folder per donut (bakery/kitchen/donut-folder/flavor.md
+ * A8, A9, A14), one transaction per donut. A donut that cannot move is undone and named; the others go on.
+ *
+ * @returns 0 when every donut moved or there was nothing to do, 1 when a donut was not migrated or on an error.
+ */
+export async function donutMigrateCommand(options: DonutMigrateCommandOptions = {}): Promise<number> {
+  const { io, env, now } = contextOf(options);
+  let items: MigrateItem[];
+  try {
+    if (!hasBakery(env)) {
+      throw new DonutError(NOT_ROOT);
+    }
+    const warnings: string[] = [];
+    try {
+      recoverRuns(scopePaths('project', env).cache, warnings);
+    } finally {
+      for (const warning of warnings) {
+        io.err(warning);
+      }
+    }
+    items = planMigrate(env, now());
+  } catch (error) {
+    io.err(
+      error instanceof DonutError || error instanceof Stop
+        ? error.message
+        : `error: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    return EXIT_FAILED;
+  }
+  if (items.length === 0) {
+    io.out('migrate: nothing to do');
+    return EXIT_OK;
+  }
+  let migrated = 0;
+  let failed = 0;
+  for (const item of items) {
+    if (item.kind === 'fail') {
+      io.err(`not migrated ${item.slug}: ${item.reason}`);
+      failed++;
+      continue;
+    }
+    const outcome = await runDonutMigrate(env, item.plan, { now, ...options.run });
+    for (const warning of outcome.warnings) {
+      io.err(warning);
+    }
+    if (outcome.status === 'done') {
+      io.out(outcome.result);
+      for (const kept of item.plan.kept) {
+        io.out(`kept ${kept.from} as ${kept.to}`);
+      }
+      migrated++;
+    } else {
+      io.err(`not migrated ${item.plan.slug}: ${outcome.message}`);
+      failed++;
+    }
+  }
+  io.out(`migrate: ${migrated} donut(s)`);
+  return failed > 0 ? EXIT_FAILED : EXIT_OK;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// donut discard
+
+// The files under a folder, at any depth.
+function countFiles(dir: string): number {
+  let n = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    n += entry.isDirectory() ? countFiles(join(dir, entry.name)) : 1;
+  }
+  return n;
+}
+
+/**
+ * `fsd donut discard <donut> [--yes]`: removes a donut of the bench, whole (bakery/kitchen/donut-folder/flavor.md A6).
+ * Without `--yes` it only says what it would remove. Nothing outside `bakery/bench/<donut>/` is ever removed: the folder
+ * must be a real folder whose real path is inside `bakery/bench/`.
+ *
+ * @returns 0 with `removed <donut>`, 1 without `--yes`, for a donut that is not on the bench or on an error.
+ */
+export function donutDiscardCommand(name: string, yes: boolean, options: DonutCommandOptions = {}): number {
+  const { io, env } = contextOf(options);
+  return guarded(io, () => {
+    if (!hasBakery(env)) {
+      throw new DonutError(NOT_ROOT);
+    }
+    return locked(env, () => {
+      const donut = findDonut(env, name);
+      if (donut === undefined) {
+        throw new DonutError(notFoundMessage(name));
+      }
+      if (donut.oldLayout) {
+        throw new DonutError(oldLayoutMessage(donut.slug));
+      }
+      if (donut.dir !== 'bench') {
+        throw new DonutError(`donut ${donut.slug} is in bakery/${donut.dir}: discard works only in bakery/bench`);
+      }
+      const bench = bakeryPaths(env).dirs.bench;
+      const entry = exists(donut.path);
+      const real = entry?.isDirectory() === true ? realpathSync(donut.path) : undefined;
+      if (real === undefined || dirname(real) !== realpathSync(bench)) {
+        throw new DonutError(`${bakeryRel('bench', donut.slug)} is not a real folder of bakery/bench`);
+      }
+      if (!yes) {
+        throw new DonutError(
+          `would remove ${bakeryRel('bench', donut.slug)}/ (${countFiles(real)} files) (run: fsd donut discard ${donut.slug} --yes)`,
+        );
+      }
+      rmSync(real, { recursive: true });
+      io.out(`removed ${donut.slug}`);
+      return EXIT_OK;
+    });
+  });
 }

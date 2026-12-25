@@ -7,7 +7,7 @@
 
 Source points to the Rise risks: `rise.md#risks`. A generic link such as "see SPEC" is not allowed: always a path plus an anchor.
 An empty section is written `None`; never delete a heading.
-When the user approves, add under the header block: `**Approved**: <YYYY-MM-DD> - user: "<their words>"`. Never write one the user did not give.
+When the user approves, run `fsd approve prep <donut> --user "<their words>"`: it writes the `**Approved**` line with the sha of the file under the title. Never write the line by hand, and never run it without the user's words.
 
 ## Delivery order
 

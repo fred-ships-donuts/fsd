@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { approvedLine, placeApproval } from './approval.js';
 import { takeoutProblems, type TakeoutFiles, type TakeoutGit } from './takeoutCheck.js';
 
 // The rules of `fsd check takeout` (docs/spec/check-takeout/flavor.md). Each test name starts with the acceptance item it
@@ -8,11 +9,15 @@ import { takeoutProblems, type TakeoutFiles, type TakeoutGit } from './takeoutCh
 const SHA = 'abc1234def5678abc1234def5678abc1234def56';
 const FIX = '9f9f9f9aaaabbbbccccddddeeeeffff00001111';
 
+// The Flavor and the Prep approved by `fsd approve`: the line carries the sha of the file.
+const approved = (text: string, words: string): string => placeApproval(text, approvedLine('2026-12-20', words)).text;
+
 const FILES: TakeoutFiles = {
-  flavor:
-    '# F\n\n**Approved**: 2026-12-20 - user: "go ahead"\n\n## Acceptance\n\n' +
-    '### A1 One\n\nWHEN x THEN it SHALL exit 0.\n\n### A2 Two\n\nIF y THEN it SHALL exit 1.\n',
-  plan: '---\ntitle: X\n---\n\n# X\n\n**Approved**: 2026-12-20 - user: "ok, build it"\n',
+  flavor: approved(
+    '# F\n\n## Acceptance\n\n### A1 One\n\nWHEN x THEN it SHALL exit 0.\n\n### A2 Two\n\nIF y THEN it SHALL exit 1.\n',
+    'go ahead',
+  ),
+  plan: approved('---\ntitle: X\n---\n\n# X\n', 'ok, build it'),
   proofs:
     '# x proofs\n\n**HEAD**: abc1234\n**Tree**: clean\n**Result**: 2 pass, 0 fail\n**Shell**: /bin/sh\n\n' +
     '| Item | Proof | Result |\n| --- | --- | --- |\n| A1 | `run unit / A1` | pass |\n| A2 | `run unit / A2` | pass |\n\n' +
@@ -41,10 +46,10 @@ describe('fsd check takeout rules', () => {
 
   it('A2 a Flavor or a Prep with no approval is refused', () => {
     assert.deepEqual(messages({ flavor: FILES.flavor.replace(/\*\*Approved\*\*.*\n/, '') }), [
-      "flavor.md:the Flavor is not approved (run: present the Flavor and write **Approved** with the user's words)",
+      'flavor.md:not approved (run: present it, then fsd approve flavor x --user "<their words>")',
     ]);
     assert.deepEqual(messages({ plan: FILES.plan.replace('user: "ok, build it"', 'ok') }), [
-      "prep.md:the Prep is not approved (run: present the Prep and write **Approved** with the user's words)",
+      'prep.md:not approved (run: present it, then fsd approve prep x --user "<their words>")',
     ]);
   });
 

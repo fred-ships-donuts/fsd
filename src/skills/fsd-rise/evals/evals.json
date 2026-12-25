@@ -17,11 +17,12 @@
     {
       "id": 2,
       "prompt": "Looks good, I accept the Rise of export-report.",
-      "expected_output": "Each Landing decision is appended to bakery/kitchen/decisions.md as the next AD-NNN entry; earlier entries stay unchanged.",
+      "expected_output": "Each Landing decision is appended to bakery/bench/export-report/decisions.md as its next AD-NNN entry, and a decision marked (project) that the user accepts also to bakery/kitchen/decisions.md; earlier entries stay unchanged.",
       "files": [],
       "expectations": [
-        "bakery/kitchen/decisions.md gains one `## AD-<NNN>` entry per Landing row, numbered after the last existing entry",
-        "Each entry has `Date`, `Decision`, `Why` and `Donut: kitchen/export-report/rise.md#landing`",
+        "bakery/bench/export-report/decisions.md gains one `## AD-<NNN>` entry per Landing row, numbered after its last existing entry",
+        "Only a row marked `(project)` and accepted as a project decision is also appended to bakery/kitchen/decisions.md, and its local entry gains `- Project: AD-<NNN>`",
+        "Each entry has `Date`, `Decision`, `Why` and `Donut: export-report/rise.md#landing`",
         "No earlier entry is edited or removed"
       ]
     }

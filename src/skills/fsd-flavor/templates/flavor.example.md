@@ -5,7 +5,7 @@
 - Size limit: 120 lines
 - Source: craving.md#expected-result — the analyst gets the report as a CSV file with one command
 
-**Approved**: 2026-12-20 - user: "looks right, go ahead"
+**Approved**: 2026-12-20 - user: "looks right, go ahead" - sha: d777d869647d
 
 ## Behavior
 

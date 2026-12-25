@@ -1,6 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { hasFrontmatter, splitOldPlan } from '../core/donutFiles.js';
 import { JOURNAL_SCHEMA, type Action, type Journal } from '../core/runJournal.js';
 import { scopePaths, type Env } from '../core/scope.js';
 import { realOps, type Ops } from './ops.js';
@@ -25,6 +26,35 @@ export function tempEnv(): TempEnv {
     cache: scopePaths('project', env).cache,
     cleanup: () => rmSync(base, { recursive: true, force: true }),
   };
+}
+
+const FOLDER_STATUS: Record<string, string> = { bench: 'in_progress', rack: 'done', fridge: 'archived' };
+
+/**
+ * Writes a file of a test project. A file of a donut folder (`bakery/<bench|rack|fridge>/<donut>/…`) also gets the
+ * donut's `donut.yaml` when it has none, with the status of its folder, as `fsd donut new` leaves it; a `prep.md` given
+ * with a frontmatter is written as that `donut.yaml` and the `prep.md` with no frontmatter.
+ */
+export function writeProjectFile(cwd: string, rel: string, text: string): void {
+  const path = join(cwd, rel);
+  mkdirSync(dirname(path), { recursive: true });
+  const donut = /^bakery\/(bench|rack|fridge)\/([a-z0-9-]+)\/(.+)$/.exec(rel);
+  if (donut === null) {
+    writeFileSync(path, text);
+    return;
+  }
+  const [, dir = '', slug = '', file = ''] = donut;
+  const meta = join(cwd, 'bakery', dir, slug, 'donut.yaml');
+  if (file === 'prep.md' && hasFrontmatter(text)) {
+    const split = splitOldPlan(text);
+    writeFileSync(meta, split.donut);
+    writeFileSync(path, split.plan);
+    return;
+  }
+  if (file !== 'donut.yaml' && !existsSync(meta)) {
+    writeFileSync(meta, `title: ${slug}\nstatus: ${FOLDER_STATUS[dir]}\n`);
+  }
+  writeFileSync(path, text);
 }
 
 /** Real operations, except that the n-th call (1-based, any operation) throws `boom`; `n` of 0 never fails. */
