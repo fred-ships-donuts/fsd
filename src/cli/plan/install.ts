@@ -3,12 +3,13 @@ import { claudeLinkPath, defaultSkillPath } from '../core/claudeLink.js';
 import { conflictPaths } from '../core/conflicts.js';
 import { contentHash } from '../core/contentHash.js';
 import { exists, isLinkTo } from '../core/fs.js';
-import { planGitignore } from '../core/gitignore.js';
 import { readRegistry, skillState } from '../core/registry.js';
+import { planRule } from '../core/rule.js';
 import { realEnv, type Env, type Scope } from '../core/scope.js';
 import { isValidVersion } from '../core/semver.js';
 import {
   addItem,
+  addRule,
   emptyPlan,
   snapshotOf,
   type ActionResult,
@@ -47,15 +48,6 @@ export function planInstall(
 ): Plan {
   const plan = emptyPlan(scope, env, extras);
   const registry = readRegistry(scope, env);
-  // The project `.gitignore` gets the lines of SPEC 4.2 with the base structure; the global scope never touches one.
-  if (scope === 'project' && extras.ensureBase) {
-    const change = planGitignore(env.cwd);
-    if (change && 'error' in change) {
-      plan.errors.push(change.error);
-    } else if (change) {
-      plan.textFiles = [{ path: change.path, content: change.content, expected: change.expected }];
-    }
-  }
 
   for (const request of requests) {
     const skill = findSkill(request.name);
@@ -148,6 +140,10 @@ export function planInstall(
       replaceLink: !unlinked && conflicts.includes(link),
       result: result(state === 'outdated' ? 'upgrade' : 'install', note),
     });
+  }
+  // The rule comes with the skills: with none installed after the run, there is no rule to write.
+  if (Object.keys(registry.skills).length > 0 || plan.items.length > 0) {
+    addRule(plan, planRule(scope, env, registry, true));
   }
   // Named by the first rule that matches: install > upgrade > enable.
   const actions = plan.items.map((item) => item.result.action);

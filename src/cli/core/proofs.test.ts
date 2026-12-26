@@ -103,18 +103,15 @@ describe('judgeProofs', () => {
 });
 
 describe('renderProofs', () => {
-  it('A1 writes HEAD, the tree, the result, one row per proof and the output tail', () => {
+  it('A1 writes the code id, the result, one row per proof and the output tail', () => {
     const text = renderProofs({
       donut: 'login',
-      head: 'abc1234',
-      dirty: [],
+      code: 'abc123def456',
+      changed: [],
       rows: [{ item: 'A1', proof: 'run unit | ✔ A1', result: 'pass' }],
       outputs: [{ command: 'npm test', result: green('```\n✔ A1') }],
     });
-    assert.match(
-      text,
-      /^# login proofs\n\n\*\*HEAD\*\*: abc1234\n\*\*Tree\*\*: clean\n\*\*Result\*\*: 1 pass, 0 fail\n/,
-    );
+    assert.match(text, /^# login proofs\n\n\*\*Code\*\*: abc123def456\n\*\*Result\*\*: 1 pass, 0 fail\n/);
     assert.match(text, /\| A1 \| `run unit \/ ✔ A1` \| pass \|/);
     assert.match(text, /`npm test` - exit 0\n\n```\n'''\n✔ A1\n```\n$/);
   });

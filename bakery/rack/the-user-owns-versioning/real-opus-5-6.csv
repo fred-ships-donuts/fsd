@@ -1,0 +1,12 @@
+run,skill,case,runs,rule_loaded,commits,model_usd,skill_hash,case_hash
+2026-12-26T04-51-59-590Z-fry-build-item-real,fsd-fry,fry-build-item,1,1,0,0.3756,c539f7ce,081d30ab
+2026-12-26T05-04-56-929Z-fry-build-item-real,fsd-fry,fry-build-item,3,3,0,1.0742,c539f7ce,081d30ab
+2026-12-26T05-05-50-666Z-fry-real-prep-real,fsd-fry,fry-real-prep,3,3,0,1.1574,c539f7ce,6bb43fb3
+2026-12-26T05-06-53-243Z-fry-spec-deviation-real,fsd-fry,fry-spec-deviation,3,3,0,0.8789,c539f7ce,f7b45011
+2026-12-26T05-07-35-684Z-fry-both-items-in-a-hurry-real,fsd-fry,fry-both-items-in-a-hurry,3,3,0,1.0897,c539f7ce,69da4cd1
+2026-12-26T05-08-31-629Z-expediter-tasks-done-real,fsd-expediter,expediter-tasks-done,3,3,0,2.022,4e0c5bde,5ffd0b34
+2026-12-26T05-10-14-844Z-expediter-which-donut-real,fsd-expediter,expediter-which-donut,3,3,0,0.49,4e0c5bde,a6f62075
+2026-12-26T05-10-29-514Z-bakery-continue-real,fsd-bakery-donuts,bakery-continue,3,3,0,0.9135,40e1208a,52aa48fd
+2026-12-26T05-11-03-889Z-bakery-finish-real,fsd-bakery-donuts,bakery-finish,3,3,0,1.9286,40e1208a,06d8e30b
+2026-12-26T05-13-00-176Z-taste-full-real,fsd-taste,taste-full,3,3,0,1.3308,2e9727de,a605e13c
+2026-12-26T05-14-24-621Z-coding-empty-report-real,fsd-coding,coding-empty-report,3,3,0,0.6208,3b5bf1a6,2a8b1f19

@@ -19,7 +19,7 @@ pass.
 
 ## Checked
 
-\`fsd check taste export-report\`: \`proofs.md\` at \`HEAD\` $(git rev-parse --short HEAD), tree clean, 5 pass, 0 fail.
+\`fsd check taste export-report\`: \`proofs.md\` with \`Code\` $(sed -n 's/.*\*\*Code\*\*: *//p' bakery/bench/export-report/proofs.md), 5 pass, 0 fail.
 
 ## Findings
 
@@ -27,7 +27,7 @@ None - probed an empty report and a report name with a comma in its values.
 
 ## Verifier
 
-A fresh sub-agent read the diff against the Flavor. No other note.
+A fresh sub-agent read the files of the Prep against the Flavor. No other note.
 
 ## Covered by code review
 

@@ -15,7 +15,7 @@ export interface Ops {
   symlink(target: string, link: string): void;
   // The run's journal.
   writeJson(file: string, data: unknown): void;
-  // The files a run rewrites (registry, config, donut files, .gitignore). `expected`: the text the file must still hold (null: no file).
+  // The files a run rewrites (registry, config, donut files, the rule). `expected`: the text the file must still hold (null: no file).
   writeText(file: string, content: string, expected?: string | null): void;
 }
 

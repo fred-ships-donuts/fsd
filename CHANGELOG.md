@@ -6,8 +6,17 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ## [Unreleased]
 
+### BREAKING
+
+- fsd works as if git did not exist: no command runs, reads or looks for it, and a delivery closes with or without commits.
+- `fsd check fry [donut]` compares the code with the last state it accepted, kept in `accepted.json` of the donut, which the first `fsd fry add` or `fsd fry start` records. `--staged`, `--message` and `--message-file` are gone; `--test-deleted "<path> - <why>"` names a test file that left with its requirement. A donut that was in progress needs `fsd fry start <donut> <n>` once.
+- `proofs.md` records `Code`, an id of the project's code, in place of `HEAD` and `Tree`, and `fsd check takeout` refuses proofs of other code. An older `proofs.md` needs `fsd check taste` again.
+- `Closed` in `taste.md` takes `fixed - <the test that proves it>` or `user: "<their words>"`, no longer a commit.
+- The installation no longer changes `.gitignore`; the lines an older version added stay.
+
 ### Added
 
+- The skills come with one rule, `.claude/rules/versioning.md`: the agent does no versioning on its own, the user decides. It leaves with the last skill, and a rule the user edited is never changed.
 - `bakery/kitchen/decisions.md`: when the user accepts a Rise, `fsd-rise` appends each `## Landing` decision as the next `AD-<NNN>` entry, and `fsd-bakery-donuts` reads the file with the other Kitchen files, so a one-way decision holds for every later donut.
 - The Rise ends its `## Risks` with a security pass: untrusted input reaching a shell, a path or a parser; secrets in output or files; writes outside the project; new dependencies or downloads; permissions.
 - Each product skill has `evals/evals.json` with the model behavior that matters, and `npm test` checks their shape.

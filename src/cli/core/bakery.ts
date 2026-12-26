@@ -255,7 +255,7 @@ export function readDonut(env: Env, dir: DonutDir, slug: string): Donut {
     return donut;
   };
   if (!isSlug(slug)) {
-    return fail('.', 'the folder name is not a donut name (lowercase letters, digits and -)');
+    return fail('.', 'the folder name is not a donut name (lowercase letters, numbers and -)');
   }
   // A linked folder would make the CLI read and write outside bakery/.
   const entry = exists(path);

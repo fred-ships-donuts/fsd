@@ -225,8 +225,8 @@ describe('the downstream gates and the sha', () => {
   it('A9 downstream gates refuse a changed approved document: takeout, and an approval with no sha', async () => {
     const { text, old, now } = await changed();
     const files = { flavor: text, plan: PREP, proofs: '', taste: '' };
-    const git = { lastCode: null, dirty: [], resolve: () => null };
-    const found = takeoutProblems('x', files, git).filter((problem) => /approv/.test(problem.message));
+    const code = { id: 'x', hasTest: () => false };
+    const found = takeoutProblems('x', files, code).filter((problem) => /approv/.test(problem.message));
     assert.deepEqual(found, [
       {
         file: 'flavor.md',
@@ -237,7 +237,7 @@ describe('the downstream gates and the sha', () => {
         message: 'not approved (run: present it, then fsd approve prep x --user "<their words>")',
       },
     ]);
-    const unhashed = takeoutProblems('x', { ...files, flavor: UNHASHED }, git).find((p) => p.file === 'flavor.md');
+    const unhashed = takeoutProblems('x', { ...files, flavor: UNHASHED }, code).find((p) => p.file === 'flavor.md');
     assert.equal(unhashed?.message, 'the approval has no sha (run: fsd approve flavor x --user "<their words>")');
   });
 });

@@ -135,7 +135,7 @@ export function rows(section: Section | undefined): { n: number; cells: string[]
     }
     out.push({
       n: line.n,
-      // As in GitHub Markdown, `\|` is a pipe inside a cell, not a cell border.
+      // As in Markdown tables, `\|` is a pipe inside a cell, not a cell border.
       cells: line.text
         .replace(/^\||(?<!\\)\|$/g, '')
         .split(/(?<!\\)\|/)

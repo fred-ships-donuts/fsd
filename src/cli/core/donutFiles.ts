@@ -199,6 +199,35 @@ export function setDonutStatus(text: string, status: DonutStatus, now: Date): st
 }
 
 /**
+ * The hash of the accepted state a `donut.yaml` names (`accepted`), or undefined when the donut never had one.
+ *
+ * @param text The whole content of the `donut.yaml`.
+ * @returns The hash.
+ * @throws {InvalidDonutFileError} When the text is not a YAML map.
+ */
+export function acceptedHash(text: string): string | undefined {
+  const value = parseMap(text, 'donut.yaml').get('accepted');
+  return value === undefined || value === null ? undefined : String(value);
+}
+
+/**
+ * Names the accepted state in a `donut.yaml`; every other key and comment is kept.
+ *
+ * @param text The whole content of the `donut.yaml`.
+ * @param hash The hash of the accepted state.
+ * @returns The new content of the file.
+ * @throws {InvalidDonutFileError} When the text is not a YAML map.
+ */
+export function setAcceptedHash(text: string, hash: string): string {
+  const doc = parseMap(text, 'donut.yaml');
+  const value = new Scalar(hash);
+  // Quoted: a hash made only of figures, or like `123e45678901`, is not a number.
+  value.type = Scalar.QUOTE_DOUBLE;
+  doc.set('accepted', value);
+  return (text.startsWith(BOM) ? BOM : '') + withEol(doc.toString(TO_STRING), eolOf(text));
+}
+
+/**
  * Writes a new `donut.yaml`, with the keys in the order `title`, `status`, `createdAt`, `updatedAt` and LF endings.
  *
  * @param title The name of the donut, written as given (it is not trimmed nor checked).
@@ -256,20 +285,20 @@ const TASK_FILE = /^(\d{2,})-[a-z0-9-]+\.yaml$/;
 const OLD_TASK_FILE = /^fry-(\d{2,}-[a-z0-9-]+\.yaml)$/;
 
 /**
- * Tells whether a file in a donut's `fry/` is a task, and which one. A task is named `<NN>-<slug>.yaml`: two digits or
- * more, a dash, then lowercase letters, digits and dashes.
+ * Tells whether a file in a donut's `fry/` is a task, and which one. A task is named `<NN>-<slug>.yaml`: two figures or
+ * more, a dash, then lowercase letters, numbers and dashes.
  *
  * @param fileName The name of the file, without the folder.
  * @returns The number of the task, or `undefined` when the file is not a task (it is then ignored).
  * @example
  * taskNumber('03-write-tests.yaml'); // 3
  * taskNumber('120-ship.yaml'); // 120
- * taskNumber('1-x.yaml'); // undefined: one digit
+ * taskNumber('1-x.yaml'); // undefined: one figure
  * taskNumber('03-Write.yaml'); // undefined: uppercase
  */
 export function taskNumber(fileName: string): number | undefined {
-  const digits = TASK_FILE.exec(fileName)?.[1];
-  return digits === undefined ? undefined : Number(digits);
+  const number = TASK_FILE.exec(fileName)?.[1];
+  return number === undefined ? undefined : Number(number);
 }
 
 /**
@@ -283,10 +312,10 @@ export function taskNumber(fileName: string): number | undefined {
 export const oldTaskName = (fileName: string): string | undefined => OLD_TASK_FILE.exec(fileName)?.[1];
 
 /**
- * The number of a task as written in its file name and in messages: at least two digits.
+ * The number of a task as written in its file name and in messages: at least two figures.
  *
  * @param n The number of the task.
- * @returns `n` padded with zeros to two digits.
+ * @returns `n` padded with zeros to two figures.
  * @example
  * taskLabel(7); // '07'
  * taskLabel(123); // '123'

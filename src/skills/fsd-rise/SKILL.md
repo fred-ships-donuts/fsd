@@ -4,7 +4,7 @@ description: Writes the Rise (TECH REVIEW) of an fsd delivery from its template,
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.5
+  version: 1.0.0-alpha.6
 ---
 
 # fsd-rise — Rise (TECH REVIEW)
@@ -44,7 +44,7 @@ Write `Source: <path>#<anchor> — <one line>` exactly as in `templates/rise.md`
 
 ### Step 5: Dispatch the cold read
 
-Dispatch one fresh sub-agent that never saw the chat. Give it the Flavor, the Rise and read-only access to the repository, never the conversation or your notes. Its brief: paraphrase what this builds and how the code works today; then report, with evidence (`file:line`, or the document and its heading), what contradicts the code or cites something that is not there, a failure nothing handles (a Must never whose mechanism would not prevent it included), and a decision left to whoever writes the code. Major problems only; it fixes nothing.
+Dispatch one fresh sub-agent that never saw the chat. Give it the Flavor, the Rise and read-only access to the project, never the conversation or your notes. Its brief: paraphrase what this builds and how the code works today; then report, with evidence (`file:line`, or the document and its heading), what contradicts the code or cites something that is not there, a failure nothing handles (a Must never whose mechanism would not prevent it included), and a decision left to whoever writes the code. Major problems only; it fixes nothing.
 
 Write each finding as a row of `## Cold read` and resolve it in the same pass: `fixed - <what changed>`, `contested - <the file that shows it is wrong>` (wanting to contest is not evidence), or `escalated - user: "<their words>"` for scope or behavior only the user decides. A fix that changes the Flavor goes to the user, and the Flavor is approved again with their words (`fsd approve flavor <donut> --user "<their words>"`). With no finding, write `None - <what the reader probed>`; with no sub-agent, `not run - <why>`. One reader per Rise: never dispatch a second one.
 
@@ -64,7 +64,7 @@ Present the verdict, the mechanisms, the Landing and the escalations together, o
 
 ### Step 8: Record the accepted decisions
 
-When the user accepts the Rise, append each `## Landing` row to the donut's own `bakery/bench/<donut>/decisions.md` (create it if it is missing) as its next number, three digits from `AD-001`:
+When the user accepts the Rise, append each `## Landing` row to the donut's own `bakery/bench/<donut>/decisions.md` (create it if it is missing) as its next number, three figures from `AD-001`:
 
 ```
 ## AD-<NNN> <the decision, short>

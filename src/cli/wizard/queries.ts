@@ -1,8 +1,8 @@
 import { listSkills, skillVersion } from '../core/catalog.js';
 import { defaultSkillPath } from '../core/claudeLink.js';
 import { conflictPaths, hasConflict } from '../core/conflicts.js';
-import { planGitignore } from '../core/gitignore.js';
 import { readRegistry, skillState, type SkillState } from '../core/registry.js';
+import { planRule, RULE_FILE } from '../core/rule.js';
 import { realEnv, type Env, type Scope } from '../core/scope.js';
 import { isValidVersion } from '../core/semver.js';
 import type { InstallChoices } from './choices.js';
@@ -55,19 +55,11 @@ export function unlinkedAvailable(choices: InstallChoices, name: string, env: En
   return where.length > 0 && !where.includes(defaultSkillPath(choices.scope, name, env));
 }
 
-/** The summary line for the project `.gitignore`: only when Install will change it (SPEC 4.2); null otherwise. */
-export function gitignoreNoteFor(scope: Scope, cwd: string): string | null {
-  if (scope !== 'project') {
-    return null;
+/** The summary line for the rule: what Install will do to it; null when nothing. */
+export function ruleNoteFor(scope: Scope, env: Env = realEnv()): string | null {
+  const { change, kept } = planRule(scope, env, readRegistry(scope, env), true);
+  if (kept) {
+    return kept;
   }
-  const change = planGitignore(cwd);
-  if (!change) {
-    return null;
-  }
-  if ('error' in change) {
-    return change.error;
-  }
-  return change.expected === null
-    ? `.gitignore: creates it with ${change.lines.join(', ')}`
-    : `.gitignore: adds ${change.lines.join(', ')}`;
+  return change ? `Rule: ${change.expected === null ? 'creates' : 'updates'} ${RULE_FILE}` : null;
 }

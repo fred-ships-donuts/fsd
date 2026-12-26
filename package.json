@@ -9,6 +9,7 @@
     "test": "node --import ./team/setup/test-env.mjs --import tsx --test \"src/**/*.test.ts\" \"team/bin/*.test.mjs\" \"team/agents/*/claude/skills/*/scripts/*.test.mjs\"",
     "test:coverage": "node --import ./team/setup/test-env.mjs --import tsx --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-include=\"team/**\" --test-coverage-exclude=\"src/cli/ui/art/**\" --test-coverage-exclude=\"src/cli/ui/hero/**\" --test-coverage-exclude=\"src/cli/ui/components/**\" --test-coverage-exclude=\"src/cli/ui/screens/**\" --test-coverage-exclude=\"src/cli/ui/App.tsx\" --test-coverage-exclude=\"src/cli/ui/layout.ts\" --test-coverage-exclude=\"src/cli/ui/theme.ts\" \"src/**/*.test.ts\" \"team/bin/*.test.mjs\" \"team/agents/*/claude/skills/*/scripts/*.test.mjs\"",
     "typecheck:tests": "tsc -p tsconfig.test.json",
+    "prebuild": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "tsc",
     "check:paths": "node team/setup/check-paths",
     "check:docs": "node team/setup/check-docs",
@@ -47,7 +48,7 @@
   },
   "files": [
     "dist",
-    "CHANGELOG.md",
+    "!dist/**/*.map",
     "src/skills",
     "!src/skills/**/evals",
     "!src/skills/**/README.md"

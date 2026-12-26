@@ -214,7 +214,7 @@ function buildProgram(done: (code: number) => void): Command {
   check
     .command('takeout')
     .argument('[donut]', 'the donut slug (bakery/bench; omitted, the only donut in progress)')
-    .description('the closing gate: approvals, proofs at the last code commit, a clean tree, every finding closed')
+    .description('the closing gate: approvals, proofs of the code as it is now, no test weakened, every finding closed')
     .action((name?: string) => done(checkTakeoutCommand(name)));
   check
     .command('taste')
@@ -223,18 +223,16 @@ function buildProgram(done: (code: number) => void): Command {
     .action((name?: string) => done(checkTasteCommand(name)));
   check
     .command('fry')
-    .description('(Unix only) refuse a commit that deletes, skips or weakens a test, against HEAD')
-    .option('--staged', 'check only the staged changes (for a pre-commit hook)')
-    .option('--message <text>', 'the commit message (read for "Test deleted: <path> - <why>")')
-    .option('--message-file <path>', 'the commit message file (as git passes it to a commit-msg hook)')
-    .action((options: { staged?: boolean; message?: string; messageFile?: string }) =>
-      done(
-        checkFryCommand({
-          staged: options.staged === true,
-          ...(options.message !== undefined ? { message: options.message } : {}),
-          ...(options.messageFile !== undefined ? { messageFile: options.messageFile } : {}),
-        }),
-      ),
+    .argument('[donut]', 'the donut slug (bakery/bench; omitted, the only donut in progress)')
+    .description('(Unix only) refuse a test deleted, skipped or weakened since the last check that passed')
+    .option(
+      '--test-deleted <text>',
+      'a test file that left with its requirement: "<path> - <why>" (repeatable)',
+      (text: string, all: string[]) => [...all, text],
+      [] as string[],
+    )
+    .action((name: string | undefined, options: { testDeleted: string[] }) =>
+      done(checkFryCommand(name, { testDeleted: options.testDeleted })),
     );
 
   return program;

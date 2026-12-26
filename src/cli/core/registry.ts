@@ -20,6 +20,8 @@ export interface Entry {
 export interface Registry {
   schema: 1;
   skills: Record<string, Entry>;
+  // The hash of the rule as fsd wrote it (core/rule.ts); absent when fsd wrote none.
+  rule?: string;
 }
 
 export type SkillState = 'not installed' | 'up to date' | 'outdated' | 'missing';
@@ -46,7 +48,7 @@ export function readRegistry(scope: Scope, env: Env = realEnv()): Registry {
       const { lang: _lang, ...rest } = entry as Entry & { lang?: unknown };
       skills[name] = rest;
     }
-    return { schema: 1, skills };
+    return { schema: 1, skills, ...(typeof data.rule === 'string' ? { rule: data.rule } : {}) };
   } catch {
     return empty();
   }

@@ -29,7 +29,7 @@ Rules:
 
 ## Inside each layer
 
-**`core/`**: `scope.ts` (where `.fsd/`, `bakery/` and the cache of each scope live), `fs.ts` (disk queries, `writeJsonAtomic`, `writeTextAtomic` and `updateTextFile`, which compares the content before writing), `semver.ts`, `catalog.ts`, `registry.ts`, `config.ts`, `claudeLink.ts`, `conflicts.ts`, `gitignore.ts` (the `.fsd/cache/` and `.fsd/logs/` lines missing from the project's `.gitignore` and the text with them, pure), `runJournal.ts` (journal format and which runs are dead), `selfUpdate.ts`, `package.ts` (package root, name and version), `slug.ts` (donut and task name from the title), `donutFiles.ts` (format of `donut.yaml` and of the `fry/<NN>` tasks, and `freeName`, pure, the only one that imports `yaml`), `bakery.ts` (donuts in `bakery/`: locate, read and validate, the old layout told apart, read-only) and `migrate.ts` (what `fsd donut migrate` moves for each donut of the old layout, read-only).
+**`core/`**: `scope.ts` (where `.fsd/`, `bakery/` and the cache of each scope live), `fs.ts` (disk queries, `writeJsonAtomic`, `writeTextAtomic` and `updateTextFile`, which compares the content before writing), `semver.ts`, `catalog.ts`, `registry.ts`, `config.ts`, `claudeLink.ts`, `conflicts.ts`, `rule.ts` (the one rule installed with the skills: its text, its hash and what a run does to it, read-only), `codeFiles.ts` (which files are the code of a project, and the code id), `acceptedState.ts` (`accepted.json` of a donut), `runJournal.ts` (journal format and which runs are dead), `selfUpdate.ts`, `package.ts` (package root, name and version), `slug.ts` (donut and task name from the title), `donutFiles.ts` (format of `donut.yaml` and of the `fry/<NN>` tasks, and `freeName`, pure, the only one that imports `yaml`), `bakery.ts` (donuts in `bakery/`: locate, read and validate, the old layout told apart, read-only) and `migrate.ts` (what `fsd donut migrate` moves for each donut of the old layout, read-only).
 
 **`plan/`**: `types.ts` (the `Plan`, its items and `emptyPlan`/`addItem`), `install.ts`, `uninstall.ts`, `link.ts`, `donut.ts` (`donut takeout|archive` and the declined Craving: decides the folder change and the new `donut.yaml`, or the refusal, pure).
 
@@ -55,7 +55,7 @@ Rules:
 - **A new install rule**: in the planner (`plan/`), never in the command or the screen.
 - **A new wizard step**: `StepId` and `stepsFor` in `wizard/steps.ts`, the title in `ui/labels.ts`, the body in `ui/screens/Step.tsx`.
 - **A visual change to the header**: `ui/art/` (pixels and colors) or `ui/hero/` (layout); nothing outside `ui/` changes.
-- **Writing text in the engine**: `Transaction.writeTextFiles` (counterpart of `writeJsonFiles`: copies the original to `backup-<n>`, records a `restore` and only then writes through `Ops.writeText`, with `expected`). A change to the file in the meantime becomes `Stop('changed')` in `runTransaction`. Install uses it for the project's `.gitignore` (`Plan.textFiles`, in the Apply phase); `verifyPlan` only accepts `<raiz>/.gitignore` outside `.fsd/` and `bakery/`.
+- **Writing text in the engine**: `Transaction.writeTextFiles` (counterpart of `writeJsonFiles`: copies the original to `backup-<n>`, records a `restore` and only then writes through `Ops.writeText`, with `expected`). A change to the file in the meantime becomes `Stop('changed')` in `runTransaction`. Install uses it for the rule (`Plan.rule`, in the Apply phase; a removal displaces the file); `verifyPlan` only accepts `<raiz>/.claude/rules/versioning.md` outside `.fsd/` and `bakery/`.
 - **A new file operation in the engine**: in `Ops` (`engine/ops.ts`), a new action in `core/runJournal.ts` and a method in `Transaction` that records it in the journal before doing it; the undo in `engine/recovery.ts`, idempotent.
 - **A new run with undo** (like `donut takeout`): a client of `engine/transactionRun.ts`, with its own `verify` and its own `work`.
 
@@ -91,7 +91,9 @@ src/
       bakery.ts         # donuts in bakery/ (read-only): paths, locate by slug, donut model, validate folder × status (4.5)
       donutFiles.ts     # donut file format: parse and serialize of donut.yaml and the fry/<NN> .yaml tasks, preserving the rest (4.5)
       migrate.ts        # what fsd donut migrate moves for each donut of the old layout (read-only)
-      gitignore.ts      # lines missing from the project's .gitignore (4.2)
+      rule.ts           # the rule installed with the skills: text, hash and what a run does to it (4.2)
+      codeFiles.ts      # the files that are the code of a project, and the code id
+      acceptedState.ts  # accepted.json of a donut: the last state fsd check fry accepted
     plan/               # planners: read the disk and build a Plan; never write
       types.ts          # Plan, PlanItem, ActionResult, formatResult
       install.ts        # install and upgrade (6.2)

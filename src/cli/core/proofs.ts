@@ -238,8 +238,10 @@ export function judgeProofs(
 /** What `proofs.md` records besides the rows. */
 export interface ProofsReport {
   donut: string;
-  head: string;
-  dirty: string[];
+  /** The code id after the proofs, or `none` when a file changed while they ran: no proof saw that code. */
+  code: string;
+  /** The files that changed while the proofs ran. */
+  changed: string[];
   rows: ProofRow[];
   outputs: { command: string; result: CommandResult }[];
 }
@@ -255,19 +257,14 @@ const cell = (text: string): string => text.replace(/\|/g, '/').replace(/`/g, ''
 export const failedRows = (rows: readonly ProofRow[]): number => rows.filter((row) => row.result !== 'pass').length;
 
 /**
- * The summary lines of a check: HEAD, the tree and the counts, as printed and as written at the top of `proofs.md`.
+ * The summary lines of a check: the code id and the counts, as printed and as written at the top of `proofs.md`.
  *
  * @param report The check's result.
- * @returns Three lines.
+ * @returns Two lines.
  */
 export function proofsSummary(report: ProofsReport): string[] {
-  const failed = failedRows(report.rows) + (report.dirty.length > 0 ? 1 : 0);
-  const tree = report.dirty.length === 0 ? 'clean' : `dirty - ${report.dirty.slice(0, 5).join(', ')}`;
-  return [
-    `HEAD: ${report.head}`,
-    `Tree: ${tree}`,
-    `Result: ${report.rows.length - failedRows(report.rows)} pass, ${failed} fail`,
-  ];
+  const failed = failedRows(report.rows) + (report.changed.length > 0 ? 1 : 0);
+  return [`Code: ${report.code}`, `Result: ${report.rows.length - failedRows(report.rows)} pass, ${failed} fail`];
 }
 
 /**

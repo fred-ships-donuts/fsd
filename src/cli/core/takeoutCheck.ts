@@ -1,5 +1,5 @@
-// `fsd check takeout` (docs/spec/check-takeout/flavor.md): the closing gate of a delivery. Pure: the files and what git
-// answered come in, the problems go out as values.
+// `fsd check takeout` (docs/spec/check-takeout/flavor.md): the closing gate of a delivery. Pure: the documents and
+// what the code is now come in, the problems go out as values.
 
 import { rows, sections, unfenced } from './flavorCheck.js';
 import { parseItems } from './proofs.js';
@@ -21,20 +21,18 @@ export interface TakeoutFiles {
   taste: string;
 }
 
-/** What git answered for the gate. */
-export interface TakeoutGit {
-  /** The full sha of the last commit that changed a file outside `bakery/`, or null with no such commit. */
-  lastCode: string | null;
-  /** The changed or new files outside `bakery/` now. */
-  dirty: string[];
-  /** The full sha of a commit git knows by this name (the `**HEAD**` of `proofs.md`, a `Closed` cell), or null. */
-  resolve: (ref: string) => string | null;
+/** What the code of the project is now. */
+export interface TakeoutCode {
+  /** The code id, as `fsd check taste` writes it. */
+  id: string;
+  /** True when a test file of the code has this text. */
+  hasTest: (name: string) => boolean;
 }
 
-const HEAD_LINE = /^\*\*HEAD\*\*:\s*(\S+)/;
-const TREE_LINE = /^\*\*Tree\*\*:\s*(.+)$/;
+const CODE_LINE = /^\*\*Code\*\*:\s*(\S+)/;
+// The test that proves a fix is named after its item, as every test of a delivery.
+const FIXED = /^fixed\s+-\s+(A\d+[\s_].*\S)$/;
 const USER_WORDS = /^user:\s*["“][^"”]{3,}["”]/;
-const SHA = /^[0-9a-f]{7,40}$/i;
 const RUN_TASTE = (donut: string): string => `(run: fsd check taste ${donut})`;
 
 /**
@@ -55,18 +53,16 @@ function proofRows(proofs: string): { item: string; result: string }[] {
   return out;
 }
 
-const short = (sha: string): string => sha.slice(0, 7);
-
 /**
- * Everything that keeps a delivery from being done, in the order of the files: approvals, `proofs.md`, the tree, the
+ * Everything that keeps a delivery from being done, in the order of the files: approvals, `proofs.md`, the
  * Taste's findings. An empty list means it is done.
  *
  * @param donut The donut slug, for the messages.
  * @param files The Flavor, the Prep (`prep.md`), `proofs.md` and `taste.md`.
- * @param git What git answered.
+ * @param code What the code is now.
  * @returns The problems.
  */
-export function takeoutProblems(donut: string, files: TakeoutFiles, git: TakeoutGit): TakeoutProblem[] {
+export function takeoutProblems(donut: string, files: TakeoutFiles, code: TakeoutCode): TakeoutProblem[] {
   const problems: TakeoutProblem[] = [];
   const add = (file: string | undefined, message: string, line?: number): void => {
     problems.push({ ...(file !== undefined ? { file } : {}), ...(line !== undefined ? { line } : {}), message });
@@ -83,20 +79,11 @@ export function takeoutProblems(donut: string, files: TakeoutFiles, git: Takeout
     }
   }
 
-  const proofLines = unfenced(files.proofs);
-  const head = proofLines.map((line) => HEAD_LINE.exec(line.text)?.[1]).find((value) => value !== undefined);
-  const proofsCommit = head === undefined || head === 'none' ? null : git.resolve(head);
-  if (proofsCommit === null) {
-    add('proofs.md', `no HEAD (run: commit, then fsd check taste ${donut})`);
-  } else if (git.lastCode !== null && proofsCommit !== git.lastCode) {
-    add(
-      'proofs.md',
-      `written at ${short(proofsCommit)}, code changed since at ${short(git.lastCode)} ${RUN_TASTE(donut)}`,
-    );
-  }
-  const tree = proofLines.map((line) => TREE_LINE.exec(line.text)?.[1]).find((value) => value !== undefined);
-  if (tree !== undefined && tree.trim() !== 'clean') {
-    add('proofs.md', 'the tree was dirty');
+  const written = unfenced(files.proofs)
+    .map((line) => CODE_LINE.exec(line.text)?.[1])
+    .find((value) => value !== undefined);
+  if (written !== code.id) {
+    add('proofs.md', `the code changed after the proofs ${RUN_TASTE(donut)}`);
   }
   const table = proofRows(files.proofs);
   for (const row of table) {
@@ -110,10 +97,6 @@ export function takeoutProblems(donut: string, files: TakeoutFiles, git: Takeout
     }
   }
 
-  if (git.dirty.length > 0) {
-    add(undefined, `tree dirty: ${git.dirty.slice(0, 5).join(', ')} (run: commit, then fsd check taste ${donut})`);
-  }
-
   const findings = sections(unfenced(files.taste)).get('Findings');
   if (findings === undefined) {
     add('taste.md', 'missing section: ## Findings');
@@ -123,8 +106,8 @@ export function takeoutProblems(donut: string, files: TakeoutFiles, git: Takeout
       const closed = (row.cells[3] ?? '').replace(/`/g, '').trim();
       if (closed === '') {
         add('taste.md', `finding not closed: ${row.cells[0] ?? ''}`, row.n);
-      } else if (!USER_WORDS.test(closed) && !(SHA.test(closed) && git.resolve(closed) !== null)) {
-        add('taste.md', "closed by neither a commit nor the user's words", row.n);
+      } else if (!USER_WORDS.test(closed) && !code.hasTest(FIXED.exec(closed)?.[1] ?? '')) {
+        add('taste.md', "closed by neither a fix with its test nor the user's words", row.n);
       }
     }
     const none = findings.body.some((line) => /^None\s+-\s+\S/.test(line.text));

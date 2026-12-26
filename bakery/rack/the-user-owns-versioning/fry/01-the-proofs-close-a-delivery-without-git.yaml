@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: The proofs close a delivery without git
+status: done
+description: |-
+  Source: prep.md#1-the-proofs-close-a-delivery-without-git
+  Do: check taste writes the code id, check takeout compares it, and a finding closes with a test that exists
+  Done when: A6 and A11 pass
+updatedAt: 2026-12-26T03:04:29.505Z

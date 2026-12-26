@@ -4,7 +4,7 @@ description: Drives a whole fsd delivery (a donut) from idea to handover, by fin
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.5
+  version: 1.0.0-alpha.6
 ---
 
 # fsd-expediter
@@ -19,7 +19,7 @@ Work from the project root, since `fsd` takes the project from the current folde
 
 - **The user named a donut:** use it.
 - **One donut on the bench:** use it, and say which one it is.
-- **More than one on the bench and none named:** ask which one, with a line on where each stands, and wait. Count the ones in `planning` too. One being `in_progress` does not make it the one the user means: a wrong guess here ends in code and commits nobody asked for, and asking costs one line.
+- **More than one on the bench and none named:** ask which one, with a line on where each stands, and wait. Count the ones in `planning` too. One being `in_progress` does not make it the one the user means: a wrong guess here ends in code nobody asked for, and asking costs one line.
 - **None on the bench and none named:** say so, name the last ones handed over if there are any, and ask whether they want to start a new delivery. Create nothing until they answer.
 - **A new idea:** A brand-new delivery has no donut folder yet: run `fsd donut new "<title>"` with the user's title first, then start at the Craving.
 - **The old layout** (`dir` is `kitchen`, or a message says `uses the old layout`): tell the user that `fsd donut migrate` moves the files, and run it only after they agree.

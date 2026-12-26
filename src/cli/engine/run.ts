@@ -4,6 +4,7 @@ import { exists, isLinkTo } from '../core/fs.js';
 import { contentHash } from '../core/contentHash.js';
 import { copyFilter } from '../core/catalog.js';
 import { readRegistry, type Entry } from '../core/registry.js';
+import { ruleHash, type RuleChange } from '../core/rule.js';
 import { baseDirs, scopePaths } from '../core/scope.js';
 import type { ActionResult, InstallItem, LinkItem, Plan, PlanItem, RemoveItem } from '../plan/types.js';
 import type { Ops } from './ops.js';
@@ -34,9 +35,16 @@ export type RunOutcome =
 
 type SkillPhase = 'prepare' | 'apply' | 'register';
 
+/**
+ * Carries out a plan of skills and of the rule.
+ *
+ * @param plan What a planner decided.
+ * @param options The operations, the events and the cancel control.
+ * @returns The results and the lines to print after them, or why it stopped (everything was put back).
+ */
 export async function runPlan(plan: Plan, options: RunOptions = {}): Promise<RunOutcome> {
-  if (plan.items.length === 0 && !plan.ensureBase && plan.config === undefined && !plan.textFiles?.length) {
-    return { status: 'done', results: plan.results, warnings: [] };
+  if (plan.items.length === 0 && !plan.ensureBase && plan.config === undefined && !plan.rule) {
+    return { status: 'done', results: plan.results, warnings: plan.notes };
   }
   const now = options.now ?? (() => new Date());
   const paths = scopePaths(plan.scope, plan.env);
@@ -72,8 +80,8 @@ export async function runPlan(plan: Plan, options: RunOptions = {}): Promise<Run
           await ctx.step();
         }
 
-        if (plan.textFiles?.length) {
-          tx.writeTextFiles(plan.textFiles);
+        if (plan.rule) {
+          applyRule(tx, plan.rule);
         }
 
         // 4. Register: the point of no return comes right after it.
@@ -84,7 +92,9 @@ export async function runPlan(plan: Plan, options: RunOptions = {}): Promise<Run
     },
     { ...options, now },
   );
-  return outcome.status === 'done' ? { status: 'done', results: outcome.result, warnings: outcome.warnings } : outcome;
+  return outcome.status === 'done'
+    ? { status: 'done', results: outcome.result, warnings: [...outcome.warnings, ...plan.notes] }
+    : outcome;
 }
 
 // The catalog copy is made next to its destination first, and moved in place in Apply.
@@ -137,6 +147,15 @@ function removeItem(tx: Transaction, plan: Plan, item: RemoveItem): void {
   }
 }
 
+function applyRule(tx: Transaction, { path, content, expected }: RuleChange): void {
+  if (content === null) {
+    tx.displace(path);
+    return;
+  }
+  tx.ensureDirs(dirname(path));
+  tx.writeTextFiles([{ path, content, expected }]);
+}
+
 function register(tx: Transaction, plan: Plan, now: Date): void {
   const paths = scopePaths(plan.scope, plan.env);
   const registry = readRegistry(plan.scope, plan.env);
@@ -165,6 +184,11 @@ function register(tx: Transaction, plan: Plan, now: Date): void {
       }
       registry.skills[item.name] = entry;
     }
+  }
+  if (plan.rule?.content) {
+    registry.rule = ruleHash(plan.rule.content);
+  } else if (Object.keys(registry.skills).length === 0) {
+    delete registry.rule;
   }
   const files: Array<[string, unknown]> = [[paths.installed, registry]];
   if (plan.config) {

@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: The rule comes with the skills
+status: done
+description: |-
+  Source: prep.md#4-the-rule-comes-with-the-skills
+  Do: the installation writes .claude/rules/versioning.md and leaves other files alone
+  Done when: A5 and A10 pass
+updatedAt: 2026-12-26T04:24:17.953Z
