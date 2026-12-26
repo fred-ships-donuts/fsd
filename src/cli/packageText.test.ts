@@ -7,7 +7,7 @@ import { after, before, describe, it } from 'node:test';
 import { RULE_FILE } from './core/rule.js';
 
 // No text the product delivers mentions versioning, except the one rule
-// (bakery/bench/the-user-owns-versioning/flavor.md A3). The package is made in a temporary folder: `dist/` is not touched.
+// (donut the-user-owns-versioning, flavor.md A3). The package is made in a temporary folder: `dist/` is not touched.
 
 const repo = join(import.meta.dirname, '..', '..');
 const WORDS = /\b(commit\w*|staged|branch\w*|diffs?|repositor(y|ies)|dirty|tree|versioning|version control)\b/i;

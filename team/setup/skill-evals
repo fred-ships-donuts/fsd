@@ -572,7 +572,7 @@ function compare(options) {
   return problems === 0 ? 0 : 1;
 }
 
-// The cases of bakery/bench/the-user-owns-versioning/flavor.md A4: in none of them the user asks for a commit.
+// The cases of donut the-user-owns-versioning, flavor.md A4: in none of them the user asks for a commit.
 const COMMIT_CASES = [
   ['fsd-fry', 'fry-build-item'],
   ['fsd-fry', 'fry-real-prep'],

@@ -13,7 +13,7 @@
 - `tsconfig.json` with `jsx: react-jsx`; `tsc` compiles the `.tsx` files to `dist/`.
 - `tsc` does not copy `.md`/`.py`, so the catalog is read from `src/skills` and not from `dist`.
 - `npm run build` empties `dist/` first: `tsc` never deletes, and an old file would ship.
-- No text of the package mentions versioning, except the one rule (`bakery/bench/the-user-owns-versioning/flavor.md` A3); `src/cli/packageText.test.ts` checks it.
+- No text of the package mentions versioning, except the one rule (the Flavor of the donut `the-user-owns-versioning` A3); `src/cli/packageText.test.ts` checks it.
 - `dist/cli/fsd.js` needs the execute bit and the shebang.
 - Before publishing, check the content with `npm pack --dry-run`: it must contain `dist/` and `src/skills/`, and no `evals/`.
 - The package is named `fred-ships-donuts` and the command is `fsd`. Since the binary name differs from the package name, `npx` does not pick it on its own: the usage is `npx -p fred-ships-donuts fsd init`.

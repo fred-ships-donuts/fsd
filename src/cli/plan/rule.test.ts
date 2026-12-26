@@ -19,7 +19,7 @@ import { RULE_FILE } from '../core/rule.js';
 import { realOps } from '../engine/ops.js';
 import { opsFailing, tempEnv, type TempEnv } from '../engine/testkit.js';
 
-// The rule that comes with the skills (bakery/bench/the-user-owns-versioning/flavor.md A5 and A10).
+// The rule that comes with the skills (donut the-user-owns-versioning, flavor.md A5 and A10).
 
 const TEXT = 'Never do versioning (git) on your own. The user decides.\n';
 const KEPT = `rule kept: ${RULE_FILE} was changed`;

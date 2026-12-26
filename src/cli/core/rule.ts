@@ -6,7 +6,7 @@ import type { Registry } from './registry.js';
 import { scopeRoot, type Env, type Scope } from './scope.js';
 
 // The one rule fsd installs with the skills: a file Claude Code loads at the start of every session
-// (bakery/bench/the-user-owns-versioning/flavor.md). `installed.json` keeps the hash of what fsd wrote, so a file the
+// (donut the-user-owns-versioning, flavor.md). `installed.json` keeps the hash of what fsd wrote, so a file the
 // user wrote or edited is never changed or deleted.
 
 /** Where the rule goes, relative to the root of the scope. */

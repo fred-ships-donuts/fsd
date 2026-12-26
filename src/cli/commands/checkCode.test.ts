@@ -11,7 +11,7 @@ import { fryAddCommand } from './donut.js';
 import type { Io } from './io.js';
 
 // The proofs hold for the code as it is now, and a finding closes with a test that exists: `fsd check taste` and
-// `fsd check takeout` in a plain folder (bakery/bench/the-user-owns-versioning/flavor.md A6 and A11).
+// `fsd check takeout` in a plain folder (donut the-user-owns-versioning, flavor.md A6 and A11).
 
 const repo = join(import.meta.dirname, '..', '..', '..');
 const shipped = (file: string): string => readFileSync(join(repo, 'src/skills', file), 'utf8');

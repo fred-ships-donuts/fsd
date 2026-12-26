@@ -15,7 +15,7 @@ import { delimiter, dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
 // A whole delivery through the real command line, from `fsd donut new` to the takeout
-// (bakery/bench/the-user-owns-versioning/flavor.md A1 and A2).
+// (donut the-user-owns-versioning, flavor.md A1 and A2).
 
 const repo = join(import.meta.dirname, '..', '..', '..');
 const shipped = (file: string): string => readFileSync(join(repo, 'src/skills', file), 'utf8');

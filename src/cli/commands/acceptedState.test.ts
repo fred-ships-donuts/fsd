@@ -8,7 +8,7 @@ import { fryAddCommand, fryStatusCommand } from './donut.js';
 import type { Io } from './io.js';
 
 // The last state of the tests that `fsd check fry` accepted, from the first task to the takeout
-// (bakery/bench/the-user-owns-versioning/flavor.md A7, A8 and A9).
+// (donut the-user-owns-versioning, flavor.md A7, A8 and A9).
 
 let t: TempEnv;
 let out: string[];

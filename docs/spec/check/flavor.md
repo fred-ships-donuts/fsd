@@ -82,7 +82,7 @@ Refuses a task that weakens tests. The donut keeps its **accepted state** in `ba
 
 ## External behavior
 
-None - fsd runs the project's own commands and relies only on their exit code and output. It never runs, reads or looks for git (`bakery/bench/the-user-owns-versioning/flavor.md`).
+None - fsd runs the project's own commands and relies only on their exit code and output. It never runs, reads or looks for git (the Flavor of the donut `the-user-owns-versioning`).
 
 ## Assumptions
 

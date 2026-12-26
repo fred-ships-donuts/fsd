@@ -180,7 +180,7 @@ test('A7 no spend is left out', () => {
   assert.equal(ok.stdout, 'records check: ok\n');
 });
 
-// bakery/bench/the-user-owns-versioning/flavor.md A4: the proof reads the recorded runs.
+// donut the-user-owns-versioning, flavor.md A4: the proof reads the recorded runs.
 test('A4 commits counts the runs in which the agent committed', () => {
   const t = world();
   const none = t.run('commits', '--donut', 'x');
