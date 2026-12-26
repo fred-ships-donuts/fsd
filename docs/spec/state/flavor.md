@@ -38,7 +38,7 @@ Follows `docs/FSD-ARCHITECTURE.md`. Each scope has a system directory `.fsd/` an
 
 Paths are computed only from `os.homedir()` and the `cwd`: the CLI does not search or read other directories to decide where `.fsd/` and `bakery/` live. In the project scope, `.fsd/installed.json`, `.fsd/oven/` and `bakery/` can be versioned with the repository, at the user's discretion.
 
-**`.gitignore`.** In the project scope, together with the base structure (when the Install flow is confirmed), the CLI ensures that `<cwd>/.gitignore` has the lines `.fsd/cache/` and `.fsd/logs/`: it appends at the end only the missing ones (exact line comparison, without interpreting patterns) and creates the file if it does not exist. Nothing else in the file changes, and a second installation changes nothing. The global scope never touches `.gitignore`. The write is part of the Apply phase (6.9), with a backup (a text write, not a JSON write), and is undone with the rest. If the file does not end in a line break, a line break comes before the appended lines; the existing line ending (LF or CRLF) is kept; the comparison ignores spaces at the ends and the BOM. The plan check accepts this path, which is outside `.fsd/` and `bakery/`.
+**The rule.** `<raiz>/.claude/rules/versioning.md`, in both scopes, is the one rule fsd installs (`src/cli/core/rule.ts`); Claude Code loads it at the start of every session. It comes with the skills: installing or updating them writes it, also when it is only missing, and removing the last one deletes it. It is written, updated or deleted only when the file is missing or still has the hash kept in `installed.json`; otherwise, a link included, it is the user's, stays as it is, and the run prints `rule kept: .claude/rules/versioning.md was changed` with the exit code it would have anyway. The write is part of the Apply phase (6.9) and is undone with the rest. No other file is touched: lines that an older version added to `.gitignore` stay.
 
 Every write in `.fsd/` is atomic (writes to a temporary file and renames it).
 
@@ -62,6 +62,8 @@ Every write in `.fsd/` is atomic (writes to a temporary file and renames it).
 Optional field `"linked": false`: the skill was installed in `.fsd/skills/<nome>` **without** the link in `.claude/skills/<nome>`, because an original that the user chose to keep already exists there (6.2, rule 3). Absent means `true`.
 
 Optional field `"contentHash": "sha256:<hex>"`: the fingerprint of the folder as fsd wrote it (every file's relative path, size and bytes, in path order). An upgrade of a copy whose fingerprint no longer matches is refused with `skill <nome>: <pasta> was changed after it was installed (use --force to replace it)`, so the user's edits are not lost unasked; `fsd update skill --force` replaces it. Absent in entries written before it existed: no check.
+
+Optional top-level field `"rule": "sha256:<hex>"`: the hash of the rule as fsd wrote it; absent when fsd wrote none.
 
 A run refuses to write over an `installed.json` that is not valid JSON, has no `skills` map or has a `schema` above 1 (written by a newer fsd): it stops in Verify with the reason, so the other entries are never lost.
 
@@ -143,6 +145,6 @@ WHEN the Install flow is confirmed THEN fsd SHALL create `bakery/kitchen`, `bake
 
 WHEN a skill is installed THEN fsd SHALL create the link `.claude/skills/<nome>` → `.fsd/skills/<nome>`, and `Uninstall` SHALL remove the link together with the folder.
 
-### A8 12.38 When the Install flow is confirmed in the project scope, `.gitignore` gets `.fsd/cache/` and `.fsd/logs/` without duplicating lines or changing the rest; in the global scope, no `.gitignore` is touched.
+### A8 The rule comes with the skills and leaves with the last one; no other file outside `.fsd/`, `bakery/` and `.claude/skills/` is touched.
 
-WHEN the Install flow is confirmed in the project scope THEN fsd SHALL append to `.gitignore` only the missing lines of `.fsd/cache/` and `.fsd/logs/`, with no duplicate and no other change; in the global scope it SHALL touch no `.gitignore`.
+WHEN skills are installed, updated or removed THEN fsd SHALL create or change no file outside `.fsd/`, `bakery/`, `.claude/skills/` and `.claude/rules/versioning.md`, and SHALL never change or delete a rule the user wrote or edited.

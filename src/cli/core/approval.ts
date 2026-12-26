@@ -21,11 +21,11 @@ export const isUserWords = (words: string | undefined): words is string =>
   words !== undefined && /^[^"“”\r\n]+$/.test(words) && words.trim().length >= 3;
 
 /**
- * The sha an approval line carries for `text`: the first 12 hex digits of the sha256 of the text with LF endings,
+ * The sha an approval line carries for `text`: the first 12 hex characters of the sha256 of the text with LF endings,
  * without its leading YAML frontmatter and without its `**Approved**` and `**Verdict**` lines outside fenced blocks.
  *
  * @param text The document as it is on disk.
- * @returns 12 lowercase hex digits.
+ * @returns 12 lowercase hex characters.
  */
 export function approvalSha(text: string): string {
   const body = text.replace(/\r\n/g, '\n').replace(FRONTMATTER, '');

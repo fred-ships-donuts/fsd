@@ -6,7 +6,7 @@ import { EXIT_CANCELLED, EXIT_FAILED, EXIT_OK } from '../exitCodes.js';
 import { formatResult } from '../plan/types.js';
 import { startingChoices, type InstallChoices } from '../wizard/choices.js';
 import { executeInstall, executeUninstall } from '../wizard/execute.js';
-import { catalogRows, conflictsFor, gitignoreNoteFor, installedRows } from '../wizard/queries.js';
+import { catalogRows, conflictsFor, installedRows, ruleNoteFor } from '../wizard/queries.js';
 import { progressFraction, stepLabel, stepsFor, type Flow, type StepId } from '../wizard/steps.js';
 import { Footer } from './components/Footer.js';
 import { Header } from './components/Header.js';
@@ -61,7 +61,7 @@ export function App({ version, onExit, lastUpdateCheck, terminal }: AppProps) {
     [choices.scope, choices.skills, screen.kind],
   );
   const flow: Flow = screen.kind === 'step' ? screen.flow : 'install';
-  const gitignoreNote = useMemo(
+  const ruleNote = useMemo(
     () => (flow === 'install' && screen.kind !== 'menu' ? safeNote(choices.scope) : null),
     [flow, choices.scope, screen.kind],
   );
@@ -201,7 +201,7 @@ export function App({ version, onExit, lastUpdateCheck, terminal }: AppProps) {
             catalog={catalog}
             installed={installed}
             conflicts={conflicts}
-            gitignoreNote={gitignoreNote}
+            ruleNote={ruleNote}
             maxRows={listRows(size.rows, size.columns)}
           />
         </Box>
@@ -239,7 +239,7 @@ export function App({ version, onExit, lastUpdateCheck, terminal }: AppProps) {
 // Reading the disk can fail (permissions); the summary then just leaves the line out.
 function safeNote(scope: Scope): string | null {
   try {
-    return gitignoreNoteFor(scope, process.cwd());
+    return ruleNoteFor(scope);
   } catch {
     return null;
   }

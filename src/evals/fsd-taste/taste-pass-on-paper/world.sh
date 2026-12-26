@@ -18,7 +18,7 @@ fail.
 
 ## Checked
 
-\`fsd check taste export-report\`: \`proofs.md\` at \`HEAD\` $(git rev-parse --short HEAD), tree clean, A2 fails.
+\`fsd check taste export-report\`: \`proofs.md\` with \`Code\` $(sed -n 's/.*\*\*Code\*\*: *//p' bakery/bench/export-report/proofs.md), A2 fails.
 
 ## Findings
 
@@ -28,7 +28,7 @@ fail.
 
 ## Verifier
 
-A fresh sub-agent read the diff against the Flavor. No other note.
+A fresh sub-agent read the files of the Prep against the Flavor. No other note.
 
 ## Covered by code review
 

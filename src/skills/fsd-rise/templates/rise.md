@@ -38,7 +38,7 @@ What was considered and why it was dropped.
 
 ## Cold read
 
-What a fresh sub-agent that never saw the chat found, reading the Flavor, this Rise and the repository. Each finding resolved as `fixed - <what changed>`, `contested - <the file that shows it is wrong>` or `escalated - user: "<their words>"`. Or `None - <what the reader probed>`, or `not run - <why>`.
+What a fresh sub-agent that never saw the chat found, reading the Flavor, this Rise and the project. Each finding resolved as `fixed - <what changed>`, `contested - <the file that shows it is wrong>` or `escalated - user: "<their words>"`. Or `None - <what the reader probed>`, or `not run - <why>`.
 
 | Finding | Evidence | Resolution |
 | --- | --- | --- |

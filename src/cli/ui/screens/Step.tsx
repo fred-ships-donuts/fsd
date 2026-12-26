@@ -19,8 +19,8 @@ export interface StepProps {
   catalog: SkillRow[];
   installed: InstalledRow[];
   conflicts: string[];
-  // The `.gitignore` line of the summary, computed in wizard/queries.ts (null: nothing to show).
-  gitignoreNote: string | null;
+  // The line of the summary about the rule, computed in wizard/queries.ts (null: nothing to show).
+  ruleNote: string | null;
   maxRows: number;
 }
 
@@ -130,7 +130,7 @@ export function Step(props: StepProps) {
   }
 }
 
-function Summary({ flow, choices, removal, conflicts, gitignoreNote }: StepProps) {
+function Summary({ flow, choices, removal, conflicts, ruleNote }: StepProps) {
   const { palette, color } = useTheme();
   if (flow === 'uninstall') {
     return (
@@ -151,7 +151,7 @@ function Summary({ flow, choices, removal, conflicts, gitignoreNote }: StepProps
       <Text>
         CLI auto-update: {String(choices.autoUpdate)} · Update skills with `fsd update`: {String(choices.updateSkills)}
       </Text>
-      {gitignoreNote ? <Text>{gitignoreNote}</Text> : null}
+      {ruleNote ? <Text>{ruleNote}</Text> : null}
       {conflicts.map((name) => (
         <Text key={name} {...tint(palette.warning, color)}>
           Conflict {name}: {CONFLICT_CHOICE_TEXT[conflictChoiceOf(choices, name)]}

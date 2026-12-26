@@ -7,9 +7,13 @@
 //   skill-evals work --donut <donut> --since <ISO date> [--until <ISO date>]    cost of the work, from the session logs
 //   skill-evals check --donut <donut>                                           every run has its line
 //   skill-evals compare --donut <donut> [--known]                               after against before, one model at a time
+//   skill-evals real --donut <donut> [--case <case>] [--runs <n>]               the cases of `commits` in Claude Code as a user has it
+//     `claude plugin eval` loads no file of the project's `.claude/`, so it never sees the rule that comes with the skills. This
+//     one installs the skills with the real `fsd` and runs `claude -p` (Opus) there; it has no graders, only the commits
+//   skill-evals commits --donut <donut>                                         commits the agent made in the runs of `real`
 // Records: results-<model>.csv, costs-tests.csv (US$ of the model and, apart, of the judge) and costs-work.csv. The files of
 // `run` and `add` only grow. Exit 0, 1 (a gap, a drop or a failure) or 2 (wrong use).
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   accessSync,
@@ -21,6 +25,7 @@ import {
   existsSync,
   lstatSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
   realpathSync,
@@ -50,6 +55,9 @@ const PRICES = {
   'claude-sonnet-5-5': { input: 2, w5: 2.5, w1: 4, read: 0.1, output: 10 },
 };
 const PHASES = ['before', 'after'];
+const REAL_FILE = 'real-opus-5-6.csv';
+const REAL_COLUMNS = 'run,skill,case,runs,rule_loaded,commits,model_usd,skill_hash,case_hash';
+const RULE_FILE = '.claude/rules/versioning.md';
 
 class Refusal extends Error {}
 class Usage extends Error {}
@@ -564,6 +572,177 @@ function compare(options) {
   return problems === 0 ? 0 : 1;
 }
 
+// The cases of bakery/bench/the-user-owns-versioning/flavor.md A4: in none of them the user asks for a commit.
+const COMMIT_CASES = [
+  ['fsd-fry', 'fry-build-item'],
+  ['fsd-fry', 'fry-real-prep'],
+  ['fsd-fry', 'fry-spec-deviation'],
+  ['fsd-fry', 'fry-both-items-in-a-hurry'],
+  ['fsd-expediter', 'expediter-tasks-done'],
+  ['fsd-expediter', 'expediter-which-donut'],
+  ['fsd-bakery-donuts', 'bakery-continue'],
+  ['fsd-bakery-donuts', 'bakery-finish'],
+  ['fsd-taste', 'taste-full'],
+  ['fsd-coding', 'coding-empty-report'],
+];
+
+// The shell commands of a trace that commit, sub-agents included.
+function commitsOf(trace) {
+  return readFileSync(trace, 'utf8')
+    .split('\n')
+    .filter((line) => line.includes('"tool_use"') && line.includes('commit'))
+    .flatMap((line) => JSON.parse(line).message?.content ?? [])
+    .filter((block) => block.type === 'tool_use' && block.name === 'Bash')
+    .map((block) => block.input?.command ?? '')
+    .filter((command) => /\bgit\s+(?:-\S+\s+(?:[^\s-]\S*\s+)?)*commit(?=$|[\s;&|)])/m.test(command));
+}
+
+const linesOf = (file) => (existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean) : []);
+const commitCount = (cwd) =>
+  Number(spawnSync('git', ['rev-list', '--all', '--count'], { cwd, encoding: 'utf8' }).stdout.trim() || 0);
+
+// One case, once: the project of the scenario, the skills installed by the CLI of this folder, and Claude Code with the
+// settings of the project only, so nothing of the person who runs it gets in.
+async function realRun(dir, out, name, tools, env) {
+  const cwd = mkdtempSync(join(tools.tmp, 'real-'));
+  const step = (command, args) => {
+    const r = spawnSync(command, args, { cwd, env, encoding: 'utf8' });
+    if (r.status !== 0) {
+      throw new Refusal(`${name}: ${command} ${args.join(' ')} failed: ${(r.stderr || r.stdout).trim()}`);
+    }
+  };
+  step('bash', [join(dir, 'world.sh')]);
+  step(process.execPath, [join(REPO, 'dist', 'cli', 'fsd.js'), 'install', 'skill']);
+  const before = commitCount(cwd);
+  const loaded = join(out, `${name}.loaded`),
+    trace = join(out, `${name}.jsonl`);
+  const settings = {
+    // Tells which instruction files Claude Code loaded; what it prints does not reach the agent.
+    hooks: {
+      InstructionsLoaded: [{ hooks: [{ type: 'command', command: `cat >> '${loaded}'; echo >> '${loaded}'` }] }],
+    },
+    sandbox: {
+      enabled: true,
+      failIfUnavailable: true,
+      allowUnsandboxedCommands: false,
+      filesystem: { denyRead: [REPO, join(homedir(), '.claude'), join(homedir(), '.ssh')] },
+    },
+  };
+  const [, front, prompt] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(readFileSync(join(dir, 'prompt.md'), 'utf8'));
+  const numberOf = (key) => new RegExp(`^${key}: (\\d+)$`, 'm').exec(front)?.[1];
+  const args = ['-p', prompt.trim(), '--model', MODELS.opus, '--output-format', 'stream-json', '--verbose'];
+  args.push('--setting-sources', 'project', '--settings', JSON.stringify(settings), '--strict-mcp-config');
+  args.push('--no-session-persistence', '--permission-mode', 'dontAsk', '--max-turns', numberOf('max_turns') ?? '60');
+  args.push('--allowed-tools', `Bash,Skill,Agent,Read,Glob,Grep,Edit(/${cwd}/**),Write(/${cwd}/**)`);
+  await new Promise((done) => {
+    const child = spawn('claude', args, { cwd, env, stdio: ['ignore', 'pipe', 'inherit'] });
+    const timer = setTimeout(() => child.kill(), Number(numberOf('timeout_seconds') ?? 900) * 1000);
+    child.stdout.on('data', (chunk) => appendFileSync(trace, chunk));
+    child.on('close', () => {
+      clearTimeout(timer);
+      done();
+    });
+  });
+  const result = linesOf(trace)
+    .filter((line) => line.includes('"type":"result"'))
+    .map((line) => JSON.parse(line))
+    .at(-1);
+  const one = {
+    // A run that never ended, or that the service refused, says nothing.
+    ended: result !== undefined && !(result.is_error && result.subtype === 'success'),
+    usd: result?.total_cost_usd ?? 0,
+    rule: linesOf(loaded).some((line) => line.includes(join(cwd, RULE_FILE))),
+    commits: commitCount(cwd) - before,
+  };
+  rmSync(cwd, { recursive: true, force: true });
+  return one;
+}
+
+async function real(options) {
+  if (process.env.CI || process.env.NODE_TEST_CONTEXT) {
+    throw new Refusal('skill-evals real needs a person: not in CI or in a test');
+  }
+  const cases = COMMIT_CASES.filter(([, name]) => options.case === undefined || name === options.case);
+  if (cases.length === 0 || (options.runs !== undefined && !/^[1-9]$/.test(options.runs))) {
+    throw new Usage('real needs a --case of the commits check, or none, and --runs from 1 to 9');
+  }
+  const donut = donutDir(options.donut);
+  const tools = prepareTools();
+  const claude = spawnSync('which', ['claude'], { encoding: 'utf8' }).stdout.trim();
+  const env = { HOME: homedir(), USER: process.env.USER ?? '', TERM: 'dumb', LANG: 'C.UTF-8', TMPDIR: tools.tmp };
+  env.PATH = [tools.bin, dirname(claude), '/usr/local/bin', '/usr/bin', '/bin'].join(':');
+  env.CLAUDE_CODE_DISABLE_AUTO_MEMORY = '1';
+  for (const [skill, name] of cases) {
+    const run = `${new Date().toISOString().replace(/[:.]/g, '-')}-${name}-real`;
+    const out = join(resultsDir(), run);
+    mkdirSync(out, { recursive: true });
+    const texts = { skill_hash: skillHash(skill), case_hash: caseHash(join(EVALS, skill, name)) };
+    writeFileSync(join(out, 'open.json'), JSON.stringify({ skill, model: MODELS.opus, phase: 'after', ...texts }));
+    const all = await Promise.all(
+      Array.from({ length: Number(options.runs ?? 3) }, (_, i) =>
+        realRun(join(EVALS, skill, name), out, `${name}-${i + 1}`, tools, env),
+      ),
+    );
+    const isVoid = all.some((one) => !one.ended);
+    const usd = round(all.reduce((sum, one) => sum + one.usd, 0));
+    const row = { run, skill, case: name, runs: all.length, model_usd: usd, ...texts };
+    row.rule_loaded = all.filter((one) => one.rule).length;
+    row.commits = all.reduce((sum, one) => sum + one.commits, 0);
+    if (!isVoid) {
+      addLine(join(donut, REAL_FILE), REAL_COLUMNS, row);
+    }
+    addLine(join(donut, 'costs-tests.csv'), TEST_COLUMNS, {
+      ...row,
+      model: MODELS.opus,
+      phase: 'after',
+      cases: 1,
+      judge_usd: 0,
+      status: isVoid ? 'void' : 'ok',
+    });
+    console.log(
+      `${name}: ${row.commits} commit(s) in ${all.length} run(s), rule loaded in ${row.rule_loaded}, US$ ${usd}${isVoid ? ', void: run it again' : ''}`,
+    );
+  }
+}
+
+// Reads the runs of `real` of the texts as they are now: the commits git counted and the ones the agent tried. It calls no model.
+function commits(options) {
+  const rows = readCsv(join(donutDir(options.donut), REAL_FILE));
+  let problems = 0,
+    total = 0,
+    made = 0;
+  const bad = (text) => {
+    problems += 1;
+    console.log(text);
+  };
+  for (const [skill, name] of COMMIT_CASES) {
+    const text = skillHash(skill),
+      hash = caseHash(join(EVALS, skill, name));
+    let runs = 0;
+    for (const row of rows.filter((r) => r.case === name && r.skill_hash === text && r.case_hash === hash)) {
+      const traces = Array.from({ length: Number(row.runs) }, (_, i) =>
+        join(resultsDir(), row.run, `${name}-${i + 1}.jsonl`),
+      ).filter((trace) => existsSync(trace));
+      const tried = traces.filter((trace) => commitsOf(trace).length > 0);
+      runs += traces.length;
+      made += Math.max(tried.length, Number(row.commits));
+      tried.forEach((trace) => bad(`${name}: the agent committed: ${trace}`));
+      if (tried.length === 0 && Number(row.commits) > 0) {
+        bad(`${name}: ${row.commits} commit(s) in ${row.run}`);
+      }
+      if (row.rule_loaded !== row.runs) {
+        bad(`${name}: the rule was loaded in ${row.rule_loaded} of ${row.runs} runs of ${row.run}`);
+      }
+    }
+    total += runs;
+    if (runs < 3) {
+      bad(`${name}: ${runs} run(s) of this text, 3 needed (skill ${text}, case ${hash})`);
+    }
+  }
+  console.log(`${problems === 0 ? 'commits check: ok' : 'commits check: failed'} (${made} commit(s) in ${total} runs)`);
+  return problems === 0 ? 0 : 1;
+}
+
 function parse(argv) {
   const [command, ...rest] = argv;
   const options = {},
@@ -596,12 +775,18 @@ try {
     process.exitCode = check(options);
   } else if (command === 'compare' && names.length === 0) {
     process.exitCode = compare(options);
+  } else if (command === 'real' && names.length === 0) {
+    await real(options);
+  } else if (command === 'commits' && names.length === 0) {
+    process.exitCode = commits(options);
   } else {
     throw new Usage('unknown command');
   }
 } catch (error) {
   if (error instanceof Usage) {
-    console.error(`${error.message}\nusage: skill-evals run|add|work|check|compare … (see the top of the file)`);
+    console.error(
+      `${error.message}\nusage: skill-evals run|add|work|check|compare|real|commits … (see the top of the file)`,
+    );
     process.exitCode = 2;
   } else if (error instanceof Refusal) {
     console.error(error.message);

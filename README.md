@@ -51,7 +51,7 @@ bakery/bench/login-oauth/
 
 The skill `fsd-bakery-donuts` (installed by the wizard) is what lets Claude Code work a donut through these commands: the agent does the work, and the CLI only creates, reads, changes status and moves files. Only `fsd donut archive`, run by you, moves a donut from `rack` to `fridge`. The skill `fsd-expediter` drives a whole delivery: it finds the first broken stage of the chain (Craving, Flavor, Rise, Prep, Fry, Taste, Takeout) from the files and the `fsd check` gates, runs the skill of that stage and stops at each of your decisions.
 
-The Install flow will also add `.fsd/cache/` and `.fsd/logs/` to the project `.gitignore`.
+The Install flow also writes one rule for the agent in `.claude/rules/`. It leaves with the last skill, and a rule you edited is never changed.
 
 ## Development
 

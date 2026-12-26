@@ -1,10 +1,19 @@
 import { resolve } from 'node:path';
 import { defaultSkillPath } from '../core/claudeLink.js';
 import { readRegistry, skillState } from '../core/registry.js';
+import { planRule } from '../core/rule.js';
 import { realEnv, type Env, type Scope } from '../core/scope.js';
-import { addItem, emptyPlan, snapshotOf, type Plan } from './types.js';
+import { addItem, addRule, emptyPlan, snapshotOf, type Plan } from './types.js';
 
-// Removal rules (SPEC 6.8): only what the registry knows, the registered folder, our link and the entry.
+/**
+ * Removal rules (SPEC 6.8): only what the registry knows, the registered folder, our link and the entry; with the last
+ * skill, the rule too.
+ *
+ * @param scope The scope the skills leave.
+ * @param names The skills to remove.
+ * @param env Where the scopes live.
+ * @returns The plan: items with work, every result, and the errors found.
+ */
 export function planUninstall(scope: Scope, names: string[], env: Env = realEnv()): Plan {
   const plan = emptyPlan(scope, env);
   plan.label = 'remove';
@@ -35,6 +44,11 @@ export function planUninstall(scope: Scope, names: string[], env: Env = realEnv(
         ...(missing ? { note: 'folder already missing; entry cleared' } : {}),
       },
     });
+  }
+  // The rule leaves with the last skill.
+  const removed = new Set(plan.items.map((item) => item.name));
+  if (removed.size > 0 && Object.keys(registry.skills).every((name) => removed.has(name))) {
+    addRule(plan, planRule(scope, env, registry, false));
   }
   return plan;
 }

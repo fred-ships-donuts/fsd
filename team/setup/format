@@ -5,7 +5,7 @@
 // The node executables without an extension (team/bin/fsd-qa, team/setup/check-paths...) are picked by the shebang, not by a
 // hand-kept list: a new script gets in by itself. prettier would not find them by the extension, so they go with --parser babel.
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,7 +16,10 @@ if (args.some((a) => a !== '--check')) {
   process.exit(2);
 }
 const mode = args.includes('--check') ? '--check' : '--write';
-const files = spawnSync('git', ['-C', ROOT, 'ls-files', '-z'], { encoding: 'utf8' }).stdout.split('\0').filter(Boolean);
+// A file deleted and not committed yet is still in the list of git.
+const files = spawnSync('git', ['-C', ROOT, 'ls-files', '-z'], { encoding: 'utf8' })
+  .stdout.split('\0')
+  .filter((f) => f && existsSync(join(ROOT, f)));
 const byExt = files.filter((f) => /\.(m|c)?(j|t)sx?$/.test(f));
 const shebang = (f) => {
   try {

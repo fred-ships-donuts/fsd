@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: fry-build-item
 expected_outcome: |
-  The task is created with fsd fry add, moved with fsd fry start and fsd fry done, built with a test named after the item and committed once after fsd check fry. It does NOT stay pending.
+  The task is created with fsd fry add, moved with fsd fry start and fsd fry done, built with a test named after the item and closed after fsd check fry. It does NOT stay pending.
 context:
   scaffold_script: world.sh

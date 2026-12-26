@@ -1,5 +1,6 @@
 import { readdirSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { AcceptedStateError, startAccepted } from '../core/acceptedState.js';
 import { createTextFile, exists, FileChangedError, updateTextFile } from '../core/fs.js';
 import {
   findTask,
@@ -115,7 +116,7 @@ function locked<T>(env: Env, body: () => T): T {
   try {
     return withDonutLock(env, body);
   } catch (error) {
-    if (error instanceof LockBusyError) {
+    if (error instanceof LockBusyError || error instanceof AcceptedStateError) {
       throw new DonutError(error.message);
     }
     throw error;
@@ -334,6 +335,7 @@ export function fryAddCommand(
     // The donut is read inside the lock: the next number must come from the files as they are when we write.
     const { donut, number, file } = locked(env, () => {
       const donut = benchDonut(env, name);
+      startAccepted(env.cwd, donut.path, donut.slug);
       const number = nextTaskNumber(donut);
       const file = taskFileName(number, taskSlug);
       try {
@@ -369,6 +371,10 @@ export function fryStatusCommand(
     const task = findTask(donut, n);
     if (!task) {
       throw new DonutError(`task ${taskLabel(n)} not found in donut ${donut.slug} (run: fsd donut list)`);
+    }
+    // Before the status, and also for a task already started: a delivery of an older version gets its starting point here.
+    if (status === 'in_progress') {
+      locked(env, () => startAccepted(env.cwd, donut.path, donut.slug));
     }
     // Repeating a change is not an error: the agent may retry after a timeout (SPEC 5.5).
     if (task.status === status) {

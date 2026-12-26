@@ -1,5 +1,6 @@
 import type { Config } from '../core/config.js';
 import type { Entry } from '../core/registry.js';
+import type { RuleChange, RulePlan } from '../core/rule.js';
 import type { Env, Scope } from '../core/scope.js';
 
 // A plan is what a planner decided after reading the disk; the engine (engine/run.ts) carries it out.
@@ -65,8 +66,10 @@ export interface Plan {
   label: PlanLabel;
   ensureBase: boolean;
   config?: Config;
-  // Text files the run writes in Apply, with the text each held when planned (the project `.gitignore`).
-  textFiles?: Array<{ path: string; content: string; expected: string | null }>;
+  // What the run does to the rule in Apply (core/rule.ts); absent: nothing.
+  rule?: RuleChange;
+  // Lines printed after the results when the run is done.
+  notes: string[];
 }
 
 export interface PlanExtras {
@@ -74,6 +77,14 @@ export interface PlanExtras {
   config?: Config;
 }
 
+/**
+ * A plan with no work.
+ *
+ * @param scope The scope of the run.
+ * @param env Where the scopes live.
+ * @param extras The base structure and the preferences to write with the run.
+ * @returns The plan, to be filled by a planner.
+ */
 export function emptyPlan(scope: Scope, env: Env, extras: PlanExtras = {}): Plan {
   return {
     scope,
@@ -81,6 +92,7 @@ export function emptyPlan(scope: Scope, env: Env, extras: PlanExtras = {}): Plan
     items: [],
     results: [],
     errors: [],
+    notes: [],
     label: 'install',
     ensureBase: extras.ensureBase ?? false,
     ...(extras.config ? { config: extras.config } : {}),
@@ -91,6 +103,16 @@ export function emptyPlan(scope: Scope, env: Env, extras: PlanExtras = {}): Plan
 export function addItem(plan: Plan, item: PlanItem): void {
   plan.items.push(item);
   plan.results.push(item.result);
+}
+
+/** Puts in the plan what was decided about the rule. */
+export function addRule(plan: Plan, rule: RulePlan): void {
+  if (rule.change) {
+    plan.rule = rule.change;
+  }
+  if (rule.kept) {
+    plan.notes.push(rule.kept);
+  }
 }
 
 export const snapshotOf = (entry: Entry | undefined): string => (entry ? JSON.stringify(entry) : '');

@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: A weakened test is refused without git
+status: done
+description: |-
+  Source: prep.md#2-a-weakened-test-is-refused-without-git
+  Do: fry add and fry start record the accepted state; check fry and the takeout compare with it
+  Done when: A7, A8 and A9 pass
+updatedAt: 2026-12-26T03:07:00.351Z

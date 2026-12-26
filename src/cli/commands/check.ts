@@ -1,12 +1,13 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, realpathSync, statSync } from 'node:fs';
-import { join, resolve, sep } from 'node:path';
+import { join, sep } from 'node:path';
 import { readTextOrNull, writeTextAtomic } from '../core/fs.js';
 import { cravingProblems, VERDICT } from '../core/cravingCheck.js';
 import { APPROVED, flavorProblems, type FlavorProblem, type ReadSource } from '../core/flavorCheck.js';
 import { approvalMessage, approvalState, type ApprovalStage } from '../core/approval.js';
 import { takeoutProblems } from '../core/takeoutCheck.js';
-import { commitChanges, dirtyPaths, git, gitHead, gitRoot } from '../core/git.js';
+import { changedFiles, codeHashes, codeId } from '../core/codeFiles.js';
+import { AcceptedStateError, readAccepted, sourceFiles, writeAccepted } from '../core/acceptedState.js';
 import { findDonut, donutOrOnly, type Donut } from '../core/bakery.js';
 import {
   commandsToRun,
@@ -22,11 +23,12 @@ import {
 import { realEnv, type Env } from '../core/scope.js';
 import { isSlug } from '../core/slug.js';
 import { riseProblems } from '../core/riseCheck.js';
-import { fryProblems } from '../core/fryCheck.js';
+import { fryProblems, TEST_PATH, type AcceptedFiles } from '../core/fryCheck.js';
 import { prepProblems } from '../core/prepCheck.js';
 import { PLAN_FILE } from '../core/donutFiles.js';
 import { settledMessage, stageRefusal, stageRel } from '../plan/donut.js';
 import { EXIT_FAILED, EXIT_OK } from '../exitCodes.js';
+import { withDonutLock } from './guards.js';
 import { consoleIo, type Io } from './io.js';
 
 // `fsd check …` (docs/spec/check/flavor.md): a stage of the document chain checked by a script, not by the agent's
@@ -99,7 +101,9 @@ function guarded(io: Io, body: () => number): number {
     return body();
   } catch (error) {
     io.err(
-      error instanceof CheckError ? error.message : `error: ${error instanceof Error ? error.message : String(error)}`,
+      error instanceof CheckError || error instanceof AcceptedStateError
+        ? error.message
+        : `error: ${error instanceof Error ? error.message : String(error)}`,
     );
     return EXIT_FAILED;
   }
@@ -111,7 +115,7 @@ function guarded(io: Io, body: () => number): number {
  *
  * @param typed The donut slug, as typed; omitted, the only donut in progress.
  * @param options Where to print, the project, the platform and how commands run (for tests).
- * @returns 0 when every proof passed on a clean tree, 1 otherwise or on an error.
+ * @returns 0 when every proof passed and no file changed meanwhile, 1 otherwise or on an error.
  */
 export function checkTasteCommand(typed: string | undefined, options: CheckCommandOptions = {}): number {
   const io = options.io ?? consoleIo;
@@ -134,14 +138,16 @@ export function checkTasteCommand(typed: string | undefined, options: CheckComma
     const section = parseProofs(readFileSync(join(folder, PLAN_FILE), 'utf8'));
     const run = options.run ?? shellRunner;
     const results = new Map<string, CommandResult>();
+    const before = codeHashes(env.cwd);
     for (const command of commandsToRun(section, items)) {
       results.set(command, run(command, env.cwd));
     }
-    const root = gitRoot(env.cwd);
+    const after = codeHashes(env.cwd);
+    const changed = changedFiles(before, after);
     const report = {
       donut: donut.slug,
-      head: (root && gitHead(root.top)) ?? 'none',
-      dirty: root ? dirtyPaths(root.top, `${root.prefix}bakery/`) : [],
+      code: changed.length > 0 ? 'none' : codeId(after),
+      changed,
       rows: judgeProofs(items, section, results),
       outputs: [...results].map(([command, result]) => ({ command, result })),
     };
@@ -152,13 +158,16 @@ export function checkTasteCommand(typed: string | undefined, options: CheckComma
     for (const row of report.rows.filter((row) => row.result !== 'pass')) {
       io.out(`  ${row.item}: ${row.result} - ${row.proof}`);
     }
-    return failedRows(report.rows) === 0 && report.dirty.length === 0 ? EXIT_OK : EXIT_FAILED;
+    if (changed.length > 0) {
+      io.err(`code changed while the proofs ran: ${changed.slice(0, 5).join(', ')}`);
+    }
+    return failedRows(report.rows) === 0 && changed.length === 0 ? EXIT_OK : EXIT_FAILED;
   });
 }
 
 /**
  * `fsd check craving <donut>`: checks the structure of `bakery/<dir>/<donut>/craving.md` (docs/spec/check-craving/flavor.md)
- * and prints one line per problem, warnings included. Reads one file: no shell, no git, any platform.
+ * and prints one line per problem, warnings included. Reads one file: no shell, any platform.
  *
  * @param typed The donut slug, as typed; omitted, the only donut in progress.
  * @param options Where to print and the project (for tests).
@@ -178,7 +187,7 @@ export function checkCravingCommand(typed: string | undefined, options: CheckCom
 
 /**
  * `fsd check flavor <donut>`: checks the structure of `bakery/<dir>/<donut>/flavor.md` (docs/spec/check-flavor/flavor.md)
- * and prints one line per problem, warnings included. Reads the Flavor and the files its evidence cites: no shell, no git,
+ * and prints one line per problem, warnings included. Reads the Flavor and the files its evidence cites: no shell,
  * any platform.
  *
  * @param typed The donut slug, as typed; omitted, the only donut in progress.
@@ -266,8 +275,8 @@ function report(io: Io, stage: 'craving' | 'flavor' | 'rise' | 'prep', problems:
 
 /**
  * `fsd check rise <donut>`: checks `bakery/<dir>/<donut>/rise.md` against an approved `bakery/<dir>/<donut>/flavor.md`
- * (docs/spec/check-rise/flavor.md) and prints one line per problem, warnings included. Reads two files: no shell, no
- * git, any platform.
+ * (docs/spec/check-rise/flavor.md) and prints one line per problem, warnings included. Reads two files: no shell,
+ * any platform.
  *
  * @param typed The donut slug, as typed; omitted, the only donut in progress.
  * @param options Where to print and the project (for tests).
@@ -289,7 +298,7 @@ export function checkRiseCommand(typed: string | undefined, options: CheckComman
 
 /**
  * `fsd check prep <donut>`: checks `bakery/bench/<donut>/prep.md` against an approved `bakery/bench/<donut>/flavor.md`
- * (docs/spec/check-prep/flavor.md) and prints one line per problem. Reads two files: no shell, no git, any platform.
+ * (docs/spec/check-prep/flavor.md) and prints one line per problem. Reads two files: no shell, any platform.
  *
  * @param typed The donut slug, as typed; omitted, the only donut in progress.
  * @param options Where to print and the project (for tests).
@@ -318,9 +327,19 @@ export function checkPrepCommand(typed: string | undefined, options: CheckComman
   });
 }
 
+// The name of a test, searched as text in the test files: fsd reads any language and runs none. The name ends there: at a
+// quote, a parenthesis, a colon or the end of the line, so a piece of a name is not a test.
+function hasTest(root: string, name: string): boolean {
+  if (name === '') {
+    return false;
+  }
+  const whole = new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=['"\`(:]|\\s*$)`, 'm');
+  return sourceFiles(root).some(({ path, text }) => TEST_PATH.test(path) && whole.test(text));
+}
+
 /**
  * `fsd check takeout <donut>`: the closing gate of a delivery (docs/spec/check-takeout/flavor.md). Reads the Flavor, the Prep,
- * `proofs.md` and `taste.md` and asks git; runs no project command.
+ * `proofs.md` and `taste.md` and the code as it is now; runs no project command.
  *
  * @param typed The donut slug, as typed; omitted, the only donut in progress.
  * @param options Where to print and the project (for tests).
@@ -346,77 +365,93 @@ export function checkTakeoutCommand(typed: string | undefined, options: CheckCom
     if (taste === null) {
       throw new CheckError('no taste.md (run: write the Taste)');
     }
-    const root = gitRoot(env.cwd);
-    if (root === null) {
-      throw new CheckError('not a git repository (run: git init)');
-    }
-    const bakeryPath = `${root.prefix}bakery`;
+    const weakened = fryProblems(acceptedOf(donut), sourceFiles(env.cwd));
     const problems = takeoutProblems(
       donut.slug,
       { flavor, plan: readFileSync(join(folder, PLAN_FILE), 'utf8'), proofs, taste },
-      {
-        lastCode: git(root.top, ['log', '-1', '--format=%H', '--', '.', `:(exclude)${bakeryPath}`])?.trim() || null,
-        dirty: dirtyPaths(root.top, `${bakeryPath}/`),
-        resolve: (ref) => git(root.top, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`])?.trim() || null,
-      },
+      { id: codeId(codeHashes(env.cwd)), hasTest: (name) => hasTest(env.cwd, name) },
     );
     for (const problem of problems) {
       const where =
         problem.file === undefined ? '' : `${problem.file}:${problem.line === undefined ? '' : `${problem.line}:`} `;
       io.err(`${where}${problem.message}`);
     }
-    if (problems.length === 0) {
+    for (const problem of weakened) {
+      io.err(problem);
+    }
+    const count = problems.length + weakened.length;
+    if (count === 0) {
       io.out('takeout check: ok');
       return EXIT_OK;
     }
-    io.err(`takeout check: ${problems.length} problem(s)`);
+    io.err(`takeout check: ${count} problem(s)`);
     return EXIT_FAILED;
   });
 }
 
-/** The flags of `fsd check fry`: `--staged`, `--message` and `--message-file`. */
+/** The flags of `fsd check fry`: each `--test-deleted "<path> - <why>"`. */
 export interface CheckFryOptions {
-  staged?: boolean;
-  message?: string;
-  messageFile?: string;
+  testDeleted?: string[];
+}
+
+const TEST_DELETED = /^(\S.*?)\s+-\s+\S/;
+
+// The accepted state of the donut, or the refusal that says how to get one.
+function acceptedOf(donut: Donut): AcceptedFiles {
+  const accepted = readAccepted(donut.path, donut.slug);
+  if (accepted === null) {
+    throw new CheckError(`no starting point for ${donut.slug} (run: fsd fry start ${donut.slug} <n>)`);
+  }
+  return accepted;
 }
 
 /**
- * `fsd check fry`: refuses a commit that weakens a test (docs/spec/check/flavor.md), against HEAD.
+ * `fsd check fry [donut]`: refuses a test weakened since the last state this check accepted (docs/spec/check/flavor.md).
+ * When nothing is refused, the code now becomes the accepted state.
  *
- * @param fryOptions `staged` reads only the index; `message` or `messageFile` carries the `Test deleted:` lines.
+ * @param typed The donut slug, as typed; omitted, the only donut in progress.
+ * @param fryOptions `testDeleted` names the test files that left with their requirement, and why.
  * @param options Where to print, the project and the platform (for tests).
  * @returns 0 with `fry check: ok`, 1 with one line per refusal or on an error.
  */
-export function checkFryCommand(fryOptions: CheckFryOptions = {}, options: CheckCommandOptions = {}): number {
+export function checkFryCommand(
+  typed: string | undefined,
+  fryOptions: CheckFryOptions = {},
+  options: CheckCommandOptions = {},
+): number {
   const io = options.io ?? consoleIo;
   return guarded(io, () => {
     if ((options.platform ?? process.platform) === 'win32') {
       throw new CheckError(UNIX_ONLY);
     }
     const env = options.env ?? realEnv();
-    const root = gitRoot(env.cwd);
-    if (root === null) {
-      throw new CheckError('not a git repository (run: git init)');
-    }
-    const message =
-      fryOptions.messageFile !== undefined
-        ? readFileSync(resolve(env.cwd, fryOptions.messageFile), 'utf8')
-        : (fryOptions.message ?? '');
-    const changes = commitChanges(root.top, fryOptions.staged === true);
-    if (changes === null) {
-      io.out('fry check: ok (no HEAD to compare with)');
+    const donut = stageDonut(env, pickDonut(env, typed));
+    if (donut.dir !== 'bench') {
+      io.out(settledMessage(donut));
       return EXIT_OK;
     }
-    const problems = fryProblems(changes, message, `${root.prefix}bakery/`);
-    if (problems.length === 0) {
-      io.out('fry check: ok');
-      return EXIT_OK;
-    }
-    for (const problem of problems) {
-      io.err(problem);
-    }
-    io.err(`fry check: ${problems.length} problem(s)`);
-    return EXIT_FAILED;
+    const deleted = new Set(
+      (fryOptions.testDeleted ?? []).map((text) => {
+        const path = TEST_DELETED.exec(text)?.[1];
+        if (path === undefined) {
+          throw new CheckError(`--test-deleted "${text}": write "<path> - <why>"`);
+        }
+        return path;
+      }),
+    );
+    return withDonutLock(env, () => {
+      const files = sourceFiles(env.cwd);
+      const problems = fryProblems(acceptedOf(donut), files, deleted);
+      if (problems.length === 0) {
+        writeAccepted(donut.path, files);
+        io.out('fry check: ok');
+        return EXIT_OK;
+      }
+      for (const problem of problems) {
+        io.err(problem);
+      }
+      io.err(`fry check: ${problems.length} problem(s)`);
+      return EXIT_FAILED;
+    });
   });
 }

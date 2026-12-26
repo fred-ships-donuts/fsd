@@ -8,10 +8,12 @@
 ## Behavior
 
 - npm package name: **`fred-ships-donuts`**.
-- `package.json`: `bin` is `{ "fsd": "./dist/cli/fsd.js" }`, `files: ["dist", "CHANGELOG.md", "src/skills", "!src/skills/**/evals", "!src/skills/**/README.md"]`, `engines.node` is `>=22`.
+- `package.json`: `bin` is `{ "fsd": "./dist/cli/fsd.js" }`, `files: ["dist", "!dist/**/*.map", "src/skills", "!src/skills/**/evals", "!src/skills/**/README.md"]`, `engines.node` is `>=22`.
 - `ink` and `react` go in `dependencies`; `@types/react` and `tsx` in `devDependencies`. `commander` goes in `dependencies`; `@clack/prompts` is removed.
 - `tsconfig.json` with `jsx: react-jsx`; `tsc` compiles the `.tsx` files to `dist/`.
 - `tsc` does not copy `.md`/`.py`, so the catalog is read from `src/skills` and not from `dist`.
+- `npm run build` empties `dist/` first: `tsc` never deletes, and an old file would ship.
+- No text of the package mentions versioning, except the one rule (`bakery/bench/the-user-owns-versioning/flavor.md` A3); `src/cli/packageText.test.ts` checks it.
 - `dist/cli/fsd.js` needs the execute bit and the shebang.
 - Before publishing, check the content with `npm pack --dry-run`: it must contain `dist/` and `src/skills/`, and no `evals/`.
 - The package is named `fred-ships-donuts` and the command is `fsd`. Since the binary name differs from the package name, `npx` does not pick it on its own: the usage is `npx -p fred-ships-donuts fsd init`.
@@ -59,7 +61,7 @@ The npm package SHALL be named `fred-ships-donuts`, with `bin` `{ "fsd": "./dist
 
 ### A2 The package carries the build and the catalog, not the evals
 
-WHEN `npm pack --dry-run` runs THEN its list SHALL contain `dist/`, `CHANGELOG.md` and `src/skills/`, and SHALL NOT contain any `evals/` or skill `README.md`.
+WHEN `npm pack --dry-run` runs THEN its list SHALL contain `dist/` and `src/skills/`, and SHALL NOT contain `CHANGELOG.md`, any `.map`, any `evals/` or skill `README.md`.
 
 ### A3 The binary runs
 

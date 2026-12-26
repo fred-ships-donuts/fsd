@@ -1,10 +1,10 @@
 import { accessSync, constants, existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname } from 'node:path';
 import { claudeLinkPath } from '../core/claudeLink.js';
 import { conflictPaths } from '../core/conflicts.js';
-import { gitignoreProblem } from '../core/gitignore.js';
-import { exists, isInside, nearestExisting, readTextOrNull } from '../core/fs.js';
+import { exists, isInside, nearestExisting } from '../core/fs.js';
 import { readRegistry, registryProblem } from '../core/registry.js';
+import { readRule, rulePath } from '../core/rule.js';
 import type { ScopePaths } from '../core/scope.js';
 import { snapshotOf, type Plan } from '../plan/types.js';
 import { Stop } from './recovery.js';
@@ -40,17 +40,13 @@ export function verifyPlan(plan: Plan, paths: ScopePaths): void {
   if (registry) {
     throw new Stop('failed', registry);
   }
-  // The only file outside `.fsd/` and `bakery/` a plan may write: `<root>/.gitignore`.
-  for (const file of plan.textFiles ?? []) {
-    if (file.path !== join(paths.root, '.gitignore')) {
-      throw new Error(`${file.path} is outside the scope directories`);
+  // The only file outside `.fsd/` and `bakery/` a plan may write or delete, besides the links of the skills.
+  if (plan.rule) {
+    if (plan.rule.path !== rulePath(plan.scope, plan.env)) {
+      throw new Error(`${plan.rule.path} is outside the scope directories`);
     }
-    const problem = gitignoreProblem(file.path);
-    if (problem) {
-      throw new Error(problem);
-    }
-    writable(file.path);
-    if (readTextOrNull(file.path) !== file.expected) {
+    writable(plan.rule.path);
+    if (readRule(plan.rule.path) !== plan.rule.expected) {
       throw new Stop('changed', CHANGED);
     }
   }

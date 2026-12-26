@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: A whole delivery runs where git does not exist
+status: done
+description: |-
+  Source: prep.md#3-a-whole-delivery-runs-where-git-does-not-exist
+  Do: core/git.ts leaves; the whole delivery runs with a git that fails
+  Done when: A1 and A2 pass
+updatedAt: 2026-12-26T03:07:20.808Z

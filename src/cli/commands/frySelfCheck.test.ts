@@ -10,12 +10,12 @@ const repo = join(import.meta.dirname, '..', '..', '..');
 const skill = (name: string): string => readFileSync(join(repo, 'src/skills', name, 'SKILL.md'), 'utf8');
 
 describe('Fry self-check', () => {
-  it('A1 fsd-fry checks the tests before it runs fsd check fry and commits', () => {
+  it('A1 fsd-fry checks the tests before it runs fsd check fry and closes the task', () => {
     const text = skill('fsd-fry');
     const check = text.indexOf('### Step 5: Check the tests');
-    const commit = text.indexOf('### Step 6: Commit after fsd check fry');
-    assert.ok(check > 0 && check < commit);
-    const body = text.slice(check, commit);
+    const close = text.indexOf('### Step 6: Close the task after fsd check fry');
+    assert.ok(check > 0 && check < close);
+    const body = text.slice(check, close);
     for (const rule of [
       'at least as many tests as before',
       '`SPEC_DEVIATION: <what departs>`',

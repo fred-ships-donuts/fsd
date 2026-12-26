@@ -22,8 +22,8 @@ describe('fsd check in the chain skills', () => {
     );
     assert.match(skill('fsd-prep'), /## Proofs/);
   });
-  it('A8 the Fry skill runs fsd check fry before each commit', () => {
-    assert.match(skill('fsd-fry'), /One commit per task\. Before `git commit`, run `fsd check fry/);
+  it('A8 the Fry skill runs fsd check fry before it closes a task', () => {
+    assert.match(skill('fsd-fry'), /Before you close the task, run `fsd check fry <donut>`/);
   });
   it('A8 the Taste skill runs fsd check taste and then a Verifier, and its template has a Verifier section', () => {
     const text = skill('fsd-taste');

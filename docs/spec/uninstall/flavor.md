@@ -18,6 +18,7 @@
 - Removes the registered folder (`path` field) and the registry entry. `missing` skill: only clears the entry.
 - Never deletes folders the user created by other means; only what is in the registry.
 - If the scope has no registered skill, shows `nothing installed` and goes back to the menu.
+- With the last skill, removes the rule `.claude/rules/versioning.md`, unless the user wrote or edited it (`docs/spec/state/flavor.md`).
 - Does not change `config.json`.
 - The removal follows the phases of 6.9: Verify; Prepare (journal); Apply (moves the registered folder and our link to the backup area); Register (removes the entries from `installed.json`); Finish (deletes the backup). A failure before Register puts everything back.
 

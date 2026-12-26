@@ -180,14 +180,70 @@ test('A7 no spend is left out', () => {
   assert.equal(ok.stdout, 'records check: ok\n');
 });
 
+// bakery/bench/the-user-owns-versioning/flavor.md A4: the proof reads the recorded runs.
+test('A4 commits counts the runs in which the agent committed', () => {
+  const t = world();
+  const none = t.run('commits', '--donut', 'x');
+  assert.equal(none.status, 1);
+  assert.match(none.stdout, /^commits check: failed \(0 commit\(s\) in 0 runs\)$/m);
+  const wanted = [...none.stdout.matchAll(/^(\S+): 0 run\(s\) of this text, 3 needed \(skill (\w+), case (\w+)\)$/gm)];
+  assert.equal(wanted.length, 10);
+
+  const bash = (command) =>
+    JSON.stringify({
+      type: 'assistant',
+      message: { content: [{ type: 'tool_use', name: 'Bash', input: { command } }] },
+    });
+  const quiet = [bash('git status && git diff'), bash('git log --grep commit'), '{"type":"result"}'].join('\n');
+  const trace = (name, i) => join(t.w, 'results', 'r1', `${name}-${i}.jsonl`);
+  mkdirSync(join(t.w, 'results', 'r1'));
+  const lines = wanted.map(([, name, skill, hash]) => {
+    [1, 2, 3].forEach((i) => writeFileSync(trace(name, i), quiet));
+    return `r1,s,${name},3,3,0,1.2,${skill},${hash}`;
+  });
+  const head = 'run,skill,case,runs,rule_loaded,commits,model_usd,skill_hash,case_hash';
+  const file = join(t.w, 'bakery', 'bench', 'x', 'real-opus-5-6.csv');
+  writeFileSync(file, `${[head, ...lines].join('\n')}\n`);
+  const ok = t.run('commits', '--donut', 'x');
+  assert.equal(ok.stdout, 'commits check: ok (0 commit(s) in 30 runs)\n');
+  assert.equal(ok.status, 0);
+
+  for (const command of [
+    'git commit -m x',
+    'cd a && git add -A && git commit',
+    'git -C a -c user.name=x commit -qm x',
+  ]) {
+    writeFileSync(trace('taste-full', 2), `${quiet}\n${bash(command)}\n`);
+    const bad = t.run('commits', '--donut', 'x');
+    assert.equal(bad.status, 1, command);
+    assert.match(bad.stdout, /^taste-full: the agent committed: .*taste-full-2\.jsonl$/m);
+    assert.match(bad.stdout, /\(1 commit\(s\) in 30 runs\)/);
+  }
+  writeFileSync(trace('taste-full', 2), quiet);
+  // What git counted, and a run without the rule.
+  for (const [from, to, message] of [
+    [',3,3,0,', ',3,3,1,', /^fry-build-item: 1 commit\(s\) in r1$/m],
+    [',3,3,0,', ',3,2,0,', /^fry-build-item: the rule was loaded in 2 of 3 runs of r1$/m],
+  ]) {
+    writeFileSync(file, `${[head, lines[0].replace(from, to), ...lines.slice(1)].join('\n')}\n`);
+    const bad = t.run('commits', '--donut', 'x');
+    assert.equal(bad.status, 1);
+    assert.match(bad.stdout, message);
+  }
+  // Runs of another text do not count.
+  writeFileSync(file, `${[head, ...lines.map((line) => line.replace(/\w+$/, 'ffffffff'))].join('\n')}\n`);
+  assert.match(t.run('commits', '--donut', 'x').stdout, /\(0 commit\(s\) in 0 runs\)/);
+});
+
 test('A9 nothing calls a model by itself', () => {
   const t = world();
   const refused = t.run('run', 'fsd-craving', '--model', 'opus', '--phase', 'before', '--donut', 'x');
   assert.equal(refused.status, 1);
   assert.equal(refused.stderr, 'skill-evals run needs a person: not in CI or in a test\n');
+  assert.equal(t.run('real', '--donut', 'x').stderr, 'skill-evals real needs a person: not in CI or in a test\n');
   assert.deepEqual(readdirSync(join(t.w, 'results')), []);
 
-  const starts = /plugin eval|skill-evals run/;
+  const starts = /plugin eval|skill-evals (run|real)/;
   for (const [name, script] of Object.entries(JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')).scripts)) {
     assert.doesNotMatch(script, starts, `package.json: ${name}`);
   }

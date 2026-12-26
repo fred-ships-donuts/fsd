@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
 import { checkTakeoutCommand, checkTasteCommand } from './check.js';
+import { fryAddCommand } from './donut.js';
 import type { Io } from './io.js';
 import { approvedLine, placeApproval } from '../core/approval.js';
 
-// `fsd check takeout` on a delivery in a real git repository in a temporary folder, and the skill and templates that
+// `fsd check takeout` on a delivery in a temporary folder, and the skill and templates that
 // drive it (docs/spec/check-takeout/flavor.md). Each test name starts with the acceptance item it proves.
 
 const repo = join(import.meta.dirname, '..', '..', '..');
@@ -19,16 +20,7 @@ let out: string[];
 let err: string[];
 const io: Io = { out: (line) => out.push(line), err: (line) => err.push(line) };
 
-const git = (...args: string[]): string =>
-  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], {
-    cwd: t.env.cwd,
-    encoding: 'utf8',
-  });
 const write = (rel: string, text: string): void => writeProjectFile(t.env.cwd, rel, text);
-const commit = (): void => {
-  git('add', '-A');
-  git('commit', '-q', '-m', 'x');
-};
 
 const FRONT = '---\ntitle: Export report\nstatus: in_progress\ncreatedAt: x\nupdatedAt: x\n---\n\n';
 // The shipped Prep with this repository's proofs, approved again by `fsd approve` after the edit.
@@ -40,13 +32,13 @@ const PREP = (): string =>
     approvedLine('2026-12-20', 'ok, build it'),
   ).text;
 
-// A delivery whose proofs pass at HEAD: the shipped Flavor, Prep and Taste examples, and a test script.
+// A delivery whose proofs pass: the shipped Flavor, Prep and Taste examples, and a test script.
 function delivery(): void {
   write('test.sh', 'echo "✔ A1 export writes a CSV file"; echo "✔ A2 empty report is refused"\n');
   write('bakery/bench/export-report/flavor.md', shipped('src/skills/fsd-flavor/templates/flavor.example.md'));
   write('bakery/bench/export-report/prep.md', PREP());
   write('bakery/bench/export-report/taste.md', shipped('src/skills/fsd-taste/templates/taste.example.md'));
-  commit();
+  assert.equal(fryAddCommand('export-report', 'Add the export command', {}, { io, env: t.env }), 0);
   assert.equal(checkTasteCommand('export-report', { io, env: t.env, platform: 'linux' }), 0);
   out = [];
 }
@@ -56,14 +48,13 @@ beforeEach(() => {
   t = tempEnv();
   out = [];
   err = [];
-  git('init', '-q');
 });
 afterEach(() => t.cleanup());
 
 describe('fsd check takeout', () => {
-  it('A1 a finished delivery prints takeout check: ok, even after a commit that touches only bakery/', () => {
+  it('A1 a finished delivery prints takeout check: ok, even after a change inside bakery/', () => {
     delivery();
-    commit(); // proofs.md, under bakery/
+    write('bakery/bench/export-report/notes.md', 'x\n');
     assert.equal(done(), 0);
     assert.deepEqual(out, ['takeout check: ok']);
     assert.deepEqual(err, []);
@@ -78,7 +69,6 @@ describe('fsd check takeout', () => {
 
   it('A1 the fsd binary runs the gate as fsd check takeout <donut>', () => {
     delivery();
-    commit();
     // Through the registered command, not the function: the name the skills and the spec give must be the one wired.
     const stdout = execFileSync(
       process.execPath,
@@ -88,37 +78,28 @@ describe('fsd check takeout', () => {
     assert.equal(stdout, 'takeout check: ok\n');
   });
 
-  it('A3 a code commit after the proofs is refused; exit 1', () => {
+  it('A3 a change of the code after the proofs is refused; exit 1', () => {
     delivery();
     write('src/fix.ts', 'export const x = 1;\n');
-    commit();
     assert.equal(done(), 1);
-    assert.match(
-      err[0] ?? '',
-      /^proofs\.md: written at \w{7}, code changed since at \w{7} \(run: fsd check taste export-report\)$/,
-    );
-    assert.equal(err.at(-1), 'takeout check: 1 problem(s)');
+    assert.deepEqual(err, [
+      'proofs.md: the code changed after the proofs (run: fsd check taste export-report)',
+      'takeout check: 1 problem(s)',
+    ]);
   });
 
-  it('A4 a file changed outside bakery/ is refused', () => {
+  it('A5 a finding closed by the test of its fix passes', () => {
+    write('test/export.test.js', "test('A2 refuses a header only', () => {});\n");
     delivery();
-    write('src/new.ts', 'x\n');
-    assert.equal(done(), 1);
-    assert.ok(err.includes('tree dirty: src/new.ts (run: commit, then fsd check taste export-report)'));
-  });
-
-  it('A5 a finding closed by the real fix commit passes', () => {
-    delivery();
-    const head = git('rev-parse', '--short', 'HEAD').trim();
     const taste = shipped('src/skills/fsd-taste/templates/taste.example.md').replace(
       /## Findings\n\n.*\n/,
-      `## Findings\n\n| Finding | Probe | Fix | Closed |\n| --- | --- | --- | --- |\n| x | y | z | ${head} |\n`,
+      `## Findings\n\n| Finding | Probe | Fix | Closed |\n| --- | --- | --- | --- |\n| x | y | z | fixed - A2 refuses a header only |\n`,
     );
     write('bakery/bench/export-report/taste.md', taste);
     assert.equal(done(), 0);
   });
 
-  it('A6 a missing donut, Flavor, proofs.md, taste.md or repository stops the check alone', () => {
+  it('A6 a missing donut, Flavor, proofs.md or taste.md stops the check alone', () => {
     assert.equal(done('nope'), 1);
     assert.deepEqual(err, ['donut nope not found (run: fsd donut list --all)']);
     err = [];
@@ -133,11 +114,6 @@ describe('fsd check takeout', () => {
     write('bakery/bench/export-report/proofs.md', 'x\n');
     assert.equal(done(), 1);
     assert.deepEqual(err, ['no taste.md (run: write the Taste)']);
-    err = [];
-    write('bakery/bench/export-report/taste.md', 'x\n');
-    rmSync(join(t.env.cwd, '.git'), { recursive: true });
-    assert.equal(done(), 1);
-    assert.deepEqual(err, ['not a git repository (run: git init)']);
   });
 
   it('A7 the Taste templates use Findings and the skill runs fsd check takeout after fsd check taste', () => {

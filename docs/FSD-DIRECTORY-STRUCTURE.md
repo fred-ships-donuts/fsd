@@ -91,5 +91,5 @@ None. (Recipe format: `docs/spec/cookbook/flavor.md`; the Dough has no file in t
 ## Decided (2026-11-07)
 
 - **Donut format** (SPEC 4.5, ver `docs/spec/MAP.md`; one folder per donut since `bakery/bench/donut-folder/flavor.md`): a folder with `donut.yaml`, the stage documents and `fry/<NN>-<slug>.yaml` tasks. The donut `status` is in `donut.yaml` (`planning`, `in_progress`, `done`, `archived`, `declined`); the task `status` is `pending`, `in_progress`, `done` or `skipped`.
-- **`.gitignore`** (SPEC 4.2, ver `docs/spec/MAP.md`): the Install flow adds `.fsd/cache/` and `.fsd/logs/` in the project scope.
+- **The rule** (`docs/spec/state/flavor.md`): the skills come with `.claude/rules/versioning.md`; fsd touches no other file outside `.fsd/`, `bakery/` and `.claude/skills/`.
 - **Who moves `rack` to `fridge`**: only `fsd donut archive`, run by the user; the agent never does.
