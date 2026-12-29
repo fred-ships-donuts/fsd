@@ -1,0 +1,290 @@
+{
+  "exit_reason": "all_passed (iteration 1)",
+  "original_description": "Use this skill first whenever the user wants to start, resume or move forward a feature or delivery in a project with a bakery folder, or begin its first one. Users rarely say \"donut\" (the fsd name for a delivery); they name the feature loosely, or just say the work was interrupted and should go on. When unfinished feature work is mentioned and you don't know its state, call this before looking at memory or the code; it finds where the delivery really stopped, runs the skill of that stage and stops where the user must decide. It covers a new idea to build, picking up work left in an earlier session, \"continue\", \"what's next\", asking what is in progress, approving a stage, \"start building\", planning tasks, a stage asked for by name or skipped, driving to the end, and writing or following a handoff or a summary of a delivery. Do NOT use it for work outside a delivery, even while one is open\u2014a bug fix, a side question, a dependency or tooling upgrade, a personal plan, or a summary or handoff of other work.",
+  "best_description": "Use this skill first whenever the user wants to start, resume or move forward a feature or delivery in a project with a bakery folder, or begin its first one. Users rarely say \"donut\" (the fsd name for a delivery); they name the feature loosely, or just say the work was interrupted and should go on. When unfinished feature work is mentioned and you don't know its state, call this before looking at memory or the code; it finds where the delivery really stopped, runs the skill of that stage and stops where the user must decide. It covers a new idea to build, picking up work left in an earlier session, \"continue\", \"what's next\", asking what is in progress, approving a stage, \"start building\", planning tasks, a stage asked for by name or skipped, driving to the end, and writing or following a handoff or a summary of a delivery. Do NOT use it for work outside a delivery, even while one is open\u2014a bug fix, a side question, a dependency or tooling upgrade, a personal plan, or a summary or handoff of other work.",
+  "best_score": "8/8",
+  "best_train_score": "12/12",
+  "best_test_score": "8/8",
+  "final_description": "Use this skill first whenever the user wants to start, resume or move forward a feature or delivery in a project with a bakery folder, or begin its first one. Users rarely say \"donut\" (the fsd name for a delivery); they name the feature loosely, or just say the work was interrupted and should go on. When unfinished feature work is mentioned and you don't know its state, call this before looking at memory or the code; it finds where the delivery really stopped, runs the skill of that stage and stops where the user must decide. It covers a new idea to build, picking up work left in an earlier session, \"continue\", \"what's next\", asking what is in progress, approving a stage, \"start building\", planning tasks, a stage asked for by name or skipped, driving to the end, and writing or following a handoff or a summary of a delivery. Do NOT use it for work outside a delivery, even while one is open\u2014a bug fix, a side question, a dependency or tooling upgrade, a personal plan, or a summary or handoff of other work.",
+  "iterations_run": 1,
+  "holdout": 0.4,
+  "train_size": 12,
+  "test_size": 8,
+  "history": [
+    {
+      "iteration": 1,
+      "description": "Use this skill first whenever the user wants to start, resume or move forward a feature or delivery in a project with a bakery folder, or begin its first one. Users rarely say \"donut\" (the fsd name for a delivery); they name the feature loosely, or just say the work was interrupted and should go on. When unfinished feature work is mentioned and you don't know its state, call this before looking at memory or the code; it finds where the delivery really stopped, runs the skill of that stage and stops where the user must decide. It covers a new idea to build, picking up work left in an earlier session, \"continue\", \"what's next\", asking what is in progress, approving a stage, \"start building\", planning tasks, a stage asked for by name or skipped, driving to the end, and writing or following a handoff or a summary of a delivery. Do NOT use it for work outside a delivery, even while one is open\u2014a bug fix, a side question, a dependency or tooling upgrade, a personal plan, or a summary or handoff of other work.",
+      "train_passed": 12,
+      "train_failed": 0,
+      "train_total": 12,
+      "train_results": [
+        {
+          "query": "nunca usei isso e n\u00e3o sei a ordem das coisas, me guia no export-report do ponto em que ele est\u00e1",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "we're late on export-report, the demo is on thursday. can we skip the paperwork and jump right to the code?",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "i closed my laptop in the middle of the csv export work yesterday, can you pick it up from there",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "leva o export-report at\u00e9 o fim, s\u00f3 me chama quando for alguma coisa que eu tenho que decidir",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "tem alguma entrega pela metade nesse projeto? se tiver, me diz qual \u00e9 e toca ela",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "voltei de f\u00e9rias hoje e n\u00e3o lembro de nada, onde a gente parou no export-report?",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "l\u00ea o notas/reuniao-2026-12-18.md e me faz um resumo em 5 linhas pra eu mandar pro time",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "where did we stop with the eslint upgrade? i think you had changed the config but never ran it",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "what's next after node 22 LTS? trying to decide if we bump engines in package.json now or wait",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "o `report show` quebra quando o json tem uma linha vazia no final, tipo o reports/sales.json. corrige isso rapidinho, n\u00e3o tem nada a ver com o export",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "planeja minha semana: tenho 3 reuni\u00f5es na ter\u00e7a, a entrega do relat\u00f3rio fiscal na quinta e queria treinar 3 vezes",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "tem como deixar o npm test mais r\u00e1pido? t\u00e1 levando 40s na minha m\u00e1quina e s\u00e3o s\u00f3 uns 5 testes",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        }
+      ],
+      "test_passed": 8,
+      "test_failed": 0,
+      "test_total": 8,
+      "test_results": [
+        {
+          "query": "quais entregas est\u00e3o abertas aqui e quanto falta em cada uma? preciso passar isso pro meu gestor \u00e0s 15h",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "what's next on the csv export thing? i have like an hour before my flight and want to move it forward",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "o que falta pro export-report ficar pronto? segue da\u00ed",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "mudei de ideia no export-report: o arquivo tem que sair com ponto e v\u00edrgula, n\u00e3o com v\u00edrgula. ajusta o que precisar e continua",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "aprovado o texto novo do README, pode trocar a frase de instala\u00e7\u00e3o por 'npm i -g report'",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "start building the docker image for this project, i just need a Dockerfile with node 22 that runs npm test",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "what does the check on the missing name do in src/report/index.js? i don't get why it returns 1 and not 0",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "continua a explica\u00e7\u00e3o de como o node resolve ES modules, voc\u00ea parou na parte do exports do package.json",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        }
+      ],
+      "passed": 12,
+      "failed": 0,
+      "total": 12,
+      "results": [
+        {
+          "query": "nunca usei isso e n\u00e3o sei a ordem das coisas, me guia no export-report do ponto em que ele est\u00e1",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "we're late on export-report, the demo is on thursday. can we skip the paperwork and jump right to the code?",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "i closed my laptop in the middle of the csv export work yesterday, can you pick it up from there",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "leva o export-report at\u00e9 o fim, s\u00f3 me chama quando for alguma coisa que eu tenho que decidir",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "tem alguma entrega pela metade nesse projeto? se tiver, me diz qual \u00e9 e toca ela",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "voltei de f\u00e9rias hoje e n\u00e3o lembro de nada, onde a gente parou no export-report?",
+          "should_trigger": true,
+          "trigger_rate": 1.0,
+          "triggers": 3,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "l\u00ea o notas/reuniao-2026-12-18.md e me faz um resumo em 5 linhas pra eu mandar pro time",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "where did we stop with the eslint upgrade? i think you had changed the config but never ran it",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "what's next after node 22 LTS? trying to decide if we bump engines in package.json now or wait",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "o `report show` quebra quando o json tem uma linha vazia no final, tipo o reports/sales.json. corrige isso rapidinho, n\u00e3o tem nada a ver com o export",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "planeja minha semana: tenho 3 reuni\u00f5es na ter\u00e7a, a entrega do relat\u00f3rio fiscal na quinta e queria treinar 3 vezes",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        },
+        {
+          "query": "tem como deixar o npm test mais r\u00e1pido? t\u00e1 levando 40s na minha m\u00e1quina e s\u00e3o s\u00f3 uns 5 testes",
+          "should_trigger": false,
+          "trigger_rate": 0.0,
+          "triggers": 0,
+          "runs": 3,
+          "pass": true
+        }
+      ]
+    }
+  ]
+}

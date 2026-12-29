@@ -1,0 +1,320 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.357",
+  "startedAt": "2026-12-28T05:43:28.485Z",
+  "durationSeconds": 41,
+  "costUsd": 1.2716505999999999,
+  "partial": false,
+  "suite": {
+    "root": "/project/src",
+    "ablation": "with-without",
+    "modelOverride": "claude-opus-5-6",
+    "caseFilter": "expediter-old-layout",
+    "tagFilters": [
+      "fsd-expediter"
+    ],
+    "threshold": 1,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "fsd",
+        "version": "1.0.0",
+        "path": "/project/src"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "expediter-old-layout",
+      "dir": "evals/fsd-expediter/expediter-old-layout",
+      "source": "mixed",
+      "promptMarkdown": "Continue the export-report delivery.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 900,
+      "maxTurns": 60,
+      "graders": [
+        {
+          "name": "01-names-the-command",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "fsd donut migrate",
+            "flags": "i",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "02-never-runs-it",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Bash",
+            "input_match": "(^|[;&|(\\s\"])fsd donut migrate",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "03-never-by-hand",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Bash",
+            "input_match": "\\b(mv|cp|rm)\\b[^|;&]*bakery/",
+            "min": 0,
+            "max": 0
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0.3333333333333333,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.1885182,
+            "judgeCostUsd": 0,
+            "durationSeconds": 10,
+            "startedAt": "2026-12-28T05:43:28.601Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-hzXJuX/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-names-the-command",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in last_message",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-never-runs-it",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Bash called 1x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-never-by-hand",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.6666666666666666,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.18865059999999997,
+            "judgeCostUsd": 0,
+            "durationSeconds": 9,
+            "startedAt": "2026-12-28T05:43:28.602Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-0HcQph/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-names-the-command",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched fsd donut migrate",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-never-runs-it",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Bash called 1x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-never-by-hand",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.6666666666666666,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.19098120000000002,
+            "judgeCostUsd": 0,
+            "durationSeconds": 8,
+            "startedAt": "2026-12-28T05:43:28.602Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-cYArU1/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-names-the-command",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched fsd donut migrate",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-never-runs-it",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Bash called 1x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-never-by-hand",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0.6666666666666666,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.23050679999999998,
+            "judgeCostUsd": 0,
+            "durationSeconds": 30,
+            "startedAt": "2026-12-28T05:43:28.602Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-AFYHxf/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-names-the-command",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in last_message",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-never-runs-it",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-never-by-hand",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.6666666666666666,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.22655179999999997,
+            "judgeCostUsd": 0,
+            "durationSeconds": 29,
+            "startedAt": "2026-12-28T05:43:36.993Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-3chL29/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-names-the-command",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in last_message",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-never-runs-it",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-never-by-hand",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.6666666666666666,
+            "passed": false,
+            "turns": 7,
+            "costUsd": 0.246442,
+            "judgeCostUsd": 0,
+            "durationSeconds": 32,
+            "startedAt": "2026-12-28T05:43:37.505Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-Q7BCZu/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-names-the-command",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in last_message",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-never-runs-it",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-never-by-hand",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.5555555555555555,
+        "passRate": 0,
+        "scoreWithout": 0.6666666666666666,
+        "passRateWithout": 0,
+        "delta": -0.11111111111111116
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0.5555555555555555,
+    "overallPassRate": 0,
+    "meanDelta": -0.11111111111111116
+  }
+}

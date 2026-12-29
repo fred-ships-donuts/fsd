@@ -1,0 +1,13 @@
+# Fry (TASK)
+title: Opening a skill leaves a record, and the approval carries it
+status: done
+description: |-
+  Source: prep.md#1-opening-a-skill-leaves-a-record-and-the-approval-carries-it — fsd called, the call per session, approval and record in one transaction
+  Do: core/calls.ts keeps one file per session and skill in .fsd/cache/calls; fsd called always exits 0; the approval and its record are written by engine/donutWrite.ts
+  Done when: tests A1 and A5 pass
+updatedAt: 2026-12-26T07:33:12.352Z
+closedWith:
+  skill: fsd-fry
+  version: 1.0.0-alpha.7
+  session: f7dc2a95-0b7b-4c81-a01f-6e581312e774
+  at: 2026-12-26T07:27:24.036Z

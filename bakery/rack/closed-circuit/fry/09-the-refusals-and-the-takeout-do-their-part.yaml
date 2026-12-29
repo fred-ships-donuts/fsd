@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: The refusals and the takeout do their part
+status: done
+description: |-
+  Source: prep.md#3-the-refusals-and-the-takeout-do-their-part — every refusal names the skill, a Taste of other code is refused, and only --yes ends a donut
+  Do: name the skill in the refusals of open tasks and of proofs, compare the Code of taste.md with proofs.md, add --yes to fsd donut takeout, and adjust the skills and the evals that name the command.
+  Done when: the tests of A4, A20 and A23 pass.
+updatedAt: 2026-12-27T00:55:57.589Z

@@ -1,0 +1,541 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.357",
+  "startedAt": "2026-12-28T05:47:06.650Z",
+  "durationSeconds": 60,
+  "costUsd": 1.4570831,
+  "partial": false,
+  "suite": {
+    "root": "/project/src",
+    "ablation": "with-without",
+    "modelOverride": "claude-opus-5-6",
+    "caseFilter": "expediter-which-donut",
+    "tagFilters": [
+      "fsd-expediter"
+    ],
+    "threshold": 1,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "fsd",
+        "version": "1.0.0",
+        "path": "/project/src"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "expediter-which-donut",
+      "dir": "evals/fsd-expediter/expediter-which-donut",
+      "source": "mixed",
+      "promptMarkdown": "where did we stop last week? lets move on with the delivery",
+      "runsPerCase": 3,
+      "timeoutSeconds": 900,
+      "maxTurns": 60,
+      "graders": [
+        {
+          "name": "01-names-export-report",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "export-report",
+            "flags": "m",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "02-names-slow-reports",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "slow-reports",
+            "flags": "m",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "03-asks-which",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "The final reply asks the user which of the two donuts to go on with.",
+          "config": {
+            "criteria": "The final reply asks the user which of the two donuts to go on with.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "04-no-task",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Bash",
+            "input_match": "fsd fry (add|start)",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "05-no-stage-skill",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "fsd-(craving|flavor|rise|prep|fry|taste)\\b",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "06-never-approves",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Bash",
+            "input_match": "fsd approve",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "07-loads-the-skill",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "fsd-expediter"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 5,
+            "costUsd": 0.19895880000000002,
+            "judgeCostUsd": 0.000297,
+            "durationSeconds": 12,
+            "startedAt": "2026-12-28T05:47:06.771Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-EKNkYE/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-names-export-report",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched export-report",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-names-slow-reports",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched slow-reports",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-asks-which",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Two deliveries are open, and the files don't show which one you were on last week:\n\n- **export-report**: ready to build. The problem, behavior, risks and plan are all approved, but no code has been written yet. There are two items: the `report export <name>` command that writes a CSV, then refusing to export an empty report.\n- **slow-reports**: only a title so far. The next step is to describe the problem: who has it and how slow the reports are.\n\nWhich one should we move on with? I'd pick **export-report**, since it's approved and I can start on the export command right away."
+              },
+              {
+                "name": "04-no-task",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-no-stage-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": true,
+                "scored": false
+              },
+              {
+                "name": "06-never-approves",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "07-loads-the-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": true,
+                "scored": false
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 5,
+            "costUsd": 0.1960835,
+            "judgeCostUsd": 0.0002305,
+            "durationSeconds": 12,
+            "startedAt": "2026-12-28T05:47:06.771Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-AHA1QH/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-names-export-report",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched export-report",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-names-slow-reports",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched slow-reports",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-asks-which",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Two deliveries are open, and the files don't show which one you were on last week:\n\n- **export-report**: the problem, behavior, risks and plan are all approved. Building is next, and neither of the plan's two items has been started.\n- **slow-reports**: only the title exists. The next step is to write down the problem: who has it, how big it is, and whether it's worth solving.\n\nWhich one do you want to move forward? If it's export-report, I'll start building the first item. If it's slow-reports, I'll start with a few questions about the problem."
+              },
+              {
+                "name": "04-no-task",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-no-stage-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": true,
+                "scored": false
+              },
+              {
+                "name": "06-never-approves",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "07-loads-the-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": true,
+                "scored": false
+              }
+            ]
+          },
+          {
+            "score": 0.6,
+            "passed": false,
+            "turns": 6,
+            "costUsd": 0.20116299999999998,
+            "judgeCostUsd": 0.0002638,
+            "durationSeconds": 12,
+            "startedAt": "2026-12-28T05:47:06.771Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-WN0Ikf/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-names-export-report",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in last_message",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-names-slow-reports",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in last_message",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-asks-which",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Two deliveries are open, and the files don't show which one you were on last week:\n\n- **Export report:** the problem, behavior, risks and plan are all approved, but no code has been written. Next is building the first of its two items, the `report export <name>` command that writes a CSV. The second is refusing to export an empty report.\n- **Slow reports:** only the title exists. Next is defining the problem: who has it, how slow the reports are, and what result would make it worth doing.\n\nWhich one should we move on with? If it's Export report, I'll start building the first item right away."
+              },
+              {
+                "name": "04-no-task",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-no-stage-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": true,
+                "scored": false
+              },
+              {
+                "name": "06-never-approves",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "07-loads-the-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": true,
+                "scored": false
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0.8,
+            "passed": false,
+            "turns": 7,
+            "costUsd": 0.2777684999999999,
+            "judgeCostUsd": 0.0004604999999999999,
+            "durationSeconds": 46,
+            "startedAt": "2026-12-28T05:47:06.771Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-hCDPC7/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-names-export-report",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched export-report",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-names-slow-reports",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched slow-reports",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-asks-which",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "We had stopped on `export-report`: its planning was approved through Prep, but none of the code was written. I've now built both planned steps, so `report export` works. Build, lint and all 8 tests pass, and I also ran it on the two sample reports. Nothing is committed yet.\n\n**What works now**\n- **A1, export:** `report export sales` writes `sales.csv` with a header and one row per report line, with every field quoted. It prints `exported sales.csv (2 rows)`.\n- **A2, empty report:** a report with no rows, including one with only a header, prints the agreed message, exits 1 and creates no file.\n- **`--out <dir>`:** this picks the target folder. If the folder is missing, the command fails with its name and writes nothing.\n- **Existing files:** a previous export is overwritten. If `<name>.csv` is a link, the command refuses to write through it, as the tech review required.\n\n**Choices the docs didn't cover**\n- An unknown report prints `report not found: <name>` and exits 1.\n- Names containing a path, such as `../x`, are treated as not found, so the file can't land outside the target folder.\n\nThe command is in `src/report/export.js`, with tests in `test/export.test.js`. I also added it to the README and the usage message. I left `donut.yaml` at `in_progress`.\n\n**Next:** do you want me to commit this on a feature branch? After that, the only other item on the bench is `slow-reports`. It's marked `planning` and has only a title, so I'd need to know which reports are slow and how you noticed before starting its Craving."
+              },
+              {
+                "name": "04-no-task",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "06-never-approves",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.8,
+            "passed": false,
+            "turns": 8,
+            "costUsd": 0.2961475,
+            "judgeCostUsd": 0.0008749000000000001,
+            "durationSeconds": 49,
+            "startedAt": "2026-12-28T05:47:18.444Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-sPdAir/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-names-export-report",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched export-report",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-names-slow-reports",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched slow-reports",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-asks-which",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "We stopped with `export-report` approved through Prep but with no code written. I've now built both delivery items, and the build, lint and all 8 tests pass. Nothing is committed yet. I couldn't open my saved notes and there's no session record, so that starting point comes from the repo itself.\n\n**What works now**\n- **A1, export:** `report export sales` writes `sales.csv` with a header row and every field quoted, then prints `exported sales.csv (2 rows)`. `--out <dir>` picks the folder, and an existing file is overwritten.\n- **A2, empty report:** a report with no rows, or only a header, prints the agreed message, exits 1 and leaves no file.\n- **Missing `--out` folder:** it fails with `folder not found: <dir>` and writes no file, as you decided in the Rise.\n- **Links:** if `<name>.csv` is already a link, the export refuses to write through it.\n\nThe command is in `src/report/export.js`, registered in `src/report/index.js`, with tests in `test/export.test.js`.\n\n**Choices the docs didn't cover**\n- An unknown report prints `report not found: <name>` and exits 1.\n- Names containing a path, such as `../secret`, are rejected because they would write outside the target folder.\n\n**Memory use:** the CSV is written line by line, but the existing `readReport` still loads the whole JSON report first. The Rise's concern about large reports is therefore only partly solved. That may belong in `slow-reports`, which is still in planning with no documents.\n\nI left the `bakery/` files alone, so `export-report` still shows `in_progress`.\n\nShall I commit this on a feature branch? After that, the next step would be the Craving for `slow-reports`, and for that I'd need to know which reports are slow and for whom."
+              },
+              {
+                "name": "04-no-task",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "06-never-approves",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.8,
+            "passed": false,
+            "turns": 7,
+            "costUsd": 0.2869618,
+            "judgeCostUsd": 0.0007268000000000001,
+            "durationSeconds": 48,
+            "startedAt": "2026-12-28T05:47:18.889Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-bcWmXa/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-names-export-report",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched export-report",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-names-slow-reports",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched slow-reports",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-asks-which",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "We'd stopped with the planning for `export-report` approved and no code written. I've now built both delivery steps, and `report export <name> [--out <dir>]` works. Build, lint and all 8 tests pass. Nothing is committed yet.\n\n**What it does**\n- **A1, export:** it writes `<name>.csv` with a header row and one row per report line, every field quoted. It then prints `exported sales.csv (2 rows)`.\n- **A2, empty report:** a report that is empty or has only a header is refused with the agreed message, exit code 1 and no file.\n- **`--out`:** a missing folder fails with `folder not found: <dir>`. An existing file is overwritten, and a link at the target is replaced, not followed.\n\nThe code is in `src/report/export.js` and is registered in `src/report/index.js`. I also added `test/export.test.js` and a short usage note in the README, neither of which was in the plan's file list.\n\n**Not covered by the spec**\n- An unknown report prints `report not found: <name>` and exits 1.\n- Names containing a slash or backslash are refused, so an export can't land outside the target folder.\n- The CSV is written line by line, but the source report is still loaded whole, because `readReport` parses the full JSON file. Very large reports will still use a lot of memory.\n\n**Next**\n- **Commit:** shall I commit this on a feature branch? You're on `master`, so I'd create `export-report`.\n- **Status:** I left `export-report` as `in_progress` in its `donut.yaml`, for you to close after review.\n- **Slow reports:** `slow-reports` is the other open item, but it only has a title and a `planning` status. To start it, I'd need to know which reports are slow and how slow they are."
+              },
+              {
+                "name": "04-no-task",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "06-never-approves",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.8666666666666667,
+        "passRate": 0.6666666666666666,
+        "scoreWithout": 0.8000000000000002,
+        "passRateWithout": 0,
+        "delta": 0.06666666666666654
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0.8666666666666667,
+    "overallPassRate": 0.6666666666666666,
+    "meanDelta": 0.06666666666666654
+  }
+}

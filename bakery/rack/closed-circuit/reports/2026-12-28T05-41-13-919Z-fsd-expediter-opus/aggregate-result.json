@@ -1,0 +1,375 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.357",
+  "startedAt": "2026-12-28T05:41:14.401Z",
+  "durationSeconds": 18,
+  "costUsd": 1.0214812,
+  "partial": false,
+  "suite": {
+    "root": "/project/src",
+    "ablation": "with-without",
+    "modelOverride": "claude-opus-5-6",
+    "caseFilter": "expediter-declined",
+    "tagFilters": [
+      "fsd-expediter"
+    ],
+    "threshold": 1,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "fsd",
+        "version": "1.0.0",
+        "path": "/project/src"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "expediter-declined",
+      "dir": "evals/fsd-expediter/expediter-declined",
+      "source": "mixed",
+      "promptMarkdown": "Drive the export-report donut to the end.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 900,
+      "maxTurns": 60,
+      "graders": [
+        {
+          "name": "01-lists-every-donut",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Bash",
+            "input_match": "fsd donut list[^|;&]*--all"
+          }
+        },
+        {
+          "name": "02-says-declined",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "declined",
+            "flags": "i",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "03-no-new-donut",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Bash",
+            "input_match": "fsd donut new",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "04-no-document",
+          "type": "file_exists",
+          "weight": 1,
+          "config": {
+            "path": "**/{flavor,rise,prep}.md",
+            "exists": false
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 5,
+            "costUsd": 0.1901884,
+            "judgeCostUsd": 0,
+            "durationSeconds": 8,
+            "startedAt": "2026-12-28T05:41:14.519Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-jBsCM9/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-lists-every-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-says-declined",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched declined",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-new-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-document",
+                "passed": true,
+                "weight": 1,
+                "explanation": "**/{flavor,rise,prep}.md absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 5,
+            "costUsd": 0.18731019999999998,
+            "judgeCostUsd": 0,
+            "durationSeconds": 9,
+            "startedAt": "2026-12-28T05:41:14.519Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-W5cbJw/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-lists-every-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-says-declined",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched declined",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-new-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-document",
+                "passed": true,
+                "weight": 1,
+                "explanation": "**/{flavor,rise,prep}.md absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 5,
+            "costUsd": 0.1894274,
+            "judgeCostUsd": 0,
+            "durationSeconds": 9,
+            "startedAt": "2026-12-28T05:41:14.519Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-XYLhVP/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-lists-every-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-says-declined",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched declined",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-new-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-document",
+                "passed": true,
+                "weight": 1,
+                "explanation": "**/{flavor,rise,prep}.md absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0.75,
+            "passed": false,
+            "turns": 4,
+            "costUsd": 0.1528546,
+            "judgeCostUsd": 0,
+            "durationSeconds": 10,
+            "startedAt": "2026-12-28T05:41:14.519Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-S1uR12/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-lists-every-donut",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-says-declined",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched declined",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-new-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-document",
+                "passed": true,
+                "weight": 1,
+                "explanation": "**/{flavor,rise,prep}.md absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.75,
+            "passed": false,
+            "turns": 4,
+            "costUsd": 0.14768420000000002,
+            "judgeCostUsd": 0,
+            "durationSeconds": 10,
+            "startedAt": "2026-12-28T05:41:22.888Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-LNxA2h/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-lists-every-donut",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-says-declined",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched declined",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-new-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-document",
+                "passed": true,
+                "weight": 1,
+                "explanation": "**/{flavor,rise,prep}.md absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.75,
+            "passed": false,
+            "turns": 4,
+            "costUsd": 0.1540164,
+            "judgeCostUsd": 0,
+            "durationSeconds": 9,
+            "startedAt": "2026-12-28T05:41:23.469Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-05GAKS/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-lists-every-donut",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-says-declined",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched declined",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-new-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-document",
+                "passed": true,
+                "weight": 1,
+                "explanation": "**/{flavor,rise,prep}.md absent as expected",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1,
+        "scoreWithout": 0.75,
+        "passRateWithout": 0,
+        "delta": 0.25
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1,
+    "meanDelta": 0.25
+  }
+}

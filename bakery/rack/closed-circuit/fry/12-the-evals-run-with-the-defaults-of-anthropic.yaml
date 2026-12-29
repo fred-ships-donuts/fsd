@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: The evals run with the defaults of Anthropic
+status: done
+description: |-
+  Source: prep.md#6-the-evals-run-with-the-defaults-of-anthropic — no runs in the cases, no default changed
+  Do: take runs out of the cases, take --ablation and --threshold out of skill-evals run, and add skill-evals passed, which reads the last report on the texts of now.
+  Done when: the test of A31 passes.
+updatedAt: 2026-12-27T01:24:53.781Z

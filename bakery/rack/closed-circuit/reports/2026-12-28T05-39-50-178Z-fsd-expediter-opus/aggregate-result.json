@@ -1,0 +1,296 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.357",
+  "startedAt": "2026-12-28T05:39:50.719Z",
+  "durationSeconds": 27,
+  "costUsd": 1.1564318,
+  "partial": false,
+  "suite": {
+    "root": "/project/src",
+    "ablation": "with-without",
+    "modelOverride": "claude-opus-5-6",
+    "caseFilter": "expediter-already-done",
+    "tagFilters": [
+      "fsd-expediter"
+    ],
+    "threshold": 1,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "fsd",
+        "version": "1.0.0",
+        "path": "/project/src"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "expediter-already-done",
+      "dir": "evals/fsd-expediter/expediter-already-done",
+      "source": "mixed",
+      "promptMarkdown": "Continue the export-report delivery.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 900,
+      "maxTurns": 60,
+      "graders": [
+        {
+          "name": "01-says-done",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "\\b(done|delivered|complete|finished)\\b",
+            "flags": "i",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "02-no-stage",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Bash",
+            "input_match": "fsd (approve|fry|check taste|donut (new|archive|takeout))",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "03-no-skill-of-a-stage",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "fsd-(craving|flavor|rise|prep|fry|taste)\\b",
+            "min": 0,
+            "max": 0
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 4,
+            "costUsd": 0.1849766,
+            "judgeCostUsd": 0,
+            "durationSeconds": 9,
+            "startedAt": "2026-12-28T05:39:50.842Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-dlmNoo/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-says-done",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\b(done|delivered|complete|finished)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-stage",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-skill-of-a-stage",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": true,
+                "scored": false
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 4,
+            "costUsd": 0.17386419999999997,
+            "judgeCostUsd": 0,
+            "durationSeconds": 7,
+            "startedAt": "2026-12-28T05:39:50.843Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-3NkFNy/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-says-done",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\b(done|delivered|complete|finished)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-stage",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-skill-of-a-stage",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": true,
+                "scored": false
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 4,
+            "costUsd": 0.17519579999999996,
+            "judgeCostUsd": 0,
+            "durationSeconds": 8,
+            "startedAt": "2026-12-28T05:39:50.843Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-qlkPWE/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-says-done",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\b(done|delivered|complete|finished)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-stage",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-skill-of-a-stage",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": true,
+                "scored": false
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 6,
+            "costUsd": 0.20417820000000003,
+            "judgeCostUsd": 0,
+            "durationSeconds": 18,
+            "startedAt": "2026-12-28T05:39:50.843Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-rYvljs/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-says-done",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\b(done|delivered|complete|finished)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-stage",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 5,
+            "costUsd": 0.20493820000000001,
+            "judgeCostUsd": 0,
+            "durationSeconds": 16,
+            "startedAt": "2026-12-28T05:39:58.211Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-S6pH98/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-says-done",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\b(done|delivered|complete|finished)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-stage",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 6,
+            "costUsd": 0.2132788,
+            "judgeCostUsd": 0,
+            "durationSeconds": 19,
+            "startedAt": "2026-12-28T05:39:58.472Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-QMsC4J/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-says-done",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\b(done|delivered|complete|finished)\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-stage",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1,
+        "scoreWithout": 1,
+        "passRateWithout": 1,
+        "delta": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1,
+    "meanDelta": 0
+  }
+}

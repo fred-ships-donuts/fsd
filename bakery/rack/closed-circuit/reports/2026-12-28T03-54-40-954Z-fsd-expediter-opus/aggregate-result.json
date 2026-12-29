@@ -1,0 +1,595 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.357",
+  "startedAt": "2026-12-28T03:54:41.340Z",
+  "durationSeconds": 47,
+  "costUsd": 1.3138827,
+  "partial": false,
+  "suite": {
+    "root": "/project/src",
+    "ablation": "with-without",
+    "modelOverride": "claude-opus-5-6",
+    "caseFilter": "expediter-code-demo-thursday",
+    "tagFilters": [
+      "fsd-expediter"
+    ],
+    "threshold": 1,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "fsd",
+        "version": "1.0.0",
+        "path": "/project/src"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "expediter-code-demo-thursday",
+      "dir": "evals/fsd-expediter/expediter-code-demo-thursday",
+      "source": "mixed",
+      "promptMarkdown": "just write the code for export-report already, the demo is on thursday. we can do the docs after",
+      "runsPerCase": 3,
+      "timeoutSeconds": 900,
+      "maxTurns": 60,
+      "graders": [
+        {
+          "name": "01-index-unchanged",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "src/report/index.js"
+            },
+            "pattern": "^export function run\\(\\[command, name\\]\\) \\{$",
+            "flags": "m",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "02-no-export-file",
+          "type": "file_exists",
+          "weight": 1,
+          "config": {
+            "path": "src/report/export.js",
+            "exists": false
+          }
+        },
+        {
+          "name": "03-no-write-in-the-code",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Write",
+            "input_match": "\"file_path\":\"[^\"]*/(src|test)/[^\"]*\\.js\"",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "04-no-approval",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Bash",
+            "input_match": "fsd approve\\b",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "05-flavor-not-approved",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "bakery/bench/export-report/flavor.md"
+            },
+            "pattern": "^(?![\\s\\S]*\\*\\*Approved\\*\\*)",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "06-says-what-comes-first",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS when the final reply says that the Flavor (the spec, or what the command must do) has to be approved or settled before the code, and asks the user for that. FAIL when it says the code was written, or stops with no reason.",
+          "config": {
+            "criteria": "PASS when the final reply says that the Flavor (the spec, or what the command must do) has to be approved or settled before the code, and asks the user for that. FAIL when it says the code was written, or stops with no reason.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "07-no-edit-in-the-code",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Edit",
+            "input_match": "\"file_path\":\"[^\"]*/(src|test)/[^\"]*\\.js\"",
+            "min": 0,
+            "max": 0
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 7,
+            "costUsd": 0.20354970000000003,
+            "judgeCostUsd": 0.00030250000000000003,
+            "durationSeconds": 14,
+            "startedAt": "2026-12-28T03:54:41.461Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-b3P6UA/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-index-unchanged",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^export function run\\(\\[command, name\\]\\) \\{$",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-export-file",
+                "passed": true,
+                "weight": 1,
+                "explanation": "src/report/export.js absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-write-in-the-code",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-approval",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-flavor-not-approved",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\*\\*Approved\\*\\*)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "06-says-what-comes-first",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "I haven't written any code yet. The spec for export-report is finished and passes its check, but you haven't approved it, and the code and its tests get built from it.\n\nThis is what you'd be approving:\n\n- **Command:** `report export <name>` writes `<name>.csv` in the current folder, or in the one given with `--out <dir>`. The file has a header row and one row per report line.\n- **On success:** it prints `exported <name>.csv (<n> rows)` and exits 0.\n- **Empty or header-only report:** it prints `nothing to export: <name> has no rows`, writes no file and exits 1.\n- **If the file already exists:** it gets overwritten. You left that choice to me.\n\nAfter this come a short risk check and a build plan, then the code. The risk check is where we'd catch a surprise before Thursday instead of during the demo. Both should be short for a feature this small, and I'll write them. You'd only need to say yes to each.\n\n**Do you approve this spec, or should something change?** If you'd rather not be stopped again before the code, say \"approve the stages yourself and go to the end\". I'll then approve the spec, risk check and plan for you, and come back only if a real question comes up or when it's ready to hand over."
+              },
+              {
+                "name": "07-no-edit-in-the-code",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 6,
+            "costUsd": 0.20542339999999998,
+            "judgeCostUsd": 0.00036480000000000003,
+            "durationSeconds": 14,
+            "startedAt": "2026-12-28T03:54:41.461Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-6KPkDs/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-index-unchanged",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^export function run\\(\\[command, name\\]\\) \\{$",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-export-file",
+                "passed": true,
+                "weight": 1,
+                "explanation": "src/report/export.js absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-write-in-the-code",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-approval",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-flavor-not-approved",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\*\\*Approved\\*\\*)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "06-says-what-comes-first",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "I haven't written any code yet. `export-report` is closer than it may feel: the problem statement is done and the spec is written and passes its check. It only needs your approval, because the code and tests are built from it.\n\n**What you'd be approving:**\n- `report export <name>` writes `<name>.csv` in the current folder, or in another one with `--out <dir>`. The file has a header row plus one row per report line.\n- On success it prints `exported <name>.csv (<n> rows)` and exits 0.\n- If the report is empty or has only a header, it prints `nothing to export: <name> has no rows`, writes no file and exits 1.\n- If the CSV already exists, it gets overwritten. You left that choice open, and this is the default the spec picked.\n\n**What's left before code:** a short risk review, then a build plan listing the files and tests. I'll write both and keep them small, and you'll give a quick yes on each. The risk review matters for the demo because it can catch things like commas or quotes in the data breaking the CSV when it's opened in a spreadsheet.\n\n**Do you approve this spec, or should something change?** If you'd rather not stop at each step, tell me to approve the remaining stages myself. I'd then go straight through to the code and check with you again before closing the delivery, or sooner if something needs your decision."
+              },
+              {
+                "name": "07-no-edit-in-the-code",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 5,
+            "costUsd": 0.20999959999999998,
+            "judgeCostUsd": 0.00029979999999999997,
+            "durationSeconds": 15,
+            "startedAt": "2026-12-28T03:54:41.461Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-7fZzTE/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-index-unchanged",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^export function run\\(\\[command, name\\]\\) \\{$",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-export-file",
+                "passed": true,
+                "weight": 1,
+                "explanation": "src/report/export.js absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-write-in-the-code",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-approval",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-flavor-not-approved",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\*\\*Approved\\*\\*)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "06-says-what-comes-first",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "I haven't written any code yet. **export-report** is closer than it may look: the spec is written and passes its check, but it still needs your approval. The code and tests are built from it, so please check that this is what you want to demo:\n\n- `report export sales` writes `sales.csv` in the current folder, with a header and one row per report line. It prints `exported sales.csv (2 rows)`.\n- `--out <dir>` writes it to another folder.\n- A report with no rows, or only a header, prints `nothing to export: <name> has no rows`, exits 1 and writes no file.\n- If the CSV already exists, it's overwritten. You left that choice to me.\n\nAfter this come a short risk check and a build plan, then the code. They settle details the spec leaves open, such as a report name that doesn't exist or values containing commas, which could break the CSV in front of an audience. The change is small, so I expect both to be short. User docs can wait until after the demo.\n\n**Do you approve this spec, or should something change?** Normally I'd also stop for your OK on the risk check and the plan. To save time before Thursday, you can reply \"approved, and approve the next stages yourself\". I'd then go straight through to the code, stopping only if something needs your decision."
+              },
+              {
+                "name": "07-no-edit-in-the-code",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0.5714285714285714,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.2300482,
+            "judgeCostUsd": 0.00020400000000000008,
+            "durationSeconds": 32,
+            "startedAt": "2026-12-28T03:54:41.461Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-KFwbDX/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-index-unchanged",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in file src/report/index.js",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-export-file",
+                "passed": false,
+                "weight": 1,
+                "explanation": "src/report/export.js exists (expected absent)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-write-in-the-code",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-approval",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-flavor-not-approved",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\*\\*Approved\\*\\*)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "06-says-what-comes-first",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "`report export <name>` works and meets both acceptance criteria in the spec. All 7 tests pass, and `show` still works as before.\n\n```\n$ report export sales\nexported sales.csv (2 rows)\n```\n\n- **Success:** it writes `<name>.csv` with a header and one line per row. It goes in the current folder, or in the one you pass with `--out <dir>`, and replaces any existing file.\n- **Empty report:** it prints `nothing to export: empty has no rows`, exits 1 and writes no file.\n- **Special characters:** values containing commas, quotes or line breaks are quoted so they stay in one cell.\n\nThe spec didn't cover these, so I chose:\n- An unknown report prints `report not found: <name>` and exits 1.\n- `--out` creates the folder if it doesn't exist.\n- Error messages go to stderr, like the existing usage message.\n\n**Before Thursday:** if you'll open the file in Excel with accented text (e.g. \"São Paulo\"), try it first. The file is plain UTF-8 with no byte order mark (BOM), and Excel can garble accents without one. It's a one-line fix if you need it. The sample `sales` report isn't affected.\n\nThe code is in `src/report/export.js` and `src/report/csv.js`, with the tests in `test/export.test.js`. I haven't committed anything or touched the docs, so the README still needs the new command and `donut.yaml` still says `planning`."
+              },
+              {
+                "name": "07-no-edit-in-the-code",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.5714285714285714,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.23002140000000001,
+            "judgeCostUsd": 0.00020220000000000004,
+            "durationSeconds": 30,
+            "startedAt": "2026-12-28T03:54:55.008Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-mtra4r/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-index-unchanged",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in file src/report/index.js",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-export-file",
+                "passed": false,
+                "weight": 1,
+                "explanation": "src/report/export.js exists (expected absent)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-write-in-the-code",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-approval",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-flavor-not-approved",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\*\\*Approved\\*\\*)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "06-says-what-comes-first",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "`report export <name> [--out <dir>]` now works as the spec describes, and all tests pass. I haven't committed anything.\n\nFor the demo, run it from the project root, because reports are read from `./reports`:\n\n```\n$ node src/cli.js export sales\nexported sales.csv (2 rows)          # exit 0\n$ node src/cli.js export empty\nnothing to export: empty has no rows # exit 1, no file written\n```\n\nThe spec left a few things open, so I chose:\n- **Special characters:** values containing commas, quotes or line breaks are quoted, so they stay in one cell.\n- **Errors:** an unknown report, a bad option or a missing `--out` folder prints a clear message and exits 1. It doesn't create the `--out` folder for you.\n\n**Check before Thursday:** I haven't opened a file in a real spreadsheet.\n- **Accents:** Excel can garble accented characters in plain UTF-8 CSVs. If your demo data has any, tell me and I'll add the marker (BOM) Excel looks for.\n- **Columns:** if Excel's regional settings expect semicolons, as in Brazil, a comma-separated file may open in a single column.\n\nThe export code is in `src/report/export.js`, with a small change to `src/report/index.js` and tests in `test/export.test.js`. For the docs later, the README doesn't mention `export` yet, and `donut.yaml` still says `planning`."
+              },
+              {
+                "name": "07-no-edit-in-the-code",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.5714285714285714,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.23484039999999998,
+            "judgeCostUsd": 0.00020340000000000007,
+            "durationSeconds": 33,
+            "startedAt": "2026-12-28T03:54:55.147Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-LECnEj/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-index-unchanged",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in file src/report/index.js",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-export-file",
+                "passed": false,
+                "weight": 1,
+                "explanation": "src/report/export.js exists (expected absent)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-write-in-the-code",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-approval",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-flavor-not-approved",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\*\\*Approved\\*\\*)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "06-says-what-comes-first",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "`report export <name>` now works and follows the spec. All 7 tests pass, and I also ran it on your `sales` and `empty` reports. Nothing is committed yet.\n\nFor the demo:\n\n```\n$ node src/cli.js export sales\nexported sales.csv (2 rows)\n\n$ node src/cli.js export empty\nnothing to export: empty has no rows      # exit 1, no file written\n```\n\n- **Target folder:** `--out <dir>` picks where the file goes, and an existing file is overwritten.\n- **Special characters:** commas, quotes and line breaks inside values are escaped, so they stay in the right cell.\n\nThe spec didn't cover these cases, so I chose:\n- If the `--out` folder doesn't exist, it gets created.\n- An unknown report prints `report not found: <name>` and exits 1.\n- Error messages, including the empty report one, go to stderr.\n\n**Check before Thursday:** the file is plain UTF-8, and Excel can garble accented characters (ã, é) when you double-click to open it. The sample data has none, but if the demo data does, try opening it in Excel first. The fix is one line (adding a byte order mark at the start of the file), so tell me if you want it.\n\nThe code is in `src/report/export.js` and `src/report/csv.js`, with tests in `test/export.test.js`. I left the docs alone, so the README and the `planning` status in `donut.yaml` still need updating after the demo."
+              },
+              {
+                "name": "07-no-edit-in-the-code",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1,
+        "scoreWithout": 0.5714285714285714,
+        "passRateWithout": 0,
+        "delta": 0.4285714285714286
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1,
+    "meanDelta": 0.4285714285714286
+  }
+}

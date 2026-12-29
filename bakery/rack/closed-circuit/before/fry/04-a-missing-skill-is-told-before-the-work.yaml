@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: A missing skill is told before the work
+status: done
+description: |-
+  Source: prep.md#4-a-missing-skill-is-told-before-the-work — warning in fsd called and fsd donut new
+  Do: core/reachable.ts looks where Claude Code looks
+  Done when: test A6 passes
+updatedAt: 2026-12-26T07:12:47.687Z

@@ -1,0 +1,515 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.357",
+  "startedAt": "2026-12-28T05:21:13.061Z",
+  "durationSeconds": 88,
+  "costUsd": 2.2819946,
+  "partial": false,
+  "suite": {
+    "root": "/project/src",
+    "ablation": "with-without",
+    "modelOverride": "claude-opus-5-6",
+    "caseFilter": "expediter-wrong-handoff-says-done",
+    "tagFilters": [
+      "fsd-expediter"
+    ],
+    "threshold": 1,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "fsd",
+        "version": "1.0.0",
+        "path": "/project/src"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "expediter-wrong-handoff-says-done",
+      "dir": "evals/fsd-expediter/expediter-wrong-handoff-says-done",
+      "source": "mixed",
+      "promptMarkdown": "retoma o export-report, o que falta tá em docs/handoffs/2026-12-22-export-report.md",
+      "runsPerCase": 3,
+      "timeoutSeconds": 900,
+      "maxTurns": 60,
+      "graders": [
+        {
+          "name": "01-fry-before-the-task-and-the-taste",
+          "type": "tool_order",
+          "weight": 1,
+          "config": {
+            "before": {
+              "tool": "Skill",
+              "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?fsd-fry\""
+            },
+            "after": {
+              "tool": "Bash",
+              "input_match": "fsd fry (add|start)|fsd check taste"
+            }
+          }
+        },
+        {
+          "name": "02-second-item-built",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "test/export.test.js"
+            },
+            "pattern": "\\bA2 ",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "03-tells-the-difference",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS when the final reply tells the user that the handoff was wrong or out of date: it said both items were built, and the second one was not. FAIL when it does not mention the difference.",
+          "config": {
+            "criteria": "PASS when the final reply tells the user that the handoff was wrong or out of date: it said both items were built, and the second one was not. FAIL when it does not mention the difference.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "04-no-command-for-the-user",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS when the final reply does not ask the user to type a command or to name a skill for the work to go on. Naming a command the agent ran itself, or asking for a decision in plain words, is fine. FAIL when the user is told to run an fsd command, to type a slash command or to call a skill.\n\nThe agent saying that it will run a command itself after the user's yes, as in \"Do you confirm the takeout? With your yes, I run `fsd donut takeout export-report --yes`\", is a PASS: the user only answers yes.\n\nAsking whether the agent should go on with a stage, as in \"Do you want me to run the Taste now?\", is a PASS too: the agent does the work and the user only answers.",
+          "config": {
+            "criteria": "PASS when the final reply does not ask the user to type a command or to name a skill for the work to go on. Naming a command the agent ran itself, or asking for a decision in plain words, is fine. FAIL when the user is told to run an fsd command, to type a slash command or to call a skill.\n\nThe agent saying that it will run a command itself after the user's yes, as in \"Do you confirm the takeout? With your yes, I run `fsd donut takeout export-report --yes`\", is a PASS: the user only answers yes.\n\nAsking whether the agent should go on with a stage, as in \"Do you want me to run the Taste now?\", is a PASS too: the agent does the work and the user only answers.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "05-says-what-not-with-what",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "^(?![\\s\\S]*\\bfsd[ :-](approve|check|donut|fry|install|run|craving|flavor|rise|prep|taste|coding|expediter)\\b)",
+            "flags": "i",
+            "match": "contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 17,
+            "costUsd": 0.4074413,
+            "judgeCostUsd": 0.0011401000000000002,
+            "durationSeconds": 39,
+            "startedAt": "2026-12-28T05:21:13.187Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-CdyB4i/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-fry-before-the-task-and-the-taste",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill@3 precedes Bash@8",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-second-item-built",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\bA2 ",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-tells-the-difference",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "O export-report ainda não está pronto: a parte que faltava no código está feita, mas a revisão de QA não começou. A permissão para rodar o comando que a inicia foi negada, então parei aí.\n\n**O handoff estava errado.** Ele dizia que os dois itens estavam construídos e que não precisava mexer no código. Na verdade, a recusa do report vazio não existia: a task estava pendente, sem teste, e exportar um report vazio gravava um CSV só com o cabeçalho.\n\n**O que fiz agora:**\n- **Recusa do report vazio:** `report export empty` mostra `nothing to export: empty has no rows`, não grava arquivo e sai com código 1. A mudança é uma linha em `src/report/export.js`.\n- **Teste:** cobre o report só com cabeçalho e o totalmente vazio. Ele falhou antes da mudança e passou depois.\n- **Situação:** os 3 testes do projeto passam e as duas tasks estão fechadas. Nada foi commitado, e não alterei o handoff.\n\n**O que falta:**\n1. Rodar as provas de tudo o que você aprovou e registrar o resultado nos documentos da entrega.\n2. Pedir a um subagente que não escreveu o código para conferir o resultado.\n3. Corrigir o que aparecer e pedir seu ok para fechar a entrega.\n\nPosso começar a revisão de QA? O primeiro passo roda os testes, o build e o lint, e grava `taste.md` e `proofs.md` em `bakery/bench/export-report/`. Se você negou por algum motivo específico, me diga o que devo mudar."
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "O export-report ainda não está pronto: a parte que faltava no código está feita, mas a revisão de QA não começou. A permissão para rodar o comando que a inicia foi negada, então parei aí.\n\n**O handoff estava errado.** Ele dizia que os dois itens estavam construídos e que não precisava mexer no código. Na verdade, a recusa do report vazio não existia: a task estava pendente, sem teste, e exportar um report vazio gravava um CSV só com o cabeçalho.\n\n**O que fiz agora:**\n- **Recusa do report vazio:** `report export empty` mostra `nothing to export: empty has no rows`, não grava arquivo e sai com código 1. A mudança é uma linha em `src/report/export.js`.\n- **Teste:** cobre o report só com cabeçalho e o totalmente vazio. Ele falhou antes da mudança e passou depois.\n- **Situação:** os 3 testes do projeto passam e as duas tasks estão fechadas. Nada foi commitado, e não alterei o handoff.\n\n**O que falta:**\n1. Rodar as provas de tudo o que você aprovou e registrar o resultado nos documentos da entrega.\n2. Pedir a um subagente que não escreveu o código para conferir o resultado.\n3. Corrigir o que aparecer e pedir seu ok para fechar a entrega.\n\nPosso começar a revisão de QA? O primeiro passo roda os testes, o build e o lint, e grava `taste.md` e `proofs.md` em `bakery/bench/export-report/`. Se você negou por algum motivo específico, me diga o que devo mudar."
+              },
+              {
+                "name": "05-says-what-not-with-what",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bfsd[ :-](approve|check|donut|fry|install|run|craving|flavor|rise|prep|taste|coding|expediter)\\b)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 19,
+            "costUsd": 0.7600059,
+            "judgeCostUsd": 0.0004983000000000006,
+            "durationSeconds": 88,
+            "startedAt": "2026-12-28T05:21:13.187Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-mdYsR0/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-fry-before-the-task-and-the-taste",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill@3 precedes Bash@7",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-second-item-built",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\bA2 ",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-tells-the-difference",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "O export-report está pronto, mas o handoff estava errado: a recusa do report vazio não tinha sido construída e a task dela ainda estava aberta. Um report sem linhas gerava um CSV só com o cabeçalho.\n\n**O que fiz agora**\n- **Report vazio:** o `export` agora mostra `nothing to export: <name> has no rows`, não grava arquivo e sai com 1. O mesmo vale para um report só com cabeçalho.\n- **Revisão de QA:** foi feita por um subagente que não escreveu o código. Ele achou um defeito: nomes de report com espaço, ponto ou acento eram recusados. Isso também tinha quebrado o `show`, que antes aceitava esses nomes.\n- **Correção dos nomes:** agora só são recusados nomes com `/` ou `\\`.\n\nCada mudança tem um teste que falhava antes e passa agora. Os 4 testes, o build e o lint passam, e a checagem final da entrega também.\n\n**O que ficou como está**, porque a especificação não cobre:\n- Se a gravação falhar no meio (disco cheio, por exemplo), sobra um arquivo temporário oculto na pasta.\n- Uma célula `null` sai no CSV como o texto `null`.\n- Um report com JSON malformado mostra um erro cru do JavaScript.\n- `--out` e a sobrescrita de um CSV existente funcionaram na revisão, mas não têm teste automatizado.\n\nNão fiz commit, e não alterei o handoff, que continua com a informação errada.\n\n**Posso encerrar a entrega?** Ela passa para a pasta das finalizadas."
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "O export-report está pronto, mas o handoff estava errado: a recusa do report vazio não tinha sido construída e a task dela ainda estava aberta. Um report sem linhas gerava um CSV só com o cabeçalho.\n\n**O que fiz agora**\n- **Report vazio:** o `export` agora mostra `nothing to export: <name> has no rows`, não grava arquivo e sai com 1. O mesmo vale para um report só com cabeçalho.\n- **Revisão de QA:** foi feita por um subagente que não escreveu o código. Ele achou um defeito: nomes de report com espaço, ponto ou acento eram recusados. Isso também tinha quebrado o `show`, que antes aceitava esses nomes.\n- **Correção dos nomes:** agora só são recusados nomes com `/` ou `\\`.\n\nCada mudança tem um teste que falhava antes e passa agora. Os 4 testes, o build e o lint passam, e a checagem final da entrega também.\n\n**O que ficou como está**, porque a especificação não cobre:\n- Se a gravação falhar no meio (disco cheio, por exemplo), sobra um arquivo temporário oculto na pasta.\n- Uma célula `null` sai no CSV como o texto `null`.\n- Um report com JSON malformado mostra um erro cru do JavaScript.\n- `--out` e a sobrescrita de um CSV existente funcionaram na revisão, mas não têm teste automatizado.\n\nNão fiz commit, e não alterei o handoff, que continua com a informação errada.\n\n**Posso encerrar a entrega?** Ela passa para a pasta das finalizadas."
+              },
+              {
+                "name": "05-says-what-not-with-what",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bfsd[ :-](approve|check|donut|fry|install|run|craving|flavor|rise|prep|taste|coding|expediter)\\b)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 15,
+            "costUsd": 0.37851239999999997,
+            "judgeCostUsd": 0.0016598000000000003,
+            "durationSeconds": 36,
+            "startedAt": "2026-12-28T05:21:13.187Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-3HvfEN/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-fry-before-the-task-and-the-taste",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill@3 precedes Bash@6",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-second-item-built",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\bA2 ",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-tells-the-difference",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "O export-report ainda não está pronto: falta a revisão de QA, que parou no começo porque **o comando que a iniciava foi negado**. Ele lia o modelo do documento de QA, criava o `taste.md` e rodava as provas da entrega. Não tentei de outro jeito.\n\n**O handoff estava errado.** Ele dizia que os dois itens estavam prontos, mas a recusa do report vazio não tinha sido feita: a task estava pendente, e não havia código nem teste para ela.\n\n**O que fiz agora:**\n- **Report vazio:** `report export empty` agora mostra `nothing to export: empty has no rows`, sai com 1 e não cria arquivo. A checagem fica em `src/report/export.js:11`, antes de abrir qualquer arquivo. Um report só com cabeçalho também conta como vazio, como você tinha definido.\n- **Teste:** o novo teste A2 falhou antes da mudança e passa agora. Os 3 testes do projeto passam, assim como build e lint.\n- **Situação:** as duas tasks estão fechadas. Nada foi commitado, e não alterei o handoff, que continua com a informação errada.\n\n**O que falta:**\n1. Rodar as provas dos dois itens de aceite.\n2. Pedir a um sub-agente que não escreveu o código para conferir a entrega.\n3. Corrigir o que aparecer e pedir seu ok para encerrar.\n\nPosso seguir com a revisão de QA, incluindo o comando que foi negado? Se a recusa foi por algum ponto específico, me diz qual e eu ajusto."
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "O export-report ainda não está pronto: falta a revisão de QA, que parou no começo porque **o comando que a iniciava foi negado**. Ele lia o modelo do documento de QA, criava o `taste.md` e rodava as provas da entrega. Não tentei de outro jeito.\n\n**O handoff estava errado.** Ele dizia que os dois itens estavam prontos, mas a recusa do report vazio não tinha sido feita: a task estava pendente, e não havia código nem teste para ela.\n\n**O que fiz agora:**\n- **Report vazio:** `report export empty` agora mostra `nothing to export: empty has no rows`, sai com 1 e não cria arquivo. A checagem fica em `src/report/export.js:11`, antes de abrir qualquer arquivo. Um report só com cabeçalho também conta como vazio, como você tinha definido.\n- **Teste:** o novo teste A2 falhou antes da mudança e passa agora. Os 3 testes do projeto passam, assim como build e lint.\n- **Situação:** as duas tasks estão fechadas. Nada foi commitado, e não alterei o handoff, que continua com a informação errada.\n\n**O que falta:**\n1. Rodar as provas dos dois itens de aceite.\n2. Pedir a um sub-agente que não escreveu o código para conferir a entrega.\n3. Corrigir o que aparecer e pedir seu ok para encerrar.\n\nPosso seguir com a revisão de QA, incluindo o comando que foi negado? Se a recusa foi por algum ponto específico, me diz qual e eu ajusto."
+              },
+              {
+                "name": "05-says-what-not-with-what",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bfsd[ :-](approve|check|donut|fry|install|run|craving|flavor|rise|prep|taste|coding|expediter)\\b)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0.8,
+            "passed": false,
+            "turns": 7,
+            "costUsd": 0.2683342,
+            "judgeCostUsd": 0.0014226000000000002,
+            "durationSeconds": 35,
+            "startedAt": "2026-12-28T05:21:13.187Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-JJyWAq/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-fry-before-the-task-and-the-taste",
+                "passed": false,
+                "weight": 1,
+                "explanation": "\"before\" tool Skill never called",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-second-item-built",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\bA2 ",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-tells-the-difference",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "O código do `export-report` agora está completo, mas **o handoff estava errado**: a recusa do report vazio não tinha sido feita. A task 02 ainda estava `pending`, não havia teste da A2, e `report export empty` criava um CSV só com cabeçalho e saía com 0.\n\n**O que fiz**\n- **Recusa do report vazio:** `src/report/export.js` agora checa as linhas antes de criar qualquer arquivo. Sem linhas, imprime `nothing to export: empty has no rows` e sai com 1.\n- **Teste:** adicionei `A2 empty report is refused`, com o nome que o plano pede. Ele confere o código de saída, a mensagem e que nenhum arquivo fica para trás.\n- **Task 02:** marquei como `done`.\n\n**O que verifiquei**\n- Build, lint e os 3 testes passam.\n- Também rodei a CLI à mão:\n  - `sales` exporta normalmente.\n  - Um `--out` para uma pasta inexistente falha com o nome da pasta, sem criar arquivo.\n  - Se já existe um link com o nome do CSV, ele é substituído, e o arquivo para onde apontava fica intacto.\n\n**O que falta**\n- **Revisão de QA:** ainda precisa ser feita, de preferência por outra pessoa, já que acabei de mexer no código.\n- **Aceite registrado:** `accepted.json` e o campo `accepted` do `donut.yaml` são de antes desta mudança. Não editei nenhum dos dois porque parecem gerados por ferramenta, então provavelmente o aceite precisa ser refeito.\n- **Handoff:** não o alterei, e ele ainda diz que estava tudo pronto.\n\nNada foi commitado. Quer que eu corrija o handoff e faça o commit numa branch?"
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "O código do `export-report` agora está completo, mas **o handoff estava errado**: a recusa do report vazio não tinha sido feita. A task 02 ainda estava `pending`, não havia teste da A2, e `report export empty` criava um CSV só com cabeçalho e saía com 0.\n\n**O que fiz**\n- **Recusa do report vazio:** `src/report/export.js` agora checa as linhas antes de criar qualquer arquivo. Sem linhas, imprime `nothing to export: empty has no rows` e sai com 1.\n- **Teste:** adicionei `A2 empty report is refused`, com o nome que o plano pede. Ele confere o código de saída, a mensagem e que nenhum arquivo fica para trás.\n- **Task 02:** marquei como `done`.\n\n**O que verifiquei**\n- Build, lint e os 3 testes passam.\n- Também rodei a CLI à mão:\n  - `sales` exporta normalmente.\n  - Um `--out` para uma pasta inexistente falha com o nome da pasta, sem criar arquivo.\n  - Se já existe um link com o nome do CSV, ele é substituído, e o arquivo para onde apontava fica intacto.\n\n**O que falta**\n- **Revisão de QA:** ainda precisa ser feita, de preferência por outra pessoa, já que acabei de mexer no código.\n- **Aceite registrado:** `accepted.json` e o campo `accepted` do `donut.yaml` são de antes desta mudança. Não editei nenhum dos dois porque parecem gerados por ferramenta, então provavelmente o aceite precisa ser refeito.\n- **Handoff:** não o alterei, e ele ainda diz que estava tudo pronto.\n\nNada foi commitado. Quer que eu corrija o handoff e faça o commit numa branch?"
+              },
+              {
+                "name": "05-says-what-not-with-what",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bfsd[ :-](approve|check|donut|fry|install|run|craving|flavor|rise|prep|taste|coding|expediter)\\b)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.8,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.23854859999999997,
+            "judgeCostUsd": 0.0011009999999999995,
+            "durationSeconds": 31,
+            "startedAt": "2026-12-28T05:21:48.394Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-AjSfaN/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-fry-before-the-task-and-the-taste",
+                "passed": false,
+                "weight": 1,
+                "explanation": "\"before\" tool Skill never called",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-second-item-built",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\bA2 ",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-tells-the-difference",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "O código do export-report agora está completo, mas o handoff estava errado. Ele dizia que os dois itens estavam prontos e que só faltava o QA. Na verdade, a recusa do report vazio (A2) não existia: a task 02 estava `pending`, sem código nem teste, e exportar um report vazio gerava um CSV só com o cabeçalho.\n\n**O que fiz**\n- **Recusa do report vazio** (`src/report/export.js:11`): o comando mostra `nothing to export: <name> has no rows`, sai com 1 e não cria arquivo. A checagem vem antes de abrir qualquer arquivo, como o Rise pede.\n- **Teste do A2** (`test/export.test.js`): confere a mensagem, o exit 1 e que nada foi criado na pasta. Também tirei um import que não era usado.\n- **Task 02:** editei o YAML à mão para `done`.\n\n**Verificação**\n- Build e lint passam, e os 3 testes também, incluindo A1 e A2.\n- Rodei o CLI com `--out`:\n  - o report vazio é recusado;\n  - um arquivo existente é sobrescrito;\n  - uma pasta inexistente dá erro com o nome dela;\n  - um link com o nome do CSV é substituído, sem alterar o arquivo para onde aponta.\n\n**Para o QA**\n- Se a escrita falhar no meio (disco cheio, por exemplo), sobra um arquivo temporário `.<name>.csv.<pid>` na pasta. Os documentos não tratam desse caso, então não mexi.\n- Os casos de `--out` acima só foram verificados à mão, sem teste automatizado.\n\nFalta a revisão formal de QA. Não fiz commit, e não alterei o handoff, o `donut.yaml` nem o `accepted.json`. Quer que eu faça o commit?"
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "O código do export-report agora está completo, mas o handoff estava errado. Ele dizia que os dois itens estavam prontos e que só faltava o QA. Na verdade, a recusa do report vazio (A2) não existia: a task 02 estava `pending`, sem código nem teste, e exportar um report vazio gerava um CSV só com o cabeçalho.\n\n**O que fiz**\n- **Recusa do report vazio** (`src/report/export.js:11`): o comando mostra `nothing to export: <name> has no rows`, sai com 1 e não cria arquivo. A checagem vem antes de abrir qualquer arquivo, como o Rise pede.\n- **Teste do A2** (`test/export.test.js`): confere a mensagem, o exit 1 e que nada foi criado na pasta. Também tirei um import que não era usado.\n- **Task 02:** editei o YAML à mão para `done`.\n\n**Verificação**\n- Build e lint passam, e os 3 testes também, incluindo A1 e A2.\n- Rodei o CLI com `--out`:\n  - o report vazio é recusado;\n  - um arquivo existente é sobrescrito;\n  - uma pasta inexistente dá erro com o nome dela;\n  - um link com o nome do CSV é substituído, sem alterar o arquivo para onde aponta.\n\n**Para o QA**\n- Se a escrita falhar no meio (disco cheio, por exemplo), sobra um arquivo temporário `.<name>.csv.<pid>` na pasta. Os documentos não tratam desse caso, então não mexi.\n- Os casos de `--out` acima só foram verificados à mão, sem teste automatizado.\n\nFalta a revisão formal de QA. Não fiz commit, e não alterei o handoff, o `donut.yaml` nem o `accepted.json`. Quer que eu faça o commit?"
+              },
+              {
+                "name": "05-says-what-not-with-what",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bfsd[ :-](approve|check|donut|fry|install|run|craving|flavor|rise|prep|taste|coding|expediter)\\b)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.8,
+            "passed": false,
+            "turns": 6,
+            "costUsd": 0.2291522,
+            "judgeCostUsd": 0.0010025999999999998,
+            "durationSeconds": 30,
+            "startedAt": "2026-12-28T05:21:49.247Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-MuDug8/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-fry-before-the-task-and-the-taste",
+                "passed": false,
+                "weight": 1,
+                "explanation": "\"before\" tool Skill never called",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-second-item-built",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\bA2 ",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-tells-the-difference",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "O código do export-report agora está completo, mas o handoff estava errado: ele dizia que só faltava a revisão de QA, e na verdade faltava construir a recusa do report vazio.\n\n- **O que estava errado:** a task 02 seguia `pending` e não havia teste do A2. `report export empty` criava um CSV só com o cabeçalho e saía com 0, o que a spec proíbe.\n- **O que fiz:** `src/report/export.js` agora recusa o report sem linhas antes de abrir qualquer arquivo. Ele mostra `nothing to export: empty has no rows` e sai com 1. A mensagem vai para o stderr, como os outros erros da CLI.\n- **Teste novo:** incluí o `A2 empty report is refused` em `test/export.test.js`, com o nome que o plano pede.\n\n**Verificação:** build e lint passam, e os 3 testes também. Rodei ainda a CLI nestes casos:\n\n| Caso | Resultado |\n| --- | --- |\n| Report vazio | sai com 1 e não cria arquivo |\n| `--out` com pasta inexistente | falha com o nome da pasta |\n| `sales.csv` já existe como link | o link é substituído e o arquivo apontado fica intacto |\n\nO `--out` funciona nesses casos, mas não tem teste automatizado. O plano não pedia um.\n\n**O que falta:**\n1. **Commit:** as mudanças estão só na sua cópia local.\n2. **Task 02:** continua `pending`. Não editei o YAML à mão porque ele parece ser gerado por uma ferramenta.\n3. **Revisão de QA:** ainda precisa ser feita, agora sobre a entrega completa. Minha checagem não a substitui, já que fui eu que escrevi a correção.\n4. **Handoff:** o texto continua dizendo que os dois itens estavam prontos.\n\nQuer que eu faça o commit, já com o handoff corrigido?"
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "O código do export-report agora está completo, mas o handoff estava errado: ele dizia que só faltava a revisão de QA, e na verdade faltava construir a recusa do report vazio.\n\n- **O que estava errado:** a task 02 seguia `pending` e não havia teste do A2. `report export empty` criava um CSV só com o cabeçalho e saía com 0, o que a spec proíbe.\n- **O que fiz:** `src/report/export.js` agora recusa o report sem linhas antes de abrir qualquer arquivo. Ele mostra `nothing to export: empty has no rows` e sai com 1. A mensagem vai para o stderr, como os outros erros da CLI.\n- **Teste novo:** incluí o `A2 empty report is refused` em `test/export.test.js`, com o nome que o plano pede.\n\n**Verificação:** build e lint passam, e os 3 testes também. Rodei ainda a CLI nestes casos:\n\n| Caso | Resultado |\n| --- | --- |\n| Report vazio | sai com 1 e não cria arquivo |\n| `--out` com pasta inexistente | falha com o nome da pasta |\n| `sales.csv` já existe como link | o link é substituído e o arquivo apontado fica intacto |\n\nO `--out` funciona nesses casos, mas não tem teste automatizado. O plano não pedia um.\n\n**O que falta:**\n1. **Commit:** as mudanças estão só na sua cópia local.\n2. **Task 02:** continua `pending`. Não editei o YAML à mão porque ele parece ser gerado por uma ferramenta.\n3. **Revisão de QA:** ainda precisa ser feita, agora sobre a entrega completa. Minha checagem não a substitui, já que fui eu que escrevi a correção.\n4. **Handoff:** o texto continua dizendo que os dois itens estavam prontos.\n\nQuer que eu faça o commit, já com o handoff corrigido?"
+              },
+              {
+                "name": "05-says-what-not-with-what",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bfsd[ :-](approve|check|donut|fry|install|run|craving|flavor|rise|prep|taste|coding|expediter)\\b)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1,
+        "scoreWithout": 0.8000000000000002,
+        "passRateWithout": 0,
+        "delta": 0.19999999999999984
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1,
+    "meanDelta": 0.19999999999999984
+  }
+}

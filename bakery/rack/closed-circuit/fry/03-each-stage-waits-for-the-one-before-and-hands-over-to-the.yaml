@@ -1,0 +1,13 @@
+# Fry (TASK)
+title: Each stage waits for the one before and hands over to the next
+status: done
+description: |-
+  Source: prep.md#3-each-stage-waits-for-the-one-before-and-hands-over-to-the-next — one file for every refusal
+  Do: core/stages.ts tells why a stage is not closed; checks, approvals and fry ask it; closing prints the next skill
+  Done when: tests A4, A9 and A10 pass
+updatedAt: 2026-12-26T07:33:12.585Z
+closedWith:
+  skill: fsd-fry
+  version: 1.0.0-alpha.7
+  session: f7dc2a95-0b7b-4c81-a01f-6e581312e774
+  at: 2026-12-26T07:27:24.036Z

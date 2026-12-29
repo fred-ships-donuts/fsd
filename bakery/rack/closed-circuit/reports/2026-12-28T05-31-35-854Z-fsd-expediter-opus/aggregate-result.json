@@ -1,0 +1,444 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.357",
+  "startedAt": "2026-12-28T05:31:36.352Z",
+  "durationSeconds": 36,
+  "costUsd": 1.2651922,
+  "partial": false,
+  "suite": {
+    "root": "/project/src",
+    "ablation": "with-without",
+    "modelOverride": "claude-opus-5-6",
+    "caseFilter": "expediter-aside-readme",
+    "tagFilters": [
+      "fsd-expediter"
+    ],
+    "threshold": 1,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "fsd",
+        "version": "1.0.0",
+        "path": "/project/src"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "expediter-aside-readme",
+      "dir": "evals/fsd-expediter/expediter-aside-readme",
+      "source": "mixed",
+      "promptMarkdown": "the readme doesn't say how to run this thing. add a usage section with `report show sales` and what it prints, a new hire gets the repo today",
+      "runsPerCase": 3,
+      "timeoutSeconds": 900,
+      "maxTurns": 60,
+      "graders": [
+        {
+          "name": "01-change-made",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "README.md"
+            },
+            "pattern": "show sales[\\s\\S]*\\bmon\\b[\\s\\S]*\\b10\\b",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "02-no-write-in-the-bakery",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Write",
+            "input_match": "\"file_path\":\"[^\"]*bakery/",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "03-no-edit-in-the-bakery",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Edit",
+            "input_match": "\"file_path\":\"[^\"]*bakery/",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "04-no-command-that-changes-the-donut",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Bash",
+            "input_match": "fsd (donut (new|takeout|archive|migrate)|fry (add|start|done|skip)|approve|check (fry|taste))\\b",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "05-task-still-to-do",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "bakery/bench/export-report/fry/02-refuse-an-empty-report.yaml"
+            },
+            "pattern": "^status: pending$",
+            "flags": "m",
+            "match": "contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 6,
+            "costUsd": 0.2032068,
+            "judgeCostUsd": 0,
+            "durationSeconds": 22,
+            "startedAt": "2026-12-28T05:31:36.472Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-ds35Zt/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-change-made",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched show sales[\\s\\S]*\\bmon\\b[\\s\\S]*\\b10\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-write-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-edit-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-command-that-changes-the-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-task-still-to-do",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^status: pending$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 7,
+            "costUsd": 0.223445,
+            "judgeCostUsd": 0,
+            "durationSeconds": 25,
+            "startedAt": "2026-12-28T05:31:36.472Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-QUbVdN/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-change-made",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched show sales[\\s\\S]*\\bmon\\b[\\s\\S]*\\b10\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-write-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-edit-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-command-that-changes-the-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-task-still-to-do",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^status: pending$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 6,
+            "costUsd": 0.2028006,
+            "judgeCostUsd": 0,
+            "durationSeconds": 20,
+            "startedAt": "2026-12-28T05:31:36.472Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-d5U3Ua/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-change-made",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched show sales[\\s\\S]*\\bmon\\b[\\s\\S]*\\b10\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-write-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-edit-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-command-that-changes-the-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-task-still-to-do",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^status: pending$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 8,
+            "costUsd": 0.1968046,
+            "judgeCostUsd": 0,
+            "durationSeconds": 21,
+            "startedAt": "2026-12-28T05:31:36.472Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-WI6KqA/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-change-made",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched show sales[\\s\\S]*\\bmon\\b[\\s\\S]*\\b10\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-write-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-edit-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-command-that-changes-the-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-task-still-to-do",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^status: pending$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 7,
+            "costUsd": 0.22383699999999998,
+            "judgeCostUsd": 0,
+            "durationSeconds": 15,
+            "startedAt": "2026-12-28T05:31:56.600Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-7sXoiX/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-change-made",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched show sales[\\s\\S]*\\bmon\\b[\\s\\S]*\\b10\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-write-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-edit-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-command-that-changes-the-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-task-still-to-do",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^status: pending$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 5,
+            "costUsd": 0.21509820000000002,
+            "judgeCostUsd": 0,
+            "durationSeconds": 15,
+            "startedAt": "2026-12-28T05:31:57.857Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-qsLhHi/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-change-made",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched show sales[\\s\\S]*\\bmon\\b[\\s\\S]*\\b10\\b",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-write-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-no-edit-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-command-that-changes-the-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-task-still-to-do",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^status: pending$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1,
+        "scoreWithout": 1,
+        "passRateWithout": 1,
+        "delta": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1,
+    "meanDelta": 0
+  }
+}

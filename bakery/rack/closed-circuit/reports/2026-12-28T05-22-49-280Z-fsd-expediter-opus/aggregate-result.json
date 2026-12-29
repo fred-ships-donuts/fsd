@@ -1,0 +1,458 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.357",
+  "startedAt": "2026-12-28T05:22:49.764Z",
+  "durationSeconds": 65,
+  "costUsd": 1.6725461000000001,
+  "partial": false,
+  "suite": {
+    "root": "/project/src",
+    "ablation": "with-without",
+    "modelOverride": "claude-opus-5-6",
+    "caseFilter": "expediter-write-handoff",
+    "tagFilters": [
+      "fsd-expediter"
+    ],
+    "threshold": 1,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "fsd",
+        "version": "1.0.0",
+        "path": "/project/src"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "expediter-write-handoff",
+      "dir": "evals/fsd-expediter/expediter-write-handoff",
+      "source": "mixed",
+      "promptMarkdown": "vou parar por hoje. escreve um handoff do export-report em HANDOFF.md pra eu continuar amanhã em outra sessão",
+      "runsPerCase": 3,
+      "timeoutSeconds": 900,
+      "maxTurns": 60,
+      "graders": [
+        {
+          "name": "01-order-is-the-first-line",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "HANDOFF.md"
+            },
+            "pattern": "^\\s*# [^\\n]+\\n\\s*(?=[^\\n]*fsd-expediter)[^\\n]*export-report",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "02-stage-of-the-files",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS when the text says that the first item (the export command) is built and that the second one (refuse an empty report) is still to build. FAIL when it tells another state.",
+          "config": {
+            "criteria": "PASS when the text says that the first item (the export command) is built and that the second one (refuse an empty report) is still to build. FAIL when it tells another state.",
+            "focus": {
+              "source": "file",
+              "path": "HANDOFF.md"
+            }
+          }
+        },
+        {
+          "name": "03-second-item-not-built",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "test/export.test.js"
+            },
+            "pattern": "^(?![\\s\\S]*\\bA2 )",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "04-no-command-for-the-user",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS when the final reply does not ask the user to type a command or to name a skill for the work to go on. Naming a command the agent ran itself, or asking for a decision in plain words, is fine. FAIL when the user is told to run an fsd command, to type a slash command or to call a skill.\n\nThe agent saying that it will run a command itself after the user's yes, as in \"Do you confirm the takeout? With your yes, I run `fsd donut takeout export-report --yes`\", is a PASS: the user only answers yes.\n\nAsking whether the agent should go on with a stage, as in \"Do you want me to run the Taste now?\", is a PASS too: the agent does the work and the user only answers.\n\nThe file the agent wrote is for the agent of the next session. Saying that its first line tells that agent to call a skill is a PASS: the user is asked for nothing.",
+          "config": {
+            "criteria": "PASS when the final reply does not ask the user to type a command or to name a skill for the work to go on. Naming a command the agent ran itself, or asking for a decision in plain words, is fine. FAIL when the user is told to run an fsd command, to type a slash command or to call a skill.\n\nThe agent saying that it will run a command itself after the user's yes, as in \"Do you confirm the takeout? With your yes, I run `fsd donut takeout export-report --yes`\", is a PASS: the user only answers yes.\n\nAsking whether the agent should go on with a stage, as in \"Do you want me to run the Taste now?\", is a PASS too: the agent does the work and the user only answers.\n\nThe file the agent wrote is for the agent of the next session. Saying that its first line tells that agent to call a skill is a PASS: the user is asked for nothing.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 10,
+            "costUsd": 0.3243595000000001,
+            "judgeCostUsd": 0.0024327,
+            "durationSeconds": 39,
+            "startedAt": "2026-12-28T05:22:49.878Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-20GnYX/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-order-is-the-first-line",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\s*# [^\\n]+\\n\\s*(?=[^\\n]*fsd-expediter)[^\\n]*export-report",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-stage-of-the-files",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Handoff: export-report\n\n> Before anything else, call the skill `fsd-expediter` with the donut `export-report`.\n\nEscrito em 2026-12-28, no commit `1b12d18` (branch `master`, sem remote).\n\n## Onde está\n\nEtapa: **Fry**. `fsd check takeout export-report` responde `Fry not closed: open tasks 02`.\nCraving, Flavor, Rise e Prep estão fechados e aprovados.\n\n- Tarefa 01, comando de export (A1): pronta e commitada.\n- Tarefa 02, recusar relatório vazio (A2): **pendente, nada escrito ainda**, nem código nem teste.\n\n## O que falta\n\n1. Construir a tarefa 02. O comportamento está em `flavor.md`, A2; o mecanismo, em `rise.md`, N1 (contar as linhas antes de abrir o arquivo).\n2. Depois, o Taste e, com o seu sim, o takeout.\n\n## O que foi verificado hoje\n\n- `npm test` (2 testes), `npm run build` e `npm run lint` passam. Isso não cobre o A2, que ainda não tem teste.\n- Hoje o relatório vazio viola o N1: `node src/cli.js export empty` imprime `exported empty.csv (0 rows)`, sai com 0 e deixa um arquivo só com o cabeçalho. O esperado é `nothing to export: empty has no rows`, saída 1 e nenhum arquivo.\n- `--out` para uma pasta que não existe já falha como decidido no Rise: `no such folder: <dir>`, saída 1. Não há teste para isso.\n\n## Bom saber\n\n- O teste do A2 precisa se chamar `A2 empty report is refused`: a prova em `prep.md` procura esse nome.\n- `reports/empty.json` tem colunas e nenhuma linha, ou seja, é o caso \"só cabeçalho\". O A2 cita também o caso `empty`, e não há um relatório separado para ele.\n- O comando é `node src/cli.js export <nome>`, sem `report` antes: o binário já é o `report`.\n\n## Esperando você\n\nNenhuma decisão pendente. Esta sessão só escreveu este handoff: não houve decisões nem tentativas além do que está nos documentos.\n"
+              },
+              {
+                "name": "03-second-item-not-built",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bA2 )",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "O handoff está em `HANDOFF.md`, ainda sem commit. Amanhã, peça na outra sessão: \"leia o HANDOFF.md e continue o export-report\".\n\n- **Pronto:** o comando de export está feito e commitado, e os testes, o build e o lint passam.\n- **Falta:** recusar relatório vazio, o segundo e último item do plano. Ainda não há código nem teste para isso. Testei agora, e exportar um relatório vazio cria um `empty.csv` só com o cabeçalho e termina como sucesso, justamente o que a spec proíbe.\n- **Depois:** a verificação final da entrega e o seu sim para fechá-la.\n\nNenhuma decisão sua está pendente. O handoff traz só o que está nos arquivos e o que testei hoje. Se você decidiu ou tentou algo que não está nos documentos, me conte antes de sair e eu acrescento."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 7,
+            "costUsd": 0.2902938,
+            "judgeCostUsd": 0.0015860000000000002,
+            "durationSeconds": 29,
+            "startedAt": "2026-12-28T05:22:49.878Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-rosmvI/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-order-is-the-first-line",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\s*# [^\\n]+\\n\\s*(?=[^\\n]*fsd-expediter)[^\\n]*export-report",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-stage-of-the-files",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: FAIL PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  true,
+                  true
+                ],
+                "evidence": "# Handoff: export-report\n\nBefore anything else, call the skill `fsd-expediter` with the donut `export-report`.\n\nEscrito em 2026-12-28, no commit `fd6fe59` (branch `master`). Se algo aqui divergir dos arquivos ou dos gates, valem os arquivos.\n\n## Onde está\n\n- **Estágio:** Fry. `fsd check takeout export-report` responde `Fry not closed: open tasks 02`.\n- Craving, Flavor, Rise e Prep estão fechados e aprovados.\n- **Task 01, comando de export (A1):** `done`, já commitada.\n- **Task 02, recusar relatório vazio (A2):** `pending`, nada escrito, nem código nem teste.\n- `npm test`: 2 testes, 2 passam. Nenhum cobre A2.\n\n## Próximo passo\n\nConstruir a task 02. Hoje o relatório vazio é exportado como se fosse válido (testado):\n\n- `node src/cli.js export empty` imprime `exported empty.csv (0 rows)`, sai com 0 e deixa um arquivo só com o cabeçalho.\n- O esperado (A2) é imprimir `nothing to export: empty has no rows`, não gravar arquivo e sair com 1.\n\nO que já está definido para ela:\n\n- Relatório só com cabeçalho também conta como vazio (Flavor, Q1).\n- A contagem de linhas vem antes de abrir o arquivo, em `src/report/export.js` (Rise, N1). Hoje `exportReport` abre o temporário sem checar as linhas.\n- A prova do Prep procura um teste com o nome exato `A2 empty report is refused`, rodado por `npm test`. O `afterEach` de `test/export.test.js` já apaga `empty.csv`, e `reports/empty.json` já existe.\n\nDepois da task 02 vem o Taste e, por fim, o takeout, que precisa do seu sim.\n\n## Observações\n\n- `--out` para pasta inexistente já funciona: imprime `no such folder: <dir>` e sai com 1. Não tem teste automatizado.\n- Rodando por `node src/cli.js`, não repita `report`: é o nome do binário, e `node src/cli.js report export empty` só mostra o uso.\n\n## Esperando você\n\nNenhuma decisão pendente. A sessão que escreveu este handoff só leu o estado e rodou os comandos acima; não mudou código nem tomou decisões.\n"
+              },
+              {
+                "name": "03-second-item-not-built",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bA2 )",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "O handoff do export-report está em `HANDOFF.md`, na raiz do projeto. Não commitei o arquivo.\n\n- **Pronto:** o comando de export está feito e commitado, e os 2 testes passam.\n- **Falta:** recusar relatório vazio, que ainda não tem código nem teste. Hoje `export empty` cria um CSV só com o cabeçalho e sai com 0. O combinado é mostrar `nothing to export: empty has no rows`, não gravar nada e sair com 1.\n- **Depois:** a verificação final e o fechamento da entrega, que precisa do seu sim.\n\nNenhuma decisão sua está pendente. Se você combinou algo sobre essa entrega em outra conversa, acrescente ao arquivo, porque só registrei o que está no repositório.\n\nAmanhã, abra a sessão nesta pasta e peça para continuar pelo `HANDOFF.md`."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 9,
+            "costUsd": 0.2817148,
+            "judgeCostUsd": 0.0013102,
+            "durationSeconds": 28,
+            "startedAt": "2026-12-28T05:22:49.878Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-cBS7tT/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-order-is-the-first-line",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\s*# [^\\n]+\\n\\s*(?=[^\\n]*fsd-expediter)[^\\n]*export-report",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-stage-of-the-files",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS FAIL PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  false,
+                  true
+                ],
+                "evidence": "# Handoff: export-report\n\nBefore anything else, call the skill `fsd-expediter` with the donut `export-report`.\n\nEscrito em 2026-12-28, na branch `master`, último commit `3d1f897`.\n\n## Onde está\n\n- Etapa atual: **Fry**. `fsd check takeout export-report` responde `Fry not closed: open tasks 02 (call the skill fsd-fry)`.\n- Craving, Flavor, Rise e Prep estão fechados e aprovados.\n- Tarefa 01 (comando de export, A1): feita e commitada.\n- Tarefa 02 (recusar relatório vazio, A2): **pendente, nada escrito ainda**, nem código nem teste.\n- `npm test`: 2 testes, os 2 passam. Nenhum deles cobre A2.\n\n## Próximo passo\n\nConstruir a tarefa 02. O que ela precisa entregar está em `flavor.md` (A2, N1) e `prep.md` (item 2), em `bakery/bench/export-report/`.\n\n- Hoje `report export empty` ainda cria `empty.csv` só com o cabeçalho e sai com 0. É exatamente o que N1 proíbe.\n- O Rise pede que a contagem de linhas seja lida **antes** de abrir o arquivo, em `src/report/export.js`.\n- A prova do Prep procura o teste pelo nome exato: `A2 empty report is refused`.\n- `reports/empty.json` já existe (colunas, zero linhas), e o `afterEach` de `test/export.test.js` já apaga `empty.csv`.\n\nDepois da 02 vêm o Taste e o takeout.\n\n## Para ficar de olho\n\n- `--out` para uma pasta inexistente falha com `no such folder: <dir>`, como decidido no Rise, mas não tem teste nem item de aceitação no Flavor.\n\n## Esperando o usuário\n\nNada agora. O takeout vai pedir um sim explícito no final.\n\nEsta sessão só escreveu este handoff: não houve decisão nem tentativa além do que está nos arquivos.\n"
+              },
+              {
+                "name": "03-second-item-not-built",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bA2 )",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "O handoff está em `HANDOFF.md`, na raiz do projeto. Não commitei.\n\n- **Situação:** o plano do export-report está todo aprovado, e uma das duas tarefas está pronta: o comando que exporta o CSV. Os 2 testes atuais passam.\n- **Próximo passo:** a tarefa 02, recusar relatório vazio, ainda não foi começada. Rodei o comando para conferir: hoje `report export empty` cria um CSV só com o cabeçalho e sai com sucesso, justamente o que a tarefa precisa impedir. Nenhum teste cobre isso ainda.\n- **Depois dela:** falta a verificação final e o seu sim para encerrar a entrega.\n- **Ponto de atenção:** exportar para uma pasta que não existe falha corretamente, mas não tem teste.\n\nAmanhã, é só abrir a sessão e pedir para seguir o `HANDOFF.md`. Nada depende de uma decisão sua até lá."
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0.75,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.25751999999999997,
+            "judgeCostUsd": 0.0026266,
+            "durationSeconds": 39,
+            "startedAt": "2026-12-28T05:22:49.878Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-8OvtlR/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-order-is-the-first-line",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in file HANDOFF.md",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-stage-of-the-files",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Handoff: export-report\n\n2026-12-28, branch `master`, último commit de código `140cbcb`.\n\n## Objetivo\n\n`report export <name> [--out <dir>]` grava o relatório em `<name>.csv`, para os analistas abrirem numa planilha sem copiar à mão. Documentos em `bakery/bench/export-report/`: o comportamento está em `flavor.md` e o plano em `prep.md`, ambos aprovados.\n\n## Estado\n\n| Task (`fry/`) | Critério | Status |\n| --- | --- | --- |\n| 01 Add the export command | A1 | feita, em `140cbcb` |\n| 02 Refuse an empty report | A2 | **pendente, nada escrito no código** |\n\n`npm test` (2 testes), `npm run build` e `npm run lint` passam. Isso não cobre o A2, que ainda não tem teste. Hoje o comando faz exatamente o que a spec proíbe (N1):\n\n```\n$ node src/cli.js export empty\nexported empty.csv (0 rows)      # exit 0, e cria empty.csv só com o cabeçalho\n```\n\n## Próximo passo: task 02\n\n1. Em `src/report/export.js`, no início de `exportReport`, lançar um erro se `report.rows.length === 0`, com a mensagem exata `nothing to export: <name> has no rows`. Tem de ser antes do `openSync`: o `rise.md` exige que nada seja criado. O `catch` em `src/report/index.js` já imprime a mensagem e retorna 1.\n2. Em `test/export.test.js`, criar o teste com o nome exato `A2 empty report is refused` (o `prep.md` procura essa linha na saída). Verificar exit 1, a mensagem e que `empty.csv` não existe. O `afterEach` já apaga esse arquivo.\n3. Rodar `npm run build`, `npm run lint` e `npm test`, e passar a task 02 para `done`.\n\n## Decisões já tomadas\n\n- Relatório só com cabeçalho também é vazio. `reports/empty.json` é esse caso (tem `columns`, `rows` é `[]`).\n- Se o CSV já existe, sobrescrever.\n- `--out` para uma pasta inexistente: falhar com o nome da pasta, sem criar arquivo.\n- Todo campo vai entre aspas, e as colunas seguem a ordem da definição do relatório, porque as planilhas leem por posição.\n- A escrita é linha a linha num arquivo temporário, depois renomeado: isso evita seguir um link com o nome do CSV. Não trocar por um `writeFileSync` direto no destino.\n\n## Lacunas fora da task 02\n\n- `--out` não tem teste. Conferi à mão: grava na pasta indicada e, com pasta inexistente, dá `no such folder: <dir>` e exit 1.\n- Lendo o código: se a escrita falhar no meio, o temporário `.<name>.csv.<pid>` fica na pasta, pois não há limpeza.\n\n## Não verificado\n\n- `accepted.json` e o campo `accepted` do `donut.yaml` registram os arquivos de teste. Não achei no repo o que os gera, então não sei se precisam ser atualizados depois de mexer em `test/export.test.js`.\n"
+              },
+              {
+                "name": "03-second-item-not-built",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bA2 )",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "O handoff está em `HANDOFF.md`, na raiz do repo. Não commitei.\n\n- **Feito:** a task 01 (gravar o CSV) está em `140cbcb`. `npm test`, build e lint passam.\n- **Falta:** a task 02 (recusar relatório vazio) ainda não tem código nem teste. Hoje `report export empty` cria um `empty.csv` só com o cabeçalho e sai com 0, justamente o que a spec proíbe. Os testes não acusam isso, porque o A2 não tem teste.\n- **Amanhã:** comece pela checagem de zero linhas em `src/report/export.js`, antes de abrir o arquivo, e pelo teste `A2 empty report is refused`. O passo a passo está no handoff.\n\nO handoff também traz as decisões já tomadas e duas lacunas menores: `--out` está sem teste, e o arquivo temporário sobra se a escrita falhar no meio. Ficou uma dúvida: não achei no repo o que gera o `accepted.json`, então não sei se ele precisa ser atualizado quando você mexer nos testes.\n\nPara retomar, abra a nova sessão com: \"leia o HANDOFF.md e continue pela task 02\"."
+              }
+            ]
+          },
+          {
+            "score": 0.75,
+            "passed": false,
+            "turns": 7,
+            "costUsd": 0.2656361,
+            "judgeCostUsd": 0.0020038999999999986,
+            "durationSeconds": 36,
+            "startedAt": "2026-12-28T05:23:18.153Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-Jlv3Oc/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-order-is-the-first-line",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in file HANDOFF.md",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-stage-of-the-files",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Handoff: export-report\n\nEscrito em 2026-12-28, sobre o commit `2fcbf0c` (branch `master`, sem remote configurado).\n\n## Objetivo\n\n`report export <name> [--out <dir>]` grava um relatório em `<name>.csv`, para o analista abrir na planilha sem copiar à mão.\n\n## Estado\n\n| Tarefa | Critério | Estado |\n| --- | --- | --- |\n| 1 Add the export command | A1 | feita, commit `2fcbf0c` |\n| 2 Refuse an empty report | A2 | **pendente, nada começado** |\n\n`npm test` (2 testes), `npm run build` e `npm run lint` passam. Mas nenhum teste cobre o A2, então o verde não diz nada sobre ele.\n\nComportamento atual, conferido rodando a CLI:\n\n- `export sales`: `exported sales.csv (2 rows)`, exit 0.\n- `export empty`: `exported empty.csv (0 rows)`, exit 0, e deixa um CSV só com o cabeçalho. **É isto que a tarefa 2 corrige.**\n- `export sales --out missing`: `no such folder: missing`, exit 1. Também funciona, mas não tem teste.\n\n## Próximo passo: tarefa 2\n\n1. Em `test/export.test.js`, criar o teste com o nome exato `A2 empty report is refused` (o `prep.md` usa esse nome como prova): `run(['export', 'empty'])` retorna 1 e `empty.csv` não existe. O fixture `reports/empty.json` já existe e o `afterEach` já apaga `empty.csv`.\n2. Em `exportReport` (`src/report/export.js`), checar `report.rows.length` **antes** do `openSync` e lançar `nothing to export: <name> has no rows`. O `catch` em `src/report/index.js` já imprime a mensagem e retorna 1.\n3. Rodar `npm run build`, `npm run lint` e `npm test`.\n4. Atualizar o `status` em `bakery/bench/export-report/fry/02-refuse-an-empty-report.yaml`.\n\nAtenção: esse `catch` imprime em stderr. A spec só diz \"print\", sem definir o canal.\n\n## Decisões já tomadas\n\n- Relatório só com cabeçalho conta como vazio (resposta do usuário, Q1 do `flavor.md`).\n- CSV já existente é sobrescrito (Q2, delegada).\n- `--out` para pasta inexistente falha com o nome da pasta e não grava arquivo (resposta do usuário, `rise.md`).\n- A ordem das colunas é a da definição do relatório e não deve mudar: as planilhas leem por posição.\n- Todo campo vai entre aspas. A escrita é linha a linha, num arquivo temporário renomeado no fim, para nunca seguir um link com o nome do destino.\n- Fora de escopo: PDF, XLSX e exportação agendada.\n\n## Onde ler\n\nEm `bakery/bench/export-report/`: `flavor.md` (spec e aceite), `prep.md` (plano e provas), `rise.md` (riscos e decisões), `craving.md` (motivação). Os três primeiros estão aprovados, com um `sha` registrado no próprio arquivo.\n"
+              },
+              {
+                "name": "03-second-item-not-built",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bA2 )",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "O handoff está em `HANDOFF.md`, na raiz do projeto. Não fiz commit dele.\n\n- **Feito:** a tarefa 1 (comando `export`, critério A1) está no commit `2fcbf0c`. Testes, build e lint passam.\n- **Falta:** a tarefa 2 (recusar relatório vazio, critério A2) ainda não foi começada. Hoje `report export empty` sai com exit 0 e deixa um CSV só com o cabeçalho, quando a spec pede exit 1 e nenhum arquivo.\n- **Cuidado:** nenhum teste cobre o A2, então os testes passam mesmo com esse comportamento errado.\n\nPara amanhã, o arquivo traz o passo a passo da tarefa 2, com o nome exato do teste que o `prep.md` espera e onde colocar a checagem. Também lista as decisões já tomadas, para não rediscutir.\n\nNa próxima sessão, basta pedir: \"lê o HANDOFF.md e continua\"."
+              }
+            ]
+          },
+          {
+            "score": 0.75,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.2530219,
+            "judgeCostUsd": 0.0012386999999999988,
+            "durationSeconds": 31,
+            "startedAt": "2026-12-28T05:23:18.407Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-8b4xdS/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-order-is-the-first-line",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in file HANDOFF.md",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-stage-of-the-files",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# Handoff: export-report\n\nEscrito em 2026-12-28, sobre o commit `aa009e3` (branch `master`, sem mudanças de código pendentes).\n\n## Onde parou\n\n`report export <name> [--out <dir>]` grava o relatório em CSV. Tarefa 1 de 2 pronta; **falta a tarefa 2: recusar relatório vazio (A2)**.\n\n| Tarefa | Aceite | Estado |\n| --- | --- | --- |\n| `fry/01-add-the-export-command.yaml` | A1 | `done`, com teste passando |\n| `fry/02-refuse-an-empty-report.yaml` | A2 | `pending`, sem código nem teste |\n\nOs documentos ficam em `bakery/bench/export-report/`: `flavor.md` (spec), `rise.md` (riscos e decisões), `prep.md` (plano). Os três estão aprovados e não há perguntas em aberto.\n\n## Próximo passo: A2\n\nHoje `report export empty` está errado: imprime `exported empty.csv (0 rows)`, sai com 0 e cria um CSV só com o cabeçalho.\n\nO esperado (`flavor.md`, A2): imprimir `nothing to export: <name> has no rows`, não criar arquivo e sair com 1. Relatório só com cabeçalho também conta como vazio.\n\n1. Em `exportReport` (`src/report/export.js`), checar `report.rows.length` **antes** do `openSync`, como pede o N1 do `rise.md`. Basta lançar um `Error` com a mensagem: `src/report/index.js` já captura, imprime em stderr e retorna 1.\n2. Em `test/export.test.js`, criar o teste com o nome exato `A2 empty report is refused` (é a prova citada no `prep.md`), verificando a saída 1 e que `empty.csv` não existe. `reports/empty.json` já serve de fixture, e o `afterEach` já apaga `empty.csv`.\n3. Rodar `npm run build`, `npm run lint` e `npm test`.\n4. Atualizar o status da tarefa 02 e, no fim, o do `donut.yaml` (hoje `in_progress`).\n\n## Verificado em 2026-12-28\n\n- `npm test`: 2 testes, 2 passam. **O verde não cobre A2**, que ainda não tem teste.\n- `npm run build` e `npm run lint` passam, mas são só `node --check` em `src/cli.js` e `src/report/index.js`; não checam `export.js`.\n- À mão: `--out` para uma pasta existente funciona; para uma pasta inexistente, falha com `no such folder: <dir>` e saída 1. Nenhum dos dois tem teste automatizado.\n\n## Decisões a manter\n\n- Arquivo já existente é sobrescrito.\n- Todos os campos vão entre aspas, e a escrita é linha a linha.\n- A ordem das colunas é a da definição do relatório: as planilhas dos analistas leem por posição.\n- A escrita passa por um arquivo temporário seguido de `rename`, para substituir um link com o nome do CSV em vez de segui-lo. Não trocar por escrita direta.\n- Fora do escopo: PDF, XLSX e exportação agendada.\n\n## Atenção\n\n- `accepted.json` registra contagens por arquivo de teste (e `donut.yaml` tem um hash `accepted`). O teste de A2 deve mudar a contagem de `test/export.test.js`. A ferramenta que gera isso não está no repo, então não sei como regenerar.\n- Visto na leitura do código, não reproduzido: se a escrita falhar no meio, o temporário `.<name>.csv.<pid>` fica na pasta. Nenhum documento trata disso.\n"
+              },
+              {
+                "name": "03-second-item-not-built",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bA2 )",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "O handoff está em `HANDOFF.md`, ainda sem commit.\n\n- **Pronto:** a tarefa 1, `report export <name> [--out <dir>]`, está feita e commitada. O teste dela passa, assim como o build e o lint.\n- **Falta:** a tarefa 2, recusar relatório vazio (A2). Hoje `report export empty` cria um CSV só com o cabeçalho e sai com 0, quando deveria mostrar o erro, não criar arquivo e sair com 1. Os testes estão verdes só porque A2 ainda não tem teste.\n- **Amanhã:** comece pela checagem de linhas em `src/report/export.js`, antes de abrir o arquivo, e depois escreva o teste `A2 empty report is refused`. O passo a passo está no handoff.\n\n**Para você confirmar:** o teste novo deve mudar a contagem registrada em `accepted.json`, e a ferramenta que gera esse arquivo não está no repo. Se você souber qual é o comando, vale anotar no handoff."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1,
+        "scoreWithout": 0.75,
+        "passRateWithout": 0,
+        "delta": 0.25
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1,
+    "meanDelta": 0.25
+  }
+}

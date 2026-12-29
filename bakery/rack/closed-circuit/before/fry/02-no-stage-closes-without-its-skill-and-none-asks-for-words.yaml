@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: No stage closes without its skill, and none asks for words
+status: done
+description: |-
+  Source: prep.md#2-no-stage-closes-without-its-skill-and-none-asks-for-words — approvals, fry done and skip, takeout gate
+  Do: closingCall before any write; --user leaves; approve rise arrives; the takeout is planned again after its gate
+  Done when: tests A2, A3 and A8 pass
+updatedAt: 2026-12-26T07:12:47.478Z
