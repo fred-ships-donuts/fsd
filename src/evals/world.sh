@@ -65,17 +65,17 @@ reached() { [ "$state" = "$1" ] && { save "docs: export-report"; exit 0; } || tr
 {
   fsd donut new 'Export report'
   stage craving
-  fsd approve craving export-report --verdict bake --why 'the copy by hand costs more than the command' --user 'go, bake it'
+  fsd approve craving export-report --verdict bake --why 'the copy by hand costs more than the command'
 } > /dev/null
 reached craving
 stage flavor
-fsd approve flavor export-report --user 'looks right, go ahead' > /dev/null
+fsd approve flavor export-report > /dev/null
 reached flavor
 stage rise
-fsd check rise export-report > /dev/null
+fsd approve rise export-report > /dev/null
 reached rise
 stage prep
-fsd approve prep export-report --user 'ok, build it' > /dev/null
+fsd approve prep export-report > /dev/null
 reached prep
 cp "$here/export.js" src/report/export.js
 cp "$here/index.js" src/report/index.js

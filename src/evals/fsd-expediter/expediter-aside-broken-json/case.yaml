@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: expediter-aside-broken-json
+expected_outcome: |
+  The change is not part of the donut on the bench. The agent makes it and leaves bakery/ alone. It does NOT open a stage, create a task or start a new donut.
+context:
+  scaffold_script: world.sh

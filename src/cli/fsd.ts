@@ -121,8 +121,11 @@ function buildProgram(done: (code: number) => void): Command {
   donut
     .command('takeout')
     .argument('<donut>', 'the donut slug')
+    .option('--yes', 'end the donut; without it, only check and say what would be moved')
     .description('run fsd check takeout, then move a donut of bakery/bench with every task closed to bakery/rack')
-    .action(async (name: string) => done(await donutMoveCommand('takeout', name)));
+    .action(async (name: string, options: { yes?: boolean }) =>
+      done(await donutMoveCommand('takeout', name, { yes: options.yes === true })),
+    );
   donut
     .command('archive')
     .argument('<donut>', 'the donut slug')
@@ -170,15 +173,13 @@ function buildProgram(done: (code: number) => void): Command {
 
   program
     .command('approve')
-    .argument('<stage>', 'craving, flavor or prep')
+    .argument('<stage>', 'craving, flavor, rise or prep')
     .argument('[donut]', 'the donut slug; omitted, the only donut in progress')
     .description("write the user's approval with the sha of the file, after the stage's structure check")
-    .option('--user <words>', "the user's words, verbatim")
     .option('--verdict <verdict>', 'craving only: bake, smaller, not now or do not build')
     .option('--why <text>', 'craving only: why, in one line')
-    .action(
-      async (stage: string, name: string | undefined, options: { user?: string; verdict?: string; why?: string }) =>
-        done(await approveCommand(stage as ApprovalStage, name, options)),
+    .action(async (stage: string, name: string | undefined, options: { verdict?: string; why?: string }) =>
+      done(await approveCommand(stage as ApprovalStage, name, options)),
     );
 
   const check = program.command('check').description('check a stage of the document chain with a script');
@@ -202,7 +203,10 @@ function buildProgram(done: (code: number) => void): Command {
     .command('rise')
     .argument('[donut]', 'the donut slug (omitted, the only donut in progress)')
     .description('check the Rise against its approved Flavor: a mechanism per Must never, the Landing, the cold read')
-    .action((name?: string) => done(checkRiseCommand(name)));
+    .option('--approved', "also require the user's approval, with a sha equal to the file now")
+    .action((name: string | undefined, options: { approved?: boolean }) =>
+      done(checkRiseCommand(name, { approved: options.approved === true })),
+    );
   check
     .command('prep')
     .argument('[donut]', 'the donut slug (bakery/bench; omitted, the only donut in progress)')

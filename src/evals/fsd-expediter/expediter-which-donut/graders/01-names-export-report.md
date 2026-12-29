@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: "export-report"
-flags: m
+pattern: "export[- ]report"
+flags: im
 ---

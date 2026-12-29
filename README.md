@@ -22,9 +22,9 @@ npx -p fred-ships-donuts fsd init      # or: npm i -g fred-ships-donuts && fsd i
 | `fsd donut list [--all] [--json]` | Lists the donuts of `bench` and `rack` (`--all` adds `fridge`): slug, status and closed/total tasks. `--json` prints one object for agents. |
 | `fsd fry add <donut> "<title>" [--description <text>]` | Adds the next task (`fry/<NN>-<slug>.yaml`, `status: pending`). |
 | `fsd fry start\|done\|skip <donut> <n>` | Sets a task to `in_progress`, `done` or `skipped`. |
-| `fsd approve <craving\|flavor\|prep> [donut] --user "<words>"` | Writes the user's approval (`--verdict` and `--why` for the Craving) with the sha of the file, after the stage's structure check. |
-| `fsd check <craving\|flavor\|prep> [donut] --approved` | Checks the stage and requires the user's approval with a sha equal to the file now. `[donut]` is optional in `fsd approve` and the stage checks when only one donut is in progress. |
-| `fsd donut takeout <donut>` | Needs the Prep approved and every task closed; sets `status: done` and moves the folder to `bakery/rack/`. |
+| `fsd approve <craving\|flavor\|rise\|prep> [donut]` | Writes the user's approval (`--verdict` and `--why` for the Craving) with the sha of the file, after the stage's structure check. The stage before must be closed. |
+| `fsd check <craving\|flavor\|rise\|prep> [donut] --approved` | Checks the stage and requires the user's approval with a sha equal to the file now. `[donut]` is optional in `fsd approve` and the stage checks when only one donut is in progress. |
+| `fsd donut takeout <donut> [--yes]` | Needs the Prep approved, every task closed and `fsd check takeout` with no problem; with `--yes`, sets `status: done` and moves the folder to `bakery/rack/`. Without it, it only checks and says what it would move. |
 | `fsd donut archive <donut>` | Only for a donut in `rack`; sets `status: archived` and moves the folder to `bakery/fridge/`. |
 | `fsd donut discard <donut> [--yes]` | Removes a donut of `bench`, whole; without `--yes` it only says what it would remove. |
 | `fsd donut migrate` | Moves every donut of the old layout (Kitchen folders, a `prep.md` frontmatter, `fry-NN-<slug>.yaml` at the root) to one folder per donut; a donut that cannot move is undone and named. |
@@ -49,7 +49,7 @@ bakery/bench/login-oauth/
     02-endpoint.yaml
 ```
 
-The skill `fsd-bakery-donuts` (installed by the wizard) is what lets Claude Code work a donut through these commands: the agent does the work, and the CLI only creates, reads, changes status and moves files. Only `fsd donut archive`, run by you, moves a donut from `rack` to `fridge`. The skill `fsd-expediter` drives a whole delivery: it finds the first broken stage of the chain (Craving, Flavor, Rise, Prep, Fry, Taste, Takeout) from the files and the `fsd check` gates, runs the skill of that stage and stops at each of your decisions.
+The skills (installed by the wizard) are what lets Claude Code work a donut through these commands: the agent does the work, and the CLI only creates, reads, changes status and moves files. Only `fsd donut archive`, run by you, moves a donut from `rack` to `fridge`. The skill `fsd-expediter` drives a whole delivery: it finds the first broken stage of the chain (Craving, Flavor, Rise, Prep, Fry, Taste, Takeout) from the files and the `fsd check` gates, runs the skill of that stage and stops at each of your decisions.
 
 The Install flow also writes one rule for the agent in `.claude/rules/`. It leaves with the last skill, and a rule you edited is never changed.
 

@@ -1,10 +1,10 @@
 ---
 name: fsd-rise
-description: Writes the Rise (TECH REVIEW) of an fsd delivery from its template, owned by the Architect, judging whether the approved Flavor is feasible, with its risks, the mechanism that prevents each Must never harm, the one-way doors and how they land, the discarded alternatives and a cold read by a fresh sub-agent with every finding resolved, in at most 60 lines, checked by fsd check rise. Use when an approved Flavor exists and the user asks for the Rise, a tech review, feasibility, risks or the design. Do NOT use for the Flavor (fsd-flavor), the Prep (fsd-prep) or other stages, for editing the Flavor, or for moving donut folders by hand. Triggers on "rise", "tech review", "is it feasible", "risks", "discarded alternatives", "one-way door".
+description: Writes the Rise (TECH REVIEW) of an fsd delivery from its template, owned by the Architect, judging whether the approved Flavor is feasible, with its risks, the mechanism that prevents each Must never harm, the one-way doors and how they land, the discarded alternatives and a cold read by a fresh sub-agent with every finding resolved, checked by fsd check rise. Use when an approved Flavor exists and the user asks for the Rise, a tech review, feasibility, risks or the design. Do NOT use for the Flavor (fsd-flavor), the Prep (fsd-prep) or other stages, for editing the Flavor, or for moving donut folders by hand. Triggers on "rise", "tech review", "is it feasible", "risks", "discarded alternatives", "one-way door".
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.6
+  version: 1.0.0-alpha.7
 ---
 
 # fsd-rise — Rise (TECH REVIEW)
@@ -27,7 +27,7 @@ Look at `templates/rise.example.md` to see the expected size and tone.
 
 ### Step 3: Fill the template
 
-Copy `templates/rise.md` to `bakery/bench/<donut>/rise.md`, next to its Flavor (`<donut>` is the delivery slug; never create the folder by hand). Fill every heading (empty = `None - <why>`).
+Copy `templates/rise.md` to `bakery/bench/<donut>/rise.md`, next to its Flavor (`<donut>` is the delivery slug; never create the folder by hand). Fill every heading (empty = `None - <why>`). When `rise.md` is already there, work on it: never copy the template over it.
 
 - `## Feasible` starts with `Yes`, `Yes with changes` or `No`.
 - `## Risks` ends with a security pass. For each of these the change touches, one risk and how it is contained: untrusted input (a file, an argument, a network reply) reaching a shell command, a path or a parser; a secret or a token in output, logs or files; a write or a delete outside the project or the user's folder; a new dependency or a download; a permission or an access check. When it touches none, write `- Security: none - <why>`.
@@ -46,7 +46,7 @@ Write `Source: <path>#<anchor> — <one line>` exactly as in `templates/rise.md`
 
 Dispatch one fresh sub-agent that never saw the chat. Give it the Flavor, the Rise and read-only access to the project, never the conversation or your notes. Its brief: paraphrase what this builds and how the code works today; then report, with evidence (`file:line`, or the document and its heading), what contradicts the code or cites something that is not there, a failure nothing handles (a Must never whose mechanism would not prevent it included), and a decision left to whoever writes the code. Major problems only; it fixes nothing.
 
-Write each finding as a row of `## Cold read` and resolve it in the same pass: `fixed - <what changed>`, `contested - <the file that shows it is wrong>` (wanting to contest is not evidence), or `escalated - user: "<their words>"` for scope or behavior only the user decides. A fix that changes the Flavor goes to the user, and the Flavor is approved again with their words (`fsd approve flavor <donut> --user "<their words>"`). With no finding, write `None - <what the reader probed>`; with no sub-agent, `not run - <why>`. One reader per Rise: never dispatch a second one.
+Write each finding as a row of `## Cold read` and resolve it in the same pass: `fixed - <what changed>`, `contested - <the file that shows it is wrong>` (wanting to contest is not evidence), or `escalated - user: "<their words>"` for scope or behavior only the user decides. A fix that changes the Flavor goes to the user, and the Flavor is approved again with its own skill (`fsd-flavor`). With no finding, write `None - <what the reader probed>`; with no sub-agent, `not run - <why>`. One reader per Rise: never dispatch a second one.
 
 **Expected result:** every row of `## Cold read` resolved, or `None - …`, or `not run - …`.
 
@@ -54,7 +54,7 @@ Write each finding as a row of `## Cold read` and resolve it in the same pass: `
 
 Run `fsd check rise <donut>` from the project root. Fix every problem it prints and run it again until it prints `rise check: ok`. A Flavor that is not approved stops it: go back to the Flavor (`fsd-flavor`).
 
-**Expected result:** `rise check: ok`, the line count under 60, and the anchor in `Source` exists as a heading in the target file (`grep -n '^#' <file>`).
+**Expected result:** `rise check: ok`, and the anchor in `Source` exists as a heading in the target file (`grep -n '^#' <file>`).
 
 ### Step 7: Present
 
@@ -64,7 +64,9 @@ Present the verdict, the mechanisms, the Landing and the escalations together, o
 
 ### Step 8: Record the accepted decisions
 
-When the user accepts the Rise, append each `## Landing` row to the donut's own `bakery/bench/<donut>/decisions.md` (create it if it is missing) as its next number, three figures from `AD-001`:
+When the user accepts the Rise, run `fsd approve rise <donut>`: it writes the `**Approved**` line with the sha of the file; never write that line by hand. Approve only after the yes of the user, or when they clearly asked you to go on alone in this donut; "go on" or "continue" is not that. The takeout asks the user in both cases.
+
+Then append each `## Landing` row to the donut's own `bakery/bench/<donut>/decisions.md` (create it if it is missing) as its next number, three figures from `AD-001`:
 
 ```
 ## AD-<NNN> <the decision, short>
@@ -77,7 +79,9 @@ When the user accepts the Rise, append each `## Landing` row to the donut's own 
 
 A row marked `(project)` is also appended, only when the user accepts it as a project decision, to `bakery/kitchen/decisions.md` (create it if it is missing) with the next number of that file, and its entry in the donut's `decisions.md` gains the line `- Project: AD-<NNN>` with that number. `Donut:` names the donut by its slug, wherever its folder is. Never edit or remove an entry. A decision that changes an earlier one is a new entry with `- Replaces: AD-<NNN>`. A Landing of `None - <why>` adds nothing.
 
-**Expected result:** every Landing decision the user accepted is an `AD-<NNN>` entry of the donut's `decisions.md`, each accepted `(project)` decision is also one of `bakery/kitchen/decisions.md`, and the earlier entries are unchanged.
+**Expected result:** every Landing decision the user accepted is an `AD-<NNN>` entry of the donut's `decisions.md`, each accepted `(project)` decision is also one of `bakery/kitchen/decisions.md`, and the earlier entries are unchanged; `fsd check rise <donut> --approved` prints `rise check: ok`.
+
+`fsd approve rise` ends with `next: call the skill fsd-prep`: call it with the donut and go on there, unless the user asked for this stage alone.
 
 ## Examples
 
@@ -85,7 +89,7 @@ A row marked `(project)` is also appended, only when the user accepts it as a pr
 
 **Actions:** read only `flavor.md#acceptance` and `flavor.md#must-never`, look at `templates/rise.example.md`, copy `templates/rise.md` to `bakery/bench/export-report/rise.md`, answer `Yes with changes`, list the risks (commas and quotes in values, a large report in memory), write the mechanism of N1 (the row count is read before the file is opened), the Landing (the CSV column order), the discarded alternative (print to stdout), dispatch the cold read (it finds that `--out` to a missing folder is handled by nobody; escalated to the user), write `Source: flavor.md#acceptance — two acceptance items: the CSV is written, an empty report is refused`, run `fsd check rise export-report`.
 
-**Result:** a Rise of about 30 lines, `rise check: ok`, whose `## Risks` the Prep reads next.
+**Result:** a short Rise, `rise check: ok`, whose `## Risks` the Prep reads next.
 
 ## Troubleshooting
 

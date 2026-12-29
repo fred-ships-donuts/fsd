@@ -74,7 +74,7 @@ describe('fsd check craving', () => {
     donut(EXAMPLE().replace(/\*\*Verdict\*\*.*\n/, ''));
     assert.equal(check(), 0);
     assert.deepEqual(err, [
-      'warning: craving.md: no **Verdict** line (run: present the Craving, then fsd approve craving <donut> --verdict <verdict> --why "<why>" --user "<their words>")',
+      'warning: craving.md: no **Verdict** line (run: present the Craving, then fsd approve craving <donut> --verdict <verdict> --why "<why>")',
     ]);
     assert.deepEqual(out, ['craving check: ok']);
   });
@@ -85,6 +85,6 @@ describe('fsd check craving', () => {
     err = [];
     write('bakery/bench/export-report/donut.yaml', 'title: Export report\nstatus: planning\n');
     assert.equal(check(), 1);
-    assert.deepEqual(err, ['no Craving at bakery/bench/export-report/craving.md (run: write the Craving first)']);
+    assert.deepEqual(err, ['no Craving at bakery/bench/export-report/craving.md (call the skill fsd-craving)']);
   });
 });

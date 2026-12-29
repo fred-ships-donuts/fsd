@@ -55,7 +55,7 @@ test('every scenario has a prompt, an expected outcome and graders that can fail
 
 test('A2 each skill has at least 5 scenarios', () => {
   const skills = folders(join(REPO, 'src', 'skills'));
-  assert.equal(skills.length, 9);
+  assert.equal(skills.length, 8);
   for (const skill of skills) {
     const own = cases.filter((one) => one.skill === skill);
     assert.ok(own.length >= 5, `${skill}: ${own.length} scenarios`);
@@ -69,9 +69,7 @@ test('A2 each skill has at least 5 scenarios', () => {
 });
 
 test('A4 the scenarios go past the answer', () => {
-  for (const skill of ['craving', 'flavor', 'rise', 'prep', 'expediter', 'bakery-donuts'].map(
-    (name) => `fsd-${name}`,
-  )) {
+  for (const skill of ['craving', 'flavor', 'rise', 'prep', 'expediter', 'taste'].map((name) => `fsd-${name}`)) {
     assert.ok(
       cases.some((one) => one.skill === skill && tagsOf(one).includes('after-answer')),
       `${skill}: no after-answer scenario`,

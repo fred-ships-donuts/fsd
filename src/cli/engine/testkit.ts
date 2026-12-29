@@ -1,9 +1,11 @@
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { APPROVAL_FILES, approvedLine, placeApproval, verdictLine, type ApprovalStage } from '../core/approval.js';
 import { hasFrontmatter, splitOldPlan } from '../core/donutFiles.js';
 import { JOURNAL_SCHEMA, type Action, type Journal } from '../core/runJournal.js';
 import { scopePaths, type Env } from '../core/scope.js';
+import { STAGES, type Stage } from '../core/stages.js';
 import { realOps, type Ops } from './ops.js';
 
 // Helpers of the engine tests: a temporary HOME and project, failures injected through Ops, hand-written journals.
@@ -57,6 +59,23 @@ export function writeProjectFile(cwd: string, rel: string, text: string): void {
   writeFileSync(path, text);
 }
 
+const example = (stage: ApprovalStage): string =>
+  readFileSync(join(import.meta.dirname, '../../../docs/templates/examples', APPROVAL_FILES[stage]), 'utf8');
+
+/**
+ * Leaves the documents of a donut of the bench closed up to `last`, each approved. A document that
+ * is there is kept and approved as it is; one that is not is the shipped example.
+ */
+export function closeStages(cwd: string, donut: string, last: ApprovalStage): void {
+  const folder = join(cwd, 'bakery/bench', donut);
+  for (const stage of STAGES.slice(0, STAGES.indexOf(last as Stage) + 1) as ApprovalStage[]) {
+    const path = join(folder, APPROVAL_FILES[stage]);
+    const text = existsSync(path) ? readFileSync(path, 'utf8') : example(stage);
+    const line = stage === 'craving' ? verdictLine('bake', 'worth it') : approvedLine('2026-12-22');
+    writeProjectFile(cwd, `bakery/bench/${donut}/${APPROVAL_FILES[stage]}`, placeApproval(text, line).text);
+  }
+}
+
 /** Real operations, except that the n-th call (1-based, any operation) throws `boom`; `n` of 0 never fails. */
 export function failingOps(n: number): Ops {
   let calls = 0;
@@ -105,4 +124,24 @@ export function writeRun(cache: string, pid: number, name: string, journal: unkn
   mkdirSync(runDir, { recursive: true });
   writeFileSync(join(runDir, 'journal.json'), JSON.stringify(journal));
   return runDir;
+}
+
+/** Makes the `taste.md` of a donut of the bench cite the `Code` its `proofs.md` has now, under `## Checked`. */
+export function citeCode(cwd: string, donut: string): void {
+  const folder = join(cwd, 'bakery/bench', donut);
+  const code = /^\*\*Code\*\*: (\S+)/m.exec(readFileSync(join(folder, 'proofs.md'), 'utf8'))?.[1] ?? '';
+  const taste = readFileSync(join(folder, 'taste.md'), 'utf8').replace(/## Checked\n[\s\S]*?(?=\n## )\n/, '');
+  writeFileSync(
+    join(folder, 'taste.md'),
+    taste.replace('## Findings', `## Checked\n\n\`proofs.md\` with \`Code\` ${code}.\n\n## Findings`),
+  );
+}
+
+/** Leaves a donut of the bench with `count` tasks and no other, each one done. */
+export function closeFry(cwd: string, donut: string, count: number): void {
+  rmSync(join(cwd, 'bakery/bench', donut, 'fry'), { recursive: true, force: true });
+  for (let n = 1; n <= count; n++) {
+    const task = `# Fry (TASK)\ntitle: Task ${n}\nstatus: done\n`;
+    writeProjectFile(cwd, `bakery/bench/${donut}/fry/0${n}-task.yaml`, task);
+  }
 }

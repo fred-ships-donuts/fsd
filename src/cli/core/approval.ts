@@ -5,7 +5,7 @@ import { unfenced } from './flavorCheck.js';
 // `**Verdict**` line, the sha it carries and whether it still matches the file. Pure: text in, values out.
 
 /** The stages a user approves, and the file each one lives in. */
-export const APPROVAL_FILES = { craving: 'craving.md', flavor: 'flavor.md', prep: 'prep.md' } as const;
+export const APPROVAL_FILES = { craving: 'craving.md', flavor: 'flavor.md', rise: 'rise.md', prep: 'prep.md' } as const;
 export type ApprovalStage = keyof typeof APPROVAL_FILES;
 
 /** The verdicts `fsd approve craving` writes (bakery/kitchen/donut-folder/flavor.md A11); `build`, written before, reads as `bake`. */
@@ -15,10 +15,6 @@ export type Verdict = (typeof VERDICTS)[number];
 const SHA_AT_END = /\s+-\s+sha:\s*([0-9a-f]{12})\s*$/;
 const APPROVAL_LINE = /^\*\*(Approved|Verdict)\*\*/;
 const FRONTMATTER = /^---\n[\s\S]*?\n---(?:\n|$)/;
-
-/** The user's words as a line can carry them: one line, 3 characters or more, no quote of any kind. */
-export const isUserWords = (words: string | undefined): words is string =>
-  words !== undefined && /^[^"“”\r\n]+$/.test(words) && words.trim().length >= 3;
 
 /**
  * The sha an approval line carries for `text`: the first 12 hex characters of the sha256 of the text with LF endings,
@@ -136,12 +132,11 @@ export function placeApproval(text: string, line: string): { text: string; sha: 
   return { text: placed.replace(marker, `${line} - sha: ${sha}`), sha };
 }
 
-/** The approval line of a Flavor or a Prep, without its sha. */
-export const approvedLine = (date: string, words: string): string => `**Approved**: ${date} - user: "${words}"`;
+/** The approval line of a Flavor, a Rise or a Prep, without its sha. */
+export const approvedLine = (date: string): string => `**Approved**: ${date}`;
 
 /** The verdict line of a Craving, without its sha. */
-export const verdictLine = (verdict: Verdict, why: string, words: string): string =>
-  `**Verdict**: ${verdict} - ${why} - user: "${words}"`;
+export const verdictLine = (verdict: Verdict, why: string): string => `**Verdict**: ${verdict} - ${why}`;
 
 /**
  * Why an approval does not hold, as the gate prints it after the file's name, or null when it holds.
@@ -160,11 +155,13 @@ export function approvalMessage(
 ): string | null {
   switch (state.state) {
     case 'missing':
-      return `not approved (run: present it, then fsd approve ${stage} ${donut} --user "<their words>")`;
+      return `not closed (call the skill fsd-${stage}, then fsd approve ${stage} ${donut})`;
     case 'unhashed':
-      return requireSha ? `the approval has no sha (run: fsd approve ${stage} ${donut} --user "<their words>")` : null;
+      return requireSha
+        ? `the approval has no sha (call the skill fsd-${stage}, then fsd approve ${stage} ${donut})`
+        : null;
     case 'changed':
-      return `changed after approval, sha ${state.old} now ${state.now} (run: present it again, then fsd approve ${stage} ${donut})`;
+      return `changed after approval, sha ${state.old} now ${state.now} (call the skill fsd-${stage}, then fsd approve ${stage} ${donut})`;
     case 'approved':
       return null;
   }

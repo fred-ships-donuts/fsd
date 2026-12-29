@@ -1,7 +1,6 @@
 import { join } from 'node:path';
 import {
   approvedLine,
-  isUserWords,
   placeApproval,
   VERDICTS,
   verdictLine,
@@ -14,6 +13,8 @@ import { cravingProblems, VERDICT } from '../core/cravingCheck.js';
 import { PLAN_FILE, setDonutStatus } from '../core/donutFiles.js';
 import { APPROVED, flavorProblems, type FlavorProblem } from '../core/flavorCheck.js';
 import { prepProblems } from '../core/prepCheck.js';
+import { riseProblems } from '../core/riseCheck.js';
+import { beforeMessage, nextLine, STAGE_NAMES, STAGES } from '../core/stages.js';
 import { inFridgeMessage, notInBenchMessage, planDecline, stageRefusal, stageRel } from '../plan/donut.js';
 import { runDonutMove } from '../engine/donutRun.js';
 import { recoverRuns } from '../engine/recovery.js';
@@ -29,7 +30,6 @@ import { consoleIo, type Io } from './io.js';
 
 /** The flags of `fsd approve`. */
 export interface ApproveFlags {
-  user?: string;
   verdict?: string;
   why?: string;
 }
@@ -42,7 +42,6 @@ export interface ApproveOptions {
   run?: Parameters<typeof runDonutMove>[2];
 }
 
-export const BAD_WORDS = "--user needs the user's words: one line, 3 characters or more, with no quotes";
 export const NO_VERDICT_FLAGS = 'craving needs --verdict <bake|smaller|not now|do not build> and --why "<text>"';
 export const BAD_VERDICT = '--verdict needs bake, smaller, not now or do not build';
 export const BAD_WHY = '--why needs one line of text';
@@ -52,8 +51,6 @@ class ApproveError extends Error {}
 
 const today = (now: Date): string =>
   `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-
-const STAGE_NAMES: Record<ApprovalStage, string> = { craving: 'Craving', flavor: 'Flavor', prep: 'Prep' };
 
 // The file of a stage and the structure check `fsd approve` runs on it, its own approval left out. The donut must be on
 // the bench: a document of a donut already handed over is not approved again.
@@ -74,9 +71,13 @@ function stageFile(
   if (donut.dir !== 'bench') {
     throw new ApproveError(notInBenchMessage(donut));
   }
+  const before = beforeMessage(donut, stage);
+  if (before !== null) {
+    throw new ApproveError(before);
+  }
   const fileOf = (file: string, what: string): string => {
     if (readTextOrNull(join(donut.path, file)) === null) {
-      throw new ApproveError(`no ${what} at ${stageRel(donut, file)} (run: write the ${what} first)`);
+      throw new ApproveError(`no ${what} at ${stageRel(donut, file)} (call the skill fsd-${what.toLowerCase()})`);
     }
     return join(donut.path, file);
   };
@@ -95,6 +96,14 @@ function stageFile(
         check: (text) => prepProblems(withoutApproval(text), flavor, name),
       };
     }
+    case 'rise': {
+      const flavor = readTextOrNull(fileOf('flavor.md', STAGE_NAMES.flavor)) ?? '';
+      return {
+        donut,
+        path: fileOf('rise.md', STAGE_NAMES.rise),
+        check: (text) => riseProblems(withoutApproval(text), flavor, name),
+      };
+    }
     case 'flavor':
       return {
         donut,
@@ -107,16 +116,16 @@ function stageFile(
 }
 
 /**
- * `fsd approve <stage> <donut> --user "<words>"`: writes the user's approval with the sha of the file.
+ * `fsd approve <stage> <donut>`: writes the user's approval with the sha of the file.
  *
- * @param stage `craving`, `flavor` or `prep`.
+ * @param stage `craving`, `flavor`, `rise` or `prep`.
  * @param typed The donut slug; omitted, the only donut in progress.
- * @param flags `--user`, and `--verdict` with `--why` for the Craving.
+ * @param flags `--verdict` with `--why`, for the Craving.
  * @param options Where to print, the project and the clock (for tests).
  * A declined Craving (`not now`, `do not build`) is written, set `declined` and moved to `bakery/fridge/` in one
  * transaction (bakery/kitchen/donut-folder/flavor.md A4).
  *
- * @returns 0 with `<stage> approved: sha <12 hex>`, 1 when the words or the structure are refused or on an error.
+ * @returns 0 with `<stage> approved: sha <12 hex>`, 1 when the stage before or the structure is refused or on an error.
  */
 export async function approveCommand(
   stage: ApprovalStage,
@@ -126,11 +135,7 @@ export async function approveCommand(
 ): Promise<number> {
   const io = options.io ?? consoleIo;
   try {
-    if (!isUserWords(flags.user)) {
-      throw new ApproveError(BAD_WORDS);
-    }
-    const words = flags.user.trim();
-    let line = (date: string): string => approvedLine(date, words);
+    let line = approvedLine;
     if (stage === 'craving') {
       if (flags.verdict === undefined || flags.why === undefined) {
         throw new ApproveError(NO_VERDICT_FLAGS);
@@ -142,7 +147,7 @@ export async function approveCommand(
       if (why === '' || /[\r\n]/.test(why)) {
         throw new ApproveError(BAD_WHY);
       }
-      line = () => verdictLine(flags.verdict as Verdict, why, words);
+      line = () => verdictLine(flags.verdict as Verdict, why);
     } else if (flags.verdict !== undefined || flags.why !== undefined) {
       throw new ApproveError(CRAVING_ONLY);
     }
@@ -179,6 +184,12 @@ export async function approveCommand(
       });
     }
     io.out(`${stage} approved: sha ${placed.sha}`);
+    // `smaller` sends the Craving back to be done again: it closes nothing.
+    io.out(
+      nextLine(
+        flags.verdict === 'smaller' ? 'craving' : (STAGES[STAGES.indexOf(stage) + 1] as (typeof STAGES)[number]),
+      ),
+    );
     return EXIT_OK;
   } catch (error) {
     io.err(
@@ -209,7 +220,10 @@ async function decline(
       io.err(warning);
     }
   }
-  const outcome = await runDonutMove(env, planDecline(env, donut, craving, now), { now: () => now, ...options.run });
+  const outcome = await runDonutMove(env, planDecline(env, donut, craving, now), {
+    now: () => now,
+    ...options.run,
+  });
   for (const warning of outcome.warnings) {
     io.err(warning);
   }

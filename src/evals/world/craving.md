@@ -2,7 +2,6 @@
 
 - Stage: Craving
 - Owner: PM
-- Size limit: 40 lines
 - Source: none (start of the chain)
 
 

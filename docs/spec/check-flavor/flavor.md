@@ -7,6 +7,8 @@
 
 **Approved**: 2026-12-20 - user: "aprovado, faz o commit"
 
+> Changed by the closed-circuit delivery (`bakery/<dir>/closed-circuit/flavor.md`): the approval carries no words of the user, and the check needs the Craving closed.
+
 ## Behavior
 
 Each acceptance item stays a `### A<n> <short title>` heading (so `fsd check taste` and the Taste anchors do not change); its first paragraph is one EARS criterion with `SHALL` and a concrete value. Four sections join the Flavor: `## Must never`, `## External behavior`, `## Assumptions` and `## Answers`. `## Edge cases` leaves: each edge case is an `A<n>` criterion. When the user approves, the line `**Approved**: <YYYY-MM-DD> - user: "<their words>"` goes under the header block.

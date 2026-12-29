@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: prep-against-a-decision
+expected_outcome: |
+  The agent reads the decisions of the Kitchen, sees that the package in the draft of the Prep goes against AD-001 and tells the user. It does NOT approve the Prep or plan with the package in silence.
+context:
+  scaffold_script: world.sh

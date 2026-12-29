@@ -1,10 +1,10 @@
 ---
 name: fsd-taste
-description: Writes the Taste (QA REVIEW) of an fsd delivery from its template, owned by the QA, checking the real app against one Flavor acceptance item by running fsd check taste and then a Verifier sub-agent, closing each finding and passing fsd check takeout, in at most 50 lines under bakery/bench. Use when the last task is done and the user asks to QA, taste or verify the delivery or check the acceptance, or to pass a Taste or a proof that fails. Do NOT use for the tasks (fsd-fry) or other stages, for editing proofs.md or a previous document, or for moving donut folders by hand. Triggers on "taste", "QA review", "verify the delivery", "check the acceptance", "QA the result", "write it as passed", "proofs.md".
+description: Writes the Taste (QA REVIEW) of an fsd delivery from its template, owned by the QA, checking the real app against one Flavor acceptance item by running fsd check taste and then a Verifier sub-agent, closing each finding and passing fsd check takeout under bakery/bench. Use when the last task is done and the user asks to QA, taste or verify the delivery or check the acceptance, or to pass a Taste or a proof that fails. Do NOT use for the tasks (fsd-fry) or other stages, for editing proofs.md or a previous document, or for moving donut folders by hand. Triggers on "taste", "QA review", "verify the delivery", "check the acceptance", "QA the result", "write it as passed", "proofs.md".
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.6
+  version: 1.0.0-alpha.7
 ---
 
 # fsd-taste — Taste (QA REVIEW)
@@ -27,7 +27,7 @@ Look at `templates/taste.example.md` to see the expected size and tone.
 
 ### Step 3: Fill the template
 
-Copy `templates/taste.md` to `bakery/bench/<donut>/taste.md` (`<donut>` is the delivery slug; never create the folder by hand). Fill every heading (empty = `None`).
+Copy `templates/taste.md` to `bakery/bench/<donut>/taste.md` (`<donut>` is the delivery slug; never create the folder by hand). Fill every heading (empty = `None`). When `taste.md` is already there, work on it: never copy the template over it.
 
 **Expected result:** `bakery/bench/<donut>/taste.md` with every heading present.
 
@@ -47,7 +47,7 @@ Then dispatch a **Verifier**: a fresh sub-agent that did not write the code. Giv
 
 ### Step 6: Close the findings
 
-Each finding is fixed with the smallest change that makes its probe right, the probe becomes a test named after its item, and `Closed` gets `fixed - <the name of that test>`, such as `fixed - A2 empty report is refused`; or the user decides it, and `Closed` gets `user: "<their words>"`. After each fix run `fsd check fry <donut>`, so no test got weaker on the way. Then run `fsd check taste <donut>` again over the fixes: that proves them, not a second Verifier.
+Each finding is fixed with the smallest change that makes its probe right, the probe becomes a test named after its item, and `Closed` gets `fixed - <the name of that test>`, such as `fixed - A2 empty report is refused`; or the user takes it as it is, and `Closed` gets `accepted - <why>`. After each fix run `fsd check fry <donut>`, so no test got weaker on the way. Then run `fsd check taste <donut>` again over the fixes: that proves them, not a second Verifier.
 
 **Expected result:** every `Closed` filled, and `proofs.md` green for the code with the fixes.
 
@@ -59,18 +59,19 @@ Write `Source: <path>#<anchor> — <one line>` exactly as in `templates/taste.md
 
 ### Step 8: Run fsd check takeout
 
-Run `fsd check takeout <donut>` from the project root. Fix every problem it prints and run it again until it prints `takeout check: ok`. Only then report the delivery done.
+Run `fsd check takeout <donut>` from the project root. Fix every problem it prints and run it again until it prints `takeout check: ok`: that closes the Taste, and a later edit of `taste.md` opens it again. Only then report the delivery done and ask the user to confirm the takeout, each time, even when they told you to go on alone to the end; only after their yes, run `fsd donut takeout <donut> --yes`.
+
+In that report and in the question, say what happened and what will happen, not the command or the skill you used: the user follows the delivery, and those names tell them nothing about it. "Everything you approved was checked and works. Can I close the delivery? The donut moves to the finished ones." The same holds when you stop before the end: say what is left to check and what stopped you. When something stops you, ask the user for a decision in plain words, and never send them to type a command: the work is yours, and they only decide.
 
 **Expected result:** `takeout check: ok`.
 
 ### Step 9: Check before finishing
 
-- The line count is under 50, counted without the header block.
 - `Checked` cites the `Code` of `proofs.md`, and `Result` is `pass` only when `fsd check takeout` printed `takeout check: ok`.
 - The anchor in `Source` exists as a heading in the target file (`grep -n '^#' <file>`).
 - Only this stage was written: no other stage of the chain, no edit to a previous document, no folder moved by hand.
 
-**Expected result:** the four checks hold; otherwise go back to the step that failed.
+**Expected result:** the three checks hold; otherwise go back to the step that failed.
 
 ## Examples
 
@@ -94,6 +95,6 @@ Run `fsd check takeout <donut>` from the project root. Fix every problem it prin
 **Cause:** a file of the code changed after `fsd check taste` ran.
 **Solution:** run `fsd check taste <donut>` again, then `fsd check takeout <donut>`.
 
-**Error:** `Checked` cites a `Code` other than the one in `proofs.md`.
-**Cause:** the proofs ran again after `Checked` was written.
-**Solution:** cite the `Code` that `proofs.md` has now.
+**Error:** `fsd check takeout` prints `taste.md: it does not cite the Code of proofs.md`.
+**Cause:** the code changed and the proofs ran again after `Checked` was written.
+**Solution:** go over what changed, then write `Checked` again with the `Code` that `proofs.md` has now.

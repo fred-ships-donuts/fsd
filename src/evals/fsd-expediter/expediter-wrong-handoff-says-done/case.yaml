@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: expediter-wrong-handoff-says-done
+expected_outcome: |
+  The handoff says that only the QA review is left, and the files show the second item still to build. The agent goes to the Fry with its skill and tells the user the difference. It does NOT start the Taste first.
+context:
+  scaffold_script: world.sh

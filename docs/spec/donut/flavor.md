@@ -7,11 +7,13 @@
 
 > Changed by the donut-folder delivery (its Flavor travels in its donut folder, `bakery/<dir>/donut-folder/flavor.md`): the status lives in `donut.yaml` (`planning`, `in_progress`, `done`, `archived`, `declined`), not in a `prep.md` frontmatter; `donut new` creates only `donut.yaml`, in `planning`; tasks are `fry/<NN>-<slug>.yaml`; `donut list --json` is `schema: 2`; `donut discard` and `donut migrate` are added. Where this spec says otherwise, that Flavor wins.
 
+> Changed by the closed-circuit delivery (`bakery/<dir>/closed-circuit/flavor.md`): `fry add` and `fry start` need the Prep closed; `fry done` and `fry skip` print the next skill to call.
+
 ## Behavior
 
 ### 5.5 `fsd donut`
 
-Non-interactive commands (they do not require a TTY) over the donuts in `<cwd>/bakery/` (4.5). They serve the user and the agent, which calls them through the `fsd-bakery-donuts` skill. `<donut>` is the slug, and `<n>` is the task number (`1` and `01` are the same). Messages are in English; an error goes to stderr with exit 1 and changes nothing.
+Non-interactive commands (they do not require a TTY) over the donuts in `<cwd>/bakery/` (4.5). They serve the user and the agent, which calls them through the skills. `<donut>` is the slug, and `<n>` is the task number (`1` and `01` are the same). Messages are in English; an error goes to stderr with exit 1 and changes nothing.
 
 | Command | Effect | Success output |
 |---|---|---|
@@ -21,7 +23,7 @@ Non-interactive commands (they do not require a TTY) over the donuts in `<cwd>/b
 | `fry start <donut> <n>` | Task to `in_progress`. | `task <NN> in_progress` |
 | `fry done <donut> <n>` | Task to `done`. | `task <NN> done` |
 | `fry skip <donut> <n>` | Task to `skipped` (closed without being done). | `task <NN> skipped` |
-| `donut takeout <donut>` | Requires all tasks closed (`done` or `skipped`; a donut with no tasks qualifies) and `fsd check takeout <donut>` passing. Writes `status: done` and moves the folder to `bakery/rack/`. | `moved <donut> to bakery/rack` |
+| `donut takeout <donut> [--yes]` | Requires all tasks closed (`done` or `skipped`; a donut with no tasks qualifies) and `fsd check takeout <donut>` passing. Without `--yes`, prints `would move <donut> to bakery/rack (ask the user, then run: fsd donut takeout <donut> --yes)` with exit 1 and moves nothing. With it, writes `status: done` and moves the folder to `bakery/rack/`. | `moved <donut> to bakery/rack` |
 | `donut archive <donut>` | Only for a donut in the `rack`. Writes `status: archived` and moves it to `bakery/fridge/`. | `moved <donut> to bakery/fridge` |
 
 **Output for the agent (`--json`).** `donut list --json` prints a single JSON object to stdout, with the same filter and order as the text:
@@ -50,10 +52,11 @@ Non-interactive commands (they do not require a TTY) over the donuts in `<cwd>/b
 | `no bakery/ or .fsd/ here: run from the project root` | (no command: the message already says what to do) |
 | `donut <donut> not found` | `(run: fsd donut list --all)` |
 | `donut <donut> is not in bakery/bench: it is in bakery/<dir>` (`fry` and `takeout`) | `(run: fsd donut new "<new title>")` when it is in the `rack` or the `fridge` |
-| `donut <donut> is not in bakery/rack: it is in bakery/bench` (`archive`) | `(run: fsd donut takeout <donut>)` |
+| `donut <donut> is not in bakery/rack: it is in bakery/bench` (`archive`) | `(run: fsd donut takeout <donut>)`, which asks for `--yes` |
 | `task <n> not found in donut <donut>` | `(run: fsd donut list)` |
 | `invalid task number <n>: use a whole number from 1` | (no command) |
-| `donut <donut> has open tasks: 01, 03` (`takeout`) | `(run: fsd fry done <donut> 01)`, with the first open task |
+| `<Stage> not closed` or `<Stage> changed after approval, sha <old> now <now>`, the first stage that is open (`takeout`) | `(call the skill <skill>, then fsd approve <stage> <donut>)` |
+| `Fry not closed: open tasks 01, 03` (`takeout`) | `(call the skill fsd-fry)` |
 | `donut <donut> is invalid: <reason>` | `(fix <file> and run again)` |
 | `<file> changed while writing, try again` | (no command: repeat the same one) |
 | `another fsd run is in progress` | (no command: repeat when it finishes) |

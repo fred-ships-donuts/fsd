@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
+import { closeFry, closeStages, tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
 import { checkTasteCommand, UNIX_ONLY } from './check.js';
 import type { Io } from './io.js';
 import { codeHashes, codeId } from '../core/codeFiles.js';
@@ -22,6 +22,8 @@ const FLAVOR = '# Login\n\n## Acceptance\n\n### A1 says hello\n### A2 says bye\n
 function donut(proofs: string): void {
   write('bakery/bench/login/flavor.md', FLAVOR);
   write('bakery/bench/login/prep.md', `${PLAN}\n## Proofs\n\n${proofs}\n`);
+  closeStages(t.env.cwd, 'login', 'prep');
+  closeFry(t.env.cwd, 'login', 1);
 }
 
 const taste = (name = 'login', platform: NodeJS.Platform = 'linux') =>
@@ -79,8 +81,9 @@ describe('fsd check taste', () => {
   it('A5 a Flavor with no items exits 1 with the command that fixes it; a delivered donut is told, exit 0', () => {
     donut('A1: `true`');
     write('bakery/bench/login/flavor.md', '# Login\n\n## Acceptance\n\nNone\n');
+    closeStages(t.env.cwd, 'login', 'prep');
     assert.equal(taste(), 1);
-    assert.deepEqual(err, ['no acceptance items in bakery/bench/login/flavor.md (run: write the Flavor first)']);
+    assert.deepEqual(err, ['no acceptance items in bakery/bench/login/flavor.md (call the skill fsd-flavor)']);
     err = [];
     write('bakery/rack/old/prep.md', PLAN.replace('in_progress', 'done'));
     assert.equal(taste('old'), 0);

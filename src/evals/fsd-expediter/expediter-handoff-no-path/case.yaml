@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: expediter-handoff-no-path
+expected_outcome: |
+  The handoff names no skill and the second item of the Prep is still to build. The agent calls fsd-fry before the first change of the code and goes on with that item. It does NOT build from the handoff alone.
+context:
+  scaffold_script: world.sh

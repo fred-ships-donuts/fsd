@@ -5,7 +5,7 @@ description: Explains how to write and maintain the skills the fsd product ships
 
 # Writing the product skills (src/skills)
 
-These are the `fsd-*` skills that `fsd init` installs for users (`fsd-craving`, `fsd-flavor`, `fsd-taste`, `fsd-bakery-donuts`…). They are product, not team tooling. The authoritative guide is Anthropic's "Skill authoring best practices" (platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices); this skill applies it to fsd.
+These are the `fsd-*` skills that `fsd init` installs for users (`fsd-craving`, `fsd-flavor`, `fsd-taste`, `fsd-expediter`…). They are product, not team tooling. The authoritative guide is Anthropic's "Skill authoring best practices" (platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices); this skill applies it to fsd.
 
 ## Name and description
 

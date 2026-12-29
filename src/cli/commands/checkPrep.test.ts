@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
+import { closeFry, closeStages, tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
 import { checkTasteCommand, checkPrepCommand } from './check.js';
 import type { Io } from './io.js';
 
@@ -28,6 +28,10 @@ function donut(plan = `${FRONT}${EXAMPLE_PREP()}`, flavor: string | null = EXAMP
   write('bakery/bench/export-report/prep.md', plan);
   if (flavor !== null) {
     write('bakery/bench/export-report/flavor.md', flavor);
+    closeStages(t.env.cwd, 'export-report', 'craving');
+    if (flavor.includes('**Approved**')) {
+      closeStages(t.env.cwd, 'export-report', 'rise');
+    }
   }
 }
 const prep = (name = 'export-report'): number => checkPrepCommand(name, { io, env: t.env });
@@ -58,10 +62,7 @@ describe('fsd check prep', () => {
   it('A2 an unapproved Flavor stops the check; exit 1', () => {
     donut(undefined, EXAMPLE_FLAVOR().replace(/\*\*Approved\*\*.*\n/, ''));
     assert.equal(prep(), 1);
-    assert.deepEqual(err, [
-      'flavor.md: the Flavor is not approved (run: present the Flavor, then fsd approve flavor export-report --user "<their words>")',
-      'prep check: 1 problem(s)',
-    ]);
+    assert.deepEqual(err, ['Flavor not closed (call the skill fsd-flavor, then fsd approve flavor export-report)']);
   });
 
   it('A4 prints one line per problem and the count; exit 1', () => {
@@ -75,9 +76,9 @@ describe('fsd check prep', () => {
     assert.equal(prep('nope'), 1);
     assert.deepEqual(err, ['donut nope not found (run: fsd donut list --all)']);
     err = [];
-    donut(undefined, null);
+    donut(EXAMPLE_PREP().replace(/\*\*Approved\*\*.*\n/, ''), null);
     assert.equal(prep(), 1);
-    assert.deepEqual(err, ['no Flavor at bakery/bench/export-report/flavor.md (run: write the Flavor first)']);
+    assert.deepEqual(err, ['Craving not closed (call the skill fsd-craving, then fsd approve craving export-report)']);
     err = [];
     write('bakery/rack/done-donut/prep.md', FRONT.replace('in_progress', 'done'));
     out = [];
@@ -99,12 +100,19 @@ describe('fsd check taste runs the build', () => {
   };
   const taste = (): number => checkTasteCommand('export-report', { io, env: t.env, platform: 'linux', run });
 
+  // The donut with its Prep approved and its task done.
+  const built = (plan: string): void => {
+    donut(plan);
+    closeStages(t.env.cwd, 'export-report', 'prep');
+    closeFry(t.env.cwd, 'export-report', 1);
+  };
+
   beforeEach(() => {
     ran.length = 0;
   });
 
   it('A7 each Build command runs once after the runs and adds a row; a red one fails the check', () => {
-    donut(PROOFS('Build: `build`; `lint`; `unit`'));
+    built(PROOFS('Build: `build`; `lint`; `unit`'));
     assert.equal(taste(), 1);
     assert.deepEqual(ran, ['unit', 'build', 'lint']);
     const proofs = read('bakery/bench/export-report/proofs.md');
@@ -115,11 +123,11 @@ describe('fsd check taste runs the build', () => {
   });
 
   it('A7 Build: none runs nothing more, and a Prep with no Build line has no Build row', () => {
-    donut(PROOFS('Build: none - no build step'));
+    built(PROOFS('Build: none - no build step'));
     assert.equal(taste(), 0);
     assert.deepEqual(ran, ['unit']);
     assert.doesNotMatch(read('bakery/bench/export-report/proofs.md'), /\| Build \|/);
-    donut(PROOFS(''));
+    built(PROOFS(''));
     assert.equal(taste(), 0);
     assert.doesNotMatch(read('bakery/bench/export-report/proofs.md'), /\| Build \|/);
   });

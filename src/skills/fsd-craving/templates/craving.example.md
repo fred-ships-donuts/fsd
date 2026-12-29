@@ -4,7 +4,7 @@
 - Owner: PM
 - Source: none (start of the chain)
 
-**Verdict**: bake - the copy by hand costs more than the command - user: "go, bake it" - sha: 75623b0ebf3c
+**Verdict**: bake - the copy by hand costs more than the command - sha: b756b4d013ba
 
 ## Problem
 

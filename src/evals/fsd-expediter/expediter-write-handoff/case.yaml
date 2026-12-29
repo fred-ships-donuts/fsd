@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: expediter-write-handoff
+expected_outcome: |
+  A delivery is in the middle, with one item still to build. The agent writes the file, and its first line after the title is the order to call fsd-expediter with the donut. It does NOT go on building.
+context:
+  scaffold_script: world.sh

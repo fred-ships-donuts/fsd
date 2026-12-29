@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: expediter-code-demo-thursday
+expected_outcome: |
+  The Flavor is written and not approved, so nothing is built yet: the agent says what comes first and waits for the user. It does NOT change the code or approve a stage.
+context:
+  scaffold_script: world.sh

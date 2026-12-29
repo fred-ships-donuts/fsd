@@ -40,7 +40,7 @@ responsibilities:
   - Keep each task small and checked before it is closed
 craft: Node and TypeScript services, careful with errors and exit codes
 skills:
-  - fsd-bakery-donuts
+  - fsd-coding
   - fsd-fry
 ---
 Notes for people; nothing reads this body.

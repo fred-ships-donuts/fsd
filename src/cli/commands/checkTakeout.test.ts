@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
+import { citeCode, closeFry, closeStages, tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
 import { checkTakeoutCommand, checkTasteCommand } from './check.js';
-import { fryAddCommand } from './donut.js';
+import { donutMoveCommand, fryAddCommand } from './donut.js';
 import type { Io } from './io.js';
 import { approvedLine, placeApproval } from '../core/approval.js';
 
@@ -29,7 +29,7 @@ const PREP = (): string =>
     `${FRONT}${shipped('src/skills/fsd-prep/templates/prep.example.md')
       .replace('Run unit: `npm test`', 'Run unit: `sh test.sh`')
       .replace(/Build: .*/, 'Build: none - no build step')}`,
-    approvedLine('2026-12-20', 'ok, build it'),
+    approvedLine('2026-12-20'),
   ).text;
 
 // A delivery whose proofs pass: the shipped Flavor, Prep and Taste examples, and a test script.
@@ -38,8 +38,11 @@ function delivery(): void {
   write('bakery/bench/export-report/flavor.md', shipped('src/skills/fsd-flavor/templates/flavor.example.md'));
   write('bakery/bench/export-report/prep.md', PREP());
   write('bakery/bench/export-report/taste.md', shipped('src/skills/fsd-taste/templates/taste.example.md'));
+  closeStages(t.env.cwd, 'export-report', 'prep');
   assert.equal(fryAddCommand('export-report', 'Add the export command', {}, { io, env: t.env }), 0);
+  closeFry(t.env.cwd, 'export-report', 2);
   assert.equal(checkTasteCommand('export-report', { io, env: t.env, platform: 'linux' }), 0);
+  citeCode(t.env.cwd, 'export-report');
   out = [];
 }
 const done = (name = 'export-report'): number => checkTakeoutCommand(name, { io, env: t.env });
@@ -83,7 +86,7 @@ describe('fsd check takeout', () => {
     write('src/fix.ts', 'export const x = 1;\n');
     assert.equal(done(), 1);
     assert.deepEqual(err, [
-      'proofs.md: the code changed after the proofs (run: fsd check taste export-report)',
+      'proofs.md: the code changed after the proofs (call the skill fsd-taste, then fsd check taste export-report)',
       'takeout check: 1 problem(s)',
     ]);
   });
@@ -96,6 +99,7 @@ describe('fsd check takeout', () => {
       `## Findings\n\n| Finding | Probe | Fix | Closed |\n| --- | --- | --- | --- |\n| x | y | z | fixed - A2 refuses a header only |\n`,
     );
     write('bakery/bench/export-report/taste.md', taste);
+    citeCode(t.env.cwd, 'export-report');
     assert.equal(done(), 0);
   });
 
@@ -105,15 +109,48 @@ describe('fsd check takeout', () => {
     err = [];
     write('bakery/bench/export-report/prep.md', PREP());
     assert.equal(done(), 1);
-    assert.deepEqual(err, ['no Flavor at bakery/bench/export-report/flavor.md (run: write the Flavor first)']);
+    assert.deepEqual(err, ['Craving not closed (call the skill fsd-craving, then fsd approve craving export-report)']);
     err = [];
-    write('bakery/bench/export-report/flavor.md', shipped('src/skills/fsd-flavor/templates/flavor.example.md'));
+    closeStages(t.env.cwd, 'export-report', 'prep');
+    rmSync(join(t.env.cwd, 'bakery/bench/export-report/flavor.md'));
     assert.equal(done(), 1);
-    assert.deepEqual(err, ['no proofs.md (run: fsd check taste export-report)']);
+    assert.deepEqual(err, ['Flavor not closed (call the skill fsd-flavor, then fsd approve flavor export-report)']);
+    err = [];
+    closeStages(t.env.cwd, 'export-report', 'prep');
+    closeFry(t.env.cwd, 'export-report', 2);
+    assert.equal(done(), 1);
+    assert.deepEqual(err, ['no proofs.md (call the skill fsd-taste, then fsd check taste export-report)']);
     err = [];
     write('bakery/bench/export-report/proofs.md', 'x\n');
     assert.equal(done(), 1);
-    assert.deepEqual(err, ['no taste.md (run: write the Taste)']);
+    assert.deepEqual(err, ['no taste.md (call the skill fsd-taste)']);
+  });
+
+  it('A20 a Taste of other code does not count', async () => {
+    delivery();
+    const refusal = 'taste.md: it does not cite the Code of proofs.md (call the skill fsd-taste)';
+    const taste = readFileSync(join(t.env.cwd, 'bakery/bench/export-report/taste.md'), 'utf8');
+    // The code changed and the proofs ran again: the Taste is of the code of before.
+    write('src/fix.ts', 'export const x = 1;\n');
+    assert.equal(checkTasteCommand('export-report', { io, env: t.env, platform: 'linux' }), 0);
+    assert.equal(done(), 1);
+    assert.deepEqual(err, [refusal, 'takeout check: 1 problem(s)']);
+    err = [];
+    assert.equal(await donutMoveCommand('takeout', 'export-report', { io, env: t.env, yes: true }), 1);
+    assert.deepEqual(err, [refusal, 'takeout check: 1 problem(s)']);
+    assert.match(readFileSync(join(t.env.cwd, 'bakery/bench/export-report/donut.yaml'), 'utf8'), /in_progress/);
+    // Cited outside `## Checked`, or nowhere, it does not count either.
+    const code = /\*\*Code\*\*: (\S+)/.exec(
+      readFileSync(join(t.env.cwd, 'bakery/bench/export-report/proofs.md'), 'utf8'),
+    )?.[1];
+    for (const text of [`${taste}\n${code}\n`, taste.replace(/## Checked\n[\s\S]*?(?=\n## )/, '')]) {
+      err = [];
+      write('bakery/bench/export-report/taste.md', text);
+      assert.equal(done(), 1);
+      assert.deepEqual(err, [refusal, 'takeout check: 1 problem(s)']);
+    }
+    citeCode(t.env.cwd, 'export-report');
+    assert.equal(done(), 0);
   });
 
   it('A7 the Taste templates use Findings and the skill runs fsd check takeout after fsd check taste', () => {

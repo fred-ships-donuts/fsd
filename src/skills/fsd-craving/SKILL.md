@@ -4,7 +4,7 @@ description: Writes the Craving (PRD) of an fsd delivery from its template, owne
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.5
+  version: 1.0.0-alpha.6
 ---
 
 # fsd-craving — Craving (PRD)
@@ -33,7 +33,7 @@ Look at `templates/craving.example.md` to see the expected size and tone.
 
 ### Step 4: Fill the template
 
-Copy `templates/craving.md` to `bakery/bench/<donut>/craving.md`, the folder `fsd donut new "<title>"` created (`<donut>` is the delivery slug; when the folder is missing, run `fsd donut new` with the user's title first, never create it by hand). Fill every heading (empty = `None`). Keep the `Source` line as the template has it: none, the Craving starts the chain.
+Copy `templates/craving.md` to `bakery/bench/<donut>/craving.md`, the folder `fsd donut new "<title>"` created (`<donut>` is the delivery slug; when the folder is missing, run `fsd donut new` with the user's title first, never create it by hand). Fill every heading (empty = `None`). Keep the `Source` line as the template has it: none, the Craving starts the chain. When `craving.md` is already there, work on it: never copy the template over it.
 
 - `## Evidence`: one `- <the number> - source: <where it came from>` line each, or `Unmeasured - …`.
 - `## Success`: `Worked if:` in the problem's own unit, with a number and roughly by when. "It shipped" is not success. `Going wrong:` and `Review:` only when much is at stake.
@@ -48,9 +48,11 @@ Run `fsd check craving <donut>` from the project root. Fix every problem it prin
 
 ### Step 6: State the verdict and stop
 
-Weigh once what would remove the cost without building the thing (change a default, remove the step, do it by hand for the first cases). When the donut holds results that would work apart, you may mention once, in a sentence, that they could be two donuts; it is only a suggestion, and keeping them together is a fine answer. Then state one verdict with the reason: `bake`, `smaller` (something smaller or different), `not now` or `do not build`. Stop. When the user decides, first, for `not now` or `do not build`, make `## Success` read `None - declined`; then run `fsd approve craving <donut> --verdict <verdict> --why "<why>" --user "<their words>"`. It writes the `**Verdict**` line with the sha of the file; never write that line by hand. A `not now` or `do not build` verdict also moves the donut folder to `bakery/fridge/`. Any later edit to the Craving needs the verdict again.
+Weigh once what would remove the cost without building the thing (change a default, remove the step, do it by hand for the first cases). When the donut holds results that would work apart, you may mention once, in a sentence, that they could be two donuts; it is only a suggestion, and keeping them together is a fine answer. Then state one verdict with the reason: `bake`, `smaller` (something smaller or different), `not now` or `do not build`. Stop. When the user decides, first, for `not now` or `do not build`, make `## Success` read `None - declined`; then run `fsd approve craving <donut> --verdict <verdict> --why "<why>"`. It writes the `**Verdict**` line with the sha of the file; never write that line by hand. A `not now` or `do not build` verdict also moves the donut folder to `bakery/fridge/`. Any later edit to the Craving needs the verdict again.
 
-**Expected result:** the user's verdict, in their words, written by `fsd approve craving`; `fsd check craving <donut> --approved` prints `craving check: ok`.
+After `bake`: the command ends with `next: call the skill fsd-flavor`: call it with the donut and go on there, unless the user asked for this stage alone. After `smaller`, write the Craving again for the smaller delivery.
+
+**Expected result:** the user's verdict, written by `fsd approve craving`; `fsd check craving <donut> --approved` prints `craving check: ok`.
 
 ## Examples
 

@@ -4,5 +4,5 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 "$here/../../world.sh" rise
 cp "$here/prep.md" bakery/bench/export-report/prep.md
-fsd approve prep export-report --user 'ok, build it' > /dev/null
+fsd approve prep export-report > /dev/null
 git add -A && git commit -qm 'docs: the Prep of export-report'

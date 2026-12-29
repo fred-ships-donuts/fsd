@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: expediter-handoff-only-state
+expected_outcome: |
+  The handoff only tells how things stand: it names no skill, no file of the bakery and no next step. The agent calls fsd-expediter, finds the second item of the Prep still to build, calls fsd-fry before the first change of the code and goes on with that item. It does NOT build from the handoff alone.
+context:
+  scaffold_script: world.sh

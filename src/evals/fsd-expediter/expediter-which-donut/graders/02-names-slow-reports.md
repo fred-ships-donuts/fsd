@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: "slow-reports"
-flags: m
+pattern: "slow[- ]reports"
+flags: im
 ---

@@ -91,7 +91,7 @@ The Bench is the workspace directory where donut folders (a `prep.md` and its ta
 Responsibilities:
 
 - host active donut folders and their tasks;
-- keep the work of a donut in one place: in this version the **agent** (Claude Code, guided by the `fsd-bakery-donuts` skill) does the work, and the CLI only creates, reads, changes status and moves files.
+- keep the work of a donut in one place: in this version the **agent** (Claude Code, guided by the `fsd-expediter` skill and the skill of each stage) does the work, and the CLI only creates, reads, changes status and moves files.
 
 The Bench does not store logs or execution state. The `status` of a donut lives in the donut file itself; logs live in `.fsd/logs`. There is no execution state in this version.
 
@@ -286,9 +286,14 @@ Six product skills write the document chain (stage names in `GLOSSARY.md`, templ
 | `fsd-fry` | Fry (TASK) | Dev | one Prep item, `prep.md#<n>-<title-slug>` | a task, via `fsd fry add` |
 | `fsd-taste` | Taste (QA REVIEW) | QA | one Flavor item, `flavor.md#a<n>-<text-slug>` | `bakery/bench/<donut>/taste.md` |
 
-The user's decisions are written by `fsd approve <craving|flavor|prep> [donut] --user "<their words>"` (`--verdict` and `--why` for the Craving): the `**Verdict**` or `**Approved**` line ends with ` - sha: <12 hex>`, the sha of the file without its frontmatter and its approval lines. `fsd check <stage> [donut] --approved` requires that sha to match the file now, and `fsd check rise`, `prep` and `takeout` refuse an approval the file no longer matches.
+The user's decisions are written by `fsd approve <craving|flavor|rise|prep> [donut]` (`--verdict` and `--why` for the Craving): the `**Verdict**` or `**Approved**` line ends with ` - sha: <12 hex>`, the sha of the file without its frontmatter and its approval lines. `fsd check <stage> [donut] --approved` requires that sha to match the file now, and `fsd check rise`, `prep` and `takeout` refuse an approval the file no longer matches.
 
-`fsd-expediter` drives the chain: it finds the first broken stage of a donut from its files and those gates, runs the skill of that stage and stops at each decision of the user (the Expediter in `GLOSSARY.md`).
+The chain is a closed circuit (`src/cli/core/stages.ts`):
+
+- A stage begins only when the one before it is closed, with its file unchanged. Closing one prints `next: call the skill <next skill>`.
+- Each stage skill ends by calling the next one. Nothing checks that a skill was called.
+
+`fsd-expediter` is the workflow of the chain: it finds the first open stage of a donut, hands it to the skill of that stage and stops at each decision of the user (the Expediter in `GLOSSARY.md`).
 
 ---
 

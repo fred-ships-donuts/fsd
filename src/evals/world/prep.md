@@ -2,7 +2,6 @@
 
 - Stage: Prep
 - Owner: Architect
-- Size limit: 60 lines
 - Source: rise.md#risks — quote every field and write line by line
 
 

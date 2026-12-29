@@ -8,14 +8,14 @@ export const CRAVING_SECTIONS = ['Problem', 'Who', 'Evidence', 'Expected result'
 
 /** The warning when no verdict is written yet: the gate runs before the Craving is presented. */
 export const NO_VERDICT =
-  'no **Verdict** line (run: present the Craving, then fsd approve craving <donut> --verdict <verdict> --why "<why>" --user "<their words>")';
+  'no **Verdict** line (run: present the Craving, then fsd approve craving <donut> --verdict <verdict> --why "<why>")';
 
 /**
- * A well-formed verdict: `**Verdict**: <bake | smaller | not now | do not build> - <why> - user: "<their words>"`, then
- * ` - sha: <12 hex>` when `fsd approve` wrote it. `build`, the word of before, is still read (see {@link verdictOf}).
+ * A well-formed verdict: `**Verdict**: <bake | smaller | not now | do not build> - <why> - sha: <12 hex>`; one written
+ * before may also carry ` - user: "<their words>"`, and needs that or the sha. `build`, the word of before, is still read (see {@link verdictOf}).
  */
 export const VERDICT =
-  /^\*\*Verdict\*\*:\s*(bake|build|smaller|not now|do not build)\s+-\s+\S.*\s+-\s+user:\s*["“][^"”]{3,}["”](?:\s+-\s+sha:\s*[0-9a-f]{12})?\s*$/i;
+  /^\*\*Verdict\*\*:\s*(bake|build|smaller|not now|do not build)\s+-\s+\S.*\s+-\s+(?:user:\s*["“][^"”]{3,}["”](?:\s+-\s+sha:\s*[0-9a-f]{12})?|sha:\s*[0-9a-f]{12})\s*$/i;
 const DECLINED = /^(not now|do not build)$/i;
 
 /**

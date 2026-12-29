@@ -2,11 +2,11 @@
 
 - Stage: Rise
 - Owner: Architect
-- Size limit: 60 lines (body, without this header block)
 - Source: <path>#<anchor> — <what it says, one line>
 
 Source points to the Flavor acceptance: `flavor.md#acceptance`. A generic link such as "see SPEC" is not allowed: always a path plus an anchor.
 An empty section is written `None - <why>`; never delete a heading.
+When the user accepts, run `fsd approve rise <donut>`: it writes the `**Approved**` line with the sha of the file under the header block. Never write the line by hand, and never run it before the user decides.
 
 ## Feasible
 

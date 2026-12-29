@@ -7,19 +7,22 @@
 
 **Approved**: 2026-12-21 - user: "faca 4"
 
+> Changed by the closed-circuit delivery (`bakery/<dir>/closed-circuit/flavor.md`): it needs every stage before closed; a finding the user takes is `accepted - <why>`; `taste.md` cites the `Code` of `proofs.md`.
+
 ## Behavior
 
 `fsd check takeout <donut>` is the closing gate of a delivery: it runs after `fsd check taste` and the Verifier, once every finding is closed, and says whether the delivery is done. It runs no project command; it reads `bakery/kitchen/<donut>/flavor.md`, `bakery/bench/<donut>/prep.md`, `proofs.md` and `taste.md`, and the accepted state of the donut. Non-interactive, project scope, English; exit 0 when nothing is wrong, exit 1 otherwise. Each problem is one line `<file>:<line>: <message>` or `<file>: <message>`, then `takeout check: <n> problem(s)`; with none, `takeout check: ok`.
 
 The Taste's `## Failures` becomes `## Findings`: a table `| Finding | Probe | Fix | Closed |` with one row per Major problem a Verifier probe confirmed, or `None - <the probes run>`. `Closed` is `fixed - <the name of the test that proves it>` or the user's decision `user: "<their words>"`. Failing rows of `proofs.md` are no longer copied: the gate reads `proofs.md`. Suspicions no probe confirmed stay as notes under `## Verifier`. One Verifier runs per delivery; a fix is proven by running `fsd check taste` again (a rule of the `fsd-taste` skill, not of the gate).
 
-- **Donut and files:** a donut missing, invalid or outside `bakery/bench` gives the same messages as `fsd check taste` (a delivered one: `already done`, exit 0). No Flavor: `no Flavor at bakery/kitchen/<donut>/flavor.md (run: write the Flavor first)`. No `proofs.md`: `no proofs.md (run: fsd check taste <donut>)`. No `taste.md`: `no taste.md (run: write the Taste)`. No accepted state, or one changed by hand: the messages of `docs/spec/check/flavor.md`. Each of these stops the check.
+- **Donut and files:** a donut missing, invalid or outside `bakery/bench` gives the same messages as `fsd check taste` (a delivered one: `already done`, exit 0). No Flavor: `no Flavor at bakery/kitchen/<donut>/flavor.md (run: write the Flavor first)`. No `proofs.md`: `no proofs.md (call the skill fsd-taste, then fsd check taste <donut>)`. No `taste.md`: `no taste.md (run: write the Taste)`. No accepted state, or one changed by hand: the messages of `docs/spec/check/flavor.md`. Each of these stops the check.
 - **Approvals:** `flavor.md: the Flavor is not approved (run: present the Flavor and write **Approved** with the user's words)` and `prep.md: the Prep is not approved (run: present the Prep and write **Approved** with the user's words)` when the well-formed `**Approved**` line is missing.
-- **Proofs of the code now:** the `**Code**` of `proofs.md` must be the code id calculated now (`docs/spec/check/flavor.md`). Otherwise, or with no code id, `proofs.md: the code changed after the proofs (run: fsd check taste <donut>)`. A change in `bakery/`, `node_modules` or another folder that is not code has no effect.
-- **Proofs green:** each row whose result is not `pass` is `proofs.md: <item>: <result>`; a Flavor item with no row is `proofs.md: A<n>: no row (run: fsd check taste <donut>)`.
+- **Proofs of the code now:** the `**Code**` of `proofs.md` must be the code id calculated now (`docs/spec/check/flavor.md`). Otherwise, or with no code id, `proofs.md: the code changed after the proofs (call the skill fsd-taste, then fsd check taste <donut>)`. A change in `bakery/`, `node_modules` or another folder that is not code has no effect.
+- **Proofs green:** each row whose result is not `pass` is `proofs.md: <item>: <result>`; a Flavor item with no row is `proofs.md: A<n>: no row (call the skill fsd-taste, then fsd check taste <donut>)`.
+- **The Taste is of the code now:** `## Checked` of `taste.md` cites the `**Code**` of `proofs.md`; otherwise `taste.md: it does not cite the Code of proofs.md (call the skill fsd-taste)`.
 - **Tests now:** the refusals of `fsd check fry` against the accepted state, so a test weakened after the last task does not leave.
 - **Findings:** no `## Findings` section is `taste.md: missing section: ## Findings`; no row and no `None - <probes>` is `taste.md: ## Findings: no rows and no None - <the probes run>`; an empty `Closed` is `taste.md:<line>: finding not closed: <finding>`; a `Closed` that is neither `fixed - <name>`, where a test file of the code has that whole name and it starts with its item (`A2 …`), nor `user: "<words>"` is `taste.md:<line>: closed by neither a fix with its test nor the user's words`.
-- Fenced blocks (```) do not count. `fsd donut takeout` does not run this gate.
+- Fenced blocks (```) do not count. `fsd donut takeout` runs this gate before it moves the donut.
 
 The skill `fsd-taste` writes `## Findings`, has the findings fixed and closed, runs `fsd check taste` again over the fixes, then `fsd check takeout <donut>`, and only then reports the delivery done. The Taste template and example (`src/skills/fsd-taste/templates`, `docs/templates`) follow it.
 
@@ -72,7 +75,7 @@ IF the Flavor or the Prep has no well-formed `**Approved**` line THEN `fsd check
 
 ### A3 Proofs must be of the code now
 
-IF a file of the code changed after `fsd check taste` THEN `fsd check takeout` SHALL print `proofs.md: the code changed after the proofs (run: fsd check taste <donut>)` and exit 1.
+IF a file of the code changed after `fsd check taste` THEN `fsd check takeout` SHALL print `proofs.md: the code changed after the proofs (call the skill fsd-taste, then fsd check taste <donut>)` and exit 1.
 - a change only in `bakery/` → accepted; the file goes back to what it was → accepted
 
 ### A4 Proofs must be green and no test weaker

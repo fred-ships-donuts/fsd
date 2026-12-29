@@ -32,8 +32,9 @@ export interface TakeoutCode {
 const CODE_LINE = /^\*\*Code\*\*:\s*(\S+)/;
 // The test that proves a fix is named after its item, as every test of a delivery.
 const FIXED = /^fixed\s+-\s+(A\d+[\s_].*\S)$/;
-const USER_WORDS = /^user:\s*["“][^"”]{3,}["”]/;
-const RUN_TASTE = (donut: string): string => `(run: fsd check taste ${donut})`;
+// A finding the user takes as it is; `user: "<their words>"` is the form of before.
+const ACCEPTED = /^(?:accepted\s+-\s+\S|user:\s*["“][^"”]{3,}["”])/;
+const RUN_TASTE = (donut: string): string => `(call the skill fsd-taste, then fsd check taste ${donut})`;
 
 /**
  * The rows of the `| Item | Proof | Result |` table of `proofs.md`, the command outputs below it left out.
@@ -55,7 +56,7 @@ function proofRows(proofs: string): { item: string; result: string }[] {
 
 /**
  * Everything that keeps a delivery from being done, in the order of the files: approvals, `proofs.md`, the
- * Taste's findings. An empty list means it is done.
+ * Code the Taste cites, its findings. An empty list means it is done.
  *
  * @param donut The donut slug, for the messages.
  * @param files The Flavor, the Prep (`prep.md`), `proofs.md` and `taste.md`.
@@ -88,7 +89,7 @@ export function takeoutProblems(donut: string, files: TakeoutFiles, code: Takeou
   const table = proofRows(files.proofs);
   for (const row of table) {
     if (row.result !== 'pass') {
-      add('proofs.md', `${row.item}: ${row.result}`);
+      add('proofs.md', `${row.item}: ${row.result} (call the skill fsd-fry)`);
     }
   }
   for (const item of parseItems(files.flavor)) {
@@ -97,7 +98,12 @@ export function takeoutProblems(donut: string, files: TakeoutFiles, code: Takeou
     }
   }
 
-  const findings = sections(unfenced(files.taste)).get('Findings');
+  const taste = sections(unfenced(files.taste));
+  // Proofs with no code id are already refused above.
+  if (written !== undefined && !taste.get('Checked')?.body.some((line) => line.text.includes(written))) {
+    add('taste.md', 'it does not cite the Code of proofs.md (call the skill fsd-taste)');
+  }
+  const findings = taste.get('Findings');
   if (findings === undefined) {
     add('taste.md', 'missing section: ## Findings');
   } else {
@@ -106,8 +112,8 @@ export function takeoutProblems(donut: string, files: TakeoutFiles, code: Takeou
       const closed = (row.cells[3] ?? '').replace(/`/g, '').trim();
       if (closed === '') {
         add('taste.md', `finding not closed: ${row.cells[0] ?? ''}`, row.n);
-      } else if (!USER_WORDS.test(closed) && !code.hasTest(FIXED.exec(closed)?.[1] ?? '')) {
-        add('taste.md', "closed by neither a fix with its test nor the user's words", row.n);
+      } else if (!ACCEPTED.test(closed) && !code.hasTest(FIXED.exec(closed)?.[1] ?? '')) {
+        add('taste.md', 'closed by neither a fix with its test nor `accepted - <why>`', row.n);
       }
     }
     const none = findings.body.some((line) => /^None\s+-\s+\S/.test(line.text));

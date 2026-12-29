@@ -2,7 +2,6 @@
 
 - Stage: Taste
 - Owner: QA
-- Size limit: 50 lines
 - Source: flavor.md#a1-export-writes-a-csv-file — `report export sales` creates `sales.csv`
 
 ## Result

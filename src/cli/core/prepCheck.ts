@@ -10,7 +10,7 @@ export const PREP_SECTIONS = ['Delivery order', 'Proofs', 'Files touched', 'Out 
 
 /** Why the Prep is not checked at all: its Flavor has no approval in the user's words. */
 export const FLAVOR_NOT_APPROVED =
-  'the Flavor is not approved (run: present the Flavor, then fsd approve flavor <donut> --user "<their words>")';
+  'the Flavor is not approved (call the skill fsd-flavor, then fsd approve flavor <donut>)';
 
 const DELIVERY_ITEM = /^###\s+(\d+)\b/;
 const CLOSES = /^Closes\s*:\s*(.*)$/i;

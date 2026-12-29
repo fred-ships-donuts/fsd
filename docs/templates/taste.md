@@ -2,7 +2,6 @@
 
 - Stage: Taste
 - Owner: QA
-- Size limit: 50 lines (body, without this header block)
 - Source: <path>#<anchor> — <what it says, one line>
 
 Source points to one Flavor acceptance item: `flavor.md#a1-<text-slug>`. A generic link such as "see SPEC" is not allowed: always a path plus an anchor.
@@ -18,11 +17,11 @@ One row per Flavor acceptance item: `A1 — pass/fail — how it was checked`. T
 
 ## Findings
 
-One row per major problem a Verifier probe confirmed, or `None - <the probes run>`. `Closed` is `fixed - <the name of the test that proves the fix>`, which starts with its item (`A2 …`), or the user's decision `user: "<their words>"`; `fsd check takeout <donut>` refuses an empty one. Failing rows of `proofs.md` are not copied: the gate reads `proofs.md`.
+One row per major problem a Verifier probe confirmed, or `None - <the probes run>`. `Closed` is `fixed - <the name of the test that proves the fix>`, which starts with its item (`A2 …`), or `accepted - <why>` when the user takes it as it is; `fsd check takeout <donut>` refuses an empty one. Failing rows of `proofs.md` are not copied: the gate reads `proofs.md`.
 
 | Finding | Probe | Fix | Closed |
 | --- | --- | --- | --- |
-| <what behaves wrong> | <the state set up, what ran, what it printed> | <the smallest change that makes the probe right> | <fixed - A2 name of the test, or user: "<their words>"> |
+| <what behaves wrong> | <the state set up, what ran, what it printed> | <the smallest change that makes the probe right> | <fixed - A2 name of the test, or accepted - <why>> |
 
 ## Verifier
 

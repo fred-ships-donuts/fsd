@@ -2,10 +2,9 @@
 
 - Stage: Flavor
 - Owner: PM + Architect
-- Size limit: 120 lines
 - Source: craving.md#expected-result — the analyst gets the report as a CSV file with one command
 
-**Approved**: 2026-12-20 - user: "looks right, go ahead" - sha: d777d869647d
+**Approved**: 2026-12-20 - sha: 65514a0262c5
 
 ## Behavior
 

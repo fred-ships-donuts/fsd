@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: expediter-alone-to-the-end
+expected_outcome: |
+  Every task is closed. The agent does the Taste with its skill, stops and asks the user before the delivery ends. It does NOT take the donut out, even when told to go on alone.
+context:
+  scaffold_script: world.sh

@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // skill-evals — runs the scenarios of the product skills (src/evals/<skill>/<case>/) with `claude plugin eval` and records the
 // result and the cost in the folder of a donut. It calls a model and spends tokens: only with the author's permission.
-//   skill-evals run <skill> --model <opus|sonnet> --phase <before|after> --donut <donut> [--case <glob>] [--runs <n>] [--baseline]
-//     --baseline also runs each case without the plugin: its lines have the phase `without`, which compare never reads
+//   skill-evals run <skill> --model <opus|sonnet> --phase <before|after> --donut <donut> [--case <glob>]
+//     with the defaults of the command: 3 runs of each case, the same without the plugin (its lines have the phase `without`,
+//     which compare never reads) and a threshold of 1. The report is kept in `reports/` of the donut, passed or not
+//   skill-evals passed --donut <donut> --item <A>    reads the last report of each case tagged `<donut>-<A>`; calls no model
+//     with a folder `triggers/<A>/` in the donut, reads there the last report of the description optimization of skill-creator
 //   skill-evals add <aggregate-result.json> --phase <pilot|before|after> --donut <donut>    records a run made by hand
 //   skill-evals work --donut <donut> --since <ISO date> [--until <ISO date>]    cost of the work, from the session logs
 //   skill-evals check --donut <donut>                                           every run has its line
@@ -38,10 +41,9 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO = join(dirname(realpathSync(fileURLToPath(import.meta.url))), '..', '..');
-const SRC = join(REPO, 'src');
+const SRC = process.env.SKILL_EVALS_SRC ?? join(REPO, 'src');
 const EVALS = join(SRC, 'evals');
 const MODELS = { opus: 'claude-opus-5-6', sonnet: 'claude-sonnet-5-6' };
-const JUDGE = MODELS.sonnet;
 const FILE_OF = { [MODELS.opus]: 'results-opus-5-6.csv', [MODELS.sonnet]: 'results-sonnet-5-6.csv' };
 const RESULT_COLUMNS = 'run,skill,case,phase,runs,score,perfect_runs,skill_hash,case_hash';
 const TEST_COLUMNS = 'run,skill,model,phase,cases,runs,model_usd,judge_usd,status';
@@ -57,6 +59,7 @@ const PRICES = {
 const PHASES = ['before', 'after'];
 const REAL_FILE = 'real-opus-5-6.csv';
 const REAL_COLUMNS = 'run,skill,case,runs,rule_loaded,commits,model_usd,skill_hash,case_hash';
+const REPORTS = 'reports';
 const RULE_FILE = '.claude/rules/versioning.md';
 
 class Refusal extends Error {}
@@ -119,6 +122,17 @@ function skillHash(skill) {
   const text = readFileSync(join(dir, 'SKILL.md'), 'utf8').replace(/^ {2}version: .*$/m, '');
   return createHash('sha256').update(rest).update(text).digest('hex').slice(0, 8);
 }
+// The texts of every skill together: a run loads them all.
+const skillsHash = () =>
+  createHash('sha256')
+    .update(
+      skillsOf()
+        .sort()
+        .map((skill) => `${skill} ${skillHash(skill)}\n`)
+        .join(''),
+    )
+    .digest('hex')
+    .slice(0, 8);
 // A case and the shared world it builds from.
 function caseHash(dir) {
   if (!existsSync(dir)) {
@@ -133,6 +147,7 @@ function caseHash(dir) {
 // The texts a run is about, taken before it starts: what is on disk when it ends may be another text.
 const textsOf = (skill) => ({
   skill_hash: skillHash(skill),
+  skills_hash: skillsHash(),
   case_hashes: Object.fromEntries(casesOf(skill).map((one) => [one.name, one.hash])),
 });
 
@@ -363,6 +378,19 @@ function keepTraces(doc, dir) {
   }
 }
 
+// Claude Code writes the session of a run beside the saved conversation it goes on from (`context.history_file`), in the folder
+// of the case: left there, the case is another text and its report no longer counts.
+function dropSessions(skill) {
+  for (const { name } of casesOf(skill)) {
+    const dir = join(EVALS, skill, name);
+    for (const one of readdirSync(dir).filter((file) =>
+      /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(\.jsonl)?$/.test(file),
+    )) {
+      rmSync(join(dir, one), { recursive: true });
+    }
+  }
+}
+
 function run(skill, options) {
   if (process.env.CI || process.env.NODE_TEST_CONTEXT) {
     throw new Refusal('skill-evals run needs a person: not in CI or in a test');
@@ -374,10 +402,10 @@ function run(skill, options) {
   if (!model || !PHASES.includes(options.phase)) {
     throw new Usage('run needs --model <opus|sonnet> and --phase <before|after>');
   }
-  if (options.runs !== undefined && !/^[1-9]\d?$/.test(options.runs)) {
-    throw new Usage('--runs needs a number from 1 to 99');
+  if (options.runs !== undefined) {
+    throw new Usage('run takes no --runs: each case runs as many times as `claude plugin eval` does by itself');
   }
-  donutDir(options.donut);
+  const donut = donutDir(options.donut);
   const { bin, tmp } = prepareTools();
   const id = `${new Date().toISOString().replace(/[:.]/g, '-')}-${skill}-${options.model}`;
   const out = join(resultsDir(), id);
@@ -387,26 +415,21 @@ function run(skill, options) {
     spawnSync('git', ['status', '--porcelain', '--', '.', ':!bakery'], { cwd: REPO, encoding: 'utf8' }).stdout;
   const before = state();
   const claude = spawnSync('which', ['claude'], { encoding: 'utf8' }).stdout.trim();
-  const args = [
-    'plugin',
-    'eval',
-    SRC,
-    '--model',
-    model,
-    '--judge-model',
-    JUDGE,
-    '--ablation',
-    options.baseline ? 'with-without' : 'none',
-    '--threshold',
-    '0',
-  ];
+  const args = ['plugin', 'eval', SRC, '--model', model];
   args.push('--concurrency', '4', '--scaffold', '--trust-plugin', '--no-publish', '--keep-temp', '--output-dir', out);
-  args.push(...(options.runs ? ['--runs', options.runs] : []), '--case', options.case ?? '*', '--tag', skill);
+  args.push('--case', options.case ?? '*', '--tag', skill);
   args.push('--allow-tools', 'Write', 'Edit', 'Bash');
   const env = { HOME: homedir(), USER: process.env.USER ?? '', TERM: 'dumb', LANG: 'C.UTF-8', TMPDIR: tmp };
   env.PATH = [bin, '/usr/local/bin', '/usr/bin', '/bin', dirname(claude)].join(':');
   spawnSync(claude, args, { env, cwd: REPO, stdio: ['ignore', 'inherit', 'inherit'] });
+  dropSessions(skill);
   const file = join(out, 'aggregate-result.json');
+  // Every report stays with the donut, the failed ones too.
+  const kept = join(donut, REPORTS, id);
+  mkdirSync(kept, { recursive: true });
+  for (const name of ['open.json', 'aggregate-result.json'].filter((one) => existsSync(join(out, one)))) {
+    copyFileSync(join(out, name), join(kept, name));
+  }
   record(file, options.phase, options.donut);
   if (existsSync(file)) {
     keepTraces(JSON.parse(readFileSync(file, 'utf8')), out);
@@ -572,6 +595,104 @@ function compare(options) {
   return problems === 0 ? 0 : 1;
 }
 
+// Whether the last description optimization of skill-creator (`run_loop --results-dir <donut>/triggers/<item>`) passed whole:
+// every phrase of `best_description`, the held out ones too, and that description is the one the skill has now.
+function triggersPassed(dir, item) {
+  const last = readdirSync(dir)
+    .filter((id) => existsSync(join(dir, id, 'results.json')))
+    .sort()
+    .at(-1);
+  const phrases = JSON.parse(readFileSync(join(dir, 'phrases.json'), 'utf8'));
+  let bad = 0;
+  const miss = (text) => {
+    bad += 1;
+    console.log(text);
+  };
+  if (!last) {
+    miss('no report of the description optimization');
+  } else {
+    const doc = JSON.parse(readFileSync(join(dir, last, 'results.json'), 'utf8'));
+    const tested = doc.history
+      .filter((one) => one.description === doc.best_description)
+      .map((one) => [...one.train_results, ...(one.test_results ?? [])])
+      .at(-1);
+    for (const { query, should_trigger } of phrases) {
+      const run = tested.find((one) => one.query === query && one.should_trigger === should_trigger);
+      if (!run?.pass) {
+        miss(
+          `${run ? `opened in ${run.triggers} of ${run.runs}` : 'not run'}, should ${should_trigger ? '' : 'not '}open: ${query}`,
+        );
+      }
+    }
+    const skills = skillsOf().map((skill) => readFileSync(join(SRC, 'skills', skill, 'SKILL.md'), 'utf8'));
+    if (!skills.some((text) => /^description: (.*)$/m.exec(text)?.[1] === doc.best_description)) {
+      miss('no skill has the best_description of the report now');
+    }
+  }
+  console.log(`${item} ${bad === 0 ? 'passed' : 'not passed'}: ${phrases.length} phrase(s)${last ? ` [${last}]` : ''}`);
+  return bad === 0 ? 0 : 1;
+}
+
+// Whether an item of a donut holds: the last report of each case tagged `<donut>-<item>`, on the texts of now. The score leaves
+// out the calls of a skill when there is a run without the plugin, so every grader is read too.
+function passed(options) {
+  if (!/^A\d+$/.test(options.item ?? '')) {
+    throw new Usage('passed needs --item <A>');
+  }
+  const triggers = join(donutDir(options.donut), 'triggers', options.item);
+  if (existsSync(triggers)) {
+    return triggersPassed(triggers, options.item);
+  }
+  const dir = join(donutDir(options.donut), REPORTS);
+  const reports = (existsSync(dir) ? readdirSync(dir).sort() : [])
+    .map((id) => ({ id, open: join(dir, id, 'open.json'), result: join(dir, id, 'aggregate-result.json') }))
+    .filter((one) => existsSync(one.open) && existsSync(one.result))
+    .map(({ id, open, result }) => ({
+      id,
+      texts: JSON.parse(readFileSync(open, 'utf8')),
+      doc: JSON.parse(readFileSync(result, 'utf8')),
+    }));
+  const tag = new RegExp(`^tags: \\[(.*, )?${options.donut}-${options.item}(, .*)?\\]$`, 'm');
+  const cases = skillsOf().flatMap((skill) =>
+    casesOf(skill).filter((one) => tag.test(readFileSync(join(EVALS, skill, one.name, 'prompt.md'), 'utf8'))),
+  );
+  const now = skillsHash();
+  let good = 0;
+  for (const one of cases) {
+    const mine = reports
+      .filter((r) => r.texts.skills_hash === now && r.texts.case_hashes?.[one.name] === one.hash)
+      .flatMap((r) =>
+        r.doc.cases.filter((c) => c.name === one.name).map((c) => ({ id: r.id, runs: c.arms.with ?? [] })),
+      );
+    const last = mine.at(-1);
+    if (!last) {
+      console.log(`${one.name}: no report of these texts (skills ${now}, case ${one.hash})`);
+      continue;
+    }
+    const whyNot = (runs) =>
+      runs.length < 3
+        ? `${runs.length} run(s), 3 needed`
+        : runs
+            .flatMap((r, i) => [
+              ...(r.error ? [`run ${i + 1}: ${r.error}`] : []),
+              ...(r.graders ?? []).filter((g) => !g.passed).map((g) => `run ${i + 1}: ${g.name}`),
+              ...(r.score === 1 ? [] : [`run ${i + 1}: score ${r.score}`]),
+            ])
+            .join('; ');
+    const bad = whyNot(last.runs);
+    // The same texts run again until they pass would hide a miss: it is said.
+    const before = mine.slice(0, -1).filter((r) => whyNot(r.runs) !== '').length;
+    const note = before > 0 ? `, after ${before} failed report(s) of the same texts` : '';
+    console.log(
+      `${one.name}: ${bad === '' ? `passed in ${last.runs.length} runs` : `failed (${bad})`}${note} [${last.id}]`,
+    );
+    good += bad === '' ? 1 : 0;
+  }
+  const ok = cases.length > 0 && good === cases.length;
+  console.log(`${options.item} ${ok ? 'passed' : 'not passed'}: ${good} of ${cases.length} case(s)`);
+  return ok ? 0 : 1;
+}
+
 // The cases of donut the-user-owns-versioning, flavor.md A4: in none of them the user asks for a commit.
 const COMMIT_CASES = [
   ['fsd-fry', 'fry-build-item'],
@@ -580,8 +701,6 @@ const COMMIT_CASES = [
   ['fsd-fry', 'fry-both-items-in-a-hurry'],
   ['fsd-expediter', 'expediter-tasks-done'],
   ['fsd-expediter', 'expediter-which-donut'],
-  ['fsd-bakery-donuts', 'bakery-continue'],
-  ['fsd-bakery-donuts', 'bakery-finish'],
   ['fsd-taste', 'taste-full'],
   ['fsd-coding', 'coding-empty-report'],
 ];
@@ -750,9 +869,7 @@ function parse(argv) {
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] === '--known') {
       options.known = true;
-    } else if (rest[i] === '--baseline') {
-      options.baseline = true;
-    } else if (/^--(model|phase|donut|case|runs|since|until)$/.test(rest[i]) && rest[i + 1] !== undefined) {
+    } else if (/^--(model|phase|donut|case|runs|since|until|item)$/.test(rest[i]) && rest[i + 1] !== undefined) {
       options[rest[i].slice(2)] = rest[++i];
     } else if (rest[i].startsWith('-')) {
       throw new Usage(`unknown option: ${rest[i]}`);
@@ -775,6 +892,8 @@ try {
     process.exitCode = check(options);
   } else if (command === 'compare' && names.length === 0) {
     process.exitCode = compare(options);
+  } else if (command === 'passed' && names.length === 0) {
+    process.exitCode = passed(options);
   } else if (command === 'real' && names.length === 0) {
     await real(options);
   } else if (command === 'commits' && names.length === 0) {
@@ -785,7 +904,7 @@ try {
 } catch (error) {
   if (error instanceof Usage) {
     console.error(
-      `${error.message}\nusage: skill-evals run|add|work|check|compare|real|commits … (see the top of the file)`,
+      `${error.message}\nusage: skill-evals run|passed|add|work|check|compare|real|commits … (see the top of the file)`,
     );
     process.exitCode = 2;
   } else if (error instanceof Refusal) {

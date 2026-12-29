@@ -2,7 +2,6 @@
 
 - Stage: Rise
 - Owner: Architect
-- Size limit: 60 lines
 - Source: flavor.md#acceptance — two acceptance items: the CSV is written, an empty report is refused
 
 ## Feasible
