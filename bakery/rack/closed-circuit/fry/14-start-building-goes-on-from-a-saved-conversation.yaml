@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: Start building goes on from a saved conversation
+status: done
+description: |-
+  Source: prep.md#8-start-building-goes-on-from-a-saved-conversation — the first behavior case, with context.history_file
+  Do: write the 5 cases of A16 and run them with the permission of the user; if the saved conversation does not work, stop and tell the user.
+  Done when: skill-evals passed --donut closed-circuit --item A16 exits 0.
+updatedAt: 2026-12-28T02:43:26.975Z

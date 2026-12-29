@@ -7,6 +7,8 @@
 
 **Approved**: 2026-12-21 - user: "faca 4"
 
+> Changed by the closed-circuit delivery (`bakery/<dir>/closed-circuit/flavor.md`): `fsd approve rise` and `--approved` exist, and the check needs the Flavor closed.
+
 ## Behavior
 
 The Rise (`bakery/kitchen/<donut>/rise.md`) answers, besides feasibility and risks, how each harm of the Flavor's `## Must never` is prevented, which decisions cannot be undone, and what a reader who never saw the chat found wrong. Its sections, in order: `## Feasible`, `## Risks`, `## Must never`, `## Landing`, `## Discarded alternatives`, `## Cold read`, `## Open questions`.

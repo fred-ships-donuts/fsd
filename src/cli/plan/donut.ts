@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { invalidText, bakeryPaths, openTasks, type Donut, type DonutDir } from '../core/bakery.js';
+import { invalidText, bakeryPaths, type Donut, type DonutDir } from '../core/bakery.js';
 import type { Env } from '../core/scope.js';
 import { setDonutStatus, type DonutStatus } from '../core/donutFiles.js';
 
@@ -61,9 +61,9 @@ export const settledMessage = (donut: Donut): string =>
     ? `donut ${donut.slug} already archived: it is in bakery/fridge, nothing to check`
     : `donut ${donut.slug} already done: it is in bakery/rack, nothing to check`;
 
-/** The refusal for taking out a donut whose Prep is not approved yet (bakery/kitchen/donut-folder/flavor.md A13). */
-export const planningMessage = (slug: string): string =>
-  `donut ${slug} is planning: approve the Prep first (run: fsd approve prep ${slug})`;
+/** What `fsd donut takeout` says without `--yes`, when nothing keeps the donut from ending. */
+export const wouldMoveMessage = (slug: string): string =>
+  `would move ${slug} to ${bakeryRel('rack')} (ask the user, then run: fsd donut takeout ${slug} --yes)`;
 
 /** The refusal when a file changed between the read and the write. */
 export const changedMessage = (path: string): string => `${path} changed while writing, try again`;
@@ -93,7 +93,7 @@ const TARGET: Record<DonutMoveCommand, { from: DonutDir; to: DonutDir; status: D
   archive: { from: 'rack', to: 'fridge', status: 'archived' },
 };
 
-/** Order of the checks: not found, invalid, already, wrong folder, then for `takeout` a `planning` donut and open tasks. */
+/** Order of the checks: not found, invalid, already, wrong folder. The stages of a `takeout` are judged by its gate, `fsd check takeout`. */
 export function planDonutMove(
   env: Env,
   donut: Donut | undefined,
@@ -125,19 +125,6 @@ export function planDonutMove(
       kind: 'error',
       message: `donut ${donut.slug} is not in ${bakeryRel(target.from)}: it is in ${bakeryRel(donut.dir)} (${hint})`,
     };
-  }
-  if (command === 'takeout' && donut.status === 'planning') {
-    return { kind: 'error', message: planningMessage(donut.slug) };
-  }
-  if (command === 'takeout') {
-    const open = openTasks(donut);
-    const first = open[0];
-    if (first) {
-      return {
-        kind: 'error',
-        message: `donut ${donut.slug} has open tasks: ${open.map((task) => task.label).join(', ')} (run: fsd fry done ${donut.slug} ${first.label})`,
-      };
-    }
   }
   const dirs = bakeryPaths(env).dirs;
   const snapshot = donut.metaText as string;

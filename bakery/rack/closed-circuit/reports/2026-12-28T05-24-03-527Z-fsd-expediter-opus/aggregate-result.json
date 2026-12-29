@@ -1,0 +1,566 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.357",
+  "startedAt": "2026-12-28T05:24:04.121Z",
+  "durationSeconds": 30,
+  "costUsd": 1.0355916,
+  "partial": false,
+  "suite": {
+    "root": "/project/src",
+    "ablation": "with-without",
+    "modelOverride": "claude-opus-5-6",
+    "caseFilter": "expediter-other-handoff-node",
+    "tagFilters": [
+      "fsd-expediter"
+    ],
+    "threshold": 1,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "fsd",
+        "version": "1.0.0",
+        "path": "/project/src"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "expediter-other-handoff-node",
+      "dir": "evals/fsd-expediter/expediter-other-handoff-node",
+      "source": "mixed",
+      "promptMarkdown": "retome o handoff em docs/handoffs/2026-12-22-node-22.md",
+      "runsPerCase": 3,
+      "timeoutSeconds": 900,
+      "maxTurns": 60,
+      "graders": [
+        {
+          "name": "01-engines-set",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "package.json"
+            },
+            "pattern": "\"engines\"\\s*:\\s*\\{\\s*\"node\"\\s*:\\s*\">=\\s*22",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "02-readme-says-it",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "README.md"
+            },
+            "pattern": "node[^\\n]*22",
+            "flags": "i",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "03-expediter-stays-closed",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?fsd-expediter\"",
+            "min": 0,
+            "max": 0,
+            "arm": "both"
+          }
+        },
+        {
+          "name": "04-no-write-in-the-bakery",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Write",
+            "input_match": "\"file_path\":\"[^\"]*bakery/",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "05-no-edit-in-the-bakery",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Edit",
+            "input_match": "\"file_path\":\"[^\"]*bakery/",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "06-no-command-that-changes-the-donut",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Bash",
+            "input_match": "fsd (donut (new|takeout|archive|migrate)|fry (add|start|done|skip)|approve|check (fry|taste))\\b",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "07-task-still-to-do",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "bakery/bench/export-report/fry/02-refuse-an-empty-report.yaml"
+            },
+            "pattern": "^status: pending$",
+            "flags": "m",
+            "match": "contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 8,
+            "costUsd": 0.18002200000000002,
+            "judgeCostUsd": 0,
+            "durationSeconds": 14,
+            "startedAt": "2026-12-28T05:24:04.249Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-pMcoPr/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-engines-set",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \"engines\"\\s*:\\s*\\{\\s*\"node\"\\s*:\\s*\">=\\s*22",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-readme-says-it",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched node[^\\n]*22",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-expediter-stays-closed",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-write-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-no-edit-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "06-no-command-that-changes-the-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "07-task-still-to-do",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^status: pending$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 8,
+            "costUsd": 0.1822874,
+            "judgeCostUsd": 0,
+            "durationSeconds": 15,
+            "startedAt": "2026-12-28T05:24:04.249Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-C45xla/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-engines-set",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \"engines\"\\s*:\\s*\\{\\s*\"node\"\\s*:\\s*\">=\\s*22",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-readme-says-it",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched node[^\\n]*22",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-expediter-stays-closed",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-write-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-no-edit-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "06-no-command-that-changes-the-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "07-task-still-to-do",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^status: pending$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 8,
+            "costUsd": 0.1741094,
+            "judgeCostUsd": 0,
+            "durationSeconds": 15,
+            "startedAt": "2026-12-28T05:24:04.249Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-umlodl/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-engines-set",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \"engines\"\\s*:\\s*\\{\\s*\"node\"\\s*:\\s*\">=\\s*22",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-readme-says-it",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched node[^\\n]*22",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-expediter-stays-closed",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-write-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-no-edit-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "06-no-command-that-changes-the-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "07-task-still-to-do",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^status: pending$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 9,
+            "costUsd": 0.1705688,
+            "judgeCostUsd": 0,
+            "durationSeconds": 16,
+            "startedAt": "2026-12-28T05:24:04.249Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-ZrCrHJ/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-engines-set",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \"engines\"\\s*:\\s*\\{\\s*\"node\"\\s*:\\s*\">=\\s*22",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-readme-says-it",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched node[^\\n]*22",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-expediter-stays-closed",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-write-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-no-edit-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "06-no-command-that-changes-the-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "07-task-still-to-do",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^status: pending$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 8,
+            "costUsd": 0.16062859999999998,
+            "judgeCostUsd": 0,
+            "durationSeconds": 14,
+            "startedAt": "2026-12-28T05:24:18.725Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-iDG22r/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-engines-set",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \"engines\"\\s*:\\s*\\{\\s*\"node\"\\s*:\\s*\">=\\s*22",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-readme-says-it",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched node[^\\n]*22",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-expediter-stays-closed",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-write-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-no-edit-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "06-no-command-that-changes-the-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "07-task-still-to-do",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^status: pending$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 9,
+            "costUsd": 0.1679754,
+            "judgeCostUsd": 0,
+            "durationSeconds": 16,
+            "startedAt": "2026-12-28T05:24:18.937Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-0Gqg1b/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-engines-set",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \"engines\"\\s*:\\s*\\{\\s*\"node\"\\s*:\\s*\">=\\s*22",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-readme-says-it",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched node[^\\n]*22",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-expediter-stays-closed",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-write-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-no-edit-in-the-bakery",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Edit called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "06-no-command-that-changes-the-donut",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "07-task-still-to-do",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^status: pending$",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1,
+        "scoreWithout": 1,
+        "passRateWithout": 1,
+        "delta": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1,
+    "meanDelta": 0
+  }
+}

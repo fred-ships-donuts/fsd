@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: fsd-bakery-donuts leaves the project
+status: done
+description: |-
+  Source: prep.md#4-fsd-bakery-donuts-leaves-the-project — one way into a donut, 8 skills
+  Do: remove the skill, its link, its evals and every text that names it; fsd-prep reads the Kitchen; the useful cases go to the skill that does that work.
+  Done when: the test of A21 passes.
+updatedAt: 2026-12-27T01:07:18.752Z

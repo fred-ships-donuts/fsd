@@ -11,32 +11,41 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 - fsd works as if git did not exist: no command runs, reads or looks for it, and a delivery closes with or without commits.
 - `fsd check fry [donut]` compares the code with the last state it accepted, kept in `accepted.json` of the donut, which the first `fsd fry add` or `fsd fry start` records. `--staged`, `--message` and `--message-file` are gone; `--test-deleted "<path> - <why>"` names a test file that left with its requirement. A donut that was in progress needs `fsd fry start <donut> <n>` once.
 - `proofs.md` records `Code`, an id of the project's code, in place of `HEAD` and `Tree`, and `fsd check takeout` refuses proofs of other code. An older `proofs.md` needs `fsd check taste` again.
-- `Closed` in `taste.md` takes `fixed - <the test that proves it>` or `user: "<their words>"`, no longer a commit.
+- `Closed` in `taste.md` takes `fixed - <the test that proves it>` or `accepted - <why>`, no longer a commit. `user: "<their words>"` is still read.
+- A stage begins only when the one before it is closed; the refusal names the skill to call.
+- `fsd donut takeout <donut>` ends a donut only with `--yes`. Without it, the command checks, says what it would move and exits 1: ask the user, then run it again with `--yes`.
+- `fsd check takeout` refuses a `taste.md` that does not cite the `Code` of `proofs.md` under `## Checked`: a Taste of other code does not count.
+- The skill `fsd-bakery-donuts` left the product: `fsd-expediter` is the way into a donut and `fsd-prep` reads the Kitchen files. Who installed it removes it with `fsd remove skill fsd-bakery-donuts`.
+- `fsd approve` no longer takes `--user`: an approval carries the date and the sha. The approvals written before are still read.
+- The Rise is approved too, with `fsd approve rise`, and the Prep waits for it.
 - The installation no longer changes `.gitignore`; the lines an older version added stay.
 
 ### Added
 
 - The skills come with one rule, `.claude/rules/versioning.md`: the agent does no versioning on its own, the user decides. It leaves with the last skill, and a rule the user edited is never changed.
-- `bakery/kitchen/decisions.md`: when the user accepts a Rise, `fsd-rise` appends each `## Landing` decision as the next `AD-<NNN>` entry, and `fsd-bakery-donuts` reads the file with the other Kitchen files, so a one-way decision holds for every later donut.
+- `bakery/kitchen/decisions.md`: when the user accepts a Rise, `fsd-rise` appends each `## Landing` decision as the next `AD-<NNN>` entry, and `fsd-prep` reads the file with the other Kitchen files, so a one-way decision holds for every later donut.
 - The Rise ends its `## Risks` with a security pass: untrusted input reaching a shell, a path or a parser; secrets in output or files; writes outside the project; new dependencies or downloads; permissions.
 - Each product skill has `evals/evals.json` with the model behavior that matters, and `npm test` checks their shape.
 - `fsd check flavor <donut>` checks the structure of a Flavor before it is presented: EARS acceptance items, Must never, External behavior, Assumptions, Answers and a well-formed approval. The Flavor template, example and the `fsd-flavor` skill follow it. ([#415](https://github.com/fred-ships-donuts/fsd/issues/415))
 - `fsd check prep <donut>` checks the Prep against its approved Flavor before it is presented: each delivery item names the Flavor items it closes (`Closes:`), every item is closed and proved, and `## Proofs` names the whole build (`Build:`). `fsd check taste` runs the build too and fails on red. The Tray template, example and the `fsd-tray` skill follow it. ([#416](https://github.com/fred-ships-donuts/fsd/issues/416))
-- `fsd check takeout <donut>` is the closing gate of a delivery: the Flavor and the Prep approved, `proofs.md` green at the last code commit, a clean tree, and every Verifier finding closed by a commit or the user's words. The Taste's `## Failures` becomes a `## Findings` table, and the `fsd-taste` skill runs the gate before it reports the delivery done. ([#417](https://github.com/fred-ships-donuts/fsd/issues/417))
+- `fsd check takeout <donut>` is the closing gate of a delivery: the Flavor and the Prep approved, `proofs.md` green at the last code commit, a clean tree, and every Verifier finding closed by a fix or accepted by the user. The Taste's `## Failures` becomes a `## Findings` table, and the `fsd-taste` skill runs the gate before it reports the delivery done. ([#417](https://github.com/fred-ships-donuts/fsd/issues/417))
 - `fsd check rise <donut>` checks the Rise against its approved Flavor before it is presented: a verdict under Feasible, the mechanism that prevents each Must never harm, the one-way doors under `## Landing`, and a cold read by a fresh sub-agent with every finding resolved. The Rise template, example and the `fsd-rise` skill follow it. ([#419](https://github.com/fred-ships-donuts/fsd/issues/419))
-- `fsd check craving <donut>` checks the Craving before it is presented: an `## Evidence` with the number and its source (or `Unmeasured - …`), a `## Success` whose `Worked if:` carries a number, and a well-formed `**Verdict**` in the user's words. The Craving template, example and the `fsd-craving` skill follow it; the skill states the verdict and stops for the user. ([#420](https://github.com/fred-ships-donuts/fsd/issues/420))
+- `fsd check craving <donut>` checks the Craving before it is presented: an `## Evidence` with the number and its source (or `Unmeasured - …`), a `## Success` whose `Worked if:` carries a number, and a well-formed `**Verdict**`. The Craving template, example and the `fsd-craving` skill follow it; the skill states the verdict and stops for the user. ([#420](https://github.com/fred-ships-donuts/fsd/issues/420))
 - `fsd install skill [name...] [--global] [--force]`, `fsd remove skill <name...> [--global]` and `fsd list skill [--json]` do without the wizard what it does, for scripts and agents.
 - `installed.json` keeps the `contentHash` of each installed copy, and an upgrade of a copy changed after the install is refused unless `fsd update skill --force`, so local edits are not lost.
 - `SECURITY.md`: how to report a vulnerability, what fsd writes and how a run protects your files.
-- `fsd approve craving|flavor|prep [donut] --user "<words>"` writes the user's approval with the sha of the file, and `--approved` on `fsd check craving`, `flavor` and `prep` fails when the file changed after it. The donut can be left out when only one is in progress.
-- `fsd-expediter` skill: finds the first stage of a delivery that is not closed, runs only that one and stops at each decision of the user.
+- `fsd approve craving|flavor|rise|prep [donut]` writes the user's approval with the sha of the file, and `--approved` on `fsd check craving`, `flavor`, `rise` and `prep` fails when the file changed after it. The donut can be left out when only one is in progress.
+- `fsd-expediter` skill: the workflow of a delivery. It draws the whole flow, finds the first stage that is not closed, hands it to the skill of that stage and stops at each decision of the user. It is the way into every donut, a new session, a handoff of the donut or an approval included, and it steps aside when the work is not of a donut. A handoff written in the middle of a donut begins with the order to call it.
+- The agent approves the Flavor, the Rise and the Prep only after the user's yes, or when the user clearly asked it to go on alone. The takeout always asks the user.
+- `fsd donut new` warns when the agent cannot call a stage skill.
+- Each stage skill calls the next one when its stage closes, and no stage sets a maximum number of lines.
 - `fsd donut discard <donut> --yes` removes a donut of the bench; without `--yes` it only says what it would remove.
 - `fsd donut migrate` moves the donuts of the old layout to the new one, without overwriting a file.
 
 ### Fixed
 
 - `fsd-fry` reads the Flavor items its task closes, the inputs, the messages, the must-nevers and the decisions of the Rise before it builds, and not only the Prep item, so a departure from the Flavor is seen and marked in the code.
-- `fsd-bakery-donuts` opens the Kitchen files by name, in their order (`rules.md`, `settings.md`, `context.md`, `decisions.md`), and not through a glob that returns them alphabetically.
+- The Kitchen files are opened by name, in their order (`rules.md`, `settings.md`, `context.md`, `decisions.md`), and not through a glob that returns them alphabetically.
 - `fsd check takeout <donut>` runs the closing gate, as the spec and the `fsd-taste` skill say; the rename had left it registered as `fsd check done`.
 - The skills no longer cite "SPEC 4.5", a section of a document the user does not have, and the Fry template calls a `fry-NN-<slug>.yaml` a task, not a donut.
 - The fingerprint of an installed skill leaves out `evals/` and `README.md`, as the copy does, so an upgrade no longer takes an untouched copy for one the user changed.

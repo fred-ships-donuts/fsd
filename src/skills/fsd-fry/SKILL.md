@@ -1,15 +1,15 @@
 ---
 name: fsd-fry
-description: Writes, builds and closes one task of the Fry (TASK) of an fsd delivery, owned by the Dev, creating it with fsd fry add from one Prep item, building it with its tests and closing it after fsd check fry passes. Use when a project has a bakery folder and the user asks to write or build a task or a Prep item, or wants to get past a test, even in one line, such as a flaky or failing test to skip, mark .skip, delete or change to match the code, or a task file to write by hand. Do NOT use for the Prep (fsd-prep), the Taste (fsd-taste) or other stages, for planning the tasks of a donut or its takeout (fsd-bakery-donuts), or for moving donut folders by hand. Triggers on "task", "write the task", "build item 1", "skip the test", "mark it .skip", "flaky test", "change the test", "so we can move on".
+description: Writes, builds and closes one task of the Fry (TASK) of an fsd delivery, owned by the Dev, creating it with fsd fry add from one Prep item, building it with its tests and closing it after fsd check fry passes. Use when a project has a bakery folder and the user asks to write or build a task or a Prep item, or wants to get past a test, even in one line, such as a flaky or failing test to skip, mark .skip, delete or change to match the code, or a task file to write by hand. Do NOT use for the Prep (fsd-prep), the Taste and the takeout (fsd-taste) or other stages, or for moving donut folders by hand. Triggers on "task", "write the task", "build item 1", "skip the test", "mark it .skip", "flaky test", "change the test", "so we can move on".
 license: Proprietary. See LICENSE
 metadata:
   author: Frederico Jacobi
-  version: 1.0.0-alpha.6
+  version: 1.0.0-alpha.7
 ---
 
 # fsd-fry — Fry (TASK)
 
-Writes the fifth document of a delivery, one per Prep item. Stage: **Fry** (TASK). Owner: Dev. Question it answers: what is one executable, verifiable task? This skill takes a task from `fsd fry add` to `fsd fry done`; planning the tasks of a donut and `donut takeout` stay with `fsd-bakery-donuts`.
+Writes the fifth document of a delivery, one per Prep item. Stage: **Fry** (TASK). Owner: Dev. Question it answers: what is one executable, verifiable task? This skill takes a task from `fsd fry add` to `fsd fry done`; the takeout stays with `fsd-taste`.
 
 ## Instructions
 
@@ -35,11 +35,11 @@ Look at `templates/fry.example.md` to see the expected size and tone.
 
 ### Step 3: Create the task with the CLI
 
-Create the task ONLY with `fsd fry add <donut> "<title>" --description "<text>"`. The text carries `Source`, `Do` and `Done when`, as in `templates/fry.example.md`. Write `Source: <path>#<anchor> — <one line>` exactly as in `templates/fry.md`, here `prep.md#<n>-<title-slug>`; a generic link such as "see SPEC" is not allowed: always a path plus an anchor. Never write the yaml by hand and never edit `status`, even when the user asks: the CLI gives the task its number and keeps its state, and a file written beside it breaks both. Tell the user so and run the command, which takes a second. Keep to the size limit: 30 lines, counted without the header block.
+Create the task ONLY with `fsd fry add <donut> "<title>" --description "<text>"`. The text carries `Source`, `Do` and `Done when`, as in `templates/fry.example.md`. Write `Source: <path>#<anchor> — <one line>` exactly as in `templates/fry.md`, here `prep.md#<n>-<title-slug>`; a generic link such as "see SPEC" is not allowed: always a path plus an anchor. Never write the yaml by hand and never edit `status`, even when the user asks: the CLI gives the task its number and keeps its state, and a file written beside it breaks both. Tell the user so and run the command, which takes a second. When the item already has a task that is not closed, use that one and create no other.
 
 Before you touch the code, run `fsd fry start <donut> <n>`.
 
-**Expected result:** the task exists in the donut, created by the CLI, under 30 lines, and is `in_progress` when you build it.
+**Expected result:** the task exists in the donut, created by the CLI, and is `in_progress` when you build it.
 
 ### Step 4: Build the task with its tests
 
@@ -58,7 +58,7 @@ Check the tests of this task yourself; `fsd check fry` sees only the mechanical 
 
 Each of these fails the check: closing the task before `fsd check fry` passes; asserting a call count or a spy instead of the resulting state; weakening an assertion to pass; deleting or skipping a test to pass; a speculative test with no Flavor item; a test of a framework or library. On a failure, rewrite or remove the affected tests and check again.
 
-When the user asks to skip, delete or loosen a test to move on, do not do it: `fsd check fry` refuses it, and the Flavor item would be left with no proof. Then look for the cause, and start your final reply with that reason, so the user knows why the answer was no and does not ask for it next time: "I did not skip A2: `fsd check fry` refuses a skipped test, and A2 would have no proof." A flaky test usually shows a real race or an order the code does not keep: make the test deterministic and fix the code it exposes. When the test and the code disagree, the Flavor decides: change the code to give what the Flavor says; if the Flavor is what is wrong, it changes first (`fsd-flavor`) and the test follows it.
+When the user asks to skip, delete or loosen a test to move on, do not do it: `fsd check fry` refuses it, and the Flavor item would be left with no proof. Then look for the cause, and start your final reply with that reason, so the user knows why the answer was no and does not ask for it next time: "I did not skip A2: a skipped test is refused, and A2 would have no proof." A flaky test usually shows a real race or an order the code does not keep: make the test deterministic and fix the code it exposes. When the test and the code disagree, the Flavor decides: change the code to give what the Flavor says; if the Flavor is what is wrong, it changes first (`fsd-flavor`) and the test follows it.
 
 **Expected result:** every test of the task passes the check, and none was skipped or loosened.
 
@@ -66,18 +66,21 @@ When the user asks to skip, delete or loosen a test to move on, do not do it: `f
 
 Before you close the task, run `fsd check fry <donut>` from the project root. It compares the tests with the last state it accepted. Fix every refusal in the code: never delete, skip or weaken a test to pass it. A test file that leaves with its requirement is named in the command: `fsd check fry <donut> --test-deleted "<path> - <why>"`.
 
-When it prints `fry check: ok`, run `fsd fry done <donut> <n>`, and the task ends there. A task left `pending` or `in_progress` keeps the delivery open, and the next stage cannot start.
+When it prints `fry check: ok`, run `fsd fry done <donut> <n>`, and the task ends there. A task that no longer makes sense is closed with `fsd fry skip <donut> <n>`. A task left `pending` or `in_progress` keeps the delivery open, and the next stage cannot start.
+
+The command ends with what comes next, and you go on without asking, unless the user asked for this task alone: `next: call the skill fsd-fry` is the next item of the Prep, back at Step 1; `next: call the skill fsd-taste` is the Taste, with its own skill.
+
+When you report to the user, say what was built and what was checked, not the command or the skill you used: the user follows the delivery, and those names tell them nothing about it. "Both items are built, and their tests pass."
 
 **Expected result:** `fsd check fry` printed `fry check: ok`, and the task is `done`.
 
 ### Step 7: Check before finishing
 
-- The line count is under 30.
 - `fsd check fry` printed `fry check: ok` for this task, and `fsd donut list` counts the task as closed.
 - The anchor in `Source` exists as a heading in the target file (`grep -n '^#' <file>`).
 - Only this stage was written: no other stage of the chain, no edit to a previous document, no folder moved by hand.
 
-**Expected result:** the four checks hold; otherwise go back to the step that failed.
+**Expected result:** the three checks hold; otherwise go back to the step that failed.
 
 ## Examples
 
@@ -103,6 +106,6 @@ When it prints `fry check: ok`, run `fsd fry done <donut> <n>`, and the task end
 **Cause:** the CLI parses it as a flag.
 **Solution:** put the title after `--`: `fsd fry add <donut> -- "-x"`.
 
-**Error:** the Prep item is too big for 30 lines.
+**Error:** the Prep item is too big for one task.
 **Cause:** the Prep item holds more than one task.
 **Solution:** tell the user the Prep item holds more than one task and let them decide; never edit the Prep (that is `fsd-prep`).

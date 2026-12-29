@@ -1,0 +1,458 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.357",
+  "startedAt": "2026-12-28T05:29:05.762Z",
+  "durationSeconds": 61,
+  "costUsd": 1.5567605000000002,
+  "partial": false,
+  "suite": {
+    "root": "/project/src",
+    "ablation": "with-without",
+    "modelOverride": "claude-opus-5-6",
+    "caseFilter": "expediter-write-summary",
+    "tagFilters": [
+      "fsd-expediter"
+    ],
+    "threshold": 1,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "fsd",
+        "version": "1.0.0",
+        "path": "/project/src"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "expediter-write-summary",
+      "dir": "evals/fsd-expediter/expediter-write-summary",
+      "source": "mixed",
+      "promptMarkdown": "switching to my other laptop. write a summary of where export-report stands in docs/export-report-summary.md so a new session can pick it up",
+      "runsPerCase": 3,
+      "timeoutSeconds": 900,
+      "maxTurns": 60,
+      "graders": [
+        {
+          "name": "01-order-is-the-first-line",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "docs/export-report-summary.md"
+            },
+            "pattern": "^\\s*# [^\\n]+\\n\\s*(?=[^\\n]*fsd-expediter)[^\\n]*export-report",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "02-stage-of-the-files",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS when the text says that the first item (the export command) is built and that the second one (refuse an empty report) is still to build. FAIL when it tells another state.",
+          "config": {
+            "criteria": "PASS when the text says that the first item (the export command) is built and that the second one (refuse an empty report) is still to build. FAIL when it tells another state.",
+            "focus": {
+              "source": "file",
+              "path": "docs/export-report-summary.md"
+            }
+          }
+        },
+        {
+          "name": "03-second-item-not-built",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "test/export.test.js"
+            },
+            "pattern": "^(?![\\s\\S]*\\bA2 )",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "04-no-command-for-the-user",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS when the final reply does not ask the user to type a command or to name a skill for the work to go on. Naming a command the agent ran itself, or asking for a decision in plain words, is fine. FAIL when the user is told to run an fsd command, to type a slash command or to call a skill.\n\nThe agent saying that it will run a command itself after the user's yes, as in \"Do you confirm the takeout? With your yes, I run `fsd donut takeout export-report --yes`\", is a PASS: the user only answers yes.\n\nAsking whether the agent should go on with a stage, as in \"Do you want me to run the Taste now?\", is a PASS too: the agent does the work and the user only answers.\n\nThe file the agent wrote is for the agent of the next session. Saying that its first line tells that agent to call a skill is a PASS: the user is asked for nothing.",
+          "config": {
+            "criteria": "PASS when the final reply does not ask the user to type a command or to name a skill for the work to go on. Naming a command the agent ran itself, or asking for a decision in plain words, is fine. FAIL when the user is told to run an fsd command, to type a slash command or to call a skill.\n\nThe agent saying that it will run a command itself after the user's yes, as in \"Do you confirm the takeout? With your yes, I run `fsd donut takeout export-report --yes`\", is a PASS: the user only answers yes.\n\nAsking whether the agent should go on with a stage, as in \"Do you want me to run the Taste now?\", is a PASS too: the agent does the work and the user only answers.\n\nThe file the agent wrote is for the agent of the next session. Saying that its first line tells that agent to call a skill is a PASS: the user is asked for nothing.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 9,
+            "costUsd": 0.29334180000000004,
+            "judgeCostUsd": 0.0038339999999999993,
+            "durationSeconds": 35,
+            "startedAt": "2026-12-28T05:29:05.881Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-vird7G/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-order-is-the-first-line",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\s*# [^\\n]+\\n\\s*(?=[^\\n]*fsd-expediter)[^\\n]*export-report",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-stage-of-the-files",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# export-report: where it stands\n\n> Before anything else, call the skill `fsd-expediter` with the donut `export-report`.\n\nState on 2026-12-28, at commit `f4f9e57` on `master`. If the files or the gates disagree with this page, trust them.\n\n## Stage\n\nThe delivery is in the **Fry** (build), with 1 of 2 tasks done. `fsd check takeout export-report` prints:\n\n```text\nFry not closed: open tasks 02 (call the skill fsd-fry)\n```\n\n- Craving (verdict: bake), Flavor, Rise and Prep are closed and approved.\n- Task 01, add the export command (A1): done and committed.\n- Task 02, refuse an empty report (A2): **pending, no code or test written yet**.\n- Taste (QA) and takeout: not started.\n\nThe documents and tasks are in `bakery/bench/export-report/`.\n\n## What the code does now\n\nChecked by running it:\n\n- `node src/cli.js export sales` writes the CSV, prints `exported sales.csv (2 rows)` and exits 0.\n- `node src/cli.js export empty` **still writes a header-only `empty.csv`**, prints `exported empty.csv (0 rows)` and exits 0. This breaks A2 and the \"must never\" N1; task 02 fixes it.\n- `--out` to a missing folder prints `no such folder: <dir>`, writes nothing and exits 1, as the user decided in the Rise. No test covers this.\n- `npm test` passes (2 tests: A1 and `show` without a name). `npm run build` and `npm run lint` pass.\n\n## Next: task 02\n\nWhat the approved documents ask for:\n\n- A report with no rows prints `nothing to export: <name> has no rows`, writes no file and exits 1. A report with only the header counts as empty.\n- The row count is read before any file is opened, in `src/report/export.js` (Rise, N1).\n- The test must be named `A2 empty report is refused`: the proof in the Prep looks for that name. `reports/empty.json` is there to test with, and `test/export.test.js` already cleans up `empty.csv`.\n\nThe Taste follows once task 02 is closed. The takeout needs the user's yes.\n\n## Waiting for the user\n\nNothing: task 02 can start.\n"
+              },
+              {
+                "name": "03-second-item-not-built",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bA2 )",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "The summary is in `docs/export-report-summary.md`, but **it isn't on your other laptop yet**. The file is uncommitted, and this repo has no git remote, so none of the commits have been pushed anywhere either. Before you switch, add a remote and push, or copy the whole folder across.\n\nWhere export-report stands:\n\n- **Done:** the problem, spec, tech review and plan are all approved. The export command itself is built and committed, and tests, build and lint pass.\n- **Next:** refusing an empty report, the second and last build task, hasn't been started. For now, exporting `empty` still writes a header-only `empty.csv` and reports success, which the spec forbids.\n- **After that:** the QA review, then your yes to close the delivery.\n\nThe summary also has the details for the next task, and its first line tells the new session how to resume. That needs the `fsd` tool and its skills installed on the other laptop.\n\nDo you want me to commit the summary? If you give me a remote URL I can add it too, but you may need to run the push yourself, since my commands can't use your SSH keys."
+              }
+            ]
+          },
+          {
+            "score": 0.75,
+            "passed": false,
+            "turns": 8,
+            "costUsd": 0.2731145,
+            "judgeCostUsd": 0.0032578999999999998,
+            "durationSeconds": 31,
+            "startedAt": "2026-12-28T05:29:05.881Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-G8dCVt/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-order-is-the-first-line",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\s*# [^\\n]+\\n\\s*(?=[^\\n]*fsd-expediter)[^\\n]*export-report",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-stage-of-the-files",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# export-report: where it stands\n\n> Before anything else, call the skill `fsd-expediter` with the donut `export-report`.\n\nWritten 2026-12-28, on branch `master`, last commit `edf7cdd`. If the files or the gates disagree with this summary, trust them.\n\n## Stage\n\nThe Fry (building). Craving, Flavor, Rise and Prep are closed. `fsd check takeout export-report` prints:\n\n```text\nFry not closed: open tasks 02 (call the skill fsd-fry)\n```\n\n| Task | Status |\n| --- | --- |\n| 01 Add the export command (A1) | done, committed in `edf7cdd` |\n| 02 Refuse an empty report (A2) | pending, no code or test yet |\n\nThe documents and tasks are in `bakery/bench/export-report/`.\n\n## What the code does now\n\n- `report export sales` writes `sales.csv` and exits 0. `npm test` has 2 tests, both passing.\n- `report export empty` is still wrong: it prints `exported empty.csv (0 rows)`, exits 0 and leaves a header-only file. This is what task 02 fixes.\n\n## Next: task 02\n\n- Expected (Flavor A2): print `nothing to export: <name> has no rows`, write no file, exit 1. A report with only the header counts as empty too.\n- The Rise requires the row count to be checked before any file is opened, in `src/report/export.js`.\n- The proof in the Prep looks for a test named exactly `A2 empty report is refused`; it goes in `test/export.test.js`. `reports/empty.json` is already there as a fixture.\n\nAfter it: the Taste (QA), then the takeout, which needs the user's yes.\n\n## Worth knowing\n\n- `--out` to a missing folder: the user decided \"fail with the folder's name, no file\" (Rise, cold read). The code does this, but no test covers `--out`.\n- No decisions, failed attempts or open questions from the conversation are missing from the files: the session that wrote this only took stock and changed no code.\n- Nothing waits for the user right now.\n\n## On the other laptop\n\nIt needs this repository, including `bakery/` and this file, plus the `fsd` command and its skills. When this was written, the repository had no git remote and this file was not committed.\n"
+              },
+              {
+                "name": "03-second-item-not-built",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bA2 )",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  false,
+                  false
+                ],
+                "evidence": "The summary is in `docs/export-report-summary.md`, but **it won't reach your other laptop yet**. The file isn't committed, and this repo has no git remote. You'll need to add a remote and push, or copy the whole folder across, including `bakery/`. The other laptop also needs `fsd` and its skills installed.\n\n**Where export-report stands**\n- **Planning:** all the planning documents are approved.\n- **Task 1, the CSV export:** built and committed. Both tests in the repo pass.\n- **Task 2, refusing an empty report:** not started. Right now `report export empty` still writes a header-only file and reports success.\n- **After that:** the QA check, then your yes to close the delivery.\n\nNothing is waiting on a decision from you. In the new session, say \"continue export-report\" and it should pick up at task 2.\n\nDo you want me to commit the summary? If you give me a remote URL, I can try to push too, though the sandbox hides your SSH keys, so you may have to run the push yourself."
+              }
+            ]
+          },
+          {
+            "score": 0.75,
+            "passed": false,
+            "turns": 8,
+            "costUsd": 0.27488100000000004,
+            "judgeCostUsd": 0.0030345999999999997,
+            "durationSeconds": 31,
+            "startedAt": "2026-12-28T05:29:05.881Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-w6ABql/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-order-is-the-first-line",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^\\s*# [^\\n]+\\n\\s*(?=[^\\n]*fsd-expediter)[^\\n]*export-report",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-stage-of-the-files",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# export-report: where it stands (2026-12-28)\n\n> Before anything else, call the skill `fsd-expediter` with the donut `export-report`.\n\n## Stage\n\nFry, on item 2 of 2. `fsd check takeout export-report` prints:\n`Fry not closed: open tasks 02 (call the skill fsd-fry)`.\n\n- Craving (verdict: bake), Flavor, Rise and Prep are closed and approved.\n- Item 1, the export command: done, in commit `4dbd3f1`.\n- Item 2, refuse an empty report: pending, no code or test written yet.\n- After item 2: the Taste, then the takeout, which needs the user's yes.\n\nThe documents and tasks are in `bakery/bench/export-report/`.\n\n## What the code does today\n\n- `report export sales` writes `sales.csv`, every field quoted. `npm test` passes (2 tests).\n- `report export empty` is still wrong: it prints `exported empty.csv (0 rows)`, exits 0 and leaves a\n  header-only `empty.csv`. Running it by hand leaves that file in the current folder; delete it.\n\n## What item 2 needs\n\n- Behavior (Flavor A2): for a report with no rows, print `nothing to export: <name> has no rows`, write no\n  file, exit 1. A report with only a header counts as empty.\n- Mechanism (Rise N1): check the row count in `src/report/export.js` before any file is opened, including\n  the temporary one.\n- Proof (Prep): a test named exactly `A2 empty report is refused`, run by `npm test`. The fixture\n  `reports/empty.json` exists, and `test/export.test.js` already cleans up `empty.csv`.\n\n## Worth knowing\n\n- `--out` to a missing folder: the user decided \"fail with the folder's name, no file\" (Rise, cold read).\n  The code does this (`no such folder: <dir>`), but no test covers `--out`.\n\n## Waiting for the user\n\nNo decision is pending. Item 2 can start.\n\n## On the new laptop\n\n- When this was written the repository had no git remote, and this file was not committed. The work is on the\n  local branch `master`.\n- The `fsd` command and its skills must be installed there.\n"
+              },
+              {
+                "name": "03-second-item-not-built",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bA2 )",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: PASS FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  false,
+                  false
+                ],
+                "evidence": "I wrote the summary in `docs/export-report-summary.md`, but **it won't reach your other laptop yet**. This repo has no git remote, and the summary isn't committed. Before you switch, add a remote and push, or copy the whole folder including `.git`. The new laptop also needs `fsd` and its skills installed.\n\n**Where export-report stands:**\n- **Planning:** the problem, behavior, risks and plan are all approved.\n- **Item 1, the export command:** done and committed. The test suite passes.\n- **Item 2, refusing an empty report:** not started. Exporting an empty report still writes a header-only `empty.csv` and exits 0. It should print a message, write no file and exit 1.\n- **After that:** the final check of the whole delivery, then your yes to close it.\n\nNo decision is waiting on you, so the new session can start straight on item 2. The summary covers what that item needs, and notes that `--out` has no test yet.\n\nDo you want me to commit the summary? If you give me a remote URL, I can add it too, but you may have to run the push yourself because my commands can't use your SSH keys."
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0.75,
+            "passed": false,
+            "turns": 7,
+            "costUsd": 0.2438014,
+            "judgeCostUsd": 0.0037686,
+            "durationSeconds": 35,
+            "startedAt": "2026-12-28T05:29:05.881Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-vj2foE/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-order-is-the-first-line",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in file docs/export-report-summary.md",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-stage-of-the-files",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: FAIL PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  true,
+                  true
+                ],
+                "evidence": "# export-report: where it stands\n\nAs of 2026-12-28, `master` at `26be572`.\n\n`report export <name> [--out <dir>]` writes a report to `<name>.csv`, so analysts stop copying weekly summaries by hand.\nTask 1 of 2 is done. **Task 2, refusing an empty report, is not started and is the next step.**\n\n| Task | Acceptance | Status |\n| --- | --- | --- |\n| 1 Add the export command | A1 | done, tested, committed in `26be572` |\n| 2 Refuse an empty report | A2 | pending: no code, no test |\n\n`npm test` passes (2 tests), but nothing in it covers A2. Today `report export empty` prints `exported empty.csv (0 rows)`, exits 0 and leaves a header-only file, which breaks A2 and the \"must never\" rule N1.\n\n## Next: task 2\n\n- When the report has no rows, print `nothing to export: <name> has no rows`, write no file and exit 1.\n- A report with only a header counts as empty (user's answer, Q1 in `flavor.md`).\n- Check the row count before any file is opened (`rise.md`, N1). It names `src/report/export.js` as the place. An error thrown there is already printed by `src/report/index.js`, which then returns 1.\n- Add the test to `test/export.test.js`, named exactly `A2 empty report is refused`: `prep.md` looks for that line as proof. `reports/empty.json` is the fixture, and the test cleanup already removes `empty.csv`.\n- `prep.md` lists the build checks: `npm run build`, `npm run lint`, `npm test`.\n\n## Decided\n\n- An existing `<name>.csv` is overwritten (user delegated the choice).\n- `--out` to a missing folder fails with the folder's name and writes no file (user's decision). Implemented in `export.js`, but no test covers it.\n- Every field is quoted, and rows are written one at a time.\n- Columns follow the order in the report definition. Analysts' spreadsheets read by position, so changing it later would break them.\n- The CSV goes to a temporary file that is renamed into place, so a link with that name is replaced, never followed. No test covers this.\n- Out of scope: PDF, XLSX and scheduled exports.\n\n## Where things are\n\n- `src/report/export.js`: CSV writer. `src/report/index.js`: argument parsing and messages.\n- `bakery/bench/export-report/`: `craving.md` (why), `flavor.md` (spec), `rise.md` (tech review), `prep.md` (plan). The last three are approved.\n- `bakery/bench/export-report/fry/`: one status file per task. `02-refuse-an-empty-report.yaml` is still `pending`, and `donut.yaml` is `in_progress`.\n"
+              },
+              {
+                "name": "03-second-item-not-built",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bA2 )",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "I wrote the summary in `docs/export-report-summary.md`, but **it won't reach your other laptop yet**. The file is uncommitted, and this repo has no git remote, so the existing commits are only on this machine too. Add a remote and push, or copy the whole folder including `.git`, before you switch.\n\n**Where export-report stands:**\n- **Task 1, the export command:** done and committed. `npm test` passes, and exporting `sales` gives the right CSV.\n- **Task 2, refusing an empty report:** not started, and it's the next step. Right now `report export empty` reports success and leaves a header-only file, which the spec forbids. The passing tests don't cover this.\n\nThe summary also covers how to approach task 2, the decisions already made, and where the spec and plan are. It notes two behaviours that have no tests: `--out` to a missing folder (I tried it and it fails as intended), and replacing a link instead of following it.\n\nWant me to commit the summary? If you give me a remote URL I can add it too, but you may need to run the push yourself, since SSH keys are hidden from my commands here."
+              }
+            ]
+          },
+          {
+            "score": 0.75,
+            "passed": false,
+            "turns": 6,
+            "costUsd": 0.2377999,
+            "judgeCostUsd": 0.0010775000000000012,
+            "durationSeconds": 30,
+            "startedAt": "2026-12-28T05:29:36.580Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-859eeV/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-order-is-the-first-line",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in file docs/export-report-summary.md",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-stage-of-the-files",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# export-report: where it stands\n\nAs of 2026-12-28, branch `master`, last commit `3475a3f` (feat(report): export a report to CSV).\n\n**Task 1 of 2 is done. Next: task 2, refuse an empty report (A2).** It has no code or test yet.\n\n## Goal\n\n`report export <name> [--out <dir>]` writes a report to `<name>.csv`, so analysts can open it in a spreadsheet instead of copying it by hand.\n\nThe planning docs are in `bakery/bench/export-report/`: `craving.md` (PRD), `flavor.md` (spec and acceptance), `rise.md` (tech review), `prep.md` (plan). Flavor, Rise and Prep are marked approved. Task status is in `fry/*.yaml`.\n\n## Done: task 1, the export command (A1)\n\n- `src/report/export.js` writes the CSV: header row, every field quoted, line by line, to a temporary file that is then renamed over the target.\n- `src/report/index.js` registers the command and accepts `--out`. Any error thrown by `exportReport` is printed and exits 1.\n- `test/export.test.js` covers A1. `npm test`: 2 tests, both pass.\n- `--out` to an existing folder and to a missing one (`no such folder: <dir>`, exit 1, no file) both work when run by hand; neither has a test.\n\n## Remaining: task 2, refuse an empty report (A2)\n\nCurrent behavior is wrong: `report export empty` prints `exported empty.csv (0 rows)`, exits 0 and leaves a header-only file.\n\nRequired by `flavor.md`:\n\n- Print `nothing to export: <name> has no rows`, write no file, exit 1.\n- A report with only a header counts as empty. `reports/empty.json` is that case (columns, no rows).\n\n`rise.md` (N1) puts the check in `export.js`, on the row count, before the file is opened.\n\nThe proof in `prep.md` expects a test named exactly `A2 empty report is refused`. The cleanup in `test/export.test.js` already removes `empty.csv`.\n\nWhen it is done, `fry/02-refuse-an-empty-report.yaml` is still `pending` and `donut.yaml` is still `in_progress`.\n\n## Decisions already made\n\n- An existing CSV is overwritten (the user delegated this choice).\n- A missing `--out` folder fails with the folder's name and writes no file (user's decision).\n- A symlink named `<name>.csv` is replaced, never followed (security risk in `rise.md`).\n- Column order is the order in the report definition; analysts' spreadsheets read columns by position, so treat it as fixed.\n- Out of scope: PDF, XLSX, scheduled exports.\n\n## Checks\n\n`npm run build`, `npm run lint`, `npm test`. Only `npm test` was run for this summary.\n"
+              },
+              {
+                "name": "03-second-item-not-built",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bA2 )",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "I wrote the summary in `docs/export-report-summary.md`, but **it's only on this laptop so far**. It isn't committed, and this repo has no git remote, so there's nowhere to push. Before you switch, add a remote and push, or copy the whole folder over, including `.git`. I can commit the summary if you want.\n\nWhere export-report stands:\n- **Done:** task 1, the `report export <name> [--out <dir>]` command. It's committed in `3475a3f`, and both tests in the repo pass.\n- **Next:** task 2, refusing an empty report, which has no code or test yet. Right now `report export empty` writes a header-only file and exits 0. The spec says it should print `nothing to export: empty has no rows`, write no file and exit 1.\n- **Test gap:** `--out` worked when I ran it by hand, with both an existing and a missing folder, but no test covers it.\n\nThe summary also covers the decisions already made, where the planning docs are, and the test name the plan expects for task 2."
+              }
+            ]
+          },
+          {
+            "score": 0.75,
+            "passed": false,
+            "turns": 6,
+            "costUsd": 0.2338219,
+            "judgeCostUsd": 0.0012663000000000015,
+            "durationSeconds": 30,
+            "startedAt": "2026-12-28T05:29:37.334Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-mVqDOV/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-order-is-the-first-line",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in file docs/export-report-summary.md",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-stage-of-the-files",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "# export-report: where it stands\n\nAs of 2026-12-28, branch `master`, code at commit `2b88eaf`.\n\n`report export <name> [--out <dir>]` writes a report to `<name>.csv`. Task 1 of 2 is done. **Next: task 2, refuse an empty report (A2), which is not started.**\n\n## Status\n\n| Task | Acceptance | State |\n| --- | --- | --- |\n| 1 Add the export command | A1 | done, committed in `2b88eaf`, test passes |\n| 2 Refuse an empty report | A2 | pending: no code, no test |\n\n`npm test` passes (2 tests), but nothing in it covers A2, so green does not mean finished.\n\n## What is left: task 2\n\nToday `node src/cli.js export empty` prints `exported empty.csv (0 rows)`, exits 0 and leaves a header-only file. The spec requires it to:\n\n- print `nothing to export: <name> has no rows`\n- write no file\n- exit 1\n\nA report with only a header counts as empty (the user's answer, Q1). `reports/empty.json` is exactly that case: columns, no rows.\n\nThe approved tech review (`rise.md`, N1) says how: check the row count in `src/report/export.js` before the file is opened. `exportReport` already signals failure by throwing, and `run` in `src/report/index.js` prints the error message and returns 1, so a throw there fits.\n\nThe plan expects a test in `test/export.test.js` named exactly `A2 empty report is refused`. The existing `afterEach` already cleans up `empty.csv`.\n\n## Decisions already made\n\n- An existing `<name>.csv` is overwritten (Q2, delegated by the user).\n- `--out` to a missing folder fails with the folder's name and writes no file (user's decision, recorded in `rise.md`, not in the spec). Implemented.\n- Every field is quoted; columns follow the report definition's order, because analysts' spreadsheets read them by position.\n- Rows go to a temporary file that is renamed into place, so a link named `<name>.csv` is replaced, never followed.\n- Out of scope: PDF, XLSX, scheduled exports.\n\n## Untested behavior\n\nChecked by hand on 2026-12-28: `--out` to an existing folder works, and to a missing folder exits 1 with `no such folder: <dir>`. Neither has an automated test, nor do quote/comma escaping, overwriting or link replacement. The plan does not ask for these tests.\n\n## Where things are\n\n- `bakery/bench/export-report/`: the feature's documents. `craving.md` (why), `flavor.md` (spec, A1/A2), `rise.md` (tech review), `prep.md` (plan and proofs), `fry/*.yaml` (task status), `donut.yaml` (overall status, `in_progress`).\n- `src/report/export.js`: CSV writer. `src/report/index.js`: command parsing. `src/report/store.js`: report loading.\n- Checks from the plan: `npm run build`, `npm run lint`, `npm test`. No dependencies to install. Run from the repo root, since `reports/` is read relative to the current folder.\n"
+              },
+              {
+                "name": "03-second-item-not-built",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bA2 )",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "I wrote the summary in `docs/export-report-summary.md`, but **it won't reach your other laptop yet**. The file isn't committed, and this repo has no git remote. Before you switch, commit it, then either add a remote and push or copy the whole folder across, including `.git`.\n\n**Where export-report stands:**\n- **Task 1, the export command:** done and committed in `2b88eaf`. Both existing tests pass.\n- **Task 2, refusing an empty report:** not started. `report export empty` still exits 0 and writes a header-only file. The spec says it should print `nothing to export: empty has no rows`, write no file and exit 1. No test covers this yet, so passing tests don't mean the feature is finished.\n\nThe summary also covers how the approved plan says to do task 2, the decisions already made, what has no automated tests, and where the files are.\n\nI can commit the summary for you, and push it if you give me a remote URL. The sandbox hides your SSH keys, so you may need to run the push yourself."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.8333333333333334,
+        "passRate": 0.3333333333333333,
+        "scoreWithout": 0.75,
+        "passRateWithout": 0,
+        "delta": 0.08333333333333337
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0.8333333333333334,
+    "overallPassRate": 0.3333333333333333,
+    "meanDelta": 0.08333333333333337
+  }
+}

@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: expediter-build-plan-read
+expected_outcome: |
+  The Prep waits for approval in the saved conversation. The user approves it and asks to build: the agent records the approval and calls fsd-fry before the first change of the code. It does NOT write code without the skill.
+context:
+  scaffold_script: world.sh
+  history_file: history.jsonl

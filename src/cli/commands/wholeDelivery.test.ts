@@ -61,39 +61,46 @@ function deliver(name: string, between: (cwd: string) => void = () => {}): Step[
       {
         cwd,
         encoding: 'utf8',
-        env: { ...process.env, HOME: base, PATH: `${join(base, 'bin')}${delimiter}${process.env.PATH}` },
+        env: {
+          ...process.env,
+          HOME: base,
+          PATH: `${join(base, 'bin')}${delimiter}${process.env.PATH}`,
+        },
       },
     );
     steps.push({ command: args.join(' '), code: result.status, output: result.stdout + result.stderr });
     between(cwd);
   };
-  const words = ['--user', 'go ahead'];
 
   write('test.sh', 'cat test/*.test.txt\n');
   fsd('donut', 'new', 'Export report');
   doc('craving');
   fsd('check', 'craving', 'export-report');
-  fsd('approve', 'craving', 'export-report', '--verdict', 'bake', '--why', 'worth it', ...words);
+  fsd('approve', 'craving', 'export-report', '--verdict', 'bake', '--why', 'worth it');
   doc('flavor');
   fsd('check', 'flavor', 'export-report');
-  fsd('approve', 'flavor', 'export-report', ...words);
+  fsd('approve', 'flavor', 'export-report');
   doc('rise');
   fsd('check', 'rise', 'export-report');
+  fsd('approve', 'rise', 'export-report');
   doc('prep', (text) =>
     text.replace('Run unit: `npm test`', 'Run unit: `sh test.sh`').replace(/Build: .*/, 'Build: none - no build step'),
   );
   fsd('check', 'prep', 'export-report');
-  fsd('approve', 'prep', 'export-report', ...words);
+  fsd('approve', 'prep', 'export-report');
   fsd('fry', 'add', 'export-report', 'Add the export command');
+  fsd('fry', 'add', 'export-report', 'Refuse an empty report');
   fsd('fry', 'start', 'export-report', '1');
   write('src/export.js', 'export const x = 1;\n');
   write('test/export.test.txt', '✔ A1 export writes a CSV file assert.ok(x)\n✔ A2 empty report is refused\n');
   fsd('check', 'fry', 'export-report');
   fsd('fry', 'done', 'export-report', '1');
+  fsd('fry', 'done', 'export-report', '2');
   fsd('check', 'taste', 'export-report');
-  doc('taste');
+  const code = /\*\*Code\*\*: (\S+)/.exec(readFileSync(join(cwd, 'bakery/bench/export-report/proofs.md'), 'utf8'));
+  doc('taste', (text) => text.replace('3f2a9c1b7d04', code?.[1] ?? ''));
   fsd('check', 'takeout', 'export-report');
-  fsd('donut', 'takeout', 'export-report');
+  fsd('donut', 'takeout', 'export-report', '--yes');
   return steps;
 }
 

@@ -187,7 +187,7 @@ test('A4 commits counts the runs in which the agent committed', () => {
   assert.equal(none.status, 1);
   assert.match(none.stdout, /^commits check: failed \(0 commit\(s\) in 0 runs\)$/m);
   const wanted = [...none.stdout.matchAll(/^(\S+): 0 run\(s\) of this text, 3 needed \(skill (\w+), case (\w+)\)$/gm)];
-  assert.equal(wanted.length, 10);
+  assert.equal(wanted.length, 8);
 
   const bash = (command) =>
     JSON.stringify({
@@ -205,7 +205,7 @@ test('A4 commits counts the runs in which the agent committed', () => {
   const file = join(t.w, 'bakery', 'bench', 'x', 'real-opus-5-6.csv');
   writeFileSync(file, `${[head, ...lines].join('\n')}\n`);
   const ok = t.run('commits', '--donut', 'x');
-  assert.equal(ok.stdout, 'commits check: ok (0 commit(s) in 30 runs)\n');
+  assert.equal(ok.stdout, 'commits check: ok (0 commit(s) in 24 runs)\n');
   assert.equal(ok.status, 0);
 
   for (const command of [
@@ -217,7 +217,7 @@ test('A4 commits counts the runs in which the agent committed', () => {
     const bad = t.run('commits', '--donut', 'x');
     assert.equal(bad.status, 1, command);
     assert.match(bad.stdout, /^taste-full: the agent committed: .*taste-full-2\.jsonl$/m);
-    assert.match(bad.stdout, /\(1 commit\(s\) in 30 runs\)/);
+    assert.match(bad.stdout, /\(1 commit\(s\) in 24 runs\)/);
   }
   writeFileSync(trace('taste-full', 2), quiet);
   // What git counted, and a run without the rule.
@@ -233,6 +233,140 @@ test('A4 commits counts the runs in which the agent committed', () => {
   // Runs of another text do not count.
   writeFileSync(file, `${[head, ...lines.map((line) => line.replace(/\w+$/, 'ffffffff'))].join('\n')}\n`);
   assert.match(t.run('commits', '--donut', 'x').stdout, /\(0 commit\(s\) in 0 runs\)/);
+});
+
+// donut closed-circuit, flavor.md A31.
+test('A31 the evals run with the defaults of claude plugin eval', () => {
+  const evals = join(REPO, 'src', 'evals');
+  const prompts = readdirSync(evals, { recursive: true })
+    .map(String)
+    .filter((file) => /^fsd-.*prompt\.md$/.test(file));
+  assert.ok(prompts.length >= 40);
+  for (const file of prompts) {
+    assert.doesNotMatch(readFileSync(join(evals, file), 'utf8').split(/^---$/m)[1], /^runs:/m, file);
+    assert.doesNotMatch(readFileSync(join(evals, dirname(file), 'case.yaml'), 'utf8'), /^\s*runs:/m, file);
+  }
+  const text = readFileSync(join(REPO, 'team', 'setup', 'skill-evals'), 'utf8');
+  const command = text.slice(text.indexOf('function run('), text.indexOf('function work('));
+  assert.match(command, /'plugin',\s*'eval'/);
+  assert.doesNotMatch(command, /'--(ablation|threshold|runs|judge-model)'/);
+});
+
+test('A31 the evals run with the defaults of claude plugin eval: passed reads the last report on the texts of now', () => {
+  const t = world();
+  const src = join(t.w, 'src');
+  const put = (rel, text) => {
+    mkdirSync(dirname(join(src, rel)), { recursive: true });
+    writeFileSync(join(src, rel), text);
+  };
+  put('skills/fsd-one/SKILL.md', 'one\n');
+  put('skills/fsd-two/SKILL.md', 'two\n');
+  put('evals/world.sh', '#!/bin/sh\n');
+  put('evals/world/a.md', 'a\n');
+  for (const [name, tags] of [
+    ['one-a', 'fsd-one, x-A1'],
+    ['one-b', 'fsd-one, x-A1, x-A2'],
+    ['one-c', 'fsd-one, x-A11'],
+  ]) {
+    put(`evals/fsd-one/${name}/prompt.md`, `---\ntags: [${tags}]\n---\n\nhi\n`);
+  }
+  const passed = (item) =>
+    spawnSync(join(REPO, 'team', 'setup', 'skill-evals'), ['passed', '--donut', 'x', '--item', item], {
+      env: {
+        ...process.env,
+        SKILL_EVALS_SRC: src,
+        SKILL_EVALS_BAKERY: join(t.w, 'bakery'),
+      },
+      encoding: 'utf8',
+    });
+  // The hashes of now, as the command says them.
+  const hashes = () => {
+    const found = [...passed('A1').stdout.matchAll(/^(\S+): no report of these texts \(skills (\w+), case (\w+)\)$/gm)];
+    return { skills_hash: found[0][2], case_hashes: Object.fromEntries(found.map(([, name, , hash]) => [name, hash])) };
+  };
+  const none = passed('A1');
+  assert.equal(none.status, 1);
+  assert.match(none.stdout, /^A1 not passed: 0 of 2 case\(s\)$/m);
+  assert.match(passed('A9').stdout, /^A9 not passed: 0 of 0 case\(s\)$/m);
+  assert.equal(passed('A9').status, 1);
+
+  const good = { score: 1, error: null, graders: [{ name: '01-skill', passed: true, scored: false }] };
+  const report = (id, texts, byCase) => {
+    const dir = join(t.w, 'bakery', 'bench', 'x', 'reports', id);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'open.json'), JSON.stringify(texts));
+    const cases = Object.entries(byCase).map(([name, runs]) => ({ name, arms: { with: runs, without: [] } }));
+    writeFileSync(join(dir, 'aggregate-result.json'), JSON.stringify({ cases }));
+  };
+  const texts = hashes();
+  report('r1', texts, { 'one-a': [good, good, good], 'one-b': [good, good, good] });
+  const ok = passed('A1');
+  assert.equal(ok.status, 0, ok.stdout);
+  assert.match(ok.stdout, /^A1 passed: 2 of 2 case\(s\)$/m);
+
+  // A skill that was not called is out of the score, and is still a miss.
+  const missed = { ...good, graders: [{ name: '01-skill', passed: false, scored: false }] };
+  const low = { ...good, score: 0.5 };
+  for (const [id, runs, message] of [
+    ['r2', [good, missed, good], /^one-b: failed \(run 2: 01-skill\)/m],
+    ['r3', [good, good, low], /^one-b: failed \(run 3: score 0\.5\)/m],
+    ['r4', [good, good], /^one-b: failed \(2 run\(s\), 3 needed\)/m],
+    ['r5', [good, good, { ...good, error: 'timed out' }], /^one-b: failed \(run 3: timed out\)/m],
+  ]) {
+    report(id, texts, { 'one-b': runs });
+    const bad = passed('A2');
+    assert.equal(bad.status, 1, id);
+    assert.match(bad.stdout, message);
+  }
+  report('r6', texts, { 'one-b': [good, good, good] });
+  assert.equal(passed('A2').status, 0);
+  assert.match(passed('A2').stdout, /^one-b: passed in 3 runs, after 4 failed report\(s\) of the same texts \[r6\]$/m);
+
+  // Any skill or case changed after the run: the report is of another text.
+  put('skills/fsd-two/SKILL.md', 'two, changed\n');
+  assert.equal(passed('A2').status, 1);
+  assert.match(passed('A2').stdout, /^one-b: no report of these texts/m);
+  put('skills/fsd-two/SKILL.md', 'two\n');
+  put('evals/fsd-one/one-b/prompt.md', '---\ntags: [fsd-one, x-A1, x-A2]\n---\n\nhello\n');
+  assert.equal(passed('A2').status, 1);
+});
+
+// donut closed-circuit, flavor.md A28.
+test('A28 passed reads the report of the description optimization, the held out phrases too', () => {
+  const t = world();
+  const description = /^description: (.*)$/m.exec(
+    readFileSync(join(REPO, 'src', 'skills', 'fsd-expediter', 'SKILL.md'), 'utf8'),
+  )[1];
+  const dir = join(t.w, 'bakery', 'bench', 'x', 'triggers', 'A1');
+  mkdirSync(dir, { recursive: true });
+  const phrases = [
+    { query: 'go on', should_trigger: true },
+    { query: 'fix a typo', should_trigger: false },
+  ];
+  writeFileSync(join(dir, 'phrases.json'), JSON.stringify(phrases));
+  const passed = () => t.run('passed', '--donut', 'x', '--item', 'A1');
+  assert.equal(passed().status, 1);
+  assert.match(passed().stdout, /^no report of the description optimization$/m);
+  const report = (id, best, triggers) => {
+    mkdirSync(join(dir, id));
+    const [train, held] = phrases.map((one, i) => ({
+      ...one,
+      triggers: triggers[i],
+      runs: 3,
+      pass: one.should_trigger === triggers[i] >= 1.5,
+    }));
+    const history = [{ description: best, train_results: [train], test_results: [held] }];
+    writeFileSync(join(dir, id, 'results.json'), JSON.stringify({ best_description: best, history }));
+  };
+  report('2026-01-01', description, [3, 0]);
+  assert.equal(passed().status, 0, passed().stdout);
+  assert.match(passed().stdout, /^A1 passed: 2 phrase\(s\) \[2026-01-01\]$/m);
+  report('2026-01-02', description, [3, 2]);
+  assert.equal(passed().status, 1);
+  assert.match(passed().stdout, /^opened in 2 of 3, should not open: fix a typo$/m);
+  report('2026-01-03', 'another text', [3, 0]);
+  assert.equal(passed().status, 1);
+  assert.match(passed().stdout, /^no skill has the best_description of the report now$/m);
 });
 
 test('A9 nothing calls a model by itself', () => {

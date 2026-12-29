@@ -7,6 +7,8 @@
 
 **Approved**: 2026-12-21 - user: "faca 4"
 
+> Changed by the closed-circuit delivery (`bakery/<dir>/closed-circuit/flavor.md`): the verdict carries no words of the user.
+
 ## Behavior
 
 The Craving (`bakery/kitchen/<donut>/craving.md`) says, besides the problem, who and what is out, how big the problem is, what would make the delivery worth having done, and whether the user decided to build it. Its sections, in order: `## Problem`, `## Who`, `## Evidence`, `## Expected result`, `## Success`, `## Out of scope`.

@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: The phrases open the expediter, and only when they should
+status: done
+description: |-
+  Source: prep.md#7-the-phrases-open-the-expediter-and-only-when-they-should — the description optimization of skill-creator, with its defaults
+  Do: write the 20 phrases with skill-creator, show them to the user, and run the optimization with their permission.
+  Done when: skill-evals passed --donut closed-circuit --item A28 exits 0.
+updatedAt: 2026-12-27T04:30:50.849Z

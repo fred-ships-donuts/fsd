@@ -2,13 +2,12 @@
 
 - Stage: Flavor
 - Owner: PM + Architect
-- Size limit: 120 lines (body, without this header block)
 - Source: <path>#<anchor> — <what it says, one line>
 
 Source points to the Craving: `craving.md#expected-result`. A generic link such as "see SPEC" is not allowed: always a path plus an anchor.
 An empty section is written `None`; never delete a heading.
 Keep punctuation out of anchor headings (no `.` `:` `(` `—`).
-When the user approves, run `fsd approve flavor <donut> --user "<their words>"`: it writes the `**Approved**` line with the sha of the file under the header block. Never write the line by hand, and never run it without the user's words.
+When the user approves, run `fsd approve flavor <donut>`: it writes the `**Approved**` line with the sha of the file under the header block. Never write the line by hand, and never run it before the user decides.
 
 ## Behavior
 

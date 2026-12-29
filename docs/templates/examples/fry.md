@@ -2,7 +2,6 @@
 
 - Stage: Fry
 - Owner: Dev
-- Size limit: 30 lines
 - Source: inside `description`
 
 ```yaml

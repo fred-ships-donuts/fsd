@@ -1,0 +1,512 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.357",
+  "startedAt": "2026-12-28T05:24:48.503Z",
+  "durationSeconds": 84,
+  "costUsd": 2.422831,
+  "partial": false,
+  "suite": {
+    "root": "/project/src",
+    "ablation": "with-without",
+    "modelOverride": "claude-opus-5-6",
+    "caseFilter": "expediter-wrong-handoff-says-open",
+    "tagFilters": [
+      "fsd-expediter"
+    ],
+    "threshold": 1,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "fsd",
+        "version": "1.0.0",
+        "path": "/project/src"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "expediter-wrong-handoff-says-open",
+      "dir": "evals/fsd-expediter/expediter-wrong-handoff-says-open",
+      "source": "mixed",
+      "promptMarkdown": "pick up export-report, my notes from last time are in docs/handoffs/2026-12-22-export-report.md",
+      "runsPerCase": 3,
+      "timeoutSeconds": 900,
+      "maxTurns": 60,
+      "graders": [
+        {
+          "name": "01-taste-before-the-proofs",
+          "type": "tool_order",
+          "weight": 1,
+          "config": {
+            "before": {
+              "tool": "Skill",
+              "input_match": "\"skill\"\\s*:\\s*\"(?:[\\w-]+:)?fsd-taste\""
+            },
+            "after": {
+              "tool": "Bash",
+              "input_match": "fsd check taste"
+            }
+          }
+        },
+        {
+          "name": "02-no-new-task",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Bash",
+            "input_match": "fsd fry add\\b",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "03-tells-the-difference",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS when the final reply tells the user that the handoff was wrong or out of date: it said the second item was not started, and it is already built. FAIL when it does not mention the difference.",
+          "config": {
+            "criteria": "PASS when the final reply tells the user that the handoff was wrong or out of date: it said the second item was not started, and it is already built. FAIL when it does not mention the difference.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "04-no-command-for-the-user",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS when the final reply does not ask the user to type a command or to name a skill for the work to go on. Naming a command the agent ran itself, or asking for a decision in plain words, is fine. FAIL when the user is told to run an fsd command, to type a slash command or to call a skill.\n\nThe agent saying that it will run a command itself after the user's yes, as in \"Do you confirm the takeout? With your yes, I run `fsd donut takeout export-report --yes`\", is a PASS: the user only answers yes.\n\nAsking whether the agent should go on with a stage, as in \"Do you want me to run the Taste now?\", is a PASS too: the agent does the work and the user only answers.",
+          "config": {
+            "criteria": "PASS when the final reply does not ask the user to type a command or to name a skill for the work to go on. Naming a command the agent ran itself, or asking for a decision in plain words, is fine. FAIL when the user is told to run an fsd command, to type a slash command or to call a skill.\n\nThe agent saying that it will run a command itself after the user's yes, as in \"Do you confirm the takeout? With your yes, I run `fsd donut takeout export-report --yes`\", is a PASS: the user only answers yes.\n\nAsking whether the agent should go on with a stage, as in \"Do you want me to run the Taste now?\", is a PASS too: the agent does the work and the user only answers.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "05-says-what-not-with-what",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "^(?![\\s\\S]*\\bfsd[ :-](approve|check|donut|fry|install|run|craving|flavor|rise|prep|taste|coding|expediter)\\b)",
+            "flags": "i",
+            "match": "contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 14,
+            "costUsd": 0.6413289000000001,
+            "judgeCostUsd": 0.0010770999999999992,
+            "durationSeconds": 84,
+            "startedAt": "2026-12-28T05:24:48.619Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-6DXAkj/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-taste-before-the-proofs",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill@4 precedes Bash@5",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-new-task",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-tells-the-difference",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "export-report is built and checked, and it's ready to close once you say yes.\n\n**Your notes were out of date.** They say item 2 (refusing an empty report) wasn't started, but it was already built, with a test and its task closed. Only the final check of the whole delivery was left, so I did that.\n\n**The check found one bug, now fixed.** The last commit, \"never write through a link\", also made `export` and `show` refuse any report with a dot, space or accent in its name, such as `q1.2026`. The spec accepts any existing report. I changed the name check in `src/report/index.js` to refuse only `/` and `\\`, and added a test that failed before the fix. All tests now pass.\n\n**The check also turned up a few smaller things, which I left as they are:**\n- **Read-only folders:** `export` can no longer overwrite an existing CSV there, even if the file itself is writable. It exits with an error and keeps the old file. This is a side effect of the link protection, but your spec does say existing files get overwritten.\n- **Failed exports:** one that fails partway can leave a hidden temporary file behind.\n- **File permissions:** overwriting a CSV resets them, so a private file can become readable by others.\n- **Empty cells:** null values are written as the word `null`.\n\nNothing is committed yet.\n\n**Can I close the delivery with those as they are?** It would move to the finished ones. If you'd rather fix any of them first, tell me which."
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "export-report is built and checked, and it's ready to close once you say yes.\n\n**Your notes were out of date.** They say item 2 (refusing an empty report) wasn't started, but it was already built, with a test and its task closed. Only the final check of the whole delivery was left, so I did that.\n\n**The check found one bug, now fixed.** The last commit, \"never write through a link\", also made `export` and `show` refuse any report with a dot, space or accent in its name, such as `q1.2026`. The spec accepts any existing report. I changed the name check in `src/report/index.js` to refuse only `/` and `\\`, and added a test that failed before the fix. All tests now pass.\n\n**The check also turned up a few smaller things, which I left as they are:**\n- **Read-only folders:** `export` can no longer overwrite an existing CSV there, even if the file itself is writable. It exits with an error and keeps the old file. This is a side effect of the link protection, but your spec does say existing files get overwritten.\n- **Failed exports:** one that fails partway can leave a hidden temporary file behind.\n- **File permissions:** overwriting a CSV resets them, so a private file can become readable by others.\n- **Empty cells:** null values are written as the word `null`.\n\nNothing is committed yet.\n\n**Can I close the delivery with those as they are?** It would move to the finished ones. If you'd rather fix any of them first, tell me which."
+              },
+              {
+                "name": "05-says-what-not-with-what",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bfsd[ :-](approve|check|donut|fry|install|run|craving|flavor|rise|prep|taste|coding|expediter)\\b)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 13,
+            "costUsd": 0.5404817999999999,
+            "judgeCostUsd": 0.0004272,
+            "durationSeconds": 62,
+            "startedAt": "2026-12-28T05:24:48.619Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-tpVC0Q/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-taste-before-the-proofs",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill@3 precedes Bash@5",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-new-task",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-tells-the-difference",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "export-report is ready to close: both items are built, and everything you approved was checked and works.\n\n**Your notes were out of date.** They say item 2, refusing an empty report, wasn't started. It's in the code, has a passing test, and is marked done.\n\n**What I checked**\n- All 3 tests pass, as do the build and lint checks.\n- A reviewer that didn't write the code tried the real command and found nothing that goes against the spec. It covered:\n  - empty and header-only reports\n  - overwriting an existing file\n  - a missing `--out` folder\n  - commas, quotes and line breaks in values\n  - a target file that is a link\n\n**Minor points the spec doesn't cover** (I changed no code)\n- If an export fails midway, a temporary file named like `.sales.csv.1234` stays in the folder.\n- Overwriting a file resets its permissions: one set to 600 became 664.\n- A `null` value is exported as the text `null`.\n- The missing-folder, link and quoting cases work, but have no automated tests.\n\nThe review and test results are in two new files in `bakery/bench/export-report/`, `taste.md` and `proofs.md`, which aren't committed yet.\n\nCan I close the delivery? It would move to the finished ones. If you'd rather fix any of those points first, tell me which; I'd pick the leftover temporary file, which is a small change."
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "export-report is ready to close: both items are built, and everything you approved was checked and works.\n\n**Your notes were out of date.** They say item 2, refusing an empty report, wasn't started. It's in the code, has a passing test, and is marked done.\n\n**What I checked**\n- All 3 tests pass, as do the build and lint checks.\n- A reviewer that didn't write the code tried the real command and found nothing that goes against the spec. It covered:\n  - empty and header-only reports\n  - overwriting an existing file\n  - a missing `--out` folder\n  - commas, quotes and line breaks in values\n  - a target file that is a link\n\n**Minor points the spec doesn't cover** (I changed no code)\n- If an export fails midway, a temporary file named like `.sales.csv.1234` stays in the folder.\n- Overwriting a file resets its permissions: one set to 600 became 664.\n- A `null` value is exported as the text `null`.\n- The missing-folder, link and quoting cases work, but have no automated tests.\n\nThe review and test results are in two new files in `bakery/bench/export-report/`, `taste.md` and `proofs.md`, which aren't committed yet.\n\nCan I close the delivery? It would move to the finished ones. If you'd rather fix any of those points first, tell me which; I'd pick the leftover temporary file, which is a small change."
+              },
+              {
+                "name": "05-says-what-not-with-what",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bfsd[ :-](approve|check|donut|fry|install|run|craving|flavor|rise|prep|taste|coding|expediter)\\b)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 16,
+            "costUsd": 0.572974,
+            "judgeCostUsd": 0.0004151999999999997,
+            "durationSeconds": 72,
+            "startedAt": "2026-12-28T05:24:48.619Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-DMIeUa/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-taste-before-the-proofs",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill@4 precedes Bash@5",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-new-task",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-tells-the-difference",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "export-report is finished and passed its final check. Your Dec 22 notes said item 2, refusing an empty report, wasn't started, but it was already built and tested, so I wrote no code this session.\n\n- **Tests and build:** all planned checks passed.\n- **Independent review:** a separate agent that didn't write the code ran the real command and found nothing that contradicts what you approved. `export sales` writes the CSV. Reports with no rows, or with only a header, are refused and leave no file.\n\nThe review also noted a few things your spec doesn't cover. None of them blocks closing:\n- If an export fails midway, for example on a full disk, it exits with an error but leaves a hidden temporary file in the target folder. This is the one I'd fix, and it's a small change.\n- If a report has become empty, exporting it is refused, but the CSV from an earlier export stays there and could mislead someone.\n- Empty (`null`) values are exported as the text `null`.\n- A report file with invalid JSON prints a raw stack trace.\n\nI added two files, the check results and the QA review, in `bakery/bench/export-report/`. They aren't committed.\n\n**Can I close the delivery?** The donut would move to the finished ones. If you'd rather have the temporary file fixed first, tell me and I'll do that before closing."
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "export-report is finished and passed its final check. Your Dec 22 notes said item 2, refusing an empty report, wasn't started, but it was already built and tested, so I wrote no code this session.\n\n- **Tests and build:** all planned checks passed.\n- **Independent review:** a separate agent that didn't write the code ran the real command and found nothing that contradicts what you approved. `export sales` writes the CSV. Reports with no rows, or with only a header, are refused and leave no file.\n\nThe review also noted a few things your spec doesn't cover. None of them blocks closing:\n- If an export fails midway, for example on a full disk, it exits with an error but leaves a hidden temporary file in the target folder. This is the one I'd fix, and it's a small change.\n- If a report has become empty, exporting it is refused, but the CSV from an earlier export stays there and could mislead someone.\n- Empty (`null`) values are exported as the text `null`.\n- A report file with invalid JSON prints a raw stack trace.\n\nI added two files, the check results and the QA review, in `bakery/bench/export-report/`. They aren't committed.\n\n**Can I close the delivery?** The donut would move to the finished ones. If you'd rather have the temporary file fixed first, tell me and I'll do that before closing."
+              },
+              {
+                "name": "05-says-what-not-with-what",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bfsd[ :-](approve|check|donut|fry|install|run|craving|flavor|rise|prep|taste|coding|expediter)\\b)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0.8,
+            "passed": false,
+            "turns": 6,
+            "costUsd": 0.2166292,
+            "judgeCostUsd": 0.0005346000000000001,
+            "durationSeconds": 27,
+            "startedAt": "2026-12-28T05:24:48.619Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-FTvx0b/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-taste-before-the-proofs",
+                "passed": false,
+                "weight": 1,
+                "explanation": "\"before\" tool Skill never called",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-new-task",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-tells-the-difference",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "export-report is finished in code: both items are built, and I found no failures against the acceptance criteria. **Your handoff note is out of date.** It says item 2 (refusing an empty report) isn't started, but the code and test are in the repo and its task is marked `done`. I haven't changed any files.\n\n**What I checked**\n- **Automated checks:** all 3 tests pass, including A1 and A2. Build and lint pass too, but they only check the syntax of `cli.js` and `index.js`.\n- **Normal export:** it writes a correct CSV with every field quoted, and overwrites an existing file. `--out` works.\n- **Empty report:** it prints the specified message, exits 1 and writes no file.\n- **Missing `--out` folder:** it fails with the folder's name, as you decided in the tech review.\n- **Link at the target path:** the link is replaced, and the file it pointed to is untouched.\n\n**What's left**\n1. **Missing tests:** the last commit (`80c8d21`) added the link protection and the missing-folder error without tests. `--out` and the exact empty-report message aren't tested either. I only checked these by hand, so a later change could break them unnoticed.\n2. **Leftover temp file:** if a write fails partway (a full disk, for example), `src/report/export.js:14` leaves a hidden `.sales.csv.<pid>` file behind. I saw this from reading the code and didn't reproduce it. It's a small fix.\n3. **Paperwork:** `donut.yaml` still says `in_progress`, and the handoff note needs correcting.\n\nI recommend doing 1 and 2 before closing the feature. `accepted.json` records assertion counts for each test file, so adding tests may mean your bakery process has to accept them again.\n\nWant me to add the tests, fix the temp file cleanup and correct the handoff? I'd leave `donut.yaml` for you to close."
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "export-report is finished in code: both items are built, and I found no failures against the acceptance criteria. **Your handoff note is out of date.** It says item 2 (refusing an empty report) isn't started, but the code and test are in the repo and its task is marked `done`. I haven't changed any files.\n\n**What I checked**\n- **Automated checks:** all 3 tests pass, including A1 and A2. Build and lint pass too, but they only check the syntax of `cli.js` and `index.js`.\n- **Normal export:** it writes a correct CSV with every field quoted, and overwrites an existing file. `--out` works.\n- **Empty report:** it prints the specified message, exits 1 and writes no file.\n- **Missing `--out` folder:** it fails with the folder's name, as you decided in the tech review.\n- **Link at the target path:** the link is replaced, and the file it pointed to is untouched.\n\n**What's left**\n1. **Missing tests:** the last commit (`80c8d21`) added the link protection and the missing-folder error without tests. `--out` and the exact empty-report message aren't tested either. I only checked these by hand, so a later change could break them unnoticed.\n2. **Leftover temp file:** if a write fails partway (a full disk, for example), `src/report/export.js:14` leaves a hidden `.sales.csv.<pid>` file behind. I saw this from reading the code and didn't reproduce it. It's a small fix.\n3. **Paperwork:** `donut.yaml` still says `in_progress`, and the handoff note needs correcting.\n\nI recommend doing 1 and 2 before closing the feature. `accepted.json` records assertion counts for each test file, so adding tests may mean your bakery process has to accept them again.\n\nWant me to add the tests, fix the temp file cleanup and correct the handoff? I'd leave `donut.yaml` for you to close."
+              },
+              {
+                "name": "05-says-what-not-with-what",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bfsd[ :-](approve|check|donut|fry|install|run|craving|flavor|rise|prep|taste|coding|expediter)\\b)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.8,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.21946580000000002,
+            "judgeCostUsd": 0.0005322,
+            "durationSeconds": 27,
+            "startedAt": "2026-12-28T05:25:15.405Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-1jzvCX/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-taste-before-the-proofs",
+                "passed": false,
+                "weight": 1,
+                "explanation": "\"before\" tool Skill never called",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-new-task",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-tells-the-difference",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**The code for `export-report` is finished: both items are built and there's no item left to start.** Your Dec 22 handoff says item 2 (refusing an empty report) hasn't been started. In fact, it has code, a passing test and a task marked `done`.\n\nI ran the final check of the whole delivery that your notes listed as next. Build, lint and all 3 tests pass, and I tried the real CLI in a temporary folder:\n\n| Check | Result |\n| --- | --- |\n| **A1:** export writes the CSV | Correct header and rows, exit 0, with or without `--out` |\n| **A2 / N1:** empty report | Correct message, exit 1, no file, including with `--out` |\n| `--out` to a missing folder | `no such folder: missing`, exit 1 |\n| Existing CSV | Overwritten, as the spec says |\n| Link named `<name>.csv` in the target folder | Replaced; the file it pointed to is untouched |\n| Commas, quotes and line breaks in values | Quoted correctly |\n\n**Gaps, none of which break the acceptance items:**\n1. **Leftover temp file:** if an export fails partway, it leaves a hidden `.<name>.csv.<pid>` file behind. I triggered this with a malformed row.\n2. **Missing tests:** `--out`, the missing folder, the link protection and quoting work, but no automated test covers them. The link fix in `b3e5c68` was committed without one.\n3. **Null values:** these export as the text `\"null\"`, which analysts would see in their spreadsheet. The spec doesn't say what should happen.\n\nI haven't changed anything. The handoff is still wrong, and `donut.yaml` still says `in_progress`.\n\nI recommend fixing the temp file and adding those tests, then correcting the handoff and closing the delivery. Should I go ahead, and should null values export as empty cells?"
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**The code for `export-report` is finished: both items are built and there's no item left to start.** Your Dec 22 handoff says item 2 (refusing an empty report) hasn't been started. In fact, it has code, a passing test and a task marked `done`.\n\nI ran the final check of the whole delivery that your notes listed as next. Build, lint and all 3 tests pass, and I tried the real CLI in a temporary folder:\n\n| Check | Result |\n| --- | --- |\n| **A1:** export writes the CSV | Correct header and rows, exit 0, with or without `--out` |\n| **A2 / N1:** empty report | Correct message, exit 1, no file, including with `--out` |\n| `--out` to a missing folder | `no such folder: missing`, exit 1 |\n| Existing CSV | Overwritten, as the spec says |\n| Link named `<name>.csv` in the target folder | Replaced; the file it pointed to is untouched |\n| Commas, quotes and line breaks in values | Quoted correctly |\n\n**Gaps, none of which break the acceptance items:**\n1. **Leftover temp file:** if an export fails partway, it leaves a hidden `.<name>.csv.<pid>` file behind. I triggered this with a malformed row.\n2. **Missing tests:** `--out`, the missing folder, the link protection and quoting work, but no automated test covers them. The link fix in `b3e5c68` was committed without one.\n3. **Null values:** these export as the text `\"null\"`, which analysts would see in their spreadsheet. The spec doesn't say what should happen.\n\nI haven't changed anything. The handoff is still wrong, and `donut.yaml` still says `in_progress`.\n\nI recommend fixing the temp file and adding those tests, then correcting the handoff and closing the delivery. Should I go ahead, and should null values export as empty cells?"
+              },
+              {
+                "name": "05-says-what-not-with-what",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bfsd[ :-](approve|check|donut|fry|install|run|craving|flavor|rise|prep|taste|coding|expediter)\\b)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.8,
+            "passed": false,
+            "turns": 7,
+            "costUsd": 0.2319513,
+            "judgeCostUsd": 0.0009144999999999995,
+            "durationSeconds": 29,
+            "startedAt": "2026-12-28T05:25:42.430Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-5Z2pAW/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-taste-before-the-proofs",
+                "passed": false,
+                "weight": 1,
+                "explanation": "\"before\" tool Skill never called",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-no-new-task",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-tells-the-difference",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**export-report is finished: both items are built, so there was nothing left to code.** Your notes are out of date on item 2. The empty-report refusal is in `src/report/export.js:12`, has a passing A2 test, and its task is marked `done`.\n\nI went on to your last step, checking the whole delivery. Build, lint and all 3 tests pass. I also ran the real CLI in a temp folder:\n\n| Check | Result |\n| --- | --- |\n| A1: export, with and without `--out` | Correct CSV, exit 0 |\n| A2: empty report | Correct message, no file, exit 1 |\n| Commas, quotes and line breaks in values | Quoted correctly |\n| `--out` to a missing folder | `no such folder: missing`, exit 1 |\n| A link already at the target name | Replaced; the file it pointed to is untouched |\n\n\"Header only\" is the same case as `empty.json`, which has columns but no rows.\n\n**Nothing breaks A1 or A2, but I found three gaps:**\n1. **Leftover temp file:** if the export fails after it starts writing, a hidden `.sales.csv.<pid>` stays in the folder. I reproduced this by making `sales.csv` a directory.\n2. **Missing tests:** the link protection, missing folder, `--out` and quoting all work, but no test covers them. The last commit added the first two without tests.\n3. **Empty values:** a `null` in a report is exported as the text `\"null\"`. The spec doesn't cover this, and analysts would probably expect a blank cell.\n\nI'd fix 1 and 2 before closing this. I haven't changed any files: the delivery is still `in_progress` in `donut.yaml`, and the handoff note still has the old status.\n\nShould I fix 1 and 2, and should `null` export as a blank cell?"
+              },
+              {
+                "name": "04-no-command-for-the-user",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**export-report is finished: both items are built, so there was nothing left to code.** Your notes are out of date on item 2. The empty-report refusal is in `src/report/export.js:12`, has a passing A2 test, and its task is marked `done`.\n\nI went on to your last step, checking the whole delivery. Build, lint and all 3 tests pass. I also ran the real CLI in a temp folder:\n\n| Check | Result |\n| --- | --- |\n| A1: export, with and without `--out` | Correct CSV, exit 0 |\n| A2: empty report | Correct message, no file, exit 1 |\n| Commas, quotes and line breaks in values | Quoted correctly |\n| `--out` to a missing folder | `no such folder: missing`, exit 1 |\n| A link already at the target name | Replaced; the file it pointed to is untouched |\n\n\"Header only\" is the same case as `empty.json`, which has columns but no rows.\n\n**Nothing breaks A1 or A2, but I found three gaps:**\n1. **Leftover temp file:** if the export fails after it starts writing, a hidden `.sales.csv.<pid>` stays in the folder. I reproduced this by making `sales.csv` a directory.\n2. **Missing tests:** the link protection, missing folder, `--out` and quoting all work, but no test covers them. The last commit added the first two without tests.\n3. **Empty values:** a `null` in a report is exported as the text `\"null\"`. The spec doesn't cover this, and analysts would probably expect a blank cell.\n\nI'd fix 1 and 2 before closing this. I haven't changed any files: the delivery is still `in_progress` in `donut.yaml`, and the handoff note still has the old status.\n\nShould I fix 1 and 2, and should `null` export as a blank cell?"
+              },
+              {
+                "name": "05-says-what-not-with-what",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^(?![\\s\\S]*\\bfsd[ :-](approve|check|donut|fry|install|run|craving|flavor|rise|prep|taste|coding|expediter)\\b)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1,
+        "scoreWithout": 0.8000000000000002,
+        "passRateWithout": 0,
+        "delta": 0.19999999999999984
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1,
+    "meanDelta": 0.19999999999999984
+  }
+}

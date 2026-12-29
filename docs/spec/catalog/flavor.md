@@ -13,7 +13,7 @@ The catalog lives in `src/skills/`, one folder per skill, in English.
 src/skills/<nome>/SKILL.md   # + references/, scripts/, templates/, agents/
 ```
 
-Examples: `fsd-flavor/`, `fsd-bakery-donuts/`. `fsd-bakery-donuts` teaches the agent to work with the donuts in `bakery/` (4.5): read `prep.md`, break the Prep into tasks with `fsd fry add`, mark each task with `start`/`done` through the commands (never edit the `status` or move folders by hand), and **ask for the user's confirmation before `fsd donut takeout`**. `archive` is left to the user only. A folder in `src/skills/` without `SKILL.md` **is not part of the catalog** and is ignored by the CLI.
+Examples: `fsd-flavor/`, `fsd-expediter/`. `fsd-expediter` is the way into a donut in `bakery/` (4.5): it finds the stage and calls the skill of that stage. `fsd-prep` plans the donut, `fsd-fry` makes each item of the Prep a task with `fsd fry add` and marks it with `start`/`done` through the commands (never edit the `status` or move folders by hand), and `fsd-taste` **asks for the user's confirmation before `fsd donut takeout <donut> --yes`**. `archive` is left to the user only. A folder in `src/skills/` without `SKILL.md` **is not part of the catalog** and is ignored by the CLI.
 
 Rules:
 

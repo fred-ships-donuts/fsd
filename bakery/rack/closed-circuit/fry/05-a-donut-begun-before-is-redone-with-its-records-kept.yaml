@@ -1,0 +1,13 @@
+# Fry (TASK)
+title: A donut begun before is redone with its records kept
+status: done
+description: |-
+  Source: prep.md#5-a-donut-begun-before-is-redone-with-its-records-kept — fsd donut redo
+  Do: engine/donutRedo.ts copies, compares, moves in, then reopens, in one transaction
+  Done when: test A7 passes
+updatedAt: 2026-12-26T07:33:12.826Z
+closedWith:
+  skill: fsd-fry
+  version: 1.0.0-alpha.7
+  session: f7dc2a95-0b7b-4c81-a01f-6e581312e774
+  at: 2026-12-26T07:27:24.036Z

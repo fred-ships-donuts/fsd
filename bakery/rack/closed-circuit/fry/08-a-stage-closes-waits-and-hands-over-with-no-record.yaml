@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: A stage closes, waits and hands over with no record
+status: done
+description: |-
+  Source: prep.md#1-a-stage-closes-waits-and-hands-over-with-no-record — the tests of the stages in a file of their own and the proof that nothing certifies a call
+  Do: move the tests of circuit.test.ts to stages.test.ts, and add the test of A24: unknown commands, old keys read, no command injected by a skill.
+  Done when: the tests of A3, A8, A9, A10 and A24 pass and fsd check fry is ok with the old files named.
+updatedAt: 2026-12-27T00:48:31.683Z

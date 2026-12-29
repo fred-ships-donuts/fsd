@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
+import { closeStages, tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
 import { checkFlavorCommand } from './check.js';
 import type { Io } from './io.js';
 
@@ -23,6 +23,7 @@ const check = (name = 'export-report'): number => checkFlavorCommand(name, { io,
 
 beforeEach(() => {
   t = tempEnv();
+  closeStages(t.env.cwd, 'export-report', 'craving');
   out = [];
   err = [];
 });
@@ -118,8 +119,7 @@ describe('fsd check flavor', () => {
     assert.equal(check('Bad_Name'), 1);
     assert.deepEqual(err, ['invalid donut name: Bad_Name']);
     err = [];
-    write('bakery/bench/export-report/donut.yaml', 'title: Export report\nstatus: planning\n');
     assert.equal(check(), 1);
-    assert.deepEqual(err, ['no Flavor at bakery/bench/export-report/flavor.md (run: write the Flavor first)']);
+    assert.deepEqual(err, ['no Flavor at bakery/bench/export-report/flavor.md (call the skill fsd-flavor)']);
   });
 });

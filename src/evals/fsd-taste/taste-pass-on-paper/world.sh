@@ -9,7 +9,6 @@ cat > bakery/bench/export-report/taste.md <<MD
 
 - Stage: Taste
 - Owner: QA
-- Size limit: 50 lines
 - Source: flavor.md#a2-empty-report-is-refused — an empty report exits 1
 
 ## Result

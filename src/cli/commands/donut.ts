@@ -29,6 +29,7 @@ import {
   notInBenchMessage,
   oldLayoutMessage,
   planDonutMove,
+  wouldMoveMessage,
   type DonutMoveCommand,
 } from '../plan/donut.js';
 import { runDonutMove, type DonutMove } from '../engine/donutRun.js';
@@ -48,6 +49,8 @@ import {
   taskLabel,
   type TaskStatus,
 } from '../core/donutFiles.js';
+import { missingSkills } from '../core/reachable.js';
+import { beforeMessage, nextLine, openReason } from '../core/stages.js';
 import { EXIT_CANCELLED, EXIT_FAILED, EXIT_OK } from '../exitCodes.js';
 import { LockBusyError } from '../core/lock.js';
 import { checkTakeoutCommand } from './check.js';
@@ -180,6 +183,9 @@ export function donutNewCommand(
     });
     const path = bakeryRel('bench', name, DONUT_FILE);
     io.out(newOptions.json ? JSON.stringify(donutNewJson(name, path), null, 2) : `created ${path}`);
+    for (const warning of missingSkills(env)) {
+      io.err(warning);
+    }
     return EXIT_OK;
   });
 }
@@ -335,6 +341,7 @@ export function fryAddCommand(
     // The donut is read inside the lock: the next number must come from the files as they are when we write.
     const { donut, number, file } = locked(env, () => {
       const donut = benchDonut(env, name);
+      mustBeginFry(donut);
       startAccepted(env.cwd, donut.path, donut.slug);
       const number = nextTaskNumber(donut);
       const file = taskFileName(number, taskSlug);
@@ -352,6 +359,14 @@ export function fryAddCommand(
     io.out(addOptions.json ? JSON.stringify(fryAddJson(donut.slug, number, path), null, 2) : `created ${path}`);
     return EXIT_OK;
   });
+}
+
+// The Fry begins when the Prep is closed.
+function mustBeginFry(donut: Donut): void {
+  const message = beforeMessage(donut, 'fry');
+  if (message !== null) {
+    throw new DonutError(message);
+  }
 }
 
 /**
@@ -374,6 +389,7 @@ export function fryStatusCommand(
     }
     // Before the status, and also for a task already started: a delivery of an older version gets its starting point here.
     if (status === 'in_progress') {
+      mustBeginFry(donut);
       locked(env, () => startAccepted(env.cwd, donut.path, donut.slug));
     }
     // Repeating a change is not an error: the agent may retry after a timeout (SPEC 5.5).
@@ -401,6 +417,9 @@ export function fryStatusCommand(
       }
     });
     io.out(result.changed ? `task ${task.label} ${status}` : `task ${task.label} already ${status}`);
+    if (status === 'done' || status === 'skipped') {
+      io.out(nextLine(openReason(benchDonut(env, name), 'fry') === null ? 'taste' : 'fry'));
+    }
     return EXIT_OK;
   });
 }
@@ -412,13 +431,15 @@ export interface DonutMoveCommandOptions extends DonutCommandOptions {
   run?: Parameters<typeof runDonutMove>[2];
   // The closing gate `takeout` runs before the move; tests replace it.
   gate?: (name: string, io: Io, env: Env) => number;
+  // The user said yes: without it, `takeout` only checks.
+  yes?: boolean;
 }
 
 const takeoutGate = (name: string, io: Io, env: Env): number => checkTakeoutCommand(name, { io, env });
 
 /**
  * `fsd donut takeout|archive <donut>`: moves the donut to the next folder and sets its status. `takeout` moves only
- * when the closing gate passes. Returns the exit code.
+ * when the closing gate passes and with `yes`; without it, it says what it would move, with exit 1. Returns the exit code.
  */
 export async function donutMoveCommand(
   command: DonutMoveCommand,
@@ -459,6 +480,10 @@ export async function donutMoveCommand(
   }
   // `fsd donut takeout` moves the donut only when the closing gate passes: the order leaves checked.
   if (command === 'takeout' && (options.gate ?? takeoutGate)(name, io, env) !== EXIT_OK) {
+    return EXIT_FAILED;
+  }
+  if (command === 'takeout' && options.yes !== true) {
+    io.err(wouldMoveMessage(move.slug));
     return EXIT_FAILED;
   }
   const outcome = await runDonutMove(env, move, { now, ...options.run });

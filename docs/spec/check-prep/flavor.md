@@ -7,6 +7,8 @@
 
 **Approved**: 2026-12-20 - user: "aprovado, faz o commit"
 
+> Changed by the closed-circuit delivery (`bakery/<dir>/closed-circuit/flavor.md`): the approval carries no words of the user, and the check needs the Rise closed.
+
 ## Behavior
 
 The Prep (`bakery/bench/<donut>/prep.md`) becomes a plan of slices that the user approves before any task. Each delivery item keeps its `### <n> <title>` heading inside `## Delivery order` (so task anchors such as `prep.md#1-add-the-export-command` do not change), and its first line is `Closes: A1, A2`: the Flavor items it delivers. `## Proofs` gains a required `Build:` line with the project's whole build, type check, lint and full test suite, each command between backticks and separated by `;`, or `Build: none - <why>`. When the user approves the Prep, the line `**Approved**: <YYYY-MM-DD> - user: "<their words>"` goes under its `# <title>`.

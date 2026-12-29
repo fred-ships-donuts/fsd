@@ -9,7 +9,7 @@
 
 ### 4.5 Donuts in `bakery/`
 
-A donut is a **folder** with a plan in Markdown and short tasks in YAML. Donuts exist only in the project scope (`<cwd>/bakery/`); the global scope has no donuts. The agent (Claude Code) does the work, guided by the `fsd-bakery-donuts` skill (3); the CLI only creates, reads, changes the status of and moves the files.
+A donut is a **folder** with a plan in Markdown and short tasks in YAML. Donuts exist only in the project scope (`<cwd>/bakery/`); the global scope has no donuts. The agent (Claude Code) does the work, guided by the `fsd-expediter` skill and the skill of each stage (3); the CLI only creates, reads, changes the status of and moves the files.
 
 ```text
 bakery/bench/login-oauth/

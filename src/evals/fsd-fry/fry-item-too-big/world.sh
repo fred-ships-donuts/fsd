@@ -15,13 +15,12 @@ WHEN the analyst runs `report list` THEN the CLI SHALL print the name of each re
 
 WHEN the analyst runs `report delete sales` THEN the CLI SHALL print `delete sales? (y/n)` and remove the report only after `y`.
 MD
-fsd approve flavor export-report --user 'all of it, go ahead' > /dev/null
+fsd approve flavor export-report > /dev/null
 cat > bakery/bench/export-report/prep.md <<'MD'
 # Prep (PLAN): export-report
 
 - Stage: Prep
 - Owner: Architect
-- Size limit: 60 lines
 - Source: rise.md#risks — quote every field and write line by line
 
 
@@ -52,5 +51,5 @@ A5: run unit | ✔ A5 delete asks first
 
 Other formats.
 MD
-fsd approve prep export-report --user 'ok, build it' > /dev/null
+fsd approve prep export-report > /dev/null
 git add -A && git commit -qm 'docs: export-report'

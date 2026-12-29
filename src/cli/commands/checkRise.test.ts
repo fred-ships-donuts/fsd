@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
+import { closeStages, tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
 import { checkRiseCommand } from './check.js';
 import type { Io } from './io.js';
 
@@ -25,6 +25,10 @@ const EXAMPLE_RISE = (): string => shipped('src/skills/fsd-rise/templates/rise.e
 function donut(rise: string | null = EXAMPLE_RISE(), flavor: string | null = EXAMPLE_FLAVOR()): void {
   if (flavor !== null) {
     write('bakery/bench/export-report/flavor.md', flavor);
+    closeStages(t.env.cwd, 'export-report', 'craving');
+    if (flavor.includes('**Approved**')) {
+      closeStages(t.env.cwd, 'export-report', 'flavor');
+    }
   }
   if (rise !== null) {
     write('bakery/bench/export-report/rise.md', rise);
@@ -66,16 +70,13 @@ describe('fsd check rise', () => {
   it('A2 an unapproved Flavor stops the check', () => {
     donut(EXAMPLE_RISE(), EXAMPLE_FLAVOR().replace(/\*\*Approved\*\*.*\n/, ''));
     assert.equal(check(), 1);
-    assert.deepEqual(err, [
-      'flavor.md: the Flavor is not approved (run: present the Flavor, then fsd approve flavor export-report --user "<their words>")',
-      'rise check: 1 problem(s)',
-    ]);
+    assert.deepEqual(err, ['Flavor not closed (call the skill fsd-flavor, then fsd approve flavor export-report)']);
   });
 
   it('A4 a harm with no mechanism is printed with its line', () => {
     donut(EXAMPLE_RISE().replace(/\| N1 \|.*\|/, '| N1 | <what prevents it, and where> |'));
     assert.equal(check(), 1);
-    assert.deepEqual(err, ['rise.md:22: N1: no mechanism', 'rise check: 1 problem(s)']);
+    assert.deepEqual(err, ['rise.md:23: N1: no mechanism', 'rise check: 1 problem(s)']);
   });
 
   it('A6 a cold read that did not run warns and still passes', () => {
@@ -90,12 +91,13 @@ describe('fsd check rise', () => {
     assert.equal(check('Bad Name'), 1);
     assert.deepEqual(err, ['invalid donut name: Bad Name']);
     err = [];
-    donut(EXAMPLE_RISE(), null);
+    donut(EXAMPLE_RISE().replace(/\*\*Approved\*\*.*\n/, ''), null);
     assert.equal(check(), 1);
-    assert.deepEqual(err, ['no Flavor at bakery/bench/export-report/flavor.md (run: write the Flavor first)']);
+    assert.deepEqual(err, ['Craving not closed (call the skill fsd-craving, then fsd approve craving export-report)']);
     err = [];
     write('bakery/bench/other/flavor.md', EXAMPLE_FLAVOR());
+    closeStages(t.env.cwd, 'other', 'flavor');
     assert.equal(check('other'), 1);
-    assert.deepEqual(err, ['no Rise at bakery/bench/other/rise.md (run: write the Rise first)']);
+    assert.deepEqual(err, ['no Rise at bakery/bench/other/rise.md (call the skill fsd-rise)']);
   });
 });

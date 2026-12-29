@@ -2,7 +2,6 @@
 
 - Stage: Prep
 - Owner: Architect
-- Size limit: 60 lines (body, without this header block)
 - Source: rise.md#risks — quote every field, write line by line, keep --out inside its folder
 
 ## Delivery order

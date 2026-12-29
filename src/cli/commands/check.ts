@@ -26,6 +26,7 @@ import { riseProblems } from '../core/riseCheck.js';
 import { fryProblems, TEST_PATH, type AcceptedFiles } from '../core/fryCheck.js';
 import { prepProblems } from '../core/prepCheck.js';
 import { PLAN_FILE } from '../core/donutFiles.js';
+import { beforeMessage, openReason, type Stage } from '../core/stages.js';
 import { settledMessage, stageRefusal, stageRel } from '../plan/donut.js';
 import { EXIT_FAILED, EXIT_OK } from '../exitCodes.js';
 import { withDonutLock } from './guards.js';
@@ -91,9 +92,17 @@ function stageText(donut: Donut, file: 'craving.md' | 'flavor.md' | 'rise.md'): 
   const text = readTextOrNull(join(donut.path, file));
   if (text === null) {
     const stage = WRITE_FIRST[file] as string;
-    throw new CheckError(`no ${stage} at ${stageRel(donut, file)} (run: write the ${stage} first)`);
+    throw new CheckError(`no ${stage} at ${stageRel(donut, file)} (call the skill fsd-${stage.toLowerCase()})`);
   }
   return text;
+}
+
+// A stage begins when the ones before it are closed. A donut already handed over is not asked.
+function mustBegin(donut: Donut, stage: Stage): void {
+  const message = donut.dir === 'bench' ? beforeMessage(donut, stage) : null;
+  if (message !== null) {
+    throw new CheckError(message);
+  }
 }
 
 function guarded(io: Io, body: () => number): number {
@@ -130,9 +139,10 @@ export function checkTasteCommand(typed: string | undefined, options: CheckComma
       io.out(settledMessage(donut));
       return EXIT_OK;
     }
+    mustBegin(donut, 'taste');
     const items = parseItems(readTextOrNull(join(donut.path, 'flavor.md')) ?? '');
     if (items.length === 0) {
-      throw new CheckError(`no acceptance items in ${stageRel(donut, 'flavor.md')} (run: write the Flavor first)`);
+      throw new CheckError(`no acceptance items in ${stageRel(donut, 'flavor.md')} (call the skill fsd-flavor)`);
     }
     const folder = donut.path;
     const section = parseProofs(readFileSync(join(folder, PLAN_FILE), 'utf8'));
@@ -158,6 +168,9 @@ export function checkTasteCommand(typed: string | undefined, options: CheckComma
     for (const row of report.rows.filter((row) => row.result !== 'pass')) {
       io.out(`  ${row.item}: ${row.result} - ${row.proof}`);
     }
+    if (report.rows.some((row) => row.result !== 'pass')) {
+      io.err('red proofs go back to the Fry (call the skill fsd-fry)');
+    }
     if (changed.length > 0) {
       io.err(`code changed while the proofs ran: ${changed.slice(0, 5).join(', ')}`);
     }
@@ -180,8 +193,13 @@ export function checkCravingCommand(typed: string | undefined, options: CheckCom
     if (!isSlug(name)) {
       throw new CheckError(`invalid donut name: ${name}`);
     }
-    const text = stageText(stageDonut(options.env ?? realEnv(), name), 'craving.md');
-    return report(io, 'craving', withApproval(cravingProblems(text), options.approved === true, 'craving', name, text));
+    const donut = stageDonut(options.env ?? realEnv(), name);
+    const text = stageText(donut, 'craving.md');
+    return report(
+      io,
+      'craving',
+      withApproval(cravingProblems(text), options.approved === true, 'craving', donut, text),
+    );
   });
 }
 
@@ -202,9 +220,11 @@ export function checkFlavorCommand(typed: string | undefined, options: CheckComm
       throw new CheckError(`invalid donut name: ${name}`);
     }
     const env = options.env ?? realEnv();
-    const text = stageText(stageDonut(env, name), 'flavor.md');
+    const donut = stageDonut(env, name);
+    mustBegin(donut, 'flavor');
+    const text = stageText(donut, 'flavor.md');
     const problems = flavorProblems(text, sourceReader(env));
-    return report(io, 'flavor', withApproval(problems, options.approved === true, 'flavor', name, text));
+    return report(io, 'flavor', withApproval(problems, options.approved === true, 'flavor', donut, text));
   });
 }
 
@@ -230,19 +250,21 @@ export function sourceReader(env: Env): ReadSource {
   };
 }
 
-// With `--approved` and a structure with no error, the approval must hold with a sha equal to the file now.
+// With `--approved` and a structure with no error, the stage must be closed: the approval holds with a sha equal to the
+// file now and, on the bench, the Craving was not sent back with `smaller`.
 function withApproval(
   problems: FlavorProblem[],
   approved: boolean,
   stage: ApprovalStage,
-  name: string,
+  donut: Donut,
   text: string,
 ): FlavorProblem[] {
   if (!approved || problems.some((problem) => !problem.warning)) {
     return problems;
   }
   const pattern = stage === 'craving' ? VERDICT : APPROVED;
-  const message = approvalMessage(stage, name, approvalState(text, pattern));
+  const message =
+    donut.dir === 'bench' ? openReason(donut, stage) : approvalMessage(stage, donut.slug, approvalState(text, pattern));
   return message === null ? problems : [...problems, { message, warning: false }];
 }
 
@@ -290,9 +312,11 @@ export function checkRiseCommand(typed: string | undefined, options: CheckComman
       throw new CheckError(`invalid donut name: ${name}`);
     }
     const donut = stageDonut(options.env ?? realEnv(), name);
+    mustBegin(donut, 'rise');
     const flavor = stageText(donut, 'flavor.md');
     const rise = stageText(donut, 'rise.md');
-    return report(io, 'rise', riseProblems(rise, flavor, name));
+    const problems = riseProblems(rise, flavor, name);
+    return report(io, 'rise', withApproval(problems, options.approved === true, 'rise', donut, rise));
   });
 }
 
@@ -314,15 +338,16 @@ export function checkPrepCommand(typed: string | undefined, options: CheckComman
       io.out(settledMessage(donut));
       return EXIT_OK;
     }
+    mustBegin(donut, 'prep');
     const flavor = stageText(donut, 'flavor.md');
     const plan = readTextOrNull(join(donut.path, PLAN_FILE));
     if (plan === null) {
-      throw new CheckError(`no Prep at ${stageRel(donut, PLAN_FILE)} (run: write the Prep first)`);
+      throw new CheckError(`no Prep at ${stageRel(donut, PLAN_FILE)} (call the skill fsd-prep)`);
     }
     return report(
       io,
       'prep',
-      withApproval(prepProblems(plan, flavor, donut.slug), options.approved === true, 'prep', donut.slug, plan),
+      withApproval(prepProblems(plan, flavor, donut.slug), options.approved === true, 'prep', donut, plan),
     );
   });
 }
@@ -355,15 +380,16 @@ export function checkTakeoutCommand(typed: string | undefined, options: CheckCom
       io.out(settledMessage(donut));
       return EXIT_OK;
     }
+    mustBegin(donut, 'taste');
     const folder = donut.path;
     const flavor = stageText(donut, 'flavor.md');
     const proofs = readTextOrNull(join(folder, 'proofs.md'));
     if (proofs === null) {
-      throw new CheckError(`no proofs.md (run: fsd check taste ${donut.slug})`);
+      throw new CheckError(`no proofs.md (call the skill fsd-taste, then fsd check taste ${donut.slug})`);
     }
     const taste = readTextOrNull(join(folder, 'taste.md'));
     if (taste === null) {
-      throw new CheckError('no taste.md (run: write the Taste)');
+      throw new CheckError('no taste.md (call the skill fsd-taste)');
     }
     const weakened = fryProblems(acceptedOf(donut), sourceFiles(env.cwd));
     const problems = takeoutProblems(
@@ -430,6 +456,7 @@ export function checkFryCommand(
       io.out(settledMessage(donut));
       return EXIT_OK;
     }
+    mustBegin(donut, 'fry');
     const deleted = new Set(
       (fryOptions.testDeleted ?? []).map((text) => {
         const path = TEST_DELETED.exec(text)?.[1];

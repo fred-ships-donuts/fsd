@@ -1,0 +1,13 @@
+# Fry (TASK)
+title: It holds in Claude Code
+status: done
+description: |-
+  Source: prep.md#7-it-holds-in-claude-code — a real session, the agent calling and the user typing
+  Do: team/setup/skill-opens runs Claude Code in a project with the skills installed and records what each session left; then this donut is redone through its own circuit
+  Done when: team/setup/skill-opens check --donut closed-circuit passes
+updatedAt: 2026-12-26T07:33:13.069Z
+closedWith:
+  skill: fsd-fry
+  version: 1.0.0-alpha.7
+  session: f7dc2a95-0b7b-4c81-a01f-6e581312e774
+  at: 2026-12-26T07:27:24.036Z

@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it, type TestContext } from 'node:test';
 import { approvedLine, placeApproval } from '../core/approval.js';
 import { codeFiles, codeHashes, codeId } from '../core/codeFiles.js';
-import { tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
+import { citeCode, closeFry, closeStages, tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
 import { checkTakeoutCommand, checkTasteCommand } from './check.js';
-import { fryAddCommand } from './donut.js';
+import { fryAddCommand, fryStatusCommand } from './donut.js';
 import type { Io } from './io.js';
 
 // The proofs hold for the code as it is now, and a finding closes with a test that exists: `fsd check taste` and
@@ -24,9 +24,11 @@ const write = (rel: string, text: string): void => writeProjectFile(t.env.cwd, r
 const taste = (): number => checkTasteCommand('export-report', { io, env: t.env, platform: 'linux' });
 const takeout = (): number => {
   err = [];
+  citeCode(t.env.cwd, 'export-report');
   return checkTakeoutCommand('export-report', { io, env: t.env });
 };
-const OLD = 'proofs.md: the code changed after the proofs (run: fsd check taste export-report)';
+const OLD =
+  'proofs.md: the code changed after the proofs (call the skill fsd-taste, then fsd check taste export-report)';
 
 const SAY = 'echo "✔ A1 export writes a CSV file"; echo "✔ A2 empty report is refused"\n';
 function delivery(script = SAY): void {
@@ -41,11 +43,15 @@ function delivery(script = SAY): void {
       )
         .replace('Run unit: `npm test`', 'Run unit: `sh test.sh`')
         .replace(/Build: .*/, 'Build: none - no build step')}`,
-      approvedLine('2026-12-20', 'ok, build it'),
+      approvedLine('2026-12-20'),
     ).text,
   );
   write('bakery/bench/export-report/taste.md', '# Taste\n\n## Findings\n\nNone - probed an empty report.\n');
+  closeStages(t.env.cwd, 'export-report', 'prep');
   assert.equal(fryAddCommand('export-report', 'Add the export command', {}, { io, env: t.env }), 0);
+  assert.equal(fryStatusCommand('export-report', '1', 'done', { io, env: t.env }), 0);
+  assert.equal(fryAddCommand('export-report', 'Refuse an empty report', {}, { io, env: t.env }), 0);
+  assert.equal(fryStatusCommand('export-report', '2', 'done', { io, env: t.env }), 0);
   out = [];
 }
 const finding = (closed: string): void =>
@@ -133,6 +139,7 @@ describe('the code of a project', () => {
     try {
       assert.equal(codeId(codeHashes(t.env.cwd)), before);
       assert.equal(fryAddCommand('export-report', 'Another', {}, { io, env: t.env }), 0);
+      assert.equal(fryStatusCommand('export-report', '3', 'done', { io, env: t.env }), 0);
       assert.equal(taste(), 0);
       assert.equal(takeout(), 0);
     } finally {
@@ -171,7 +178,7 @@ describe('the code of a project', () => {
   });
 
   it('A11 a finding is closed by a test that exists', () => {
-    const refused = "taste.md:7: closed by neither a fix with its test nor the user's words";
+    const refused = 'taste.md:11: closed by neither a fix with its test nor `accepted - <why>`';
     delivery();
     write('test/export.test.js', "test('A2 refuses a header only', () => {});\n");
     assert.equal(taste(), 0);

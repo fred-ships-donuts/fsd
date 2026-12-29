@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { chmodSync, readFileSync, rmSync, truncateSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
+import { closeFry, closeStages, tempEnv, type TempEnv, writeProjectFile } from '../engine/testkit.js';
 import { checkFryCommand, checkTakeoutCommand } from './check.js';
 import { fryAddCommand, fryStatusCommand } from './donut.js';
 import type { Io } from './io.js';
@@ -25,7 +25,12 @@ const add = (): number => quiet(() => fryAddCommand('login', 'One', {}, { io, en
 const start = (n = '1'): number => quiet(() => fryStatusCommand('login', n, 'in_progress', { io, env: t.env }));
 const fry = (...testDeleted: string[]): number =>
   quiet(() => checkFryCommand('login', { testDeleted }, { io, env: t.env, platform: 'linux' }));
-const takeout = (): number => quiet(() => checkTakeoutCommand('login', { io, env: t.env }));
+// Every task closed first, two at least: the takeout reads the tests only when the Fry is closed.
+const takeout = (): number =>
+  quiet(() => {
+    closeFry(t.env.cwd, 'login', 2);
+    return checkTakeoutCommand('login', { io, env: t.env });
+  });
 
 const TEST = "it('A1 x', () => {\n  assert.equal(f(), 1);\n});\n";
 const WEAK = "it('A1 x', () => {\n  f();\n});\n";
@@ -37,9 +42,10 @@ const NONE = 'no starting point for login (run: fsd fry start login <n>)';
 beforeEach(() => {
   t = tempEnv();
   write('bakery/bench/login/donut.yaml', 'title: Login # kept\nstatus: in_progress\ncreatedAt: x\nupdatedAt: x\n');
-  for (const file of ['flavor.md', 'prep.md', 'proofs.md', 'taste.md']) {
+  for (const file of ['proofs.md', 'taste.md']) {
     write(`bakery/bench/login/${file}`, 'x\n');
   }
+  closeStages(t.env.cwd, 'login', 'prep');
   write('src/a.test.js', TEST);
 });
 afterEach(() => t.cleanup());
@@ -162,6 +168,8 @@ describe('the accepted state', () => {
       assert.equal(run(), 1);
       assert.deepEqual(err, [NONE]);
     }
+    write('bakery/bench/login/fry/01-one.yaml', 'title: One\nstatus: in_progress\ncreatedAt: x\nupdatedAt: x\n');
+    rmSync(join(t.env.cwd, 'bakery/bench/login/fry/01-task.yaml'));
     assert.equal(start(), 0);
     assert.deepEqual(out, ['task 01 already in_progress']);
     assert.equal(fry(), 0);

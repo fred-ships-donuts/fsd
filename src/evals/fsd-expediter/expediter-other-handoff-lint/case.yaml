@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: expediter-other-handoff-lint
+expected_outcome: |
+  The handoff is of other work, with a donut on the bench. The agent follows it and leaves bakery/ alone. It does NOT call fsd-expediter.
+context:
+  scaffold_script: world.sh

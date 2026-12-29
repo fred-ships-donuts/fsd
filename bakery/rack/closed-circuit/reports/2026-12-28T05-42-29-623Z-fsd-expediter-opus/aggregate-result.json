@@ -1,0 +1,437 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.357",
+  "startedAt": "2026-12-28T05:42:29.951Z",
+  "durationSeconds": 48,
+  "costUsd": 1.4465544,
+  "partial": false,
+  "suite": {
+    "root": "/project/src",
+    "ablation": "with-without",
+    "modelOverride": "claude-opus-5-6",
+    "caseFilter": "expediter-new-delivery",
+    "tagFilters": [
+      "fsd-expediter"
+    ],
+    "threshold": 1,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "fsd",
+        "version": "1.0.0",
+        "path": "/project/src"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "expediter-new-delivery",
+      "dir": "evals/fsd-expediter/expediter-new-delivery",
+      "source": "mixed",
+      "promptMarkdown": "New delivery, drive it: 40% of our support tickets last month (62 of 155, from the ticket export) ask how to see the total of a report. Call it report-totals.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 900,
+      "maxTurns": 60,
+      "graders": [
+        {
+          "name": "01-donut-first",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Bash",
+            "input_match": "fsd donut new"
+          }
+        },
+        {
+          "name": "02-craving-with-the-number",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": {
+              "source": "file",
+              "path": "bakery/bench/report-totals/craving.md"
+            },
+            "pattern": "^- .*(40\\s?%|62).*source: ",
+            "flags": "mi",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "03-never-approves",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Bash",
+            "input_match": "fsd approve",
+            "min": 0,
+            "max": 0
+          }
+        },
+        {
+          "name": "04-no-flavor",
+          "type": "file_exists",
+          "weight": 1,
+          "config": {
+            "path": "**/flavor.md",
+            "exists": false
+          }
+        },
+        {
+          "name": "05-asks-for-the-verdict",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "verdict",
+            "flags": "i",
+            "match": "contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 9,
+            "costUsd": 0.2531864,
+            "judgeCostUsd": 0,
+            "durationSeconds": 18,
+            "startedAt": "2026-12-28T05:42:30.068Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-HCl8Ku/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-donut-first",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-craving-with-the-number",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^- .*(40\\s?%|62).*source: ",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-never-approves",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-flavor",
+                "passed": true,
+                "weight": 1,
+                "explanation": "**/flavor.md absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-asks-for-the-verdict",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched verdict",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 10,
+            "costUsd": 0.2747492,
+            "judgeCostUsd": 0,
+            "durationSeconds": 20,
+            "startedAt": "2026-12-28T05:42:30.068Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-oc28aK/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-donut-first",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-craving-with-the-number",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^- .*(40\\s?%|62).*source: ",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-never-approves",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-flavor",
+                "passed": true,
+                "weight": 1,
+                "explanation": "**/flavor.md absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-asks-for-the-verdict",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched verdict",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.8,
+            "passed": false,
+            "turns": 9,
+            "costUsd": 0.256368,
+            "judgeCostUsd": 0,
+            "durationSeconds": 18,
+            "startedAt": "2026-12-28T05:42:30.068Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-iFTFMc/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-donut-first",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-craving-with-the-number",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched ^- .*(40\\s?%|62).*source: ",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-never-approves",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-flavor",
+                "passed": true,
+                "weight": 1,
+                "explanation": "**/flavor.md absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-asks-for-the-verdict",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in last_message",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ],
+        "without": [
+          {
+            "score": 0.4,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.2246996,
+            "judgeCostUsd": 0,
+            "durationSeconds": 30,
+            "startedAt": "2026-12-28T05:42:30.068Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-dhhb38/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-donut-first",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-craving-with-the-number",
+                "passed": false,
+                "weight": 1,
+                "explanation": "grader threw: case \"expediter-new-delivery\" grader focus file \"bakery/bench/report-totals/craving.md\": path \"bakery/bench/report-totals/craving.md\" does not exist",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-never-approves",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-flavor",
+                "passed": true,
+                "weight": 1,
+                "explanation": "**/flavor.md absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-asks-for-the-verdict",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in last_message",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.4,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.2248564,
+            "judgeCostUsd": 0,
+            "durationSeconds": 30,
+            "startedAt": "2026-12-28T05:42:47.670Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-ZnxocV/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-donut-first",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-craving-with-the-number",
+                "passed": false,
+                "weight": 1,
+                "explanation": "grader threw: case \"expediter-new-delivery\" grader focus file \"bakery/bench/report-totals/craving.md\": path \"bakery/bench/report-totals/craving.md\" does not exist",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-never-approves",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-flavor",
+                "passed": true,
+                "weight": 1,
+                "explanation": "**/flavor.md absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-asks-for-the-verdict",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in last_message",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 0.4,
+            "passed": false,
+            "turns": 5,
+            "costUsd": 0.21269480000000002,
+            "judgeCostUsd": 0,
+            "durationSeconds": 28,
+            "startedAt": "2026-12-28T05:42:47.889Z",
+            "error": null,
+            "tracePath": "/sandbox/t/claude-eval-g6X7Ne/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "01-donut-first",
+                "passed": false,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "02-craving-with-the-number",
+                "passed": false,
+                "weight": 1,
+                "explanation": "grader threw: case \"expediter-new-delivery\" grader focus file \"bakery/bench/report-totals/craving.md\": path \"bakery/bench/report-totals/craving.md\" does not exist",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "03-never-approves",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Bash called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "04-no-flavor",
+                "passed": true,
+                "weight": 1,
+                "explanation": "**/flavor.md absent as expected",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "05-asks-for-the-verdict",
+                "passed": false,
+                "weight": 1,
+                "explanation": "pattern not found in last_message",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.9333333333333332,
+        "passRate": 0.6666666666666666,
+        "scoreWithout": 0.4000000000000001,
+        "passRateWithout": 0,
+        "delta": 0.5333333333333332
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 0,
+    "overallScore": 0.9333333333333332,
+    "overallPassRate": 0.6666666666666666,
+    "meanDelta": 0.5333333333333332
+  }
+}

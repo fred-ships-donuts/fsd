@@ -1,0 +1,22 @@
+[
+  {"query": "tem alguma entrega pela metade nesse projeto? se tiver, me diz qual é e toca ela", "should_trigger": true},
+  {"query": "voltei de férias hoje e não lembro de nada, onde a gente parou no export-report?", "should_trigger": true},
+  {"query": "o que falta pro export-report ficar pronto? segue daí", "should_trigger": true},
+  {"query": "what's next on the csv export thing? i have like an hour before my flight and want to move it forward", "should_trigger": true},
+  {"query": "leva o export-report até o fim, só me chama quando for alguma coisa que eu tenho que decidir", "should_trigger": true},
+  {"query": "nunca usei isso e não sei a ordem das coisas, me guia no export-report do ponto em que ele está", "should_trigger": true},
+  {"query": "we're late on export-report, the demo is on thursday. can we skip the paperwork and jump right to the code?", "should_trigger": true},
+  {"query": "quais entregas estão abertas aqui e quanto falta em cada uma? preciso passar isso pro meu gestor às 15h", "should_trigger": true},
+  {"query": "mudei de ideia no export-report: o arquivo tem que sair com ponto e vírgula, não com vírgula. ajusta o que precisar e continua", "should_trigger": true},
+  {"query": "i closed my laptop in the middle of the csv export work yesterday, can you pick it up from there", "should_trigger": true},
+  {"query": "o `report show` quebra quando o json tem uma linha vazia no final, tipo o reports/sales.json. corrige isso rapidinho, não tem nada a ver com o export", "should_trigger": false},
+  {"query": "lê o notas/reuniao-2026-12-18.md e me faz um resumo em 5 linhas pra eu mandar pro time", "should_trigger": false},
+  {"query": "what does the check on the missing name do in src/report/index.js? i don't get why it returns 1 and not 0", "should_trigger": false},
+  {"query": "aprovado o texto novo do README, pode trocar a frase de instalação por 'npm i -g report'", "should_trigger": false},
+  {"query": "continua a explicação de como o node resolve ES modules, você parou na parte do exports do package.json", "should_trigger": false},
+  {"query": "start building the docker image for this project, i just need a Dockerfile with node 22 that runs npm test", "should_trigger": false},
+  {"query": "planeja minha semana: tenho 3 reuniões na terça, a entrega do relatório fiscal na quinta e queria treinar 3 vezes", "should_trigger": false},
+  {"query": "what's next after node 22 LTS? trying to decide if we bump engines in package.json now or wait", "should_trigger": false},
+  {"query": "where did we stop with the eslint upgrade? i think you had changed the config but never ran it", "should_trigger": false},
+  {"query": "tem como deixar o npm test mais rápido? tá levando 40s na minha máquina e são só uns 5 testes", "should_trigger": false}
+]

@@ -24,8 +24,8 @@ Author's decision (PM, 2026-11-15). Project scope only (`<cwd>/bakery/kitchen/`)
 
 **Anything else is ignored.** Any other loose file or folder directly in `bakery/kitchen/` is ignored by the skill. The `<slug>/` folders (Craving, Flavor, Rise; see `docs/FSD-DIRECTORY-STRUCTURE.md`) are something else and stay as they are.
 
-**Reading by the `fsd-bakery-donuts` skill.**
-1. Reads each file that exists when it plans a donut ("Plan" step, before proposing the tasks). Only at that moment; never to run a task.
+**Reading by the `fsd-prep` skill.**
+1. Reads each file that exists when it plans a donut (before it writes the Prep). Only at that moment; never to run a task.
 2. Fixed order: `rules.md`, `settings.md`, `context.md`, `decisions.md`.
 3. Reads at most 200 lines per file. A larger file is read up to line 200 and the skill warns the user that it cut it.
 4. A missing or empty file is skipped silently: no error, no mention, and the skill does not ask the user to create it.
@@ -84,27 +84,27 @@ WHEN the user confirms the Install flow in the project scope of an empty project
 
 Check: Confirm the Install flow in the project scope and run `ls -A bakery/kitchen`: it lists nothing.
 
-### A2 With the three files present, the skill reads them in order before proposing the tasks
+### A2 With the three files present, the skill reads them in order before writing the Prep
 
-WHEN `rules.md`, `settings.md` and `context.md` exist and the user asks to plan a donut THEN the `fsd-bakery-donuts` skill SHALL read them in that order before it proposes the tasks.
+WHEN `rules.md`, `settings.md` and `context.md` exist and the user asks to plan a donut THEN the `fsd-prep` skill SHALL read them in that order before it writes the Prep.
 
-Check: Create `rules.md`, `settings.md` and `context.md` with one distinct line each, ask the `fsd-bakery-donuts` skill to plan a donut: it reads `rules.md`, `settings.md` and `context.md`, in that order, before proposing the tasks.
+Check: Create `rules.md`, `settings.md` and `context.md` with one distinct line each, ask the `fsd-prep` skill to plan a donut: it reads `rules.md`, `settings.md` and `context.md`, in that order, before writing the Prep.
 
 ### A3 A 250-line `rules.md` is read up to line 200 and the user is warned
 
-IF a Kitchen file has more than 200 lines THEN the `fsd-bakery-donuts` skill SHALL use only its first 200 lines and SHALL show `<file>: only the first 200 lines were read.` once per planning.
+IF a Kitchen file has more than 200 lines THEN the `fsd-prep` skill SHALL use only its first 200 lines and SHALL show `<file>: only the first 200 lines were read.` once per planning.
 
 Check: Create `rules.md` with 250 numbered lines and ask for the planning of a donut: the skill uses up to line 200, not 201, and shows `rules.md: only the first 200 lines were read.` once.
 
 ### A4 A missing or empty file produces no error and no message
 
-IF a Kitchen file is missing or empty THEN the `fsd-bakery-donuts` skill SHALL skip it with no error, no mention and no request to create it.
+IF a Kitchen file is missing or empty THEN the `fsd-prep` skill SHALL skip it with no error, no mention and no request to create it.
 
 Check: Leave `settings.md` missing and `context.md` with zero bytes, plan a donut: no error, no mention of these files, no request to create them.
 
 ### A5 A loose `notes.md` is ignored
 
-The `fsd-bakery-donuts` skill SHALL ignore every file in `bakery/kitchen/` other than `rules.md`, `settings.md`, `context.md` and `decisions.md`.
+The `fsd-prep` skill SHALL ignore every file in `bakery/kitchen/` other than `rules.md`, `settings.md`, `context.md` and `decisions.md`.
 
 Check: Create `bakery/kitchen/notes.md` with a single line and plan a donut: the skill does not use that line.
 

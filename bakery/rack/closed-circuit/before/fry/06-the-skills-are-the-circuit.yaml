@@ -1,0 +1,8 @@
+# Fry (TASK)
+title: The skills are the circuit
+status: done
+description: |-
+  Source: prep.md#6-the-skills-are-the-circuit — the record line, the handover, the workflow, no maximum of lines
+  Do: the seven skills record themselves; each stage skill calls the next; the expediter is rewritten as the workflow; line limits and the words of the user leave skills and templates; docs, changelog, evals
+  Done when: tests A11 and A12 pass
+updatedAt: 2026-12-26T07:23:18.829Z
